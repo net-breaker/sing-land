@@ -1,0 +1,147 @@
+@if (alertService.activeDialog(); as dialog) {
+  <div class="aether-modal-backdrop" (click)="alertService.handleBackdropClick()">
+    <div
+      #dialogSheet
+      class="aether-modal-sheet"
+      role="alertdialog"
+      aria-modal="true"
+      tabindex="-1"
+      [attr.aria-labelledby]="'aether-dialog-title-' + dialog.id"
+      [style.width]="'min(' + dialog.width + ', calc(100vw - 32px))'"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="aether-modal-head">
+        <div class="aether-modal-head-main">
+          @if (dialog.tone; as tone) {
+            <span class="aether-modal-tone-icon tone-{{ tone }}" aria-hidden="true">
+              @switch (tone) {
+                @case ("warning") {
+                  <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 3.5 17 15.75H3L10 3.5Z" />
+                    <path d="M10 8.5v3.25M10 13.75h.01" />
+                  </svg>
+                }
+                @case ("danger") {
+                  <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="10" cy="10" r="7.25" />
+                    <path d="M7.5 7.5 12.5 12.5M12.5 7.5 7.5 12.5" />
+                  </svg>
+                }
+                @default {
+                  <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="10" cy="10" r="7.25" />
+                    <path d="M10 9.25v4.25M10 6.5h.01" />
+                  </svg>
+                }
+              }
+            </span>
+          }
+
+          <div class="aether-modal-head-text">
+            <h2 [id]="'aether-dialog-title-' + dialog.id">{{ dialog.title }}</h2>
+            @if (dialog.subtitle) {
+              <p class="aether-modal-subtitle">{{ dialog.subtitle }}</p>
+            }
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-ghost btn-icon aether-modal-close"
+          [attr.aria-label]="i18n.t('close')"
+          (click)="alertService.dismissDialog()"
+        >
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5.25 5.25 14.75 14.75M14.75 5.25 5.25 14.75" />
+          </svg>
+        </button>
+      </div>
+
+      @if (dialog.message || dialog.codeBlock) {
+        <div class="aether-modal-body">
+          @if (dialog.message) {
+            <p class="aether-modal-message">{{ dialog.message }}</p>
+          }
+          @if (dialog.codeBlock) {
+            <pre class="aether-modal-code">{{ dialog.codeBlock }}</pre>
+          }
+        </div>
+      }
+
+      <div class="aether-modal-foot">
+        @for (action of dialog.actions; track action.id) {
+          <button
+            type="button"
+            [class]="buttonVariantClass(action.variant)"
+            [class.aether-modal-action-start]="action.align === 'start'"
+            [attr.data-action-id]="action.id"
+            [attr.data-autofocus]="action.autoFocus ? 'true' : null"
+            (click)="alertService.resolveDialog(action.id)"
+          >
+            {{ action.label }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+@if (alertService.toasts().length > 0) {
+  <div class="aether-toast-stack" aria-live="polite" aria-atomic="false">
+    @for (toast of alertService.toasts(); track toast.id) {
+      <div
+        class="aether-toast tone-{{ toast.tone }}"
+        [class.is-paused]="toast.paused"
+        [attr.role]="toast.tone === 'error' ? 'alert' : 'status'"
+        (mouseenter)="alertService.pauseToast(toast.id)"
+        (mouseleave)="alertService.resumeToast(toast.id)"
+      >
+        <span class="aether-toast-icon" aria-hidden="true">
+          @switch (toast.tone) {
+            @case ("success") {
+              <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4.5 10.5 8.25 14.25 15.5 6.25" />
+              </svg>
+            }
+            @case ("warning") {
+              <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 3.5 17 15.75H3L10 3.5Z" />
+                <path d="M10 8.5v3.25M10 13.75h.01" />
+              </svg>
+            }
+            @case ("error") {
+              <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5" />
+              </svg>
+            }
+            @default {
+              <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="10" cy="10" r="7.25" />
+                <path d="M10 9.25v4.25M10 6.5h.01" />
+              </svg>
+            }
+          }
+        </span>
+
+        <span class="aether-toast-message">{{ toast.message }}</span>
+
+        <button
+          type="button"
+          class="aether-toast-close"
+          [attr.aria-label]="i18n.t('close')"
+          (click)="alertService.dismissToast(toast.id)"
+        >
+          <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5.25 5.25 14.75 14.75M14.75 5.25 5.25 14.75" />
+          </svg>
+        </button>
+
+        <span
+          class="aether-toast-progress"
+          [style.animationDuration.ms]="toast.durationMs"
+          aria-hidden="true"
+        ></span>
+      </div>
+    }
+  </div>
+}

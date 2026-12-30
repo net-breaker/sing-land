@@ -16,7 +16,6 @@ import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import * as monaco from "monaco-editor/editor/editor.api";
-import { SweetAlertResult } from "sweetalert2";
 import { AlertService } from "../core/alert.service";
 import { I18nService } from "../core/i18n.service";
 import { JsonAstService, OutlineItem } from "../core/json-ast.service";
@@ -238,12 +237,12 @@ export class EditorComponent implements OnInit, OnDestroy {
       if (this.isPromptingClose) return;
       this.isPromptingClose = true;
       try {
-        const result: SweetAlertResult = await this.alertService.saveChanges();
-        if (result.isConfirmed) {
+        const result = await this.alertService.saveChanges(this.fileName());
+        if (result === "save") {
           const saved = await this.saveFileToDisk();
           if (!saved) return;
         }
-        if (!result.isDismissed) {
+        if (result !== "cancel") {
           this.fileContentChanged.set(false);
           await currentWindow.destroy();
         }
@@ -257,6 +256,7 @@ export class EditorComponent implements OnInit, OnDestroy {
 
   @HostListener("window:keydown", ["$event"])
   onKeydown(event: KeyboardEvent): void {
+    if (this.alertService.activeDialog()) return;
     const key = event.key.toLowerCase();
     const mod = this.platform() === "darwin" ? event.metaKey : event.ctrlKey;
     if (mod && !event.shiftKey && !event.altKey && key === "s") {
@@ -517,7 +517,7 @@ export class EditorComponent implements OnInit, OnDestroy {
         Math.max(1, fatalErrors.length),
         firstMsg
       );
-      if (decision.isConfirmed) {
+      if (decision === "fix") {
         // User chose "Cancel & Fix"
         this.problemsOpen.set(true);
         const firstProblem = this.checkProblems()[0];
@@ -527,11 +527,10 @@ export class EditorComponent implements OnInit, OnDestroy {
         setTimeout(() => this.editorInstance?.layout(), 0);
         return false;
       }
-      if (decision.dismiss !== "cancel") {
-        // Escaped / backdrop dismiss — abort save without modifying disk
+      if (decision !== "saveAnyway") {
+        // Escaped / backdrop dismiss / close button — abort save without modifying disk
         return false;
       }
-      // DismissReason.cancel corresponds to the secondary "Save Anyway" button
     }
 
     await invoke<void>("write_text_file", { path: this.filePath, content: fileContentOnEditor });

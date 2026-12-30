@@ -74,7 +74,7 @@ sing-land/
 | **桌面壳与后端** | [Tauri v2](https://tauri.app/)、[Rust](https://www.rust-lang.org/)、Tokio、Reqwest、Notify、Tracing |
 | **核心引擎** | [sing-box](https://github.com/SagerNet/sing-box)（`v1.14.12`） |
 | **主控界面** | [Angular 22](https://angular.dev/)、RxJS、Less |
-| **配置编辑器** | [Monaco Editor](https://microsoft.github.io/monaco-editor/)、SweetAlert2 |
+| **配置编辑器** | [Monaco Editor](https://microsoft.github.io/monaco-editor/) |
 | **构建工具** | [Wireit](https://github.com/google/wireit)、Node.js、npm |
 
 <details>

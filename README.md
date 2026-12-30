@@ -74,7 +74,7 @@ sing-land/
 | **Desktop Shell & Backend** | [Tauri v2](https://tauri.app/), [Rust](https://www.rust-lang.org/), Tokio, Reqwest, Notify, Tracing |
 | **Core Engine** | [sing-box](https://github.com/SagerNet/sing-box) (`v1.14.12`) |
 | **Controller UI** | [Angular 22](https://angular.dev/), RxJS, Less |
-| **Profile Editor** | [Monaco Editor](https://microsoft.github.io/monaco-editor/), SweetAlert2 |
+| **Profile Editor** | [Monaco Editor](https://microsoft.github.io/monaco-editor/) |
 | **Build Tooling** | [Wireit](https://github.com/google/wireit), Node.js, npm |
 
 <details>
