@@ -21,8 +21,7 @@ import { ProfilesItemComponent } from "../profiles-item/profiles-item.component"
 export class ProfilesListComponent {
   private readonly i18n = inject(I18nService);
 
-  readonly addLocal = output<void>();
-  readonly addRemote = output<void>();
+  readonly addProfile = output<void>();
 
   readonly profiles;
   readonly contextProfile = signal<Profile | null>(null);
@@ -38,11 +37,7 @@ export class ProfilesListComponent {
 
     const items: ContextMenuItem[] = [{ key: "edit", label: this.i18n.t("profiles.menu.edit"), icon: "edit" }];
     if (profile.type === "file") {
-      const file = profile as FileProfile;
       items.push({ key: "coder", label: this.i18n.t("profiles.menu.openInEditor"), icon: "code" });
-      if (file.subscribeUrl) {
-        items.push({ key: "sync", label: this.i18n.t("profiles.menu.sync"), icon: "sync" });
-      }
     }
     items.push({ key: "delete", label: this.i18n.t("profiles.menu.delete"), icon: "trash", danger: true, dividerBefore: true });
     return items;
@@ -94,19 +89,6 @@ export class ProfilesListComponent {
         });
         break;
       }
-      case "sync":
-        this.profilesService
-          .syncProfileByName(profile.name)
-          .then(() => {
-            this.notificationProvider.notification(
-              this.i18n.t("profiles.notify.syncSuccessTitle"),
-              this.i18n.t("profiles.notify.syncSuccessBody")
-            );
-          })
-          .catch((err) => {
-            this.notificationProvider.notification(this.i18n.t("profiles.notify.syncFailed"), err?.message ?? String(err));
-          });
-        break;
       case "delete":
         this.deleteTarget.set(profile);
         break;

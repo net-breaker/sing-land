@@ -7,15 +7,7 @@ import { Observable, Observer, timer } from "rxjs";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
-import {
-  FileProfile,
-  Profile,
-  ProfilesService,
-  RemoteProfile,
-  SubscribeAuthorization,
-  SubscribeBasicAuthorization,
-  SubscribeBearerAuthorization
-} from "src/app/core/service/profiles.service";
+import { FileProfile, Profile, ProfilesService, RemoteProfile } from "src/app/core/service/profiles.service";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { ProfilesAddProvider } from "./profiles-add.provider";
 
@@ -36,17 +28,11 @@ export class ProfilesAddComponent {
   private readonly i18n = inject(I18nService);
 
   uuidJoiner = /-/g;
-  urlRegex = "^((https|http)?:\\/\\/)[^\\s]+";
 
-  readonly isLocalFileModalVisible = signal(false);
-  readonly isLocalFileModalOKLoadding = signal(false);
-  localFileProfileForm!: UntypedFormGroup;
-  addLocalFileQueue: string[] = []; // path
-
-  readonly isRemoteFileModalVisible = signal(false);
-  readonly isRemoteFileModalOKLoadding = signal(false);
-  readonly remoteAuthorization = signal<string>("none");
-  remoteFileProfileForm!: UntypedFormGroup;
+  readonly isFileModalVisible = signal(false);
+  readonly isFileModalOKLoading = signal(false);
+  fileProfileForm!: UntypedFormGroup;
+  addFileQueue: string[] = []; // path
 
   readonly isRemoteConnectionModalVisible = signal(false);
   readonly isRemoteConnectionModalOKLoadding = signal(false);
@@ -61,35 +47,10 @@ export class ProfilesAddComponent {
     private profilesService: ProfilesService,
     private profilesAddProvider: ProfilesAddProvider
   ) {
-    this.localFileProfileForm = this.fb.group({
+    this.fileProfileForm = this.fb.group({
       name: [null, [Validators.required], [this.nameExistedRequired]],
       path: [null, [Validators.required]]
     });
-
-    this.remoteFileProfileForm = this.fb.group({
-      name: [null, [Validators.required], [this.nameExistedRequired]],
-      url: [
-        null,
-        [
-          Validators.required,
-          (control: UntypedFormControl): { [s: string]: boolean } => {
-            if (!control.value) return { required: true };
-            if (!control.value.match(this.urlRegex)) return { confirm: true, error: false };
-            return {};
-          }
-        ]
-      ],
-      authorization: ["none", [Validators.required]],
-      token: [null],
-      username: [null],
-      password: [null]
-    });
-
-    this.remoteFileProfileForm.controls["authorization"].valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe((value: string | null) => {
-        this.remoteAuthorization.set(value ?? "none");
-      });
 
     this.remoteConnectionProfileForm = this.fb.group({
       name: [null, [Validators.required], [this.nameExistedRequired]],
@@ -107,12 +68,12 @@ export class ProfilesAddComponent {
         this.showEditProfileModal();
       });
 
-    this.profilesAddProvider.localProfilesAdd$
+    this.profilesAddProvider.profilesAdd$
       .pipe(takeUntilDestroyed())
       .subscribe(async (filePaths: string[] | undefined) => {
         if (filePaths === undefined || filePaths.length === 0) return;
-        await this.pushLocalFileToAddQueue(filePaths);
-        this.fetchFromLocalFileQueueThenShowModal();
+        await this.pushFilesToAddQueue(filePaths);
+        this.fetchFromFileQueueThenShowModal();
       });
   }
 
@@ -133,15 +94,15 @@ export class ProfilesAddComponent {
     return this.i18n.t("profiles.form.errorNameRequired");
   }
 
-  async selectLocalFiles(): Promise<void> {
+  async selectFiles(): Promise<void> {
     const selected = await open({
       multiple: true,
       filters: [{ name: "JSON", extensions: ["json"] }]
     });
     if (!selected) return;
     const paths = Array.isArray(selected) ? selected : [selected];
-    await this.pushLocalFileToAddQueue(paths);
-    this.fetchFromLocalFileQueueThenShowModal();
+    await this.pushFilesToAddQueue(paths);
+    this.fetchFromFileQueueThenShowModal();
   }
 
   nameExistedRequired = (control: UntypedFormControl) =>
@@ -161,151 +122,82 @@ export class ProfilesAddComponent {
       observer.complete();
     });
 
-  async pushLocalFileToAddQueue(filePaths: string[]): Promise<void> {
+  async pushFilesToAddQueue(filePaths: string[]): Promise<void> {
     for (const filePath of filePaths) {
       const isFile = await invoke<boolean>("is_file", { path: filePath });
-      if (isFile) this.addLocalFileQueue.push(filePath);
+      if (isFile) this.addFileQueue.push(filePath);
     }
   }
 
-  fetchFromLocalFileQueueThenShowModal(): void {
+  fetchFromFileQueueThenShowModal(): void {
     this.isEditing.set(false);
-    if (this.addLocalFileQueue.length > 0) {
-      const profilePath = this.addLocalFileQueue.shift()!;
+    if (this.addFileQueue.length > 0) {
+      const profilePath = this.addFileQueue.shift()!;
       const fileName = getBaseName(profilePath);
-      this.localFileProfileForm.reset();
-      this.localFileProfileForm.patchValue({
+      this.fileProfileForm.reset();
+      this.fileProfileForm.patchValue({
         name: fileName,
         path: profilePath
       });
-      this.localFileProfileForm.controls["path"].enable();
-      this.isLocalFileModalVisible.set(true);
+      this.fileProfileForm.controls["path"].enable();
+      this.isFileModalVisible.set(true);
     }
   }
 
-  cancelLocalFileProfile(): void {
-    this.isLocalFileModalVisible.set(false);
+  cancelFileProfile(): void {
+    this.isFileModalVisible.set(false);
     timer(300).subscribe(() => {
-      this.fetchFromLocalFileQueueThenShowModal();
+      this.fetchFromFileQueueThenShowModal();
     });
   }
 
-  async submitLocalFileProfile(): Promise<void> {
-    for (const i in this.localFileProfileForm.controls) {
-      this.localFileProfileForm.controls[i].markAsDirty();
-      this.localFileProfileForm.controls[i].markAsTouched();
-      this.localFileProfileForm.controls[i].updateValueAndValidity();
+  async submitFileProfile(): Promise<void> {
+    for (const i in this.fileProfileForm.controls) {
+      this.fileProfileForm.controls[i].markAsDirty();
+      this.fileProfileForm.controls[i].markAsTouched();
+      this.fileProfileForm.controls[i].updateValueAndValidity();
     }
-    if (!this.localFileProfileForm.valid) return;
-    this.isLocalFileModalOKLoadding.set(true);
+    if (!this.fileProfileForm.valid) return;
+    this.isFileModalOKLoading.set(true);
 
     // check file exists
-    const profilePath = this.isEditing() ? (this.editingProfile! as FileProfile).path : this.localFileProfileForm.value.path;
+    const profilePath = this.isEditing() ? (this.editingProfile! as FileProfile).path : this.fileProfileForm.value.path;
     const exists = await invoke<boolean>("file_exists", { path: profilePath });
     if (!exists) {
       this.notificationProvider.notification(
         this.i18n.t("profiles.notify.fileNotExistsTitle"),
-        this.i18n.t("profiles.notify.fileNotExistsBody", { path: this.localFileProfileForm.value.path })
+        this.i18n.t("profiles.notify.fileNotExistsBody", { path: this.fileProfileForm.value.path })
       );
-      this.isLocalFileModalOKLoadding.set(false);
+      this.isFileModalOKLoading.set(false);
       return;
     }
 
     try {
-      if (!this.isEditing()) await this.addLocalFileProfile();
-      else this.updateLocalFileProfile();
+      if (!this.isEditing()) await this.addFileProfile();
+      else this.updateFileProfile();
     } catch (err: any) {
       this.notificationProvider.notification(this.i18n.t("profiles.notify.addProfileFailed"), err?.message ?? String(err));
     } finally {
-      this.isLocalFileModalOKLoadding.set(false);
+      this.isFileModalOKLoading.set(false);
     }
   }
 
-  async addLocalFileProfile(): Promise<void> {
+  async addFileProfile(): Promise<void> {
     const targetPath = await invoke<string>("copy_profile_file", {
-      srcPath: this.localFileProfileForm.value.path
+      srcPath: this.fileProfileForm.value.path
     });
     const profile: FileProfile = {
       id: crypto.randomUUID().replace(this.uuidJoiner, ""),
       type: "file",
       createTimestamp: new Date().getTime(),
-      name: this.localFileProfileForm.value.name.trim(),
+      name: this.fileProfileForm.value.name.trim(),
       path: targetPath
     };
     this.profilesService.addProfile(profile);
-    this.isLocalFileModalVisible.set(false);
+    this.isFileModalVisible.set(false);
     timer(300).subscribe(() => {
-      this.fetchFromLocalFileQueueThenShowModal();
+      this.fetchFromFileQueueThenShowModal();
     });
-  }
-
-  showAddRemoteFileProfileModal(): void {
-    this.isEditing.set(false);
-    this.remoteFileProfileForm.reset();
-    this.remoteFileProfileForm.controls["authorization"].setValue("none");
-    this.remoteAuthorization.set("none");
-    this.isRemoteFileModalVisible.set(true);
-  }
-
-  async submitRemoteFileProfile(): Promise<void> {
-    for (const i in this.remoteFileProfileForm.controls) {
-      this.remoteFileProfileForm.controls[i].markAsDirty();
-      this.remoteFileProfileForm.controls[i].markAsTouched();
-      this.remoteFileProfileForm.controls[i].updateValueAndValidity();
-    }
-    if (!this.remoteFileProfileForm.valid) return;
-    this.isRemoteFileModalOKLoadding.set(true);
-    try {
-      if (!this.isEditing()) await this.addRemoteFileProfile();
-      else await this.updateRemoteFileProfile();
-    } catch (e: any) {
-      const title = this.isEditing()
-        ? this.i18n.t("profiles.notify.updateRemoteFailed")
-        : this.i18n.t("profiles.notify.addRemoteFailed");
-      this.notificationProvider.notification(title, e?.message ?? String(e));
-    } finally {
-      this.isRemoteFileModalOKLoadding.set(false);
-    }
-  }
-
-  async addRemoteFileProfile(): Promise<void> {
-    const subscribeUrl = this.remoteFileProfileForm.value.url;
-    const authorizationType = this.remoteFileProfileForm.value.authorization;
-    const token = this.remoteFileProfileForm.value.token;
-    const username = this.remoteFileProfileForm.value.username;
-    const password = this.remoteFileProfileForm.value.password;
-
-    let authorization: SubscribeAuthorization | undefined;
-    switch (authorizationType) {
-      case "basic":
-        authorization = {
-          type: "basic",
-          username: username,
-          password: password
-        } as SubscribeBasicAuthorization;
-        break;
-      case "bearer":
-        authorization = {
-          type: "bearer",
-          token: token
-        } as SubscribeBearerAuthorization;
-        break;
-      default:
-        authorization = undefined;
-    }
-
-    const filePath = await this.profilesService.saveProfileFromRemote(subscribeUrl, authorization);
-    const profile: FileProfile = {
-      id: crypto.randomUUID().replace(this.uuidJoiner, ""),
-      type: "file",
-      createTimestamp: new Date().getTime(),
-      name: this.remoteFileProfileForm.value.name.trim(),
-      path: filePath,
-      subscribeUrl: subscribeUrl,
-      subscribeAuthorization: authorization
-    };
-    this.profilesService.addProfile(profile);
-    this.isRemoteFileModalVisible.set(false);
   }
 
   showAddRemoteConnectionProfileModal(): void {
@@ -362,30 +254,13 @@ export class ProfilesAddComponent {
     this.isEditing.set(true);
     if (this.editingProfile!.type === "file") {
       const fileProfile = this.editingProfile as FileProfile;
-      if (fileProfile.subscribeUrl === undefined) {
-        this.localFileProfileForm.reset();
-        this.localFileProfileForm.patchValue({
-          name: fileProfile.name,
-          path: fileProfile.path
-        });
-        this.localFileProfileForm.controls["path"].disable();
-        this.isLocalFileModalVisible.set(true);
-      } else {
-        const authType = fileProfile.subscribeAuthorization?.type ?? "none";
-        const basic = authType === "basic" ? (fileProfile.subscribeAuthorization as SubscribeBasicAuthorization) : undefined;
-        const bearer = authType === "bearer" ? (fileProfile.subscribeAuthorization as SubscribeBearerAuthorization) : undefined;
-        this.remoteFileProfileForm.reset();
-        this.remoteFileProfileForm.patchValue({
-          name: fileProfile.name,
-          url: fileProfile.subscribeUrl,
-          authorization: authType,
-          username: basic?.username ?? null,
-          password: basic?.password ?? null,
-          token: bearer?.token ?? null
-        });
-        this.remoteAuthorization.set(authType);
-        this.isRemoteFileModalVisible.set(true);
-      }
+      this.fileProfileForm.reset();
+      this.fileProfileForm.patchValue({
+        name: fileProfile.name,
+        path: fileProfile.path
+      });
+      this.fileProfileForm.controls["path"].disable();
+      this.isFileModalVisible.set(true);
     } else {
       const remoteProfile = this.editingProfile as RemoteProfile;
       this.remoteConnectionProfileForm.reset();
@@ -400,55 +275,12 @@ export class ProfilesAddComponent {
     }
   }
 
-  updateLocalFileProfile(): void {
+  updateFileProfile(): void {
     const profile = this.editingProfile as FileProfile;
-    profile.name = this.localFileProfileForm.value.name.trim();
+    profile.name = this.fileProfileForm.value.name.trim();
     profile.updateTimestamp = new Date().getTime();
     this.profilesService.updateProfile(profile);
-    this.isLocalFileModalVisible.set(false);
-  }
-
-  async updateRemoteFileProfile(): Promise<void> {
-    const subscribeUrl = this.remoteFileProfileForm.value.url;
-    const authorizationType = this.remoteFileProfileForm.value.authorization;
-    const token = this.remoteFileProfileForm.value.token;
-    const username = this.remoteFileProfileForm.value.username;
-    const password = this.remoteFileProfileForm.value.password;
-
-    let authorization: SubscribeAuthorization | undefined;
-    switch (authorizationType) {
-      case "basic":
-        authorization = {
-          type: "basic",
-          username: username,
-          password: password
-        } as SubscribeBasicAuthorization;
-        break;
-      case "bearer":
-        authorization = {
-          type: "bearer",
-          token: token
-        } as SubscribeBearerAuthorization;
-        break;
-      default:
-        authorization = undefined;
-    }
-
-    const filePath = await this.profilesService.saveProfileFromRemote(subscribeUrl, authorization);
-    const profile: FileProfile = {
-      id: this.editingProfile!.id,
-      type: "file",
-      createTimestamp: this.editingProfile!.createTimestamp,
-      updateTimestamp: new Date().getTime(),
-      name: this.remoteFileProfileForm.value.name.trim(),
-      path: filePath,
-      subscribeUrl: subscribeUrl,
-      subscribeAuthorization: authorization
-    };
-    this.profilesService.updateProfile(profile);
-    const fileProfile = this.editingProfile as FileProfile;
-    await invoke<void>("delete_file", { path: fileProfile.path });
-    this.isRemoteFileModalVisible.set(false);
+    this.isFileModalVisible.set(false);
   }
 
   async updateRemoteConnectionProfile(): Promise<void> {

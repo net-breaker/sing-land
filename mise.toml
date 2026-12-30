@@ -1,0 +1,61 @@
+[tools]
+node = "24"
+rust = "stable"
+
+[tasks.install]
+description = "Install npm dependencies for all packages"
+run = [
+  "npm --prefix controller ci",
+  "npm --prefix editor ci",
+  "npm --prefix singland ci",
+]
+
+[tasks.dev]
+description = "Start Tauri desktop app in development mode"
+dir = "singland"
+run = "npm run dev"
+
+[tasks."dev:frontend"]
+description = "Start controller and editor dev servers"
+dir = "singland"
+run = "npm run dev:frontend"
+
+[tasks."build:controller"]
+description = "Build controller Angular app"
+dir = "controller"
+run = "npm run build:ng"
+
+[tasks."build:editor"]
+description = "Build editor Angular app"
+dir = "editor"
+run = "npm run build:ng"
+
+[tasks."build:frontend"]
+description = "Build and stage controller and editor frontends"
+dir = "singland"
+run = "npm run prepare:dist"
+
+[tasks.build]
+description = "Build production Tauri installer"
+dir = "singland"
+run = "npm run build"
+
+[tasks."check:rust"]
+description = "Run cargo check on Tauri backend"
+dir = "singland/src-tauri"
+run = "cargo check"
+
+[tasks."test:rust"]
+description = "Run Rust unit tests for Tauri backend"
+dir = "singland/src-tauri"
+run = "cargo test"
+
+[tasks."fmt:rust"]
+description = "Format Rust code in Tauri backend"
+dir = "singland/src-tauri"
+run = "cargo fmt"
+
+[tasks."lint:rust"]
+description = "Run clippy lints on Tauri backend"
+dir = "singland/src-tauri"
+run = "cargo clippy --all-targets"

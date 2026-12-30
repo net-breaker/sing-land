@@ -24,7 +24,6 @@ export class ProfilesItemComponent {
   readonly openMenu = output<MouseEvent>();
 
   private readonly selectedProfile = toSignal(this.profilesService.profileSelectedChanged$);
-  private readonly syncStatus = toSignal(this.profilesService.profileSyncStatus$);
   private readonly selecting = signal(false);
 
   readonly selected = computed<boolean>(() => {
@@ -33,12 +32,7 @@ export class ProfilesItemComponent {
     return selected !== undefined && current !== undefined && selected.id === current.id;
   });
 
-  readonly loadding = computed<boolean>(() => {
-    if (this.selecting()) return true;
-    const status = this.syncStatus();
-    const current = this.profile();
-    return status !== undefined && current !== undefined && status.profileId === current.id && status.status === "synchronizing";
-  });
+  readonly loadding = computed<boolean>(() => this.selecting());
 
   readonly fileProfile = computed<FileProfile | undefined>(() => {
     const current = this.profile();
@@ -51,11 +45,8 @@ export class ProfilesItemComponent {
   });
 
   readonly typeLabel = computed<string>(() => {
-    const file = this.fileProfile();
-    if (file) {
-      return file.subscribeUrl === undefined
-        ? this.i18n.t("profiles.item.typeLocalFile")
-        : this.i18n.t("profiles.item.typeRemoteFile");
+    if (this.fileProfile()) {
+      return this.i18n.t("profiles.item.typeFile");
     }
     if (this.remoteProfile()) {
       return this.i18n.t("profiles.item.typeRemoteConnection");
@@ -64,9 +55,8 @@ export class ProfilesItemComponent {
   });
 
   readonly iconName = computed<UiIconName>(() => {
-    const file = this.fileProfile();
-    if (file) {
-      return file.subscribeUrl === undefined ? "file" : "globe";
+    if (this.fileProfile()) {
+      return "file";
     }
     return "server";
   });

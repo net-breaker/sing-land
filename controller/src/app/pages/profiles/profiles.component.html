@@ -5,22 +5,15 @@
       <p class="page-subtitle">{{ "profiles.subtitle" | t }}</p>
     </div>
     <div class="page-actions">
-      <button type="button" class="btn" (click)="profilesAdd.selectLocalFiles()">
-        <app-icon name="file" [size]="15" />
-        <span>{{ "profiles.actions.localFile" | t }}</span>
-      </button>
-      <button type="button" class="btn btn-primary" (click)="profilesAdd.showAddRemoteFileProfileModal()">
+      <button type="button" class="btn btn-primary" (click)="profilesAdd.selectFiles()">
         <app-icon name="plus" [size]="15" />
-        <span>{{ "profiles.actions.remote" | t }}</span>
+        <span>{{ "profiles.actions.add" | t }}</span>
       </button>
     </div>
   </header>
 
   <div #list class="page-body" [class.blur]="dragging()">
-    <app-profiles-list
-      (addLocal)="profilesAdd.selectLocalFiles()"
-      (addRemote)="profilesAdd.showAddRemoteFileProfileModal()"
-    ></app-profiles-list>
+    <app-profiles-list (addProfile)="profilesAdd.selectFiles()"></app-profiles-list>
   </div>
 
   <app-profiles-add #profilesAdd></app-profiles-add>

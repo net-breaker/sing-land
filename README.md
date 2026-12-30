@@ -21,7 +21,7 @@
 
 ## Overview
 
-**Singland** wraps the universal proxy platform [sing-box](https://github.com/SagerNet/sing-box) in a clean, native desktop interface powered by **Tauri v2**, **Rust**, and **Angular**. It brings together profile management, remote configuration syncing, an integrated Monaco JSON editor, and real-time log inspection in a lightweight cross-platform package.
+**Singland** wraps the universal proxy platform [sing-box](https://github.com/SagerNet/sing-box) in a clean, native desktop interface powered by **Tauri v2**, **Rust**, and **Angular**. It brings together profile management, an integrated Monaco JSON editor, and real-time log inspection in a lightweight cross-platform package.
 
 > [!NOTE]
 > Singland is currently in active early development (`pre-alpha`). Breaking changes may occur between releases, and bug reports or feature suggestions are warmly welcomed via [GitHub Issues](https://github.com/net-breaker/sing-land/issues).
@@ -32,7 +32,7 @@
 
 - **Lightweight Cross-Platform Shell** — Built on Tauri v2 and Rust for low memory usage and native integration across Windows, macOS (with native sidebar vibrancy), and Linux.
 - **Managed `sing-box` Core** — Bundles `sing-box` (`v1.14.12`), handles automatic binary extraction and version upgrades, gracefully terminates on exit, and automatically recovers after unexpected exits.
-- **Flexible Profile Management** — Import local JSON profiles via file picker or **drag-and-drop**, or subscribe to remote HTTP/HTTPS configuration URLs with optional **Basic** or **Bearer Token** authentication.
+- **Simple Profile Management** — Import JSON profiles via file picker or **drag-and-drop**, switch active profiles with one click, and manage configurations effortlessly.
 - **Live Hot Reload** — Watches active profile files on disk and automatically reloads `sing-box` whenever changes are saved.
 - **Built-in Monaco Code Editor** — Open any file profile in a dedicated JSON editor window powered by Monaco Editor, complete with dark theme, minimap, `Cmd/Ctrl+S` save shortcuts, external file-change sync, and unsaved-changes prompts.
 - **Real-Time Log Viewer** — Streams and parses `sing-box` logs live with level filtering (`ALL`, `INFO`, `WARN`, `ERROR`, `DEBUG`, `TRACE`, `FATAL`) and one-click clearing.
@@ -81,7 +81,7 @@ At runtime, Singland stores user configuration, profiles, extracted core binarie
 
 ```text
 ~/.singland/
-├── data/profiles/   # Stored local and synced remote JSON profiles
+├── data/profiles/   # Stored JSON profiles
 ├── log/             # Application and sing-box logs
 ├── setting/         # Persisted application settings (config.json)
 └── sing-box/        # Extracted sing-box runtime binary and working directory
@@ -164,7 +164,7 @@ Built installers are output to `singland/src-tauri/target/release/bundle/`.
 ## Roadmap
 
 - [x] Cross-platform Tauri v2 desktop shell (Windows, macOS, Linux)
-- [x] Local & remote JSON profile management with drag-and-drop and hot reload
+- [x] JSON profile management with drag-and-drop and hot reload
 - [x] Built-in Monaco JSON editor window
 - [x] Real-time `sing-box` log viewer with level filtering
 - [x] System tray integration and window state persistence

@@ -1,10 +1,7 @@
 use crate::config::AppConfig;
-use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use base64::Engine;
 use chrono::Utc;
 use notify::{RecommendedWatcher, RecursiveMode};
 use notify_debouncer_mini::{new_debouncer, DebounceEventResult, Debouncer};
-use serde::Deserialize;
 use serde_json::Value;
 use std::fs;
 use std::path::Path;
@@ -13,13 +10,6 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, State};
 
 pub struct ProfileWatcherState(#[allow(dead_code)] pub Mutex<Option<Debouncer<RecommendedWatcher>>>);
-
-#[derive(Debug, Deserialize)]
-#[serde(tag = "type", rename_all = "lowercase")]
-pub enum SubscribeAuthorization {
-    Basic { username: String, password: String },
-    Bearer { token: String },
-}
 
 pub fn start_profiles_watcher(
     app: AppHandle,
@@ -75,46 +65,6 @@ pub fn copy_profile_file(src_path: String, config: State<'_, AppConfig>) -> Resu
     let filename = format!("{}.json", Utc::now().timestamp_millis());
     let target_path = config.profiles_directory.join(filename);
     fs::copy(&src_path, &target_path).map_err(|e| e.to_string())?;
-    Ok(target_path.to_string_lossy().to_string())
-}
-
-#[tauri::command]
-pub async fn fetch_remote_profile(
-    url: String,
-    authorization: Option<SubscribeAuthorization>,
-    timeout_ms: Option<u64>,
-    config: State<'_, AppConfig>,
-) -> Result<String, String> {
-    let timeout = Duration::from_millis(timeout_ms.unwrap_or(10_000));
-    let client = reqwest::Client::builder()
-        .timeout(timeout)
-        .build()
-        .map_err(|e| e.to_string())?;
-
-    let mut req = client.get(&url);
-    if let Some(auth) = authorization {
-        match auth {
-            SubscribeAuthorization::Basic { username, password } => {
-                let encoded = BASE64_STANDARD.encode(format!("{username}:{password}"));
-                req = req.header("Authorization", format!("Basic {encoded}"));
-            }
-            SubscribeAuthorization::Bearer { token } => {
-                req = req.header("Authorization", format!("Bearer {token}"));
-            }
-        }
-    }
-
-    let response = req
-        .send()
-        .await
-        .map_err(|e| e.to_string())?
-        .error_for_status()
-        .map_err(|e| e.to_string())?;
-
-    let bytes = response.bytes().await.map_err(|e| e.to_string())?;
-    let filename = format!("{}.json", Utc::now().timestamp_millis());
-    let target_path = config.profiles_directory.join(filename);
-    fs::write(&target_path, &bytes).map_err(|e| e.to_string())?;
     Ok(target_path.to_string_lossy().to_string())
 }
 

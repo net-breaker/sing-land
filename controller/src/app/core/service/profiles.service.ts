@@ -28,8 +28,6 @@ export interface Profile {
 export interface FileProfile extends Profile {
   type: "file";
   path: string;
-  subscribeUrl?: string;
-  subscribeAuthorization?: SubscribeAuthorization;
 }
 
 export interface RemoteProfile extends Profile {
@@ -39,28 +37,6 @@ export interface RemoteProfile extends Profile {
   port: number;
   authorization: string;
   version: string;
-}
-
-export interface SubscribeAuthorization {
-  type: "basic" | "bearer";
-}
-
-export interface SubscribeBasicAuthorization {
-  type: "basic";
-  username: string;
-  password: string;
-}
-
-export interface SubscribeBearerAuthorization {
-  type: "bearer";
-  token: string;
-}
-
-export type syncProfileStatusType = "synchronizing" | "success" | "failed";
-
-export interface SyncProfileStatus {
-  profileId: string;
-  status: syncProfileStatusType;
 }
 
 function getBaseName(filePath: string): string {
@@ -81,10 +57,6 @@ export class ProfilesService {
   private profileSelectedChangedBehaviorSubject = new BehaviorSubject<Profile | undefined>(undefined);
   profileSelectedChanged$ = this.profileSelectedChangedBehaviorSubject.asObservable();
 
-  private profileSyncStatusBehaviorSubject = new BehaviorSubject<SyncProfileStatus | undefined>(undefined);
-  profileSyncStatus$ = this.profileSyncStatusBehaviorSubject.asObservable();
-
-  private syncProfileFromRemoteTimeout = 10000;
   private initialized = false;
   private unlistenFileChanged?: UnlistenFn;
 
@@ -99,7 +71,6 @@ export class ProfilesService {
     if (this.initialized) return;
     this.initialized = true;
 
-    this.syncProfileFromRemoteTimeout = this.configManager.get<number>("http-timeout.sync-profile-from-remote", 10000)!;
     this.profilesBehaviorSubject.next(this.getProfiles());
     this.profileSelectedChangedBehaviorSubject.next(this.selectedProfile);
 
@@ -211,19 +182,17 @@ export class ProfilesService {
     }
     profiles.splice(index, 1);
     this.settingManager.set("profile.all", profiles);
+    const savedSelections = this.settingManager.get<Record<string, Record<string, string>>>("profile.selectedNodes");
+    if (savedSelections && profile.id in savedSelections) {
+      const nextSelections = { ...savedSelections };
+      delete nextSelections[profile.id];
+      this.settingManager.set("profile.selectedNodes", nextSelections);
+    }
     this.profilesBehaviorSubject.next(profiles);
     if (this.selectedProfile === undefined) {
       this.logger.info("The selected profile has been deleted, will shutdown sing-box process or disconnect remote sing-box");
       this.profileSelectedChangedBehaviorSubject.next(undefined);
     }
-  }
-
-  async saveProfileFromRemote(url: string, authorization?: SubscribeAuthorization): Promise<string> {
-    return invoke<string>("fetch_remote_profile", {
-      url,
-      authorization: authorization ?? null,
-      timeoutMs: this.syncProfileFromRemoteTimeout
-    });
   }
 
   /**
@@ -241,31 +210,5 @@ export class ProfilesService {
       port: Number(port),
       authorization
     });
-  }
-
-  /**
-   * sync file profile
-   * @param name
-   * @returns
-   */
-  async syncProfileByName(name: string): Promise<void> {
-    const profiles = this.getProfiles();
-    const index = profiles.findIndex((profile) => profile.name === name);
-    if (index === -1) return;
-    const profile = profiles[index] as FileProfile;
-    if (profile.type !== "file") return;
-    try {
-      this.profileSyncStatusBehaviorSubject.next({ profileId: profile.id, status: "synchronizing" });
-      const absolutePath = await this.saveProfileFromRemote(profile.subscribeUrl!, profile.subscribeAuthorization);
-      await invoke<void>("delete_file", { path: profile.path });
-      profile.path = absolutePath;
-      profile.updateTimestamp = new Date().getTime();
-      this.settingManager.set("profile.all", profiles);
-      this.profilesBehaviorSubject.next(profiles);
-      this.profileSyncStatusBehaviorSubject.next({ profileId: profile.id, status: "success" });
-    } catch (err) {
-      this.profileSyncStatusBehaviorSubject.next({ profileId: profile.id, status: "failed" });
-      throw err;
-    }
   }
 }

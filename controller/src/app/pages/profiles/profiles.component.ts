@@ -41,7 +41,7 @@ export class ProfilesComponent implements OnInit, OnDestroy {
   /**
    * for
    * 1. order
-   * 2. add local profile via OS file drag-and-drop
+   * 2. add profile via OS file drag-and-drop
    */
   bindDragEvent(): void {
     this.listElement.nativeElement.addEventListener("dragstart", this.onDragStart, false);
@@ -54,7 +54,7 @@ export class ProfilesComponent implements OnInit, OnDestroy {
         } else if (event.payload.type === "drop") {
           this.dragging.set(false);
           if (event.payload.paths.length > 0) {
-            this.profilesAddProvider.addLocalProfile(event.payload.paths);
+            this.profilesAddProvider.addProfiles(event.payload.paths);
           }
         } else {
           this.dragging.set(false);

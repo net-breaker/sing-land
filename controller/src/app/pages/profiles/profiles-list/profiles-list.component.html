@@ -7,13 +7,9 @@
       <div class="empty-title">{{ "profiles.empty.title" | t }}</div>
       <div class="empty-hint">{{ "profiles.empty.hint" | t }}</div>
       <div class="empty-actions">
-        <button type="button" class="btn" (click)="addLocal.emit()">
-          <app-icon name="file" [size]="15" />
-          <span>{{ "profiles.empty.chooseLocal" | t }}</span>
-        </button>
-        <button type="button" class="btn btn-primary" (click)="addRemote.emit()">
-          <app-icon name="globe" [size]="15" />
-          <span>{{ "profiles.empty.addRemote" | t }}</span>
+        <button type="button" class="btn btn-primary" (click)="addProfile.emit()">
+          <app-icon name="plus" [size]="15" />
+          <span>{{ "profiles.empty.add" | t }}</span>
         </button>
       </div>
     </div>

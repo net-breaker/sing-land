@@ -3435,7 +3435,6 @@ checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 name = "singland"
 version = "0.0.5"
 dependencies = [
- "base64 0.22.1",
  "chrono",
  "dirs 5.0.1",
  "notify",
