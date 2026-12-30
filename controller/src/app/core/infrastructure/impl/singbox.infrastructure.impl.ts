@@ -1,4 +1,3 @@
-import { NgZone } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { BehaviorSubject } from "rxjs";
@@ -18,7 +17,7 @@ export class SingboxInfrastructureImpl implements SingboxInfrastructure {
   currentStatus: SingboxStatus = "stopped";
   private unlistenFns: UnlistenFn[] = [];
 
-  constructor(private notificationProvider: NotificationProvider, private ngZone: NgZone) {}
+  constructor(private notificationProvider: NotificationProvider) {}
 
   async init(): Promise<void> {
     const initialStatus = await invoke<SingboxStatus>("get_singbox_status");
@@ -26,20 +25,16 @@ export class SingboxInfrastructureImpl implements SingboxInfrastructure {
     this.singboxStatusChangedBehaviorSubject.next(initialStatus);
 
     const unlistenStatus = await listen<SingboxStatus>("singbox://status", (event) => {
-      this.ngZone.run(() => {
-        this.currentStatus = event.payload;
-        this.singboxStatusChangedBehaviorSubject.next(event.payload);
-      });
+      this.currentStatus = event.payload;
+      this.singboxStatusChangedBehaviorSubject.next(event.payload);
     });
 
     const unlistenLog = await listen<Log>("singbox://log", (event) => {
-      this.ngZone.run(() => {
-        const log = event.payload;
-        this.singboxLogsBehaviorSubject.next(log);
-        if (log.level === "FATAL") {
-          this.notificationProvider.notification("Error", log.message);
-        }
-      });
+      const log = event.payload;
+      this.singboxLogsBehaviorSubject.next(log);
+      if (log.level === "FATAL") {
+        this.notificationProvider.notification("Error", log.message);
+      }
     });
 
     this.unlistenFns.push(unlistenStatus, unlistenLog);

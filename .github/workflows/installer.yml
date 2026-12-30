@@ -27,7 +27,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 24
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -89,11 +89,11 @@ jobs:
           Move-Item -Path .\artifacts\sing-box\*\sing-box.exe -Destination .\controller\resources\sing-box\ -Force
 
       - name: Install dependencies for controller
-        run: npm ci --legacy-peer-deps
+        run: npm ci
         working-directory: ./controller
 
       - name: Install dependencies for editor
-        run: npm ci --legacy-peer-deps
+        run: npm ci
         working-directory: ./editor
 
       - name: Install dependencies for singland

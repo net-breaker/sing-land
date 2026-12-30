@@ -1,24 +1,38 @@
-import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, ViewChild, signal } from "@angular/core";
 import { UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { ProfilesAddComponent } from "./profiles-add/profiles-add.component";
 import { ProfilesAddProvider } from "./profiles-add/profiles-add.provider";
+import { ProfilesListComponent } from "./profiles-list/profiles-list.component";
 
 @Component({
   selector: "app-profiles",
+  imports: [ProfilesListComponent, ProfilesAddComponent],
   templateUrl: "./profiles.component.html",
-  styleUrls: ["./profiles.component.scss"]
+  styleUrls: ["./profiles.component.less"],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfilesComponent implements OnInit, OnDestroy {
   @ViewChild("list", { static: true })
-  listElement!: ElementRef;
+  listElement!: ElementRef<HTMLElement>;
   @ViewChild("drag", { static: true })
-  dragElement!: ElementRef;
+  dragElement!: ElementRef<HTMLElement>;
 
-  dragging = false;
-  draggingForOrder = false;
+  readonly dragging = signal(false);
+  private draggingForOrder = false;
   private unlistenDragDrop?: UnlistenFn;
 
-  constructor(private profilesAddProvider: ProfilesAddProvider, private ngZone: NgZone) {}
+  private readonly onDragStart = () => {
+    this.draggingForOrder = true;
+  };
+
+  private readonly onDragEnd = () => {
+    if (this.draggingForOrder) {
+      this.draggingForOrder = false;
+    }
+  };
+
+  constructor(private profilesAddProvider: ProfilesAddProvider) {}
 
   ngOnInit(): void {
     this.bindDragEvent();
@@ -30,38 +44,21 @@ export class ProfilesComponent implements OnInit, OnDestroy {
    * 2. add local profile via OS file drag-and-drop
    */
   bindDragEvent(): void {
-    this.listElement.nativeElement.addEventListener(
-      "dragstart",
-      () => {
-        this.draggingForOrder = true;
-      },
-      false
-    );
-
-    this.listElement.nativeElement.addEventListener(
-      "dragend",
-      () => {
-        if (this.draggingForOrder) {
-          this.draggingForOrder = false;
-        }
-      },
-      false
-    );
+    this.listElement.nativeElement.addEventListener("dragstart", this.onDragStart, false);
+    this.listElement.nativeElement.addEventListener("dragend", this.onDragEnd, false);
 
     getCurrentWebview()
       .onDragDropEvent((event) => {
-        this.ngZone.run(() => {
-          if (event.payload.type === "enter" || event.payload.type === "over") {
-            if (!this.draggingForOrder) this.dragging = true;
-          } else if (event.payload.type === "drop") {
-            this.dragging = false;
-            if (event.payload.paths.length > 0) {
-              this.profilesAddProvider.addLocalProfile(event.payload.paths);
-            }
-          } else {
-            this.dragging = false;
+        if (event.payload.type === "enter" || event.payload.type === "over") {
+          if (!this.draggingForOrder) this.dragging.set(true);
+        } else if (event.payload.type === "drop") {
+          this.dragging.set(false);
+          if (event.payload.paths.length > 0) {
+            this.profilesAddProvider.addLocalProfile(event.payload.paths);
           }
-        });
+        } else {
+          this.dragging.set(false);
+        }
       })
       .then((unlisten) => {
         this.unlistenDragDrop = unlisten;
@@ -72,6 +69,8 @@ export class ProfilesComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.listElement.nativeElement.removeEventListener("dragstart", this.onDragStart, false);
+    this.listElement.nativeElement.removeEventListener("dragend", this.onDragEnd, false);
     this.unlistenDragDrop?.();
   }
 }

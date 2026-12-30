@@ -1,48 +1,58 @@
-import { Component, OnInit } from "@angular/core";
-import { Subscription, timer } from "rxjs";
+import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { FormsModule } from "@angular/forms";
+import { NzEmptyModule } from "ng-zorro-antd/empty";
+import { NzIconModule } from "ng-zorro-antd/icon";
+import { NzListModule } from "ng-zorro-antd/list";
+import { NzRadioModule } from "ng-zorro-antd/radio";
+import { timer } from "rxjs";
 import { Log } from "src/app/core/infrastructure/singbox.infrastructure";
 import { LogMonitorService } from "src/app/core/service/monitor-log.service";
 
 @Component({
   selector: "app-logs",
+  imports: [FormsModule, NzEmptyModule, NzIconModule, NzListModule, NzRadioModule],
   templateUrl: "./logs.component.html",
-  styleUrls: ["./logs.component.scss"]
+  styleUrls: ["./logs.component.less"],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class LogsComponent implements OnInit {
-  level = "ALL";
-  private logsSubscription: Subscription | undefined;
-  private viewRefreshSubscription: Subscription | undefined;
+export class LogsComponent {
+  readonly level = signal("ALL");
+  readonly viewLogs = signal<Log[]>([]);
 
   private allLogs: Log[] = [];
-  private filteredLogs: Log[] = [];
-  viewLogs: Log[] = [];
+  private dirty = false;
 
   constructor(private logMonitorService: LogMonitorService) {
-    this.viewRefreshSubscription = timer(0, 300).subscribe(() => {
-      this.viewLogs = this.filteredLogs;
-    });
-  }
-
-  ngOnInit(): void {
-    this.logsSubscription = this.logMonitorService.logs$.subscribe((logs) => {
+    this.logMonitorService.logs$.pipe(takeUntilDestroyed()).subscribe((logs) => {
       this.allLogs = logs;
-      this.filterLogs();
+      this.dirty = true;
     });
+
+    timer(0, 300)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        if (this.dirty) {
+          this.dirty = false;
+          this.refreshViewLogs();
+        }
+      });
   }
 
-  filterLogs() {
-    this.filteredLogs = this.allLogs.filter((log) => {
-      if (this.level === "ALL") return true;
-      return log.level == this.level;
-    });
+  onLevelChange(nextLevel: string): void {
+    this.level.set(nextLevel);
+    this.dirty = false;
+    this.refreshViewLogs();
   }
 
-  clear() {
+  clear(): void {
     this.logMonitorService.clearLogs();
   }
 
-  ngOnDestroy(): void {
-    this.logsSubscription?.unsubscribe();
-    this.viewRefreshSubscription?.unsubscribe();
+  private refreshViewLogs(): void {
+    const currentLevel = this.level();
+    const filtered =
+      currentLevel === "ALL" ? [...this.allLogs] : this.allLogs.filter((log) => log.level === currentLevel);
+    this.viewLogs.set(filtered);
   }
 }

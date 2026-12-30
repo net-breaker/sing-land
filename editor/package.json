@@ -15,41 +15,39 @@
       "command": "ng serve --port 8020"
     },
     "build:ng": {
-      "command": "ng build --aot --base-href ./"
+      "command": "ng build --base-href ./"
     }
   },
   "private": true,
   "dependencies": {
-    "@angular/animations": "^15.2.0",
-    "@angular/common": "^15.2.0",
-    "@angular/compiler": "^15.2.0",
-    "@angular/core": "^15.2.0",
-    "@angular/forms": "^15.2.0",
-    "@angular/platform-browser": "^15.2.0",
-    "@angular/platform-browser-dynamic": "^15.2.0",
-    "@angular/router": "^15.2.0",
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/forms": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@angular/router": "^22.3.4",
     "@tauri-apps/api": "^2.5.0",
-    "monaco-editor": "^0.36.1",
-    "monaco-editor-webpack-plugin": "^7.0.1",
-    "rxjs": "~7.8.0",
-    "sweetalert2": "^11.7.3",
-    "tslib": "^2.3.0",
-    "zone.js": "~0.12.0"
+    "monaco-editor": "^0.58.0",
+    "rxjs": "~7.8.2",
+    "sweetalert2": "^11.27.0",
+    "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@angular-builders/custom-webpack": "^15.0.0",
-    "@angular-devkit/build-angular": "^15.2.2",
-    "@angular/cli": "~15.2.2",
-    "@angular/compiler-cli": "^15.2.0",
-    "@types/jasmine": "~4.3.0",
-    "@types/node": "^18.15.3",
-    "jasmine-core": "~4.5.0",
-    "karma": "~6.4.0",
-    "karma-chrome-launcher": "~3.1.0",
-    "karma-coverage": "~2.2.0",
+    "@angular-builders/custom-webpack": "^22.0.1",
+    "@angular-devkit/build-angular": "~22.3.2",
+    "@angular/build": "~22.3.2",
+    "@angular/cli": "~22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
+    "@types/jasmine": "~5.1.0",
+    "@types/node": "^24.0.0",
+    "jasmine-core": "~5.13.0",
+    "karma": "~6.4.4",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.1",
     "karma-jasmine": "~5.1.0",
-    "karma-jasmine-html-reporter": "~2.0.0",
-    "typescript": "~4.9.4",
-    "wireit": "^0.9.5"
+    "karma-jasmine-html-reporter": "~2.3.0",
+    "monaco-editor-webpack-plugin": "^7.1.1",
+    "typescript": "~6.0.3",
+    "wireit": "^0.15.0"
   }
 }

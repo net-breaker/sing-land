@@ -1,4 +1,4 @@
-import { Injectable } from "@angular/core";
+import { Injectable, inject } from "@angular/core";
 import { getLogger } from "../infrastructure/logger.infrastructure";
 import { delay, merge } from "rxjs";
 import { SingboxManager } from "../manager/singbox.manager";
@@ -10,13 +10,16 @@ import { FileProfile, Profile, ProfilesService, RemoteProfile } from "./profiles
 export class SingboxService {
   private logger = getLogger("SingboxService");
 
+  private readonly profilesService = inject(ProfilesService);
+  private readonly singboxManager = inject(SingboxManager);
+
   localSingboxStatusChanged$ = this.singboxManager.localSingboxStatusChanged$;
   remoteSingboxStatusChanged$ = this.singboxManager.remoteSingboxStatusChanged$;
   singboxStatusChanged$ = merge(this.localSingboxStatusChanged$, this.remoteSingboxStatusChanged$);
 
   localSingboxLogs$ = this.singboxManager.localSingboxLogs$;
 
-  constructor(private profilesService: ProfilesService, private singboxManager: SingboxManager) {
+  constructor() {
     this.profilesService.profileSelectedChanged$.subscribe((profile) => {
       if (profile === undefined) {
         this.singboxManager.stopLocalSingboxOrDisconnectRemoteSingbox();

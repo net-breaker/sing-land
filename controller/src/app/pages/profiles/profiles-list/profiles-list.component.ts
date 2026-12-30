@@ -1,22 +1,28 @@
-import { Component, OnInit } from "@angular/core";
+import { AsyncPipe } from "@angular/common";
+import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
-import { NzContextMenuService, NzDropdownMenuComponent } from "ng-zorro-antd/dropdown";
-import { NzModalService } from "ng-zorro-antd/modal";
+import { NzContextMenuService, NzDropdownMenuComponent, NzDropdownModule } from "ng-zorro-antd/dropdown";
+import { NzGridModule } from "ng-zorro-antd/grid";
+import { NzMenuModule } from "ng-zorro-antd/menu";
+import { NzModalModule, NzModalService } from "ng-zorro-antd/modal";
 import { Observable } from "rxjs";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
 import { FileProfile, Profile, ProfilesService, RemoteProfile } from "src/app/core/service/profiles.service";
 import { ProfilesAddProvider } from "../profiles-add/profiles-add.provider";
+import { ProfilesItemComponent } from "../profiles-item/profiles-item.component";
 
 @Component({
   selector: "app-profiles-list",
+  imports: [AsyncPipe, NzGridModule, NzDropdownModule, NzMenuModule, NzModalModule, ProfilesItemComponent],
   templateUrl: "./profiles-list.component.html",
-  styleUrls: ["./profiles-list.component.scss"]
+  styleUrls: ["./profiles-list.component.less"],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProfilesListComponent implements OnInit {
-  profilesObservable: Observable<Profile[]>;
+export class ProfilesListComponent {
+  readonly profilesObservable: Observable<Profile[]>;
 
-  contextFileProfile: FileProfile | null = null;
-  contextRemoteProfile: RemoteProfile | null = null;
+  readonly contextFileProfile = signal<FileProfile | null>(null);
+  readonly contextRemoteProfile = signal<RemoteProfile | null>(null);
 
   constructor(
     private modal: NzModalService,
@@ -28,26 +34,25 @@ export class ProfilesListComponent implements OnInit {
     this.profilesObservable = profilesService.profiles$;
   }
 
-  ngOnInit(): void {}
-
   contextMenu($event: MouseEvent, menu: NzDropdownMenuComponent, profile: Profile): void {
-    this.contextFileProfile = profile.type === "file" ? (profile as FileProfile) : null;
-    this.contextRemoteProfile = profile.type === "remote" ? (profile as RemoteProfile) : null;
+    this.contextFileProfile.set(profile.type === "file" ? (profile as FileProfile) : null);
+    this.contextRemoteProfile.set(profile.type === "remote" ? (profile as RemoteProfile) : null);
     this.nzContextMenuService.create($event, menu);
   }
 
   contextMenuClick(operator: string): void {
-    const profile = (this.contextFileProfile || this.contextRemoteProfile)!;
+    const profile = (this.contextFileProfile() || this.contextRemoteProfile())!;
     switch (operator) {
       case "edit":
         this.profilesAddProvider.editProfile(profile);
         break;
-      case "coder":
+      case "coder": {
         const file = profile as FileProfile;
         invoke<void>("open_editor", { filePath: file.path }).catch((err) => {
           this.notificationProvider.notification("Open editor failed", err?.message ?? String(err));
         });
         break;
+      }
       case "sync":
         this.profilesService
           .syncProfileByName(profile.name)

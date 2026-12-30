@@ -41,7 +41,7 @@
       "../../controller/resources/sing-box": "sing-box",
       "../icons/logo-32.png": "icons/logo-32.png"
     },
-    "category": "Network",
+    "category": "Utility",
     "shortDescription": "A GUI for sing-box",
     "linux": {
       "deb": {},

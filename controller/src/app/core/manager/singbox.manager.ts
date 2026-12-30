@@ -25,8 +25,8 @@ export interface RemoteSingboxStartRequest extends SingboxStartRequest {
 export class SingboxManager {
   private logger = getLogger("SingboxManager");
 
-  localSingboxStatusChanged$ = this.singboxInfrastructure.singboxStatusChanged$;
-  localSingboxLogs$ = this.singboxInfrastructure.singboxLogs$;
+  localSingboxStatusChanged$: SingboxInfrastructure["singboxStatusChanged$"];
+  localSingboxLogs$: SingboxInfrastructure["singboxLogs$"];
 
   private isRemoteSingboxConnected: boolean = false;
   private remoteSingboxStatusChangedBehaviorSubject = new BehaviorSubject<RemoteSingboxStatus>("disconnected");
@@ -44,6 +44,8 @@ export class SingboxManager {
   singboxConfigChanged$ = this.singboxConfigChangedBehaviorSubject.asObservable();
 
   constructor(private singboxInfrastructure: SingboxInfrastructure) {
+    this.localSingboxStatusChanged$ = this.singboxInfrastructure.singboxStatusChanged$;
+    this.localSingboxLogs$ = this.singboxInfrastructure.singboxLogs$;
     this.singboxInfrastructure.singboxStatusChanged$.subscribe({
       next: (status) => {
         switch (status) {

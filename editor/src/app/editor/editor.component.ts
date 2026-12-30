@@ -1,8 +1,8 @@
-import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, ViewChild } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
+import * as monaco from "monaco-editor/editor/editor.api";
 import { SweetAlertResult } from "sweetalert2";
 import { AlertService } from "../core/alert.service";
 import { UtilsService } from "../core/utils.service";
@@ -16,7 +16,8 @@ function getBaseName(filePath: string): string {
 @Component({
   selector: "app-editor",
   templateUrl: "./editor.component.html",
-  styleUrls: ["./editor.component.scss"]
+  styleUrls: ["./editor.component.less"],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class EditorComponent implements OnInit, OnDestroy {
   @ViewChild("editor", { read: ElementRef, static: true })
@@ -28,7 +29,7 @@ export class EditorComponent implements OnInit, OnDestroy {
   private isPromptingClose = false;
   private unlistenFns: UnlistenFn[] = [];
 
-  constructor(private utilsService: UtilsService, private alertService: AlertService, private ngZone: NgZone) {}
+  constructor(private utilsService: UtilsService, private alertService: AlertService) {}
 
   async ngOnInit(): Promise<void> {
     this.filePath = await this.utilsService.resolveFilePath();
@@ -45,26 +46,22 @@ export class EditorComponent implements OnInit, OnDestroy {
     // watch file changes via Rust backend
     await invoke<void>("watch_editor_file", { filePath: this.filePath });
     const unlistenFileChanged = await listen<string>("editor://file-changed", (event) => {
-      this.ngZone.run(() => {
-        if (this.fileName !== getBaseName(event.payload)) return;
-        if (!this.fileContentChanged) {
-          this.reloadFileFromDisk(false, false);
-        }
-      });
+      if (this.fileName !== getBaseName(event.payload)) return;
+      if (!this.fileContentChanged) {
+        this.reloadFileFromDisk(false, false);
+      }
     });
 
     // observe native menu events
     const unlistenMenu = await listen<string>("editor://menu", (event) => {
-      this.ngZone.run(() => {
-        switch (event.payload) {
-          case "save":
-            this.saveFileToDisk();
-            break;
-          case "reload":
-            this.reloadFileFromDisk(true, true);
-            break;
-        }
-      });
+      switch (event.payload) {
+        case "save":
+          this.saveFileToDisk();
+          break;
+        case "reload":
+          this.reloadFileFromDisk(true, true);
+          break;
+      }
     });
 
     // intercept window close when there are unsaved changes
@@ -75,7 +72,7 @@ export class EditorComponent implements OnInit, OnDestroy {
       if (this.isPromptingClose) return;
       this.isPromptingClose = true;
       try {
-        const result: SweetAlertResult = await this.ngZone.run(() => this.alertService.saveChanges());
+        const result: SweetAlertResult = await this.alertService.saveChanges();
         if (result.isConfirmed) {
           await this.saveFileToDisk();
         }

@@ -11,10 +11,11 @@
 </ng-template>
 <!-- add/update - local file -->
 <nz-modal
-  [(nzVisible)]="isLocalFileModalVisible"
-  [nzOkLoading]="isLocalFileModalOKLoadding"
-  nzTitle="{{ isEditing ? 'Update' : 'Add' }} local profile"
-  nzOkText="{{ isEditing ? 'Update' : 'Add' }}"
+  [nzVisible]="isLocalFileModalVisible()"
+  (nzVisibleChange)="isLocalFileModalVisible.set($event)"
+  [nzOkLoading]="isLocalFileModalOKLoadding()"
+  nzTitle="{{ isEditing() ? 'Update' : 'Add' }} local profile"
+  nzOkText="{{ isEditing() ? 'Update' : 'Add' }}"
   nzCancelText="Cancel"
   (nzOnOk)="submitLocalFileProfile()"
   (nzOnCancel)="cancelLocalFileProfile()"
@@ -30,7 +31,7 @@
       <nz-form-item>
         <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="path">Path</nz-form-label>
         <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="The input is not valid path!">
-          <input nz-input formControlName="path" id="path" [disabled]="isEditing" />
+          <input nz-input formControlName="path" id="path" />
         </nz-form-control>
       </nz-form-item>
     </form>
@@ -38,13 +39,14 @@
 </nz-modal>
 <!-- add/update - remote file -->
 <nz-modal
-  [(nzVisible)]="isRemoteFileModalVisible"
-  [nzOkLoading]="isRemoteFileModalOKLoadding"
-  nzTitle="{{ isEditing ? 'Update' : 'Add' }} remote profile"
-  nzOkText="{{ isEditing ? 'Update' : 'Add' }}"
+  [nzVisible]="isRemoteFileModalVisible()"
+  (nzVisibleChange)="isRemoteFileModalVisible.set($event)"
+  [nzOkLoading]="isRemoteFileModalOKLoadding()"
+  nzTitle="{{ isEditing() ? 'Update' : 'Add' }} remote profile"
+  nzOkText="{{ isEditing() ? 'Update' : 'Add' }}"
   nzCancelText="Cancel"
   (nzOnOk)="submitRemoteFileProfile()"
-  (nzOnCancel)="isRemoteFileModalVisible = false"
+  (nzOnCancel)="isRemoteFileModalVisible.set(false)"
 >
   <ng-container *nzModalContent>
     <form nz-form [formGroup]="remoteFileProfileForm">
@@ -70,19 +72,19 @@
           </nz-select>
         </nz-form-control>
       </nz-form-item>
-      <nz-form-item [hidden]="remoteFileProfileForm.value.authorization !== 'basic'">
+      <nz-form-item [hidden]="remoteAuthorization() !== 'basic'">
         <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="username">Username</nz-form-label>
         <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="The input is not valid Username!">
           <input nz-input formControlName="username" id="username" />
         </nz-form-control>
       </nz-form-item>
-      <nz-form-item [hidden]="remoteFileProfileForm.value.authorization !== 'basic'">
+      <nz-form-item [hidden]="remoteAuthorization() !== 'basic'">
         <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="password">Password</nz-form-label>
         <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="The input is not valid Password!">
           <input nz-input formControlName="password" id="password" />
         </nz-form-control>
       </nz-form-item>
-      <nz-form-item [hidden]="remoteFileProfileForm.value.authorization !== 'bearer'">
+      <nz-form-item [hidden]="remoteAuthorization() !== 'bearer'">
         <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="token">Token</nz-form-label>
         <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="The input is not valid Token!">
           <input nz-input formControlName="token" id="token" />
@@ -93,13 +95,14 @@
 </nz-modal>
 <!-- add/update - remote connection -->
 <nz-modal
-  [(nzVisible)]="isRemoteConnectionModalVisible"
-  [nzOkLoading]="isRemoteConnectionModalOKLoadding"
-  nzTitle="{{ isEditing ? 'Update' : 'Add' }} remote connection"
-  nzOkText="{{ isEditing ? 'Update' : 'Add' }}"
+  [nzVisible]="isRemoteConnectionModalVisible()"
+  (nzVisibleChange)="isRemoteConnectionModalVisible.set($event)"
+  [nzOkLoading]="isRemoteConnectionModalOKLoadding()"
+  nzTitle="{{ isEditing() ? 'Update' : 'Add' }} remote connection"
+  nzOkText="{{ isEditing() ? 'Update' : 'Add' }}"
   nzCancelText="Cancel"
   (nzOnOk)="submitRemoteConnectionProfile()"
-  (nzOnCancel)="isRemoteConnectionModalVisible = false"
+  (nzOnCancel)="isRemoteConnectionModalVisible.set(false)"
 >
   <ng-container *nzModalContent>
     <form nz-form [formGroup]="remoteConnectionProfileForm">
@@ -112,15 +115,13 @@
       <nz-form-item>
         <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="host">Host</nz-form-label>
         <nz-form-control [nzSm]="14" [nzXs]="24" [nzValidateStatus]="remoteConnectionProfileForm.controls['host']" nzErrorTip="Please input remote connection's host!">
-          <nz-input-group [nzAddOnBefore]="addOnBeforeTemplate">
-            <ng-template #addOnBeforeTemplate>
-              <nz-select formControlName="schema" class="schema-select">
-                <nz-option nzLabel="http" nzValue="http://"></nz-option>
-                <nz-option nzLabel="https" nzValue="https://"></nz-option>
-              </nz-select>
-            </ng-template>
+          <nz-input-wrapper>
+            <nz-select nzInputAddonBefore formControlName="schema" class="schema-select">
+              <nz-option nzLabel="http" nzValue="http://"></nz-option>
+              <nz-option nzLabel="https" nzValue="https://"></nz-option>
+            </nz-select>
             <input nz-input formControlName="host" id="host" placeholder="127.0.0.1" />
-          </nz-input-group>
+          </nz-input-wrapper>
         </nz-form-control>
       </nz-form-item>
       <nz-form-item>

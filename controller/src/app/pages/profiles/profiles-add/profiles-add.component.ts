@@ -1,7 +1,16 @@
-import { Component, OnInit } from "@angular/core";
-import { UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, Validators } from "@angular/forms";
+import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, Validators } from "@angular/forms";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
+import { NzButtonModule } from "ng-zorro-antd/button";
+import { NzFormModule } from "ng-zorro-antd/form";
+import { NzIconModule } from "ng-zorro-antd/icon";
+import { NzInputModule } from "ng-zorro-antd/input";
+import { NzInputNumberModule } from "ng-zorro-antd/input-number";
+import { NzModalModule } from "ng-zorro-antd/modal";
+import { NzPopoverModule } from "ng-zorro-antd/popover";
+import { NzSelectModule } from "ng-zorro-antd/select";
 import { Observable, Observer, timer } from "rxjs";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
 import {
@@ -23,25 +32,41 @@ function getBaseName(filePath: string): string {
 
 @Component({
   selector: "app-profiles-add",
+  imports: [
+    ReactiveFormsModule,
+    NzPopoverModule,
+    NzSelectModule,
+    NzFormModule,
+    NzModalModule,
+    NzInputModule,
+    NzInputNumberModule,
+    NzIconModule,
+    NzButtonModule
+  ],
   templateUrl: "./profiles-add.component.html",
-  styleUrls: ["./profiles-add.component.scss"]
+  styleUrls: ["./profiles-add.component.less"],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProfilesAddComponent implements OnInit {
+export class ProfilesAddComponent {
   uuidJoiner = /-/g;
   urlRegex = "^((https|http)?:\\/\\/)[^\\s]+";
 
-  isLocalFileModalVisible = false;
-  isLocalFileModalOKLoadding = false;
+  readonly isLocalFileModalVisible = signal(false);
+  readonly isLocalFileModalOKLoadding = signal(false);
   localFileProfileForm!: UntypedFormGroup;
   addLocalFileQueue: string[] = []; // path
 
-  isRemoteFileModalVisible = false;
-  isRemoteFileModalOKLoadding = false;
+  readonly isRemoteFileModalVisible = signal(false);
+  readonly isRemoteFileModalOKLoadding = signal(false);
+  readonly remoteAuthorization = signal<string>("none");
   remoteFileProfileForm!: UntypedFormGroup;
 
-  isRemoteConnectionModalVisible = false;
-  isRemoteConnectionModalOKLoadding = false;
+  readonly isRemoteConnectionModalVisible = signal(false);
+  readonly isRemoteConnectionModalOKLoadding = signal(false);
   remoteConnectionProfileForm!: UntypedFormGroup;
+
+  readonly isEditing = signal(false);
+  editingProfile: Profile | undefined;
 
   constructor(
     private fb: UntypedFormBuilder,
@@ -73,6 +98,12 @@ export class ProfilesAddComponent implements OnInit {
       password: [null]
     });
 
+    this.remoteFileProfileForm.controls["authorization"].valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((value: string | null) => {
+        this.remoteAuthorization.set(value ?? "none");
+      });
+
     this.remoteConnectionProfileForm = this.fb.group({
       name: [null, [Validators.required], [this.nameExistedRequired]],
       schema: ["http://"],
@@ -80,20 +111,22 @@ export class ProfilesAddComponent implements OnInit {
       port: [null, [Validators.required]],
       authorization: [null, [Validators.required]]
     });
-  }
 
-  ngOnInit(): void {
-    this.profilesAddProvider.profilesEditObservable.subscribe((profile: Profile | undefined) => {
-      if (profile === undefined) return;
-      this.editingProfile = profile;
-      this.showEditProfileModal();
-    });
+    this.profilesAddProvider.profilesEditObservable
+      .pipe(takeUntilDestroyed())
+      .subscribe((profile: Profile | undefined) => {
+        if (profile === undefined) return;
+        this.editingProfile = profile;
+        this.showEditProfileModal();
+      });
 
-    this.profilesAddProvider.localProfilesAdd$.subscribe(async (filePaths: string[] | undefined) => {
-      if (filePaths === undefined || filePaths.length === 0) return;
-      await this.pushLocalFileToAddQueue(filePaths);
-      this.fetchFromLocalFileQueueThenShowModal();
-    });
+    this.profilesAddProvider.localProfilesAdd$
+      .pipe(takeUntilDestroyed())
+      .subscribe(async (filePaths: string[] | undefined) => {
+        if (filePaths === undefined || filePaths.length === 0) return;
+        await this.pushLocalFileToAddQueue(filePaths);
+        this.fetchFromLocalFileQueueThenShowModal();
+      });
   }
 
   async selectLocalFiles(): Promise<void> {
@@ -113,7 +146,7 @@ export class ProfilesAddComponent implements OnInit {
         observer.next(null);
       } else {
         const name = control.value.trim();
-        if (this.isEditing && this.editingProfile!.name === name) {
+        if (this.isEditing() && this.editingProfile!.name === name) {
           observer.next(null);
         } else if (this.profilesService.existsName(name)) {
           observer.next({
@@ -134,7 +167,7 @@ export class ProfilesAddComponent implements OnInit {
   }
 
   fetchFromLocalFileQueueThenShowModal(): void {
-    this.isEditing = false;
+    this.isEditing.set(false);
     if (this.addLocalFileQueue.length > 0) {
       const profilePath = this.addLocalFileQueue.shift()!;
       const fileName = getBaseName(profilePath);
@@ -143,12 +176,12 @@ export class ProfilesAddComponent implements OnInit {
         path: profilePath
       });
       this.localFileProfileForm.controls["path"].enable();
-      this.isLocalFileModalVisible = true;
+      this.isLocalFileModalVisible.set(true);
     }
   }
 
   cancelLocalFileProfile(): void {
-    this.isLocalFileModalVisible = false;
+    this.isLocalFileModalVisible.set(false);
     timer(300).subscribe(() => {
       this.fetchFromLocalFileQueueThenShowModal();
     });
@@ -160,24 +193,24 @@ export class ProfilesAddComponent implements OnInit {
       this.localFileProfileForm.controls[i].updateValueAndValidity();
     }
     if (!this.localFileProfileForm.valid) return;
-    this.isLocalFileModalOKLoadding = true;
+    this.isLocalFileModalOKLoadding.set(true);
 
     // check file exists
-    const profilePath = this.isEditing ? (this.editingProfile! as FileProfile).path : this.localFileProfileForm.value.path;
+    const profilePath = this.isEditing() ? (this.editingProfile! as FileProfile).path : this.localFileProfileForm.value.path;
     const exists = await invoke<boolean>("file_exists", { path: profilePath });
     if (!exists) {
       this.notificationProvider.notification("File not exists", "Can not find file: " + this.localFileProfileForm.value.path);
-      this.isLocalFileModalOKLoadding = false;
+      this.isLocalFileModalOKLoadding.set(false);
       return;
     }
 
     try {
-      if (!this.isEditing) await this.addLocalFileProfile();
+      if (!this.isEditing()) await this.addLocalFileProfile();
       else this.updateLocalFileProfile();
     } catch (err: any) {
       this.notificationProvider.notification("Add profile failed", err?.message ?? String(err));
     } finally {
-      this.isLocalFileModalOKLoadding = false;
+      this.isLocalFileModalOKLoadding.set(false);
     }
   }
 
@@ -193,17 +226,18 @@ export class ProfilesAddComponent implements OnInit {
       path: targetPath
     };
     this.profilesService.addProfile(profile);
-    this.isLocalFileModalVisible = false;
+    this.isLocalFileModalVisible.set(false);
     timer(300).subscribe(() => {
       this.fetchFromLocalFileQueueThenShowModal();
     });
   }
 
   showAddRemoteFileProfileModal(): void {
-    this.isEditing = false;
+    this.isEditing.set(false);
     this.remoteFileProfileForm.reset();
     this.remoteFileProfileForm.controls["authorization"].setValue("none");
-    this.isRemoteFileModalVisible = true;
+    this.remoteAuthorization.set("none");
+    this.isRemoteFileModalVisible.set(true);
   }
 
   async submitRemoteFileProfile(): Promise<void> {
@@ -212,15 +246,15 @@ export class ProfilesAddComponent implements OnInit {
       this.remoteFileProfileForm.controls[i].updateValueAndValidity();
     }
     if (!this.remoteFileProfileForm.valid) return;
-    this.isRemoteFileModalOKLoadding = true;
+    this.isRemoteFileModalOKLoadding.set(true);
     try {
-      if (!this.isEditing) await this.addRemoteFileProfile();
+      if (!this.isEditing()) await this.addRemoteFileProfile();
       else await this.updateRemoteFileProfile();
     } catch (e: any) {
-      const title = this.isEditing ? "Update remote profile failed" : "Add remote profile failed";
+      const title = this.isEditing() ? "Update remote profile failed" : "Add remote profile failed";
       this.notificationProvider.notification(title, e?.message ?? String(e));
     } finally {
-      this.isRemoteFileModalOKLoadding = false;
+      this.isRemoteFileModalOKLoadding.set(false);
     }
   }
 
@@ -261,14 +295,14 @@ export class ProfilesAddComponent implements OnInit {
       subscribeAuthorization: authorization
     };
     this.profilesService.addProfile(profile);
-    this.isRemoteFileModalVisible = false;
+    this.isRemoteFileModalVisible.set(false);
   }
 
   showAddRemoteConnectionProfileModal(): void {
-    this.isEditing = false;
+    this.isEditing.set(false);
     this.remoteConnectionProfileForm.reset();
     this.remoteConnectionProfileForm.patchValue({ schema: "http://" });
-    this.isRemoteConnectionModalVisible = true;
+    this.isRemoteConnectionModalVisible.set(true);
   }
 
   async submitRemoteConnectionProfile(): Promise<void> {
@@ -277,15 +311,15 @@ export class ProfilesAddComponent implements OnInit {
       this.remoteConnectionProfileForm.controls[i].updateValueAndValidity();
     }
     if (!this.remoteConnectionProfileForm.valid) return;
-    this.isRemoteConnectionModalOKLoadding = true;
+    this.isRemoteConnectionModalOKLoadding.set(true);
     try {
-      if (!this.isEditing) await this.addRemoteConnectionProfile();
+      if (!this.isEditing()) await this.addRemoteConnectionProfile();
       else await this.updateRemoteConnectionProfile();
     } catch (e: any) {
-      const title = this.isEditing ? "Edit remote connection failed" : "Update remote connection failed";
+      const title = this.isEditing() ? "Edit remote connection failed" : "Update remote connection failed";
       this.notificationProvider.notification(title, e?.message ?? String(e));
     } finally {
-      this.isRemoteConnectionModalOKLoadding = false;
+      this.isRemoteConnectionModalOKLoadding.set(false);
     }
   }
 
@@ -308,14 +342,11 @@ export class ProfilesAddComponent implements OnInit {
       version: version
     };
     this.profilesService.addProfile(profile);
-    this.isRemoteConnectionModalVisible = false;
+    this.isRemoteConnectionModalVisible.set(false);
   }
 
-  isEditing = false;
-  editingProfile: Profile | undefined;
-
   showEditProfileModal(): void {
-    this.isEditing = true;
+    this.isEditing.set(true);
     if (this.editingProfile!.type === "file") {
       const fileProfile = this.editingProfile as FileProfile;
       if (fileProfile.subscribeUrl === undefined) {
@@ -324,13 +355,16 @@ export class ProfilesAddComponent implements OnInit {
           path: fileProfile.path
         });
         this.localFileProfileForm.controls["path"].disable();
-        this.isLocalFileModalVisible = true;
+        this.isLocalFileModalVisible.set(true);
       } else {
+        const authType = fileProfile.subscribeAuthorization?.type ?? "none";
         this.remoteFileProfileForm.patchValue({
           name: fileProfile.name,
-          url: fileProfile.subscribeUrl
+          url: fileProfile.subscribeUrl,
+          authorization: authType
         });
-        this.isRemoteFileModalVisible = true;
+        this.remoteAuthorization.set(authType);
+        this.isRemoteFileModalVisible.set(true);
       }
     } else {
       const remoteProfile = this.editingProfile as RemoteProfile;
@@ -341,7 +375,7 @@ export class ProfilesAddComponent implements OnInit {
         port: remoteProfile.port,
         authorization: remoteProfile.authorization
       });
-      this.isRemoteConnectionModalVisible = true;
+      this.isRemoteConnectionModalVisible.set(true);
     }
   }
 
@@ -350,7 +384,7 @@ export class ProfilesAddComponent implements OnInit {
     profile.name = this.localFileProfileForm.value.name.trim();
     profile.updateTimestamp = new Date().getTime();
     this.profilesService.updateProfile(profile);
-    this.isLocalFileModalVisible = false;
+    this.isLocalFileModalVisible.set(false);
   }
 
   async updateRemoteFileProfile(): Promise<void> {
@@ -393,7 +427,7 @@ export class ProfilesAddComponent implements OnInit {
     this.profilesService.updateProfile(profile);
     const fileProfile = this.editingProfile as FileProfile;
     await invoke<void>("delete_file", { path: fileProfile.path });
-    this.isRemoteFileModalVisible = false;
+    this.isRemoteFileModalVisible.set(false);
   }
 
   async updateRemoteConnectionProfile(): Promise<void> {
@@ -416,6 +450,6 @@ export class ProfilesAddComponent implements OnInit {
       version: version
     };
     this.profilesService.updateProfile(profile);
-    this.isRemoteConnectionModalVisible = false;
+    this.isRemoteConnectionModalVisible.set(false);
   }
 }

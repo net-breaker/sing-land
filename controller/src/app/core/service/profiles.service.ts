@@ -1,4 +1,4 @@
-import { Injectable, NgZone } from "@angular/core";
+import { Injectable } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { BehaviorSubject, interval } from "rxjs";
@@ -90,8 +90,7 @@ export class ProfilesService {
   constructor(
     private notificationProvider: NotificationProvider,
     private settingManager: SettingManager,
-    private configManager: ConfigManager,
-    private ngZone: NgZone
+    private configManager: ConfigManager
   ) {}
 
   async init(): Promise<void> {
@@ -110,19 +109,17 @@ export class ProfilesService {
   }
 
   private async hotReloadFileProfileWhenChanged(): Promise<void> {
-    this.unlistenFileChanged = await listen<string>("profiles://file-changed", (event) => {
-      this.ngZone.run(async () => {
-        try {
-          if (this.selectedProfile?.type !== "file") return;
-          const fileProfile = this.selectedProfile as FileProfile;
-          if (getBaseName(fileProfile.path) !== getBaseName(event.payload)) return;
-          this.logger.info("File profile changed, will reload");
-          await this.selectProfile(fileProfile.id);
-        } catch (err: any) {
-          this.logger.error("File profile hot reload failed", err?.message ?? String(err));
-          this.notificationProvider.notification("File profile hot reload failed", err?.message ?? String(err));
-        }
-      });
+    this.unlistenFileChanged = await listen<string>("profiles://file-changed", async (event) => {
+      try {
+        if (this.selectedProfile?.type !== "file") return;
+        const fileProfile = this.selectedProfile as FileProfile;
+        if (getBaseName(fileProfile.path) !== getBaseName(event.payload)) return;
+        this.logger.info("File profile changed, will reload");
+        await this.selectProfile(fileProfile.id);
+      } catch (err: any) {
+        this.logger.error("File profile hot reload failed", err?.message ?? String(err));
+        this.notificationProvider.notification("File profile hot reload failed", err?.message ?? String(err));
+      }
     });
   }
 

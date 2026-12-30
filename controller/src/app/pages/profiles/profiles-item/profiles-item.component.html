@@ -1,22 +1,29 @@
-<div class="profile {{ loadding ? 'loadding' : '' }} {{ selected ? 'active' : '' }}" *ngIf="fileProfile" draggable="true" (click)="selectProfile()">
-  <div class="title">
-    {{ fileProfile.name }}
-  </div>
-  <div class="sub">
-    <div class="type">
-      <ng-container *ngIf="fileProfile.subscribeUrl === undefined"> local file </ng-container>
-      <ng-container *ngIf="fileProfile.subscribeUrl !== undefined"> remote file </ng-container>
+@if (fileProfile(); as file) {
+  <div class="profile {{ loadding() ? 'loadding' : '' }} {{ selected() ? 'active' : '' }}" draggable="true" (click)="selectProfile()">
+    <div class="title">
+      {{ file.name }}
     </div>
-    <div class="duration">{{ (fileProfile.updateTimestamp ? fileProfile.updateTimestamp : fileProfile.createTimestamp) | durationTime }}</div>
+    <div class="sub">
+      <div class="type">
+        @if (file.subscribeUrl === undefined) {
+          local file
+        } @else {
+          remote file
+        }
+      </div>
+      <div class="duration">{{ (file.updateTimestamp ? file.updateTimestamp : file.createTimestamp) | durationTime }}</div>
+    </div>
   </div>
-</div>
+}
 
-<div class="profile {{ loadding ? 'loadding' : '' }} {{ selected ? 'active' : '' }}" *ngIf="remoteProfile" title="{{ remoteProfile.name }}&#10;{{ type }}" draggable="true" (click)="selectProfile()">
-  <div class="title">
-    {{ remoteProfile.name }}
+@if (remoteProfile(); as remote) {
+  <div class="profile {{ loadding() ? 'loadding' : '' }} {{ selected() ? 'active' : '' }}" title="{{ remote.name }}&#10;{{ type() }}" draggable="true" (click)="selectProfile()">
+    <div class="title">
+      {{ remote.name }}
+    </div>
+    <div class="sub">
+      <div class="type">remote connection</div>
+      <div class="duration">{{ (remote.updateTimestamp ? remote.updateTimestamp : remote.createTimestamp) | durationTime }}</div>
+    </div>
   </div>
-  <div class="sub">
-    <div class="type">remote connection</div>
-    <div class="duration">{{ (remoteProfile.updateTimestamp ? remoteProfile.updateTimestamp : remoteProfile.createTimestamp) | durationTime }}</div>
-  </div>
-</div>
+}

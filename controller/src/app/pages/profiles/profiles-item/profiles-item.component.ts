@@ -1,66 +1,72 @@
-import { Component, Input, OnInit } from "@angular/core";
-import { firstValueFrom, take, timer } from "rxjs";
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { firstValueFrom, timer } from "rxjs";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
 import { FileProfile, Profile, ProfilesService, RemoteProfile } from "src/app/core/service/profiles.service";
+import { DurationTimePipe } from "src/app/pipe/duration-time.pipe";
 
 @Component({
   selector: "app-profiles-item",
+  imports: [DurationTimePipe],
   templateUrl: "./profiles-item.component.html",
-  styleUrls: ["./profiles-item.component.scss"]
+  styleUrls: ["./profiles-item.component.less"],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProfilesItemComponent implements OnInit {
-  @Input()
-  profile?: Profile;
-  selected: boolean = false;
-  loadding: boolean = false;
+export class ProfilesItemComponent {
+  private readonly profilesService = inject(ProfilesService);
+  private readonly notificationProvider = inject(NotificationProvider);
 
-  type: string = "unknown";
-  fileProfile?: FileProfile;
-  remoteProfile?: RemoteProfile;
+  readonly profile = input<Profile>();
+  private readonly selectedProfile = toSignal(this.profilesService.profileSelectedChanged$);
+  private readonly syncStatus = toSignal(this.profilesService.profileSyncStatus$);
+  private readonly selecting = signal(false);
 
-  constructor(private profilesService: ProfilesService, private notificationProvider: NotificationProvider) {}
+  readonly selected = computed<boolean>(() => {
+    const selected = this.selectedProfile();
+    const current = this.profile();
+    return selected !== undefined && current !== undefined && selected.id === current.id;
+  });
 
-  ngOnInit(): void {
-    this.profilesService.profileSelectedChanged$.subscribe((selectedProfile) => {
-      if (selectedProfile === undefined || this.profile === undefined) return;
-      this.selected = selectedProfile!.id === this.profile!.id;
-    });
+  readonly loadding = computed<boolean>(() => {
+    if (this.selecting()) return true;
+    const status = this.syncStatus();
+    const current = this.profile();
+    return status !== undefined && current !== undefined && status.profileId === current.id && status.status === "synchronizing";
+  });
 
-    this.profilesService.profileSyncStatus$.subscribe((profileSyncStatus) => {
-      if (profileSyncStatus === undefined || profileSyncStatus?.profileId !== this.profile?.id) return;
-      switch (profileSyncStatus.status) {
-        case "synchronizing":
-          this.loadding = true;
-          break;
-        default:
-          this.loadding = false;
-          break;
-      }
-    });
+  readonly fileProfile = computed<FileProfile | undefined>(() => {
+    const current = this.profile();
+    return current?.type === "file" ? (current as FileProfile) : undefined;
+  });
 
-    switch (this.profile?.type) {
-      case "file":
-        this.fileProfile = this.profile as FileProfile;
-        this.type = this.fileProfile.subscribeUrl === undefined ? "local file" : "remote file";
-        break;
-      case "remote":
-        this.type = "remote connection";
-        this.remoteProfile = this.profile as RemoteProfile;
-        break;
+  readonly remoteProfile = computed<RemoteProfile | undefined>(() => {
+    const current = this.profile();
+    return current?.type === "remote" ? (current as RemoteProfile) : undefined;
+  });
+
+  readonly type = computed<string>(() => {
+    const file = this.fileProfile();
+    if (file) {
+      return file.subscribeUrl === undefined ? "local file" : "remote file";
     }
-  }
+    if (this.remoteProfile()) {
+      return "remote connection";
+    }
+    return "unknown";
+  });
 
   async selectProfile(): Promise<void> {
-    if (this.selected || this.loadding) return;
+    const current = this.profile();
+    if (!current || this.selected() || this.loadding()) return;
     try {
-      this.loadding = true;
+      this.selecting.set(true);
       // for ui animation
       await firstValueFrom(timer(1000));
-      await this.profilesService.selectProfile(this.profile!.id);
+      await this.profilesService.selectProfile(current.id);
     } catch (e: any) {
-      this.notificationProvider.notification("Change profile failed", e.message);
+      this.notificationProvider.notification("Change profile failed", e?.message ?? String(e));
     } finally {
-      this.loadding = false;
+      this.selecting.set(false);
     }
   }
 }

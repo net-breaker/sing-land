@@ -7,7 +7,8 @@
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
-          "style": "scss"
+          "style": "less",
+          "changeDetection": "OnPush"
         }
       },
       "root": "",
@@ -20,11 +21,15 @@
             "outputPath": "dist/editor",
             "index": "src/index.html",
             "main": "src/main.ts",
-            "polyfills": ["zone.js"],
+            "polyfills": [],
             "tsConfig": "tsconfig.app.json",
-            "inlineStyleLanguage": "scss",
+            "inlineStyleLanguage": "less",
             "assets": ["src/favicon.ico", "src/assets"],
-            "styles": ["src/styles.scss"],
+            "styles": [
+              "node_modules/monaco-editor/min/vs/editor/editor.main.css",
+              "node_modules/sweetalert2/dist/sweetalert2.min.css",
+              "src/styles.less"
+            ],
             "scripts": [],
             "customWebpackConfig": {
               "path": "./angular.webpack.js",
@@ -41,8 +46,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kb",
-                  "maximumError": "5mb"
+                  "maximumWarning": "6mb",
+                  "maximumError": "8mb"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -67,10 +72,10 @@
           "builder": "@angular-builders/custom-webpack:dev-server",
           "configurations": {
             "production": {
-              "browserTarget": "editor:build:production"
+              "buildTarget": "editor:build:production"
             },
             "development": {
-              "browserTarget": "editor:build:development"
+              "buildTarget": "editor:build:development"
             }
           },
           "defaultConfiguration": "development"
@@ -78,18 +83,31 @@
         "extract-i18n": {
           "builder": "@angular-builders/custom-webpack:extract-i18n",
           "options": {
-            "browserTarget": "editor:build"
+            "buildTarget": "editor:build"
           }
         },
         "test": {
-          "builder": "@angular-devkit/build-angular:karma",
+          "builder": "@angular-builders/custom-webpack:karma",
           "options": {
-            "polyfills": ["zone.js", "zone.js/testing"],
+            "polyfills": [],
             "tsConfig": "tsconfig.spec.json",
-            "inlineStyleLanguage": "scss",
+            "inlineStyleLanguage": "less",
             "assets": ["src/favicon.ico", "src/assets"],
-            "styles": ["src/styles.scss"],
-            "scripts": []
+            "styles": [
+              "node_modules/monaco-editor/min/vs/editor/editor.main.css",
+              "node_modules/sweetalert2/dist/sweetalert2.min.css",
+              "src/styles.less"
+            ],
+            "scripts": [],
+            "customWebpackConfig": {
+              "path": "./angular.webpack.js",
+              "mergeStrategies": {
+                "module.rules": "append",
+                "module.externals": "prepend",
+                "module.plugins": "prepend"
+              },
+              "replaceDuplicatePlugins": true
+            }
           }
         }
       }

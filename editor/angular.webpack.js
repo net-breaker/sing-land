@@ -1,7 +1,7 @@
 const MonacoWebpackPlugin = require("monaco-editor-webpack-plugin");
 const path = require("path");
 
-const MONACO_DIR = path.join(__dirname, "node_modules/monaco-editor");
+const MONACO_DIR = path.join(__dirname, "node_modules/monaco-editor/esm");
 
 module.exports = {
   module: {
@@ -13,5 +13,5 @@ module.exports = {
       }
     ]
   },
-  plugins: [new MonacoWebpackPlugin()]
+  plugins: [new MonacoWebpackPlugin({ languages: ["json"] })]
 };
