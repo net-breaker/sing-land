@@ -120,6 +120,7 @@ pub fn run() {
             profiles::file_exists,
             profiles::is_file,
             profiles::read_text_file,
+            profiles::read_wireguard_conf_file,
             profiles::write_text_file,
             profiles::delete_file,
             profiles::copy_profile_file,

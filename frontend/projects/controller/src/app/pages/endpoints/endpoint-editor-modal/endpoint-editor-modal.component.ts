@@ -217,7 +217,7 @@ export class EndpointEditorModalComponent {
         filters: [{ name: "WireGuard Config", extensions: ["conf", "txt"] }]
       });
       if (!selected || Array.isArray(selected)) return;
-      const text = await invoke<string>("read_text_file", { path: selected });
+      const text = await invoke<string>("read_wireguard_conf_file", { path: selected });
       this.importConfText.set(text);
       await this.onParseWgConf();
     } catch (err) {
