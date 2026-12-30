@@ -291,6 +291,77 @@
           </div>
         </div>
       </div>
+
+      <div class="section-group">
+        <div class="section-label">{{ "settings.updates.title" | t }}</div>
+        <div class="settings-card aether-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-title" for="setting-auto-check-updates">
+                {{ "settings.updates.autoCheckTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.updates.autoCheckDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch">
+                <input
+                  id="setting-auto-check-updates"
+                  type="checkbox"
+                  [checked]="updaterService.settings().autoCheck"
+                  [disabled]="updaterService.updatingSettings()"
+                  (change)="onAutoCheckUpdatesChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div
+            class="setting-row"
+            [class.setting-row-disabled]="!updaterService.settings().autoCheck"
+          >
+            <div class="setting-info">
+              <label class="setting-title" for="setting-auto-download-updates">
+                {{ "settings.updates.autoDownloadTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.updates.autoDownloadDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch">
+                <input
+                  id="setting-auto-download-updates"
+                  type="checkbox"
+                  [checked]="updaterService.settings().autoDownload"
+                  [disabled]="!updaterService.settings().autoCheck || updaterService.updatingSettings()"
+                  (change)="onAutoDownloadUpdatesChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-title" for="setting-include-prerelease">
+                {{ "settings.updates.includePrereleaseTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.updates.includePrereleaseDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch">
+                <input
+                  id="setting-include-prerelease"
+                  type="checkbox"
+                  [checked]="updaterService.settings().includePrerelease"
+                  [disabled]="updaterService.updatingSettings()"
+                  (change)="onIncludePrereleaseChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>

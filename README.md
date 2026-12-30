@@ -36,7 +36,8 @@
 - **Live Hot Reload** — Watches active profile files on disk and automatically reloads `sing-box` whenever changes are saved.
 - **Built-in Monaco Code Editor** — Open any file profile in a dedicated JSON editor window powered by Monaco Editor, complete with dark theme, minimap, `Cmd/Ctrl+S` save shortcuts, external file-change sync, and unsaved-changes prompts.
 - **Real-Time Log Viewer** — Streams and parses `sing-box` logs live with level filtering (`ALL`, `INFO`, `WARN`, `ERROR`, `DEBUG`, `TRACE`, `FATAL`) and one-click clearing.
-- **System Tray & Window State** — Minimizes cleanly to the system tray (`Open` / `Quit`) and restores window size and position across launches.
+- **System Tray & Window State** — Minimizes cleanly to the system tray (`System Proxy` / `Proxy Mode` / `Check for Updates` / `Open` / `Quit`) and restores window size and position across launches.
+- **GitHub Updates** — Supports manual update checks, background auto-checks, optional silent background downloads, Minisign signature verification, and safe in-app install & restart from GitHub Releases.
 
 ---
 
@@ -176,7 +177,7 @@ Built installers are output to `singland/src-tauri/target/release/bundle/`.
 - [x] System tray integration and window state persistence
 - [x] System proxy toggle
 - [ ] Launch minimized & launch on system startup
-- [ ] Automatic update checks and in-app updates
+- [x] Automatic update checks and in-app updates
 
 ---
 

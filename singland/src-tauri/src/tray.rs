@@ -4,6 +4,7 @@ use crate::proxy_settings::{
 };
 use crate::settings::SettingsManager;
 use crate::singbox::SingboxManager;
+use crate::updater;
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItemBuilder, Menu, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -39,6 +40,8 @@ fn build_tray_menu(
         .item(&mode_global)
         .item(&mode_direct)
         .build()?;
+    let check_updates_item =
+        MenuItemBuilder::with_id("check-updates", strings.tray_check_updates).build(app)?;
     let open_item = MenuItemBuilder::with_id("open", strings.tray_open).build(app)?;
     let quit_item = MenuItemBuilder::with_id("quit", strings.tray_quit).build(app)?;
 
@@ -46,6 +49,7 @@ fn build_tray_menu(
         .item(&system_proxy_item)
         .item(&mode_submenu)
         .separator()
+        .item(&check_updates_item)
         .item(&open_item)
         .item(&quit_item)
         .build()?;
@@ -121,6 +125,9 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
                         let _ = update_tray_menu_current(&app_handle);
                     }
                 });
+            }
+            "check-updates" => {
+                updater::trigger_tray_update_check(app.clone());
             }
             "open" => show_main_window(app),
             "quit" => {

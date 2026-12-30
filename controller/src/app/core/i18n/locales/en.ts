@@ -427,11 +427,21 @@ export const en = {
       mtuDesc: "Maximum transmission unit for the virtual network interface",
       mtuError: "Enter an MTU value between 1280 and 65535"
     },
+    updates: {
+      title: "Updates",
+      autoCheckTitle: "Automatic Update Checks",
+      autoCheckDesc: "Automatically check GitHub Releases for new versions on startup and periodically",
+      autoDownloadTitle: "Download Updates Automatically",
+      autoDownloadDesc: "Download verified updates in the background and prompt you before restarting",
+      includePrereleaseTitle: "Include Pre-releases",
+      includePrereleaseDesc: "Receive preview and alpha builds published as GitHub Pre-releases"
+    },
     notify: {
       saveFailedTitle: "Failed to save settings",
       applyFailedTitle: "Settings saved, but failed to apply",
       autostartFailedTitle: "Failed to update startup setting",
-      systemProxyFailedTitle: "Failed to toggle system proxy"
+      systemProxyFailedTitle: "Failed to toggle system proxy",
+      updaterFailedTitle: "Failed to save update settings"
     }
   },
   endpoints: {
@@ -633,6 +643,54 @@ export const en = {
       angular: "Frontend application framework",
       monaco: "Built-in JSON configuration editor",
       wireit: "Task runner and build orchestration"
+    }
+  },
+  updater: {
+    badgeTooltip: "Update v{{version}} available",
+    lastChecked: "Checked {{time}}",
+    status: {
+      upToDate: "Up to date",
+      ready: "Ready to install",
+      error: "Check failed"
+    },
+    actions: {
+      checkForUpdates: "Check for Updates",
+      updateToVersion: "Update to v{{version}}",
+      restartToVersion: "Restart to v{{version}}",
+      downloadingProgress: "Downloading {{percent}}%",
+      downloadAndInstall: "Download & Install",
+      installAndRestart: "Install & Restart",
+      downloading: "Downloading...",
+      installing: "Installing...",
+      downloadOnGithub: "Download on GitHub",
+      viewOnGithub: "View on GitHub",
+      skipVersion: "Skip this version",
+      later: "Later",
+      retry: "Retry"
+    },
+    modal: {
+      checkingTitle: "Checking for Updates",
+      checkingDesc: "Contacting GitHub Releases to check for the latest Singland version...",
+      upToDateTitle: "You're Up to Date",
+      upToDateDesc: "Singland v{{version}} is the latest version available.",
+      availableTitle: "Update Available",
+      downloadingTitle: "Downloading Update",
+      downloadingDesc: "Downloading and verifying update package from GitHub...",
+      readyTitle: "Update Ready",
+      readyDesc: "Update verified and ready. Singland will stop sing-box and restart to finish installing.",
+      installingTitle: "Installing Update",
+      installingDesc: "Stopping sing-box and applying the update...",
+      errorTitle: "Update Check Failed",
+      errorFallback: "Unable to check for updates from GitHub. Please check your network and try again.",
+      manualDownloadHint: "Automatic in-app install is not available for this release or package format. You can download the installer directly from GitHub.",
+      releaseNotes: "Release Notes",
+      noReleaseNotes: "No release notes were provided for this version."
+    },
+    notify: {
+      availableTitle: "Singland Update Available",
+      availableBody: "Version v{{version}} is available on GitHub.",
+      readyTitle: "Singland Update Ready",
+      readyBody: "Version v{{version}} has been downloaded. Open Singland to install and restart."
     }
   },
   duration: {

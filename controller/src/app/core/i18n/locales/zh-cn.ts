@@ -429,11 +429,21 @@ export const zhCN: TranslationSchema = {
       mtuDesc: "虚拟网卡的最大传输单元大小",
       mtuError: "请输入 1280 至 65535 之间的有效 MTU 值"
     },
+    updates: {
+      title: "更新",
+      autoCheckTitle: "自动检查更新",
+      autoCheckDesc: "启动应用时及后台定期从 GitHub Releases 检查新版本",
+      autoDownloadTitle: "自动后台下载更新",
+      autoDownloadDesc: "发现新版本时在后台静默下载并校验签名，就绪后由您决定何时重启安装",
+      includePrereleaseTitle: "接收预览版更新",
+      includePrereleaseDesc: "包含发布在 GitHub Pre-releases 中的测试版与预览版本"
+    },
     notify: {
       saveFailedTitle: "保存设置失败",
       applyFailedTitle: "设置已保存，但应用失败",
       autostartFailedTitle: "更新开机自启动设置失败",
-      systemProxyFailedTitle: "切换系统代理失败"
+      systemProxyFailedTitle: "切换系统代理失败",
+      updaterFailedTitle: "保存更新设置失败"
     }
   },
   endpoints: {
@@ -634,6 +644,54 @@ export const zhCN: TranslationSchema = {
       angular: "前端应用框架",
       monaco: "内置 JSON 配置编辑器",
       wireit: "任务运行与构建编排工具"
+    }
+  },
+  updater: {
+    badgeTooltip: "发现新版本 v{{version}}",
+    lastChecked: "上次检查：{{time}}",
+    status: {
+      upToDate: "已是最新版本",
+      ready: "已就绪，可安装",
+      error: "检查失败"
+    },
+    actions: {
+      checkForUpdates: "检查更新",
+      updateToVersion: "更新至 v{{version}}",
+      restartToVersion: "重启更新至 v{{version}}",
+      downloadingProgress: "下载中 {{percent}}%",
+      downloadAndInstall: "下载并安装",
+      installAndRestart: "安装并重启",
+      downloading: "下载中...",
+      installing: "安装中...",
+      downloadOnGithub: "前往 GitHub 下载",
+      viewOnGithub: "在 GitHub 查看",
+      skipVersion: "跳过此版本",
+      later: "稍后提醒",
+      retry: "重试"
+    },
+    modal: {
+      checkingTitle: "正在检查更新",
+      checkingDesc: "正在从 GitHub Releases 获取 Singland 最新版本信息...",
+      upToDateTitle: "已是最新版本",
+      upToDateDesc: "当前 Singland v{{version}} 已是最新版本。",
+      availableTitle: "发现新版本",
+      downloadingTitle: "正在下载更新",
+      downloadingDesc: "正在从 GitHub 下载更新包并校验签名...",
+      readyTitle: "更新已就绪",
+      readyDesc: "更新包已下载并校验通过。安装前会自动停止 sing-box 并重启应用。",
+      installingTitle: "正在安装更新",
+      installingDesc: "正在停止 sing-box 并启动安装程序...",
+      errorTitle: "检查更新失败",
+      errorFallback: "无法连接 GitHub 获取更新信息，请检查网络或代理后重试。",
+      manualDownloadHint: "当前版本或系统安装包格式暂不支持应用内覆盖更新，可点击下方按钮前往 GitHub 手动下载。",
+      releaseNotes: "更新日志",
+      noReleaseNotes: "该版本暂未提供更新说明。"
+    },
+    notify: {
+      availableTitle: "发现 Singland 新版本",
+      availableBody: "GitHub 已发布新版本 v{{version}}。",
+      readyTitle: "Singland 更新已就绪",
+      readyBody: "新版本 v{{version}} 已下载完成，打开应用即可安装并重启。"
     }
   },
   duration: {

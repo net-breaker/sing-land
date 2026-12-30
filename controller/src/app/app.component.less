@@ -238,6 +238,16 @@
   background: linear-gradient(155deg, #a78bfa, #6d28d9);
 }
 
+.nav-update-dot {
+  flex: none;
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
 .sidebar-footer {
   flex: none;
   display: flex;
@@ -254,6 +264,35 @@
   font-variant-numeric: tabular-nums;
   color: var(--muted);
   letter-spacing: 0.01em;
+}
+
+.sidebar-version-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+
+  &:hover {
+    background: var(--accent-soft-hover);
+  }
+}
+
+.sidebar-update-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .main-column {

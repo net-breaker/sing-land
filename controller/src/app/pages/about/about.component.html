@@ -22,6 +22,48 @@
           <p class="hero-desc">
             {{ "about.description" | t }}
           </p>
+
+          @let u = updater.state();
+          <div class="update-row">
+            <button
+              type="button"
+              class="btn btn-sm"
+              [class.btn-primary]="updater.hasAvailableUpdate()"
+              [class.btn-loading]="updater.isChecking()"
+              [disabled]="updater.isChecking() || updater.isInstalling()"
+              (click)="onCheckUpdates()"
+            >
+              <span class="btn-label">
+                @if (u.status === "ready" && u.available) {
+                  {{ "updater.actions.restartToVersion" | t: { version: u.available.version } }}
+                } @else if (u.status === "downloading") {
+                  {{ "updater.actions.downloadingProgress" | t: { percent: updater.progressPercent() ?? 0 } }}
+                } @else if (updater.hasAvailableUpdate() && u.available) {
+                  {{ "updater.actions.updateToVersion" | t: { version: u.available.version } }}
+                } @else {
+                  {{ "updater.actions.checkForUpdates" | t }}
+                }
+              </span>
+            </button>
+
+            @if (u.status === "upToDate") {
+              <span class="status-pill good">
+                <app-icon name="check" [size]="12" />
+                {{ "updater.status.upToDate" | t }}
+              </span>
+            } @else if (u.status === "error") {
+              <span class="status-pill bad" [title]="u.error ?? ''">
+                <app-icon name="warning" [size]="12" />
+                {{ "updater.status.error" | t }}
+              </span>
+            }
+
+            @if (u.lastCheckedAt; as checkedAt) {
+              <span class="update-checked-at">
+                {{ "updater.lastChecked" | t: { time: (checkedAt | durationTime) } }}
+              </span>
+            }
+          </div>
         </div>
       </div>
 

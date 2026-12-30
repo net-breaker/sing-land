@@ -10,11 +10,20 @@ import { NotificationProvider } from "./core/provider/notification.provider";
 import { NodesService } from "./core/service/nodes.service";
 import { ProfilesService } from "./core/service/profiles.service";
 import { SingboxService } from "./core/service/singbox.service";
+import { UpdaterService } from "./core/service/updater.service";
 import { UiIconComponent } from "./shared/ui/ui-icon.component";
+import { UpdateModalComponent } from "./shared/update-modal/update-modal.component";
 
 @Component({
   selector: "app-root",
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, UiIconComponent, TranslatePipe],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    UiIconComponent,
+    UpdateModalComponent,
+    TranslatePipe
+  ],
   templateUrl: "./app.component.html",
   styleUrls: ["./app.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -25,6 +34,7 @@ export class AppComponent {
   private readonly profilesService = inject(ProfilesService);
   private readonly notificationProvider = inject(NotificationProvider);
   private readonly i18n = inject(I18nService);
+  readonly updaterService = inject(UpdaterService);
 
   readonly platform: string;
   readonly version: string;

@@ -14,6 +14,7 @@ mod settings;
 mod singbox;
 mod system_proxy;
 mod tray;
+mod updater;
 mod window;
 
 use config::AppConfig;
@@ -24,6 +25,7 @@ use profiles::ProfileWatcherState;
 use settings::SettingsManager;
 use singbox::SingboxManager;
 use tauri::Manager;
+use updater::UpdaterManager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -42,6 +44,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_os::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let app_config = AppConfig::load(app.handle())?;
             let log_guard = logger::init_logger(&app_config.logger_directory, &app_config.log_level);
@@ -53,6 +56,7 @@ pub fn run() {
             let service_client = PrivilegedServiceClient::new(&app_config);
             service_client.ensure_ready_in_background(app_config.clone());
             let singbox_manager = SingboxManager::new(app_config.clone(), service_client.clone());
+            let updater_manager = UpdaterManager::new(app_config.version.clone());
             let editor_manager = EditorManager::default();
             let profile_watcher = profiles::start_profiles_watcher(
                 app.handle().clone(),
@@ -64,6 +68,7 @@ pub fn run() {
             app.manage(i18n_state);
             app.manage(service_client);
             app.manage(singbox_manager);
+            app.manage(updater_manager);
             app.manage(editor_manager);
             app.manage(ProfileWatcherState(std::sync::Mutex::new(Some(
                 profile_watcher,
@@ -71,6 +76,7 @@ pub fn run() {
 
             window::setup_main_window(app.handle())?;
             tray::setup_tray(app.handle())?;
+            updater::spawn_background_checker(app.handle().clone());
 
             Ok(())
         })
@@ -121,6 +127,13 @@ pub fn run() {
             editor::watch_editor_file,
             editor::unwatch_editor_file,
             editor::toggle_editor_devtools,
+            updater::get_updater_state,
+            updater::get_updater_settings,
+            updater::save_updater_settings,
+            updater::check_for_updates,
+            updater::download_update,
+            updater::install_update_and_restart,
+            updater::skip_update_version,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

@@ -1,0 +1,339 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v0.0.6 or v0.0.6-alpha.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    name: Resolve release metadata
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - name: Resolve tag and version
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          if [[ "$VERSION" == *-* ]]; then
+            PRERELEASE="true"
+          else
+            PRERELEASE="false"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.platform_key }}
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            platform_key: linux-x86_64
+            target: ""
+            singbox_os: linux
+            singbox_arch: amd64
+          - os: macos-latest
+            platform_key: darwin-aarch64
+            target: aarch64-apple-darwin
+            singbox_os: darwin
+            singbox_arch: arm64
+          - os: macos-latest
+            platform_key: darwin-x86_64
+            target: x86_64-apple-darwin
+            singbox_os: darwin
+            singbox_arch: amd64
+          - os: windows-latest
+            platform_key: windows-x86_64
+            target: ""
+            singbox_os: windows
+            singbox_arch: amd64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+          lfs: true
+          clean: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./singland/src-tauri -> target"
+          key: ${{ matrix.platform_key }}
+
+      - name: Install Linux dependencies
+        if: startsWith(matrix.os, 'ubuntu')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libgtk-3-dev librsvg2-dev patchelf build-essential curl wget file libxdo-dev libssl-dev libfuse2
+
+      - name: Resolve sing-box version
+        id: singbox
+        shell: bash
+        run: |
+          VERSION=$(node -e "process.stdout.write(require('./controller/resources/config/default.json')['singbox-version'])")
+          if [ -z "$VERSION" ]; then
+            echo "Failed to resolve singbox-version from controller/resources/config/default.json" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Download sing-box (Unix)
+        if: "!startsWith(matrix.os, 'windows')"
+        shell: bash
+        run: |
+          SB_VER="${{ steps.singbox.outputs.version }}"
+          mkdir -p artifacts/sing-box controller/resources/sing-box
+          curl -fsSL -o ./sing-box.tar.gz "https://github.com/SagerNet/sing-box/releases/download/v${SB_VER}/sing-box-${SB_VER}-${{ matrix.singbox_os }}-${{ matrix.singbox_arch }}.tar.gz"
+          tar -xvzf ./sing-box.tar.gz -C ./artifacts/sing-box
+          mv artifacts/sing-box/*/sing-box controller/resources/sing-box/
+
+      - name: Download sing-box (Windows)
+        if: startsWith(matrix.os, 'windows')
+        shell: pwsh
+        run: |
+          $sbVer = "${{ steps.singbox.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path artifacts/sing-box, controller/resources/sing-box | Out-Null
+          Invoke-RestMethod -Uri "https://github.com/SagerNet/sing-box/releases/download/v$sbVer/sing-box-$sbVer-windows-amd64.zip" -OutFile sing-box.zip
+          Expand-Archive .\sing-box.zip -DestinationPath .\artifacts\sing-box -Force
+          Move-Item -Path .\artifacts\sing-box\*\sing-box.exe -Destination .\controller\resources\sing-box\ -Force
+
+      - name: Install dependencies for controller
+        run: npm ci
+        working-directory: ./controller
+
+      - name: Install dependencies for editor
+        run: npm ci
+        working-directory: ./editor
+
+      - name: Install dependencies for singland
+        run: npm ci
+        working-directory: ./singland
+
+      - name: Download GeoIP rule-sets
+        run: npm run download:geoip -- --force
+        working-directory: ./singland
+
+      - name: Build signed Tauri release
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          TAURI_BUILD_TARGET: ${{ matrix.target }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        shell: bash
+        working-directory: ./singland
+        run: |
+          npm run build:service
+          npm run prepare:dist
+          if [ -n "${{ matrix.target }}" ]; then
+            npx tauri build --target "${{ matrix.target }}"
+          else
+            npx tauri build
+          fi
+
+      - name: Stage release assets and updater metadata
+        shell: bash
+        env:
+          PLATFORM_KEY: ${{ matrix.platform_key }}
+          TARGET_TRIPLE: ${{ matrix.target }}
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          node - <<'EOF'
+          const fs = require("fs");
+          const path = require("path");
+
+          const platformKey = process.env.PLATFORM_KEY;
+          const targetTriple = process.env.TARGET_TRIPLE;
+          const version = process.env.RELEASE_VERSION;
+          const tag = process.env.RELEASE_TAG;
+          const repo = process.env.REPO;
+
+          const bundleRoot = targetTriple
+            ? path.join("singland", "src-tauri", "target", targetTriple, "release", "bundle")
+            : path.join("singland", "src-tauri", "target", "release", "bundle");
+
+          const outDir = path.join("release-stage", platformKey);
+          fs.mkdirSync(outDir, { recursive: true });
+
+          function listFiles(subdir, exts) {
+            const dir = path.join(bundleRoot, subdir);
+            if (!fs.existsSync(dir)) return [];
+            return fs
+              .readdirSync(dir)
+              .filter((name) => exts.some((ext) => name.endsWith(ext)))
+              .map((name) => path.join(dir, name));
+          }
+
+          let updaterAssetName = null;
+          let updaterSigContent = null;
+
+          function stageFile(srcPath, destName) {
+            const target = path.join(outDir, destName || path.basename(srcPath));
+            fs.copyFileSync(srcPath, target);
+            return path.basename(target);
+          }
+
+          if (platformKey === "windows-x86_64") {
+            for (const f of listFiles("nsis", [".exe", ".exe.sig"])) {
+              const name = stageFile(f);
+              if (name.endsWith(".exe")) updaterAssetName = name;
+              if (name.endsWith(".exe.sig")) updaterSigContent = fs.readFileSync(f, "utf8").trim();
+            }
+            for (const f of listFiles("msi", [".msi"])) {
+              stageFile(f);
+            }
+          } else if (platformKey.startsWith("darwin-")) {
+            const archSuffix = platformKey === "darwin-aarch64" ? "aarch64" : "x64";
+            for (const f of listFiles("macos", [".app.tar.gz", ".app.tar.gz.sig"])) {
+              const isSig = f.endsWith(".sig");
+              const destName = isSig
+                ? `Singland_${version}_${archSuffix}.app.tar.gz.sig`
+                : `Singland_${version}_${archSuffix}.app.tar.gz`;
+              const name = stageFile(f, destName);
+              if (!isSig) updaterAssetName = name;
+              if (isSig) updaterSigContent = fs.readFileSync(f, "utf8").trim();
+            }
+            for (const f of listFiles("dmg", [".dmg"])) {
+              stageFile(f);
+            }
+          } else if (platformKey === "linux-x86_64") {
+            for (const f of listFiles("appimage", [".AppImage", ".AppImage.sig"])) {
+              const name = stageFile(f);
+              if (name.endsWith(".AppImage")) updaterAssetName = name;
+              if (name.endsWith(".AppImage.sig")) updaterSigContent = fs.readFileSync(f, "utf8").trim();
+            }
+            for (const f of listFiles("deb", [".deb", ".deb.sig"])) {
+              stageFile(f);
+            }
+            for (const f of listFiles("rpm", [".rpm"])) {
+              stageFile(f);
+            }
+          }
+
+          if (updaterAssetName && updaterSigContent) {
+            const entry = {
+              platform: platformKey,
+              signature: updaterSigContent,
+              url: `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(updaterAssetName)}`,
+            };
+            fs.writeFileSync(
+              path.join(outDir, `updater-entry-${platformKey}.json`),
+              JSON.stringify(entry, null, 2)
+            );
+          } else {
+            console.warn(`No signed updater artifact found for ${platformKey} (check TAURI_SIGNING_PRIVATE_KEY).`);
+          }
+          EOF
+
+      - name: Upload staged release bundle
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-bundle-${{ matrix.platform_key }}
+          path: release-stage/${{ matrix.platform_key }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release & latest.json
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all staged release bundles
+        uses: actions/download-artifact@v5
+        with:
+          pattern: release-bundle-*
+          path: staged-all
+          merge-multiple: true
+
+      - name: Generate latest.json manifest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          RELEASE_NOTES=$(gh api "repos/${REPO}/releases/generate-notes" -f tag_name="${RELEASE_TAG}" --jq '.body' 2>/dev/null || true)
+          export RELEASE_NOTES
+          node - <<'EOF'
+          const fs = require("fs");
+          const path = require("path");
+
+          const dir = "staged-all";
+          const platforms = {};
+
+          for (const file of fs.readdirSync(dir)) {
+            if (!file.startsWith("updater-entry-") || !file.endsWith(".json")) continue;
+            const fullPath = path.join(dir, file);
+            const entry = JSON.parse(fs.readFileSync(fullPath, "utf8"));
+            platforms[entry.platform] = {
+              signature: entry.signature,
+              url: entry.url,
+            };
+            fs.unlinkSync(fullPath);
+          }
+
+          if (Object.keys(platforms).length > 0) {
+            const notes = (process.env.RELEASE_NOTES || "").trim() || `Singland ${process.env.RELEASE_TAG}`;
+            const manifest = {
+              version: process.env.RELEASE_VERSION,
+              notes,
+              pub_date: new Date().toISOString(),
+              platforms,
+            };
+            fs.writeFileSync(path.join(dir, "latest.json"), JSON.stringify(manifest, null, 2));
+            console.log("Generated latest.json with platforms:", Object.keys(platforms).join(", "));
+          } else {
+            console.warn("No signed updater entries found; skipping latest.json generation.");
+          }
+          EOF
+
+      - name: Create or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" staged-all/* --repo "$REPO" --clobber
+          elif [ "$PRERELEASE" = "true" ]; then
+            gh release create "$TAG" staged-all/* --repo "$REPO" --title "Singland $TAG" --generate-notes --prerelease
+          else
+            gh release create "$TAG" staged-all/* --repo "$REPO" --title "Singland $TAG" --generate-notes
+          fi

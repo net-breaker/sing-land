@@ -104,11 +104,29 @@
           <app-icon name="about" [size]="15" />
         </span>
         <span class="nav-label">{{ "nav.about" | t }}</span>
+        @if (updaterService.hasAvailableUpdate()) {
+          <span
+            class="nav-update-dot"
+            [title]="'updater.badgeTooltip' | t: { version: updaterService.state().available?.version ?? '' }"
+          ></span>
+        }
       </a>
     </nav>
 
     <footer class="sidebar-footer">
-      <span class="sidebar-version">v{{ version }}</span>
+      @if (updaterService.hasAvailableUpdate()) {
+        <button
+          type="button"
+          class="sidebar-version-btn"
+          [title]="'updater.badgeTooltip' | t: { version: updaterService.state().available?.version ?? '' }"
+          (click)="updaterService.openModal()"
+        >
+          <span class="sidebar-update-dot" aria-hidden="true"></span>
+          <span>v{{ version }}</span>
+        </button>
+      } @else {
+        <span class="sidebar-version">v{{ version }}</span>
+      }
     </footer>
   </aside>
 
@@ -151,4 +169,6 @@
       <router-outlet></router-outlet>
     </main>
   </div>
+
+  <app-update-modal />
 </div>

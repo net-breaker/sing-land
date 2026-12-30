@@ -12,6 +12,7 @@ import {
   TunStack,
   areProxySettingsEqual
 } from "src/app/core/service/proxy-settings.service";
+import { UpdaterService } from "src/app/core/service/updater.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 
 const TUN_STACKS: readonly TunStack[] = ["mixed", "system", "gvisor"];
@@ -41,18 +42,26 @@ export class SettingComponent implements OnInit {
   readonly i18n = inject(I18nService);
   readonly autostartService = inject(AutostartService);
   readonly proxySettingsService = inject(ProxySettingsService);
+  readonly updaterService = inject(UpdaterService);
 
   readonly applying = computed(
     () =>
       this.proxySettingsService.applying() ||
       this.proxySettingsService.togglingSystemProxy() ||
-      this.autostartService.updating()
+      this.autostartService.updating() ||
+      this.updaterService.updatingSettings()
   );
   readonly savedFeedback = computed(
-    () => this.proxySettingsService.savedFeedback() || this.autostartService.savedFeedback()
+    () =>
+      this.proxySettingsService.savedFeedback() ||
+      this.autostartService.savedFeedback() ||
+      this.updaterService.savedFeedback()
   );
   readonly errorMessage = computed(
-    () => this.autostartService.errorMessage() ?? this.proxySettingsService.errorMessage()
+    () =>
+      this.autostartService.errorMessage() ??
+      this.updaterService.settingsError() ??
+      this.proxySettingsService.errorMessage()
   );
 
   readonly proxyModes = PROXY_MODES;
@@ -114,6 +123,7 @@ export class SettingComponent implements OnInit {
     this.syncDraftFromSettings(this.proxySettingsService.settings());
     void this.loadProxySettings();
     void this.autostartService.load();
+    void this.updaterService.loadSettings();
   }
 
   onLanguageChange(event: Event): void {
@@ -127,6 +137,27 @@ export class SettingComponent implements OnInit {
     if (!input) return;
     const actual = await this.autostartService.setEnabled(input.checked);
     input.checked = actual;
+  }
+
+  async onAutoCheckUpdatesChange(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    const saved = await this.updaterService.saveSettings({ autoCheck: input.checked });
+    input.checked = saved.autoCheck;
+  }
+
+  async onAutoDownloadUpdatesChange(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    const saved = await this.updaterService.saveSettings({ autoDownload: input.checked });
+    input.checked = saved.autoDownload;
+  }
+
+  async onIncludePrereleaseChange(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    const saved = await this.updaterService.saveSettings({ includePrerelease: input.checked });
+    input.checked = saved.includePrerelease;
   }
 
   onProxyModeSelect(mode: ProxyMode): void {

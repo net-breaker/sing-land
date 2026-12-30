@@ -33,6 +33,7 @@ impl Locale {
                 tray_open: "Open",
                 tray_quit: "Quit",
                 tray_system_proxy: "System Proxy",
+                tray_check_updates: "Check for Updates",
                 tray_mode_menu: "Proxy Mode",
                 tray_mode_rule: "Rule",
                 tray_mode_global: "Global",
@@ -43,6 +44,7 @@ impl Locale {
                 tray_open: "打开",
                 tray_quit: "退出",
                 tray_system_proxy: "系统代理",
+                tray_check_updates: "检查更新",
                 tray_mode_menu: "代理模式",
                 tray_mode_rule: "规则",
                 tray_mode_global: "全局",
@@ -58,6 +60,7 @@ pub struct BackendStrings {
     pub tray_open: &'static str,
     pub tray_quit: &'static str,
     pub tray_system_proxy: &'static str,
+    pub tray_check_updates: &'static str,
     pub tray_mode_menu: &'static str,
     pub tray_mode_rule: &'static str,
     pub tray_mode_global: &'static str,
@@ -148,6 +151,8 @@ mod tests {
         assert_eq!(Locale::ZhCn.strings().tray_open, "打开");
         assert_eq!(Locale::En.strings().tray_system_proxy, "System Proxy");
         assert_eq!(Locale::ZhCn.strings().tray_system_proxy, "系统代理");
+        assert_eq!(Locale::En.strings().tray_check_updates, "Check for Updates");
+        assert_eq!(Locale::ZhCn.strings().tray_check_updates, "检查更新");
         assert_eq!(Locale::En.strings().editor_title_prefix, "Editor");
         assert_eq!(Locale::ZhCn.strings().editor_title_prefix, "编辑器");
     }

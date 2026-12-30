@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { TranslationKey } from "src/app/core/i18n/i18n.types";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { ConfigManager } from "src/app/core/manager/config.manager";
+import { UpdaterService } from "src/app/core/service/updater.service";
+import { DurationTimePipe } from "src/app/pipe/duration-time.pipe";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 
 interface OpenSourceCredit {
@@ -13,12 +15,13 @@ interface OpenSourceCredit {
 
 @Component({
   selector: "app-about",
-  imports: [UiIconComponent, TranslatePipe],
+  imports: [UiIconComponent, TranslatePipe, DurationTimePipe],
   templateUrl: "./about.component.html",
   styleUrls: ["./about.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AboutComponent {
+  readonly updater = inject(UpdaterService);
   readonly version: string;
   readonly platform: string;
   readonly arch: string;
@@ -35,6 +38,14 @@ export class AboutComponent {
     this.version = configManager.version;
     this.platform = configManager.platform;
     this.arch = configManager.arch;
+  }
+
+  onCheckUpdates(): void {
+    if (this.updater.hasAvailableUpdate()) {
+      this.updater.openModal();
+      return;
+    }
+    void this.updater.checkForUpdates(true);
   }
 
   openExternalLink(url: string): void {

@@ -1,0 +1,128 @@
+<app-modal
+  [open]="updater.modalOpen()"
+  [title]="modalTitle()"
+  [subtitle]="modalSubtitle()"
+  [showConfirm]="showPrimaryAction()"
+  [okText]="primaryActionText()"
+  [cancelText]="secondaryActionText()"
+  [okLoading]="updater.isBusy()"
+  width="480px"
+  (confirmed)="onPrimaryAction()"
+  (cancelled)="onClose()"
+>
+  @let s = state();
+
+  @if (s.status === "checking") {
+    <div class="update-center-state">
+      <span class="update-spinner" aria-hidden="true"></span>
+      <p>{{ "updater.modal.checkingDesc" | t }}</p>
+    </div>
+  } @else if (s.status === "upToDate") {
+    <div class="update-center-state">
+      <span class="update-status-icon good">
+        <app-icon name="check" [size]="20" />
+      </span>
+      <p>{{ "updater.modal.upToDateDesc" | t: { version: s.currentVersion } }}</p>
+    </div>
+  } @else if (s.available; as release) {
+    <div class="update-details">
+      <div class="update-meta-row">
+        <span class="status-pill info">v{{ release.version }}</span>
+        @if (formattedDate(); as dateText) {
+          <span class="update-date">{{ dateText }}</span>
+        }
+        @if (s.status === "ready") {
+          <span class="status-pill good">{{ "updater.status.ready" | t }}</span>
+        }
+      </div>
+
+      @if (!release.canInAppInstall) {
+        <div class="update-hint-banner">
+          <app-icon name="warning" [size]="15" />
+          <span>{{ "updater.modal.manualDownloadHint" | t }}</span>
+        </div>
+      }
+
+      @if (s.status === "downloading" || s.status === "ready" || s.status === "installing") {
+        <div class="progress-block">
+          <div class="progress-head">
+            <span class="progress-label">
+              @if (s.status === "installing") {
+                {{ "updater.modal.installingDesc" | t }}
+              } @else if (s.status === "ready") {
+                {{ "updater.modal.readyDesc" | t }}
+              } @else {
+                {{ "updater.modal.downloadingDesc" | t }}
+              }
+            </span>
+            <span class="progress-stats">
+              @if (updater.progressPercent(); as pct) {
+                {{ pct }}%
+              }
+              @if (s.downloadedBytes > 0) {
+                · {{ s.downloadedBytes | formatBytes }}
+                @if (s.totalBytes) {
+                  / {{ s.totalBytes | formatBytes }}
+                }
+              }
+            </span>
+          </div>
+          <div class="progress-track">
+            <div
+              class="progress-fill"
+              [class.indeterminate]="updater.progressPercent() === null && s.status === 'downloading'"
+              [style.width.%]="updater.progressPercent() ?? 35"
+            ></div>
+          </div>
+        </div>
+      }
+
+      @if (s.error) {
+        <div class="update-error-banner" role="alert">
+          <app-icon name="warning" [size]="15" />
+          <span>{{ s.error }}</span>
+        </div>
+      }
+
+      <div class="notes-section">
+        <div class="notes-label">{{ "updater.modal.releaseNotes" | t }}</div>
+        <div class="notes-box">
+          @if (release.notes) {
+            <pre class="notes-text">{{ release.notes }}</pre>
+          } @else {
+            <p class="notes-empty">{{ "updater.modal.noReleaseNotes" | t }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="update-links-row">
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          [disabled]="updater.isBusy()"
+          (click)="onSkipVersion()"
+        >
+          {{ "updater.actions.skipVersion" | t }}
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="onOpenGithub()">
+          {{ "updater.actions.viewOnGithub" | t }}
+          <app-icon name="external" [size]="13" />
+        </button>
+      </div>
+    </div>
+  } @else if (s.status === "error") {
+    <div class="update-details">
+      <div class="update-error-banner" role="alert">
+        <app-icon name="warning" [size]="15" />
+        <span>{{ s.error || ("updater.modal.errorFallback" | t) }}</span>
+      </div>
+      <div class="update-links-row">
+        <span></span>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="onOpenGithub()">
+          {{ "updater.actions.viewOnGithub" | t }}
+          <app-icon name="external" [size]="13" />
+        </button>
+      </div>
+    </div>
+  }
+</app-modal>

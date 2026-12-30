@@ -30,6 +30,7 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": "all",
     "icon": [
       "icons/32x32.png",
@@ -64,6 +65,17 @@
       "nsis": {
         "installMode": "perMachine",
         "installerHooks": "windows/hooks.nsh"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZDNTI2RDFFRjg5NDUwMUEKUldRYVVKVDRIbTFTL09uN29IcTBWNkNuZDBpalBGUnYvdHBObGdtSVhQanB1dTljTjZ2cjA2YUoK",
+      "endpoints": [
+        "https://github.com/net-breaker/sing-land/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }
