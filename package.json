@@ -1,0 +1,16 @@
+{
+  "name": "sing-land",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "singland"
+  ],
+  "scripts": {
+    "dev": "npm -w singland run dev",
+    "dev:frontend": "npm -w singland run dev:frontend",
+    "build": "npm -w singland run build",
+    "build:frontend": "npm -w singland run prepare:dist",
+    "build:controller": "npm -w frontend run build:controller",
+    "build:editor": "npm -w frontend run build:editor"
+  }
+}

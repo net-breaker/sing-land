@@ -339,53 +339,7 @@ app-root {
   }
 }
 
-.aether-tooltip {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 2200;
-  max-width: min(360px, calc(100vw - 16px));
-  padding: 5px 10px;
-  border-radius: 9px;
-  background: var(--tooltip-bg);
-  color: var(--tooltip-text);
-  box-shadow: var(--tooltip-shadow);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0.005em;
-  white-space: pre-wrap;
-  word-break: break-word;
-  overflow-wrap: anywhere;
-  pointer-events: none;
-  user-select: none;
-  opacity: 0;
-  transform: translate3d(0, var(--tooltip-shift-y, 4px), 0) scale(0.97);
-  transition:
-    opacity 0.14s cubic-bezier(0.2, 0.8, 0.2, 1),
-    transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
-
-  &.is-visible {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-
-  &[data-placement="top"] {
-    --tooltip-shift-y: 4px;
-  }
-
-  &[data-placement="bottom"] {
-    --tooltip-shift-y: -4px;
-  }
-
-  &[data-placement="left"],
-  &[data-placement="right"] {
-    --tooltip-shift-y: 0px;
-  }
-}
+@import "../../shared/styles/tooltip.less";
 
 /* Smart Config Editor Workspace, Outline, Snippets, Problems Drawer & Status Bar */
 .editor-workspace {

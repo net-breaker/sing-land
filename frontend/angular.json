@@ -31,7 +31,16 @@
             "tsConfig": "projects/controller/tsconfig.app.json",
             "inlineStyleLanguage": "less",
             "assets": [
-              "projects/controller/src/favicon.ico",
+              {
+                "glob": "favicon.ico",
+                "input": "projects/shared/assets",
+                "output": "/"
+              },
+              {
+                "glob": "logo.*",
+                "input": "projects/shared/assets",
+                "output": "/assets"
+              },
               "projects/controller/src/assets"
             ],
             "styles": ["projects/controller/src/styles.less"],
@@ -100,11 +109,20 @@
             "tsConfig": "projects/editor/tsconfig.app.json",
             "inlineStyleLanguage": "less",
             "assets": [
-              "projects/editor/src/favicon.ico",
+              {
+                "glob": "favicon.ico",
+                "input": "projects/shared/assets",
+                "output": "/"
+              },
+              {
+                "glob": "logo.*",
+                "input": "projects/shared/assets",
+                "output": "/assets"
+              },
               "projects/editor/src/assets"
             ],
             "styles": [
-              "node_modules/monaco-editor/min/vs/editor/editor.main.css",
+              "../node_modules/monaco-editor/min/vs/editor/editor.main.css",
               "projects/editor/src/styles.less"
             ],
             "scripts": [],
@@ -170,11 +188,20 @@
             "tsConfig": "projects/editor/tsconfig.spec.json",
             "inlineStyleLanguage": "less",
             "assets": [
-              "projects/editor/src/favicon.ico",
+              {
+                "glob": "favicon.ico",
+                "input": "projects/shared/assets",
+                "output": "/"
+              },
+              {
+                "glob": "logo.*",
+                "input": "projects/shared/assets",
+                "output": "/assets"
+              },
               "projects/editor/src/assets"
             ],
             "styles": [
-              "node_modules/monaco-editor/min/vs/editor/editor.main.css",
+              "../node_modules/monaco-editor/min/vs/editor/editor.main.css",
               "projects/editor/src/styles.less"
             ],
             "scripts": [],

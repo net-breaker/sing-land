@@ -60,13 +60,12 @@ Pre-built installers are compiled for all major desktop platforms via GitHub Act
 
 ## Architecture
 
-Singland is organized into three focused packages:
+Singland is organized into two focused packages:
 
 ```text
 sing-land/
-├── controller/   # Main Angular 22 desktop UI & bundled resources
-├── editor/       # Standalone Angular 22 + Monaco Editor window for JSON profiles
-└── singland/     # Tauri v2 desktop shell, Rust backend & bundle scripts
+├── frontend/     # Angular 22 multi-project workspace (controller, editor, shared)
+└── singland/     # Tauri v2 desktop shell, Rust backend, runtime resources & bundle scripts
 ```
 
 | Layer | Technologies |
@@ -131,12 +130,12 @@ cd sing-land
 
 ### 2. Download the `sing-box` Core Binary & GeoIP Rule-Sets
 
-Download the `sing-box` release matching `"singbox-version"` in [`controller/resources/config/default.json`](controller/resources/config/default.json) (currently `1.14.12`) from [SagerNet/sing-box Releases](https://github.com/SagerNet/sing-box/releases), and place the binary into `controller/resources/sing-box/`:
+Download the `sing-box` release matching `"singbox-version"` in [`singland/resources/config/default.json`](singland/resources/config/default.json) (currently `1.14.12`) from [SagerNet/sing-box Releases](https://github.com/SagerNet/sing-box/releases), and place the binary into `singland/resources/sing-box/`:
 
-- **Windows:** `controller/resources/sing-box/sing-box.exe`
-- **macOS / Linux:** `controller/resources/sing-box/sing-box`
+- **Windows:** `singland/resources/sing-box/sing-box.exe`
+- **macOS / Linux:** `singland/resources/sing-box/sing-box`
 
-Then download the bundled GeoIP `.srs` rule-sets into `controller/resources/geoip/`:
+Then download the bundled GeoIP `.srs` rule-sets into `singland/resources/geoip/`:
 
 ```bash
 npm --prefix singland run download:geoip
@@ -145,9 +144,7 @@ npm --prefix singland run download:geoip
 ### 3. Install Dependencies
 
 ```bash
-npm --prefix controller ci
-npm --prefix editor ci
-npm --prefix singland ci
+npm ci
 ```
 
 ### 4. Start Development Server

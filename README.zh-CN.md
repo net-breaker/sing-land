@@ -60,13 +60,12 @@
 
 ## 项目架构
 
-Singland 由三个职责清晰的模块组成：
+Singland 由两个职责清晰的模块组成：
 
 ```text
 sing-land/
-├── controller/   # Angular 22 主控桌面界面与内置静态资源
-├── editor/       # 独立的 Angular 22 + Monaco Editor JSON 配置编辑窗口
-└── singland/     # Tauri v2 桌面壳、Rust 后端、特权服务与打包脚本
+├── frontend/     # Angular 22 多项目工作区（controller、editor、shared）
+└── singland/     # Tauri v2 桌面壳、Rust 后端、运行时资源、特权服务与打包脚本
 ```
 
 | 层级 | 技术栈 |
@@ -131,12 +130,12 @@ cd sing-land
 
 ### 2. 下载 `sing-box` 核心二进制与 GeoIP 规则集
 
-从 [SagerNet/sing-box Releases](https://github.com/SagerNet/sing-box/releases) 下载与 [`controller/resources/config/default.json`](controller/resources/config/default.json) 中 `"singbox-version"` 字段（当前为 `1.14.12`）一致的 `sing-box` 版本，并将二进制文件放置到 `controller/resources/sing-box/`：
+从 [SagerNet/sing-box Releases](https://github.com/SagerNet/sing-box/releases) 下载与 [`singland/resources/config/default.json`](singland/resources/config/default.json) 中 `"singbox-version"` 字段（当前为 `1.14.12`）一致的 `sing-box` 版本，并将二进制文件放置到 `singland/resources/sing-box/`：
 
-- **Windows：** `controller/resources/sing-box/sing-box.exe`
-- **macOS / Linux：** `controller/resources/sing-box/sing-box`
+- **Windows：** `singland/resources/sing-box/sing-box.exe`
+- **macOS / Linux：** `singland/resources/sing-box/sing-box`
 
-随后下载内置 GeoIP `.srs` 规则集至 `controller/resources/geoip/`：
+随后下载内置 GeoIP `.srs` 规则集至 `singland/resources/geoip/`：
 
 ```bash
 npm --prefix singland run download:geoip
@@ -145,9 +144,7 @@ npm --prefix singland run download:geoip
 ### 3. 安装依赖
 
 ```bash
-npm --prefix controller ci
-npm --prefix editor ci
-npm --prefix singland ci
+npm ci
 ```
 
 ### 4. 启动开发服务器

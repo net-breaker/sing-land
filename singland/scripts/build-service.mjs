@@ -37,7 +37,7 @@ if (!fs.existsSync(builtBin)) {
   throw new Error(`Expected built service binary at: ${builtBin}`);
 }
 
-const destDir = path.join(tauriDir, "resources", "service");
+const destDir = path.join(singlandDir, "resources", "service");
 fs.mkdirSync(destDir, { recursive: true });
 const destBin = path.join(destDir, binName);
 fs.copyFileSync(builtBin, destBin);
