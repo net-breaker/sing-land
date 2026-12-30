@@ -1,5 +1,5 @@
 import { Component, OnInit } from "@angular/core";
-import { shell } from "electron";
+import { openUrl } from "@tauri-apps/plugin-opener";
 
 @Component({
   selector: "app-about",
@@ -12,6 +12,6 @@ export class AboutComponent implements OnInit {
   ngOnInit(): void {}
 
   openExternalLink(url: string) {
-    shell.openExternal(url);
+    openUrl(url);
   }
 }

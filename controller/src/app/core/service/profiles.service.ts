@@ -1,10 +1,8 @@
-import { HttpClient, HttpHeaders } from "@angular/common/http";
-import { Injectable } from "@angular/core";
-import * as chokidar from "chokidar";
-import fs from "fs";
-import { getLogger } from "log4js";
-import path from "path";
-import { BehaviorSubject, interval, timeout } from "rxjs";
+import { Injectable, NgZone } from "@angular/core";
+import { invoke } from "@tauri-apps/api/core";
+import { listen, UnlistenFn } from "@tauri-apps/api/event";
+import { BehaviorSubject, interval } from "rxjs";
+import { getLogger } from "../infrastructure/logger.infrastructure";
 import { ConfigManager } from "../manager/config.manager";
 import { SettingManager } from "../manager/setting.manager";
 import { NotificationProvider } from "../provider/notification.provider";
@@ -64,45 +62,67 @@ export interface SyncProfileStatus {
   status: syncProfileStatusType;
 }
 
+function getBaseName(filePath: string): string {
+  const normalized = filePath.replace(/\\/g, "/");
+  const idx = normalized.lastIndexOf("/");
+  return idx >= 0 ? normalized.slice(idx + 1) : normalized;
+}
+
 @Injectable({
   providedIn: "root"
 })
 export class ProfilesService {
   private logger = getLogger("ProfilesService");
 
-  private profilesBehaviorSubject = new BehaviorSubject<Profile[]>(this.getProfiles());
+  private profilesBehaviorSubject = new BehaviorSubject<Profile[]>([]);
   profiles$ = this.profilesBehaviorSubject.asObservable();
 
-  private profileSelectedChangedBehaviorSubject = new BehaviorSubject<Profile | undefined>(this.selectedProfile);
+  private profileSelectedChangedBehaviorSubject = new BehaviorSubject<Profile | undefined>(undefined);
   profileSelectedChanged$ = this.profileSelectedChangedBehaviorSubject.asObservable();
 
   private profileSyncStatusBehaviorSubject = new BehaviorSubject<SyncProfileStatus | undefined>(undefined);
   profileSyncStatus$ = this.profileSyncStatusBehaviorSubject.asObservable();
 
-  private syncProfileFromRemoteTimeout: number;
+  private syncProfileFromRemoteTimeout = 10000;
+  private initialized = false;
+  private unlistenFileChanged?: UnlistenFn;
 
-  constructor(private notificationProvider: NotificationProvider, private settingManager: SettingManager, private configManager: ConfigManager, private httpClient: HttpClient) {
+  constructor(
+    private notificationProvider: NotificationProvider,
+    private settingManager: SettingManager,
+    private configManager: ConfigManager,
+    private ngZone: NgZone
+  ) {}
+
+  async init(): Promise<void> {
+    if (this.initialized) return;
+    this.initialized = true;
+
     this.syncProfileFromRemoteTimeout = this.configManager.get<number>("http-timeout.sync-profile-from-remote", 10000)!;
-    this.hotReloadFileProfileWhenChanged();
+    this.profilesBehaviorSubject.next(this.getProfiles());
+    this.profileSelectedChangedBehaviorSubject.next(this.selectedProfile);
+
+    await this.hotReloadFileProfileWhenChanged();
     interval(60000).subscribe(() => {
       // repeat every 1 minute
       this.profilesBehaviorSubject.next(this.getProfiles());
     });
   }
 
-  private hotReloadFileProfileWhenChanged(): void {
-    const fileWatcher = chokidar.watch(path.parse(this.profilesDirectory).dir);
-    fileWatcher.on("change", async (changedPath) => {
-      try {
-        if (this.selectedProfile?.type !== "file") return;
-        const fileProfile = this.selectedProfile as FileProfile;
-        if (path.basename(fileProfile.path) !== path.basename(changedPath)) return;
-        this.logger.info("File profile changed, will reload");
-        await this.selectProfile(fileProfile.id);
-      } catch (err: any) {
-        this.logger.error("File profile hot reload failed", err.message);
-        this.notificationProvider.notification("File profile hot reload failed", err.message);
-      }
+  private async hotReloadFileProfileWhenChanged(): Promise<void> {
+    this.unlistenFileChanged = await listen<string>("profiles://file-changed", (event) => {
+      this.ngZone.run(async () => {
+        try {
+          if (this.selectedProfile?.type !== "file") return;
+          const fileProfile = this.selectedProfile as FileProfile;
+          if (getBaseName(fileProfile.path) !== getBaseName(event.payload)) return;
+          this.logger.info("File profile changed, will reload");
+          await this.selectProfile(fileProfile.id);
+        } catch (err: any) {
+          this.logger.error("File profile hot reload failed", err?.message ?? String(err));
+          this.notificationProvider.notification("File profile hot reload failed", err?.message ?? String(err));
+        }
+      });
     });
   }
 
@@ -116,40 +136,31 @@ export class ProfilesService {
   }
 
   async selectProfile(id: string): Promise<void> {
-    const profile = this.getProfiles().find((profile) => profile.id === id);
+    const profile = this.getProfiles().find((p) => p.id === id);
     if (profile === undefined) throw new Error("Profile not found");
     await this.verifyProfile(profile);
     this.settingManager.set("profile.selected", id);
     this.profileSelectedChangedBehaviorSubject.next(profile);
   }
 
-  verifyProfile(profile: Profile): Promise<void> {
-    return new Promise((resolve, reject) => {
-      if (profile.type === "file") {
-        const fileProfile = profile as FileProfile;
-        if (!fs.existsSync(fileProfile.path)) {
-          reject(new Error("File not found"));
-          return;
-        }
-        const content = fs.readFileSync(fileProfile.path, "utf-8");
-        try {
-          JSON.parse(content);
-          resolve();
-        } catch (err: any) {
-          const message = err.message.split("\n")[0];
-          reject(new Error(message));
-        }
-      } else {
-        const remoteProfile = profile as RemoteProfile;
-        this.testRemoteConnection(remoteProfile.schema, remoteProfile.host, remoteProfile.port, remoteProfile.authorization)
-          .then(() => {
-            resolve();
-          })
-          .catch((err) => {
-            reject(err);
-          });
+  async verifyProfile(profile: Profile): Promise<void> {
+    if (profile.type === "file") {
+      const fileProfile = profile as FileProfile;
+      const exists = await invoke<boolean>("file_exists", { path: fileProfile.path });
+      if (!exists) {
+        throw new Error("File not found");
       }
-    });
+      const content = await invoke<string>("read_text_file", { path: fileProfile.path });
+      try {
+        JSON.parse(content);
+      } catch (err: any) {
+        const message = (err?.message ?? String(err)).split("\n")[0];
+        throw new Error(message);
+      }
+    } else {
+      const remoteProfile = profile as RemoteProfile;
+      await this.testRemoteConnection(remoteProfile.schema, remoteProfile.host, remoteProfile.port, remoteProfile.authorization);
+    }
   }
 
   existsName(name: string): boolean {
@@ -190,78 +201,29 @@ export class ProfilesService {
     return this.deleteProfileByIndex(index);
   }
 
-  private deleteProfileByIndex(index: number): Promise<void> {
-    if (index === -1) return Promise.resolve();
-    return new Promise((resolve, reject) => {
-      try {
-        const profiles = this.getProfiles();
-        const profile = profiles[index];
-        if (profile === undefined) return;
-        if (profile.type === "file") {
-          const fileProfile = profile as FileProfile;
-          fs.existsSync(fileProfile.path) && fs.unlinkSync(fileProfile.path);
-        }
-        profiles.splice(index, 1);
-        this.settingManager.set("profile.all", profiles);
-        this.profilesBehaviorSubject.next(profiles);
-        if (this.selectedProfile === undefined) {
-          this.logger.info("The selected profile has been deleted, will shutdown sing-box process or disconnect remote sing-box");
-          this.profileSelectedChangedBehaviorSubject.next(undefined);
-        }
-        resolve();
-      } catch (err) {
-        reject(err);
-      }
-    });
+  private async deleteProfileByIndex(index: number): Promise<void> {
+    if (index === -1) return;
+    const profiles = this.getProfiles();
+    const profile = profiles[index];
+    if (profile === undefined) return;
+    if (profile.type === "file") {
+      const fileProfile = profile as FileProfile;
+      await invoke<void>("delete_file", { path: fileProfile.path });
+    }
+    profiles.splice(index, 1);
+    this.settingManager.set("profile.all", profiles);
+    this.profilesBehaviorSubject.next(profiles);
+    if (this.selectedProfile === undefined) {
+      this.logger.info("The selected profile has been deleted, will shutdown sing-box process or disconnect remote sing-box");
+      this.profileSelectedChangedBehaviorSubject.next(undefined);
+    }
   }
 
-  saveProfileFromRemote(url: string, authorization?: SubscribeAuthorization): Promise<string> {
-    return new Promise((resolve, reject) => {
-      let httpHeaders = new HttpHeaders();
-      if (authorization !== undefined) {
-        switch (authorization.type) {
-          case "basic":
-            const basicAuthorization = authorization as SubscribeBasicAuthorization;
-            const base64 = Buffer.from(`${basicAuthorization.username}:${basicAuthorization.password}`, 'binary').toString('base64');
-            httpHeaders = httpHeaders.set("Authorization", `Basic ${base64}`);
-            break;
-          case "bearer":
-            const bearerAuthorization = authorization as SubscribeBearerAuthorization;
-            httpHeaders = httpHeaders.set("Authorization", `Bearer ${bearerAuthorization.token}`);
-            break;
-        }
-      }
-      this.httpClient
-        .get(url, {
-          responseType: "blob",
-          headers: httpHeaders
-        })
-        .pipe(timeout(this.syncProfileFromRemoteTimeout))
-        .subscribe({
-          next: (blob) => {
-            const reader = new FileReader();
-            reader.onload = (event) => {
-              const content = event.target?.result;
-              if (content === null) {
-                reject(new Error("Read file error"));
-                return;
-              }
-              const absolutePath = path.join(this.configManager.profilesDirectory, new Date().getTime() + ".json");
-              const array = new Uint8Array(content as ArrayBuffer);
-              fs.writeFile(absolutePath, array, (err: any) => {
-                if (err) {
-                  reject(err);
-                  return;
-                }
-                resolve(absolutePath);
-              });
-            };
-            reader.readAsArrayBuffer(blob);
-          },
-          error: (err) => {
-            reject(err);
-          }
-        });
+  async saveProfileFromRemote(url: string, authorization?: SubscribeAuthorization): Promise<string> {
+    return invoke<string>("fetch_remote_profile", {
+      url,
+      authorization: authorization ?? null,
+      timeoutMs: this.syncProfileFromRemoteTimeout
     });
   }
 
@@ -273,18 +235,12 @@ export class ProfilesService {
    * @param authorization token
    * @returns version
    */
-  testRemoteConnection(schema: string, host: string, port: number, authorization: string): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const url = `${schema}${host}:${port}/version`;
-      this.httpClient.get(url, { headers: { Authorization: `Bearer ${authorization}` } }).subscribe({
-        next: (v: any) => {
-          if (v.version === undefined) reject(new Error("Invalid version"));
-          else resolve(v.version);
-        },
-        error: (err) => {
-          reject(err);
-        }
-      });
+  async testRemoteConnection(schema: string, host: string, port: number, authorization: string): Promise<string> {
+    return invoke<string>("test_remote_connection", {
+      schema,
+      host,
+      port: Number(port),
+      authorization
     });
   }
 
@@ -294,26 +250,23 @@ export class ProfilesService {
    * @returns
    */
   async syncProfileByName(name: string): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      const profiles = this.getProfiles();
-      const index = profiles.findIndex((profile) => profile.name === name);
-      if (index === -1) return;
-      const profile = profiles[index] as FileProfile;
-      if (profile.type !== "file") return;
-      try {
-        this.profileSyncStatusBehaviorSubject.next({ profileId: profile.id, status: "synchronizing" });
-        const absolutePath = await this.saveProfileFromRemote(profile.subscribeUrl!, profile.subscribeAuthorization);
-        fs.existsSync(profile.path) && fs.unlinkSync(profile.path);
-        profile.path = absolutePath;
-        profile.updateTimestamp = new Date().getTime();
-        this.settingManager.set("profile.all", profiles);
-        this.profilesBehaviorSubject.next(profiles);
-        this.profileSyncStatusBehaviorSubject.next({ profileId: profile.id, status: "success" });
-        resolve();
-      } catch (err) {
-        this.profileSyncStatusBehaviorSubject.next({ profileId: profile.id, status: "failed" });
-        reject(err);
-      }
-    });
+    const profiles = this.getProfiles();
+    const index = profiles.findIndex((profile) => profile.name === name);
+    if (index === -1) return;
+    const profile = profiles[index] as FileProfile;
+    if (profile.type !== "file") return;
+    try {
+      this.profileSyncStatusBehaviorSubject.next({ profileId: profile.id, status: "synchronizing" });
+      const absolutePath = await this.saveProfileFromRemote(profile.subscribeUrl!, profile.subscribeAuthorization);
+      await invoke<void>("delete_file", { path: profile.path });
+      profile.path = absolutePath;
+      profile.updateTimestamp = new Date().getTime();
+      this.settingManager.set("profile.all", profiles);
+      this.profilesBehaviorSubject.next(profiles);
+      this.profileSyncStatusBehaviorSubject.next({ profileId: profile.id, status: "success" });
+    } catch (err) {
+      this.profileSyncStatusBehaviorSubject.next({ profileId: profile.id, status: "failed" });
+      throw err;
+    }
   }
 }

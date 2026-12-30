@@ -16,24 +16,24 @@ export abstract class SingboxInfrastructure {
 
   abstract currentStatus: SingboxStatus;
 
+  abstract init(): Promise<void>;
+
   /**
    * start singbox process
    *
-   * @param path path of the config file
+   * @param profilePath path of the config file
    */
   abstract startSingbox(profilePath: string): Promise<void>;
 
   /**
    * restart singbox process
    *
-   * @param path path of the config file
+   * @param profilePath path of the config file
    */
   abstract restartSingbox(profilePath: string): Promise<void>;
 
   /**
    * kill singbox process
-   *
-   * @param path path of the config file
    */
   abstract stopSingbox(): Promise<void>;
 }

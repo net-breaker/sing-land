@@ -1,0 +1,154 @@
+use serde_json::{Map, Value};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use tauri::State;
+
+pub struct SettingsManager {
+    file_path: PathBuf,
+    data: Mutex<Value>,
+}
+
+impl SettingsManager {
+    pub fn new(setting_dir: &Path) -> Result<Self, Box<dyn std::error::Error>> {
+        if !setting_dir.exists() {
+            fs::create_dir_all(setting_dir)?;
+        }
+        let file_path = setting_dir.join("config.json");
+        let data = if file_path.exists() {
+            let content = fs::read_to_string(&file_path)?;
+            serde_json::from_str(&content).unwrap_or_else(|_| Value::Object(Map::new()))
+        } else {
+            Value::Object(Map::new())
+        };
+
+        Ok(Self {
+            file_path,
+            data: Mutex::new(data),
+        })
+    }
+
+    pub fn get_all(&self) -> Value {
+        self.data
+            .lock()
+            .map(|guard| guard.clone())
+            .unwrap_or_else(|_| Value::Object(Map::new()))
+    }
+
+    pub fn get_string(&self, key: &str) -> Option<String> {
+        let guard = self.data.lock().ok()?;
+        get_dot_value(&guard, key)?.as_str().map(|s| s.to_string())
+    }
+
+    pub fn set(&self, key: &str, value: Value) -> Result<(), String> {
+        let mut guard = self.data.lock().map_err(|e| e.to_string())?;
+        if value.is_null() {
+            delete_dot_value(&mut guard, key);
+        } else {
+            set_dot_value(&mut guard, key, value);
+        }
+        persist_atomic(&self.file_path, &guard)
+    }
+
+    pub fn delete(&self, key: &str) -> Result<(), String> {
+        let mut guard = self.data.lock().map_err(|e| e.to_string())?;
+        delete_dot_value(&mut guard, key);
+        persist_atomic(&self.file_path, &guard)
+    }
+}
+
+fn persist_atomic(path: &Path, data: &Value) -> Result<(), String> {
+    let serialized = serde_json::to_string_pretty(data).map_err(|e| e.to_string())?;
+    let tmp_path = path.with_extension("json.tmp");
+    fs::write(&tmp_path, serialized).map_err(|e| e.to_string())?;
+    fs::rename(&tmp_path, path).map_err(|e| e.to_string())
+}
+
+pub fn get_dot_value<'a>(root: &'a Value, key: &str) -> Option<&'a Value> {
+    let mut current = root;
+    for segment in key.split('.') {
+        current = current.get(segment)?;
+    }
+    Some(current)
+}
+
+pub fn set_dot_value(root: &mut Value, key: &str, value: Value) {
+    if !root.is_object() {
+        *root = Value::Object(Map::new());
+    }
+    let segments: Vec<&str> = key.split('.').collect();
+    let mut current = root;
+    for (idx, segment) in segments.iter().enumerate() {
+        if idx == segments.len() - 1 {
+            if let Some(obj) = current.as_object_mut() {
+                obj.insert((*segment).to_string(), value);
+            }
+            return;
+        }
+        let obj = current.as_object_mut().expect("root is object");
+        let entry = obj
+            .entry((*segment).to_string())
+            .or_insert_with(|| Value::Object(Map::new()));
+        if !entry.is_object() {
+            *entry = Value::Object(Map::new());
+        }
+        current = entry;
+    }
+}
+
+pub fn delete_dot_value(root: &mut Value, key: &str) {
+    let segments: Vec<&str> = key.split('.').collect();
+    let mut current = root;
+    for (idx, segment) in segments.iter().enumerate() {
+        if idx == segments.len() - 1 {
+            if let Some(obj) = current.as_object_mut() {
+                obj.remove(*segment);
+            }
+            return;
+        }
+        match current.get_mut(*segment) {
+            Some(next) if next.is_object() => current = next,
+            _ => return,
+        }
+    }
+}
+
+#[tauri::command]
+pub fn get_all_settings(settings: State<'_, SettingsManager>) -> Value {
+    settings.get_all()
+}
+
+#[tauri::command]
+pub fn set_setting(
+    key: String,
+    value: Value,
+    settings: State<'_, SettingsManager>,
+) -> Result<(), String> {
+    settings.set(&key, value)
+}
+
+#[tauri::command]
+pub fn delete_setting(key: String, settings: State<'_, SettingsManager>) -> Result<(), String> {
+    settings.delete(&key)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn dot_path_get_set_delete() {
+        let mut root = json!({});
+        set_dot_value(&mut root, "profile.selected", json!("abc123"));
+        set_dot_value(&mut root, "profile.all", json!([{"id": "abc123"}]));
+        set_dot_value(&mut root, "singbox-version", json!("1.8.2"));
+
+        assert_eq!(get_dot_value(&root, "profile.selected"), Some(&json!("abc123")));
+        assert_eq!(get_dot_value(&root, "singbox-version"), Some(&json!("1.8.2")));
+
+        delete_dot_value(&mut root, "profile.selected");
+        assert_eq!(get_dot_value(&root, "profile.selected"), None);
+        assert!(get_dot_value(&root, "profile.all").is_some());
+    }
+}

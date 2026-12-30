@@ -1,74 +1,97 @@
-import config from "config";
-import fs from "fs";
-import * as os from "os";
-import * as path from "path";
+import { invoke } from "@tauri-apps/api/core";
 import { ConfigInfrastructure } from "../config.infrastructure";
 
+interface AppConfigDto {
+  raw: Record<string, unknown>;
+  version: string;
+  singboxVersionInPackage: string;
+  logLevel: string;
+  loggerDirectory: string;
+  singboxDirectory: string;
+  profilesDirectory: string;
+  settingDirectory: string;
+  platform: string;
+  arch: string;
+}
+
 export class ConfigInfrastructureImpl implements ConfigInfrastructure {
+  private dto: AppConfigDto = {
+    raw: {},
+    version: "unknown",
+    singboxVersionInPackage: "unknown",
+    logLevel: "info",
+    loggerDirectory: "",
+    singboxDirectory: "",
+    profilesDirectory: "",
+    settingDirectory: "",
+    platform: "linux",
+    arch: "unknown"
+  };
+
+  async init(): Promise<void> {
+    this.dto = await invoke<AppConfigDto>("get_app_config");
+  }
+
   get version(): string {
-    return this.get<string>("version", "unknown");
+    return this.dto.version;
   }
 
-  /**
-   * singbox version in package
-   */
   get singboxVersionInPackage(): string {
-    return this.get<string>("singbox-version", "unknown");
-  }
-
-  private get homeDirectory(): string {
-    const homeDir = config.get<string>("home.directory");
-    return path.join(os.homedir(), homeDir);
+    return this.dto.singboxVersionInPackage;
   }
 
   get logLevel(): string {
-    return config.get<string>("logger.level");
+    return this.dto.logLevel;
+  }
+
+  get platform(): string {
+    return this.dto.platform;
+  }
+
+  get arch(): string {
+    return this.dto.arch;
   }
 
   get loggerDirectory(): string {
-    const loggerDir = config.get<string>("logger.directory");
-    const absolutePath = path.join(this.homeDirectory, loggerDir);
-    if (!fs.existsSync(absolutePath)) fs.mkdirSync(absolutePath, { recursive: true });
-    return absolutePath;
+    return this.dto.loggerDirectory;
   }
 
   get singboxDirectory(): string {
-    const singboxDir = config.get<string>("home.singbox.directory");
-    const absolutePath = path.join(this.homeDirectory, singboxDir);
-    if (!fs.existsSync(absolutePath)) fs.mkdirSync(absolutePath, { recursive: true });
-    return absolutePath;
+    return this.dto.singboxDirectory;
   }
 
   get profilesDirectory(): string {
-    const profilesDir = config.get<string>("home.data.profiles.directory");
-    const absolutePath = path.join(this.homeDirectory, profilesDir);
-    if (!fs.existsSync(absolutePath)) fs.mkdirSync(absolutePath, { recursive: true });
-    return absolutePath;
+    return this.dto.profilesDirectory;
   }
 
   get settingDirectory(): string {
-    const settingDir = config.get<string>("home.setting.directory");
-    const absolutePath = path.join(this.homeDirectory, settingDir);
-    if (!fs.existsSync(absolutePath)) fs.mkdirSync(absolutePath, { recursive: true });
-    return absolutePath;
-  }
-
-  get databasePath(): string {
-    const dbPath = config.get<string>("home.data.database.path");
-    return path.join(this.homeDirectory, dbPath);
+    return this.dto.settingDirectory;
   }
 
   get<T>(key: string, defaultValue?: T): T {
-    if (config.has(key)) {
-      return config.get<T>(key);
-    } else if (defaultValue !== undefined) {
-      return defaultValue;
-    } else {
-      throw new Error(`unknown config option: ${key}`);
+    const value = this.resolvePath(key);
+    if (value !== undefined) {
+      return value as T;
     }
+    if (defaultValue !== undefined) {
+      return defaultValue;
+    }
+    throw new Error(`unknown config option: ${key}`);
   }
 
   has(key: string): boolean {
-    return config.has(key);
+    return this.resolvePath(key) !== undefined;
+  }
+
+  private resolvePath(key: string): unknown {
+    const segments = key.split(".");
+    let current: unknown = this.dto.raw;
+    for (const segment of segments) {
+      if (current === null || typeof current !== "object") {
+        return undefined;
+      }
+      current = (current as Record<string, unknown>)[segment];
+    }
+    return current;
   }
 }

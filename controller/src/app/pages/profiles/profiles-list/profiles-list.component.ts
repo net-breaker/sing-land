@@ -1,6 +1,5 @@
 import { Component, OnInit } from "@angular/core";
-import { profile } from "console";
-import { ipcRenderer } from "electron";
+import { invoke } from "@tauri-apps/api/core";
 import { NzContextMenuService, NzDropdownMenuComponent } from "ng-zorro-antd/dropdown";
 import { NzModalService } from "ng-zorro-antd/modal";
 import { Observable } from "rxjs";
@@ -45,7 +44,9 @@ export class ProfilesListComponent implements OnInit {
         break;
       case "coder":
         const file = profile as FileProfile;
-        ipcRenderer.invoke("coder", file.path);
+        invoke<void>("open_editor", { filePath: file.path }).catch((err) => {
+          this.notificationProvider.notification("Open editor failed", err?.message ?? String(err));
+        });
         break;
       case "sync":
         this.profilesService
@@ -54,7 +55,7 @@ export class ProfilesListComponent implements OnInit {
             this.notificationProvider.notification("Sync profile success", "success");
           })
           .catch((err) => {
-            this.notificationProvider.notification("Sync profile failed", err.message);
+            this.notificationProvider.notification("Sync profile failed", err?.message ?? String(err));
           });
         break;
       case "delete":

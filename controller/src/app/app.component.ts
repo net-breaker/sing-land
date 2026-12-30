@@ -1,5 +1,4 @@
 import { Component } from "@angular/core";
-import { platform } from "os";
 import { debounceTime } from "rxjs";
 import { ConfigManager } from "./core/manager/config.manager";
 import { SingboxService } from "./core/service/singbox.service";
@@ -15,7 +14,7 @@ export class AppComponent {
   status: "running" | "stopped" = "stopped";
 
   constructor(configManager: ConfigManager, private singboxService: SingboxService) {
-    this.platform = platform();
+    this.platform = configManager.platform;
     this.version = configManager.version;
 
     this.singboxService.singboxStatusChanged$

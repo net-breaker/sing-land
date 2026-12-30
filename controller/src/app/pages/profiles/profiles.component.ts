@@ -1,8 +1,6 @@
-import { Component, ElementRef, OnInit, ViewChild } from "@angular/core";
-import { ipcRenderer } from "electron";
-import { NzModalService } from "ng-zorro-antd/modal";
-import { NotificationProvider } from "src/app/core/provider/notification.provider";
-import { ProfilesService } from "src/app/core/service/profiles.service";
+import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from "@angular/core";
+import { UnlistenFn } from "@tauri-apps/api/event";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { ProfilesAddProvider } from "./profiles-add/profiles-add.provider";
 
 @Component({
@@ -10,7 +8,7 @@ import { ProfilesAddProvider } from "./profiles-add/profiles-add.provider";
   templateUrl: "./profiles.component.html",
   styleUrls: ["./profiles.component.scss"]
 })
-export class ProfilesComponent implements OnInit {
+export class ProfilesComponent implements OnInit, OnDestroy {
   @ViewChild("list", { static: true })
   listElement!: ElementRef;
   @ViewChild("drag", { static: true })
@@ -18,13 +16,9 @@ export class ProfilesComponent implements OnInit {
 
   dragging = false;
   draggingForOrder = false;
+  private unlistenDragDrop?: UnlistenFn;
 
-  constructor(
-    private modal: NzModalService,
-    private notificationProvider: NotificationProvider,
-    private profilesService: ProfilesService,
-    private profilesAddProvider: ProfilesAddProvider
-  ) {}
+  constructor(private profilesAddProvider: ProfilesAddProvider, private ngZone: NgZone) {}
 
   ngOnInit(): void {
     this.bindDragEvent();
@@ -33,7 +27,7 @@ export class ProfilesComponent implements OnInit {
   /**
    * for
    * 1. order
-   * 2. add local profile
+   * 2. add local profile via OS file drag-and-drop
    */
   bindDragEvent(): void {
     this.listElement.nativeElement.addEventListener(
@@ -54,45 +48,30 @@ export class ProfilesComponent implements OnInit {
       false
     );
 
-    this.listElement.nativeElement.addEventListener(
-      "dragenter",
-      (e: any) => {
-        if (!this.draggingForOrder) this.dragging = true;
-      },
-      false
-    );
-
-    this.listElement.nativeElement.addEventListener(
-      "dragover",
-      (e: any) => {
-        if (!this.draggingForOrder) this.dragging = true;
-      },
-      false
-    );
-
-    this.dragElement.nativeElement.addEventListener(
-      "dragleave",
-      () => {
-        this.dragging = false;
-      },
-      false
-    );
-
-    this.dragElement.nativeElement.addEventListener(
-      "drop",
-      (e: any) => {
-        this.dragging = false;
-        this.profilesAddProvider.addLocalProfile(e.dataTransfer.files);
-      },
-      false
-    );
-
-    this.dragElement.nativeElement.addEventListener("dragover", (event: any) => {
-      event.preventDefault();
-    });
+    getCurrentWebview()
+      .onDragDropEvent((event) => {
+        this.ngZone.run(() => {
+          if (event.payload.type === "enter" || event.payload.type === "over") {
+            if (!this.draggingForOrder) this.dragging = true;
+          } else if (event.payload.type === "drop") {
+            this.dragging = false;
+            if (event.payload.paths.length > 0) {
+              this.profilesAddProvider.addLocalProfile(event.payload.paths);
+            }
+          } else {
+            this.dragging = false;
+          }
+        });
+      })
+      .then((unlisten) => {
+        this.unlistenDragDrop = unlisten;
+      })
+      .catch(() => {
+        // ignore outside Tauri webview
+      });
   }
 
   ngOnDestroy(): void {
-    ipcRenderer.removeAllListeners("profiles");
+    this.unlistenDragDrop?.();
   }
 }

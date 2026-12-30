@@ -1,13 +1,13 @@
-import Conf from "conf";
+import { invoke } from "@tauri-apps/api/core";
 import { SettingInfrastructure } from "../setting.infrastructure";
 
 export class SettingInfrastructureImpl implements SettingInfrastructure {
-  private readonly settings: Conf;
+  private cache: Record<string, unknown> = {};
+  private writeQueue: Promise<void> = Promise.resolve();
 
-  constructor(directory: string) {
-    this.settings = new Conf({
-      cwd: directory
-    });
+  async init(): Promise<void> {
+    const data = await invoke<Record<string, unknown>>("get_all_settings");
+    this.cache = data && typeof data === "object" ? data : {};
   }
 
   getSingboxInstalledVersion(): string | undefined {
@@ -19,18 +19,74 @@ export class SettingInfrastructureImpl implements SettingInfrastructure {
   }
 
   get<T>(key: string, defaultValue?: T): T | undefined {
-    return this.settings.get(key, defaultValue) as T | undefined;
+    const value = this.getDotValue(key);
+    if (value === undefined) {
+      return defaultValue;
+    }
+    return structuredClone(value) as T;
   }
 
   set<T>(key: string, v: T | undefined): void {
-    this.settings.set(key, v);
+    if (v === undefined) {
+      this.delete(key);
+      return;
+    }
+    const cloned = structuredClone(v);
+    this.setDotValue(key, cloned);
+    this.enqueuePersist(() => invoke<void>("set_setting", { key, value: cloned }));
   }
 
   delete(key: string): void {
-    this.settings.delete(key);
+    this.deleteDotValue(key);
+    this.enqueuePersist(() => invoke<void>("delete_setting", { key }));
   }
 
   has(key: string): boolean {
-    return this.settings.has(key);
+    return this.getDotValue(key) !== undefined;
+  }
+
+  private enqueuePersist(task: () => Promise<void>): void {
+    this.writeQueue = this.writeQueue.then(task).catch((err) => {
+      console.error("[SettingInfrastructure] Failed to persist setting:", err);
+    });
+  }
+
+  private getDotValue(key: string): unknown {
+    const segments = key.split(".");
+    let current: unknown = this.cache;
+    for (const segment of segments) {
+      if (current === null || typeof current !== "object") {
+        return undefined;
+      }
+      current = (current as Record<string, unknown>)[segment];
+    }
+    return current;
+  }
+
+  private setDotValue(key: string, value: unknown): void {
+    const segments = key.split(".");
+    let current = this.cache;
+    for (let i = 0; i < segments.length - 1; i++) {
+      const seg = segments[i];
+      const next = current[seg];
+      if (next === null || typeof next !== "object" || Array.isArray(next)) {
+        current[seg] = {};
+      }
+      current = current[seg] as Record<string, unknown>;
+    }
+    current[segments[segments.length - 1]] = value;
+  }
+
+  private deleteDotValue(key: string): void {
+    const segments = key.split(".");
+    let current = this.cache;
+    for (let i = 0; i < segments.length - 1; i++) {
+      const next = current[segments[i]];
+      if (next === null || typeof next !== "object" || Array.isArray(next)) {
+        return;
+      }
+      current = next as Record<string, unknown>;
+    }
+    delete current[segments[segments.length - 1]];
   }
 }

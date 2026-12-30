@@ -1,4 +1,4 @@
-import { getLogger } from "log4js";
+import { getLogger } from "../infrastructure/logger.infrastructure";
 import { BehaviorSubject, firstValueFrom, timer } from "rxjs";
 import { SingboxInfrastructure } from "../infrastructure/singbox.infrastructure";
 

@@ -1,4 +1,5 @@
 export abstract class SettingInfrastructure {
+  abstract init(): Promise<void>;
   abstract getSingboxInstalledVersion(): string | undefined;
   abstract setSingboxInstalledVersion(version: string): void;
 

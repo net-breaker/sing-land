@@ -6,14 +6,14 @@ import { Profile } from "src/app/core/service/profiles.service";
   providedIn: "root"
 })
 export class ProfilesAddProvider {
-  private localProfilesAddBehaviorSubject = new BehaviorSubject<FileList | undefined>(undefined);
+  private localProfilesAddBehaviorSubject = new BehaviorSubject<string[] | undefined>(undefined);
   localProfilesAdd$ = this.localProfilesAddBehaviorSubject.asObservable();
 
   private profileEditBehaviorSubject = new BehaviorSubject<Profile | undefined>(undefined);
   profilesEditObservable = this.profileEditBehaviorSubject.asObservable();
 
-  addLocalProfile(files: FileList) {
-    this.localProfilesAddBehaviorSubject.next(files);
+  addLocalProfile(filePaths: string[]) {
+    this.localProfilesAddBehaviorSubject.next(filePaths);
   }
 
   editProfile(profile: Profile) {

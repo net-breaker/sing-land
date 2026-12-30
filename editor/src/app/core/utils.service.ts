@@ -1,4 +1,6 @@
 import { Injectable } from "@angular/core";
+import { invoke } from "@tauri-apps/api/core";
+
 export type EventType = "RELOAD_FROM_DISK" | "SAVE_TO_DISK";
 
 @Injectable({
@@ -7,12 +9,19 @@ export type EventType = "RELOAD_FROM_DISK" | "SAVE_TO_DISK";
 export class UtilsService {
   filePath: string = "";
 
-  constructor() {
-    window.process.argv.forEach((val, index) => {
-      if (val.indexOf("--path") === 0) {
-        // example: --path=/home/anonysoul/Documents/singland.json
-        this.filePath = val.split("=")[1];
+  async resolveFilePath(): Promise<string> {
+    if (this.filePath) return this.filePath;
+    try {
+      this.filePath = await invoke<string>("get_editor_file_path");
+      return this.filePath;
+    } catch {
+      const params = new URLSearchParams(window.location.search);
+      const fromQuery = params.get("path");
+      if (fromQuery) {
+        this.filePath = fromQuery;
+        return this.filePath;
       }
-    });
+      throw new Error("No file path found for editor window");
+    }
   }
 }

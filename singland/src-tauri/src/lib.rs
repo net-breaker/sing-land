@@ -1,0 +1,88 @@
+mod config;
+mod editor;
+mod logger;
+mod profiles;
+mod settings;
+mod singbox;
+mod tray;
+mod window;
+
+use config::AppConfig;
+use editor::EditorManager;
+use profiles::ProfileWatcherState;
+use settings::SettingsManager;
+use singbox::SingboxManager;
+use tauri::Manager;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let app = tauri::Builder::default()
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_filter(|label| label == "main")
+                .build(),
+        )
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_os::init())
+        .setup(|app| {
+            let app_config = AppConfig::load(app.handle())?;
+            let log_guard = logger::init_logger(&app_config.logger_directory, &app_config.log_level);
+            app.manage(log_guard);
+
+            let settings_manager = SettingsManager::new(&app_config.setting_directory)?;
+            let singbox_manager = SingboxManager::new(app_config.clone());
+            let editor_manager = EditorManager::default();
+            let profile_watcher = profiles::start_profiles_watcher(
+                app.handle().clone(),
+                &app_config.profiles_directory,
+            )?;
+
+            app.manage(app_config);
+            app.manage(settings_manager);
+            app.manage(singbox_manager);
+            app.manage(editor_manager);
+            app.manage(ProfileWatcherState(std::sync::Mutex::new(Some(
+                profile_watcher,
+            ))));
+
+            window::setup_main_window(app.handle())?;
+            tray::setup_tray(app.handle())?;
+
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            config::get_app_config,
+            settings::get_all_settings,
+            settings::set_setting,
+            settings::delete_setting,
+            logger::log_message,
+            singbox::start_singbox,
+            singbox::stop_singbox,
+            singbox::restart_singbox,
+            singbox::get_singbox_status,
+            profiles::file_exists,
+            profiles::is_file,
+            profiles::read_text_file,
+            profiles::write_text_file,
+            profiles::delete_file,
+            profiles::copy_profile_file,
+            profiles::fetch_remote_profile,
+            profiles::test_remote_connection,
+            editor::open_editor,
+            editor::get_editor_file_path,
+            editor::watch_editor_file,
+            editor::unwatch_editor_file,
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    app.run(|app_handle, event| {
+        if let tauri::RunEvent::Exit = event {
+            if let Some(sb) = app_handle.try_state::<SingboxManager>() {
+                tauri::async_runtime::block_on(sb.shutdown());
+            }
+        }
+    });
+}

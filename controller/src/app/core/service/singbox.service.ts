@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { getLogger } from "log4js";
+import { getLogger } from "../infrastructure/logger.infrastructure";
 import { delay, merge } from "rxjs";
 import { SingboxManager } from "../manager/singbox.manager";
 import { FileProfile, Profile, ProfilesService, RemoteProfile } from "./profiles.service";

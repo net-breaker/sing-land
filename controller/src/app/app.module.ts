@@ -5,17 +5,19 @@ import { APP_INITIALIZER, NgModule } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { BrowserModule } from "@angular/platform-browser";
 import { BrowserAnimationsModule } from "@angular/platform-browser/animations";
-import { getLogger } from "log4js";
 import { NZ_I18N, en_US } from "ng-zorro-antd/i18n";
 import { NzLayoutModule } from "ng-zorro-antd/layout";
 import { NzMenuModule } from "ng-zorro-antd/menu";
-import * as os from "os";
 import { AppRoutingModule } from "./app-routing.module";
 import { AppComponent } from "./app.component";
+import { ConfigInfrastructure } from "./core/infrastructure/config.infrastructure";
 import { InfrastructureModule } from "./core/infrastructure/infrastructure.module";
-import { LoggerInfrastructure } from "./core/infrastructure/logger.infrastructure";
+import { getLogger } from "./core/infrastructure/logger.infrastructure";
+import { SettingInfrastructure } from "./core/infrastructure/setting.infrastructure";
+import { SingboxInfrastructure } from "./core/infrastructure/singbox.infrastructure";
 import { ManagerModule } from "./core/manager/manager.module";
 import { LogMonitorService } from "./core/service/monitor-log.service";
+import { ProfilesService } from "./core/service/profiles.service";
 import { IconsProviderModule } from "./icons-provider.module";
 import { LogsModule } from "./pages/logs/logs.module";
 import { ProfilesModule } from "./pages/profiles/profiles.module";
@@ -48,7 +50,7 @@ registerLocaleData(en);
     {
       provide: APP_INITIALIZER,
       useFactory: initializeApp,
-      deps: [LoggerInfrastructure, LogMonitorService],
+      deps: [ConfigInfrastructure, SettingInfrastructure, SingboxInfrastructure, ProfilesService, LogMonitorService],
       multi: true
     }
   ],
@@ -56,8 +58,19 @@ registerLocaleData(en);
 })
 export class AppModule {}
 
-export function initializeApp(loggerInfrastructure: LoggerInfrastructure, logMonitorService: LogMonitorService) {
+export function initializeApp(
+  configInfrastructure: ConfigInfrastructure,
+  settingInfrastructure: SettingInfrastructure,
+  singboxInfrastructure: SingboxInfrastructure,
+  profilesService: ProfilesService,
+  logMonitorService: LogMonitorService
+) {
   return async (): Promise<void> => {
-    getLogger("APP_INITIALIZER").mark("OS information: ", os.platform(), os.arch());
+    await configInfrastructure.init();
+    await settingInfrastructure.init();
+    await singboxInfrastructure.init();
+    await profilesService.init();
+    logMonitorService.init();
+    getLogger("APP_INITIALIZER").mark("OS information:", configInfrastructure.platform, configInfrastructure.arch);
   };
 }

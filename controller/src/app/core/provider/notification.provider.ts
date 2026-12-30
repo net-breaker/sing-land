@@ -1,4 +1,5 @@
 import { Injectable } from "@angular/core";
+import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 
 /**
  * system notification service
@@ -7,10 +8,23 @@ import { Injectable } from "@angular/core";
   providedIn: "root"
 })
 export class NotificationProvider {
-  notification(title: string, message: string) {
-    new Notification(title, {
-      icon: "assets/logo.png",
-      body: message
-    });
+  async notification(title: string, message: string): Promise<void> {
+    try {
+      let permissionGranted = await isPermissionGranted();
+      if (!permissionGranted) {
+        const permission = await requestPermission();
+        permissionGranted = permission === "granted";
+      }
+      if (permissionGranted) {
+        sendNotification({ title, body: message });
+      }
+    } catch {
+      if (typeof Notification !== "undefined") {
+        new Notification(title, {
+          icon: "assets/logo.png",
+          body: message
+        });
+      }
+    }
   }
 }

@@ -1,11 +1,4 @@
-.wireit
 node_modules/
-release/
-
-controller/
-editor/
-resources/
-
-/*.js
-controller.ts
-editor.ts
+dist/
+src-tauri/target/
+src-tauri/gen/

@@ -6,7 +6,7 @@ A GUI for sing-box
 
 Singland is made possible by the [sing-box](https://github.com/SagerNet/sing-box) open source project and another open source projects:
 
-- [electron](https://github.com/electron/electron)
+- [tauri](https://github.com/tauri-apps/tauri)
 - [angular](https://github.com/angular/angular)
 - [monaco-editor](https://github.com/microsoft/monaco-editor)
 - [wireit](https://github.com/google/wireit)

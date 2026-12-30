@@ -10,11 +10,16 @@ import { SingboxManager } from "../manager/singbox.manager";
 export class LogMonitorService {
   private cacheLogCount = 500;
   private logs: Log[] = [];
+  private initialized = false;
 
   private logsBehaviorSubject = new BehaviorSubject<Log[]>([]);
   logs$ = this.logsBehaviorSubject.asObservable();
 
-  constructor(private singboxManager: SingboxManager, private settingManager: SettingManager) {
+  constructor(private singboxManager: SingboxManager, private settingManager: SettingManager) {}
+
+  init(): void {
+    if (this.initialized) return;
+    this.initialized = true;
     this.cacheLogCount = this.settingManager.get("logCacheCount", 500)!;
     this.monitorLogs();
   }

@@ -1,32 +1,18 @@
 {
   "name": "editor",
   "version": "1.0.0",
-  "main": "main.js",
   "scripts": {
-    "tsc": "wireit",
     "start": "wireit",
+    "start:ng": "wireit",
     "build:ng": "wireit"
   },
   "wireit": {
-    "tsc": {
-      "command": "tsc main.ts && tsc editor.ts",
-      "remark": "https://github.com/microsoft/TypeScript/issues/911"
-    },
     "start:ng": {
       "command": "ng serve --port 8020",
       "service": true
     },
     "start": {
-      "command": "electron . --port 8020 --path=./example.json",
-      "service": {
-        "readyWhen": {
-          "lineMatches": "Server is listening on localhost:\\d+"
-        }
-      },
-      "dependencies": [
-        "tsc",
-        "start:ng"
-      ]
+      "command": "ng serve --port 8020"
     },
     "build:ng": {
       "command": "ng build --aot --base-href ./"
@@ -42,7 +28,7 @@
     "@angular/platform-browser": "^15.2.0",
     "@angular/platform-browser-dynamic": "^15.2.0",
     "@angular/router": "^15.2.0",
-    "chokidar": "^3.5.3",
+    "@tauri-apps/api": "^2.5.0",
     "monaco-editor": "^0.36.1",
     "monaco-editor-webpack-plugin": "^7.0.1",
     "rxjs": "~7.8.0",
@@ -57,14 +43,12 @@
     "@angular/compiler-cli": "^15.2.0",
     "@types/jasmine": "~4.3.0",
     "@types/node": "^18.15.3",
-    "electron": "^23.1.3",
     "jasmine-core": "~4.5.0",
     "karma": "~6.4.0",
     "karma-chrome-launcher": "~3.1.0",
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.0.0",
-    "raw-loader": "^4.0.2",
     "typescript": "~4.9.4",
     "wireit": "^0.9.5"
   }

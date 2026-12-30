@@ -1,0 +1,23 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Default capabilities for Singland controller and editor windows",
+  "windows": ["main", "editor-*"],
+  "remote": {
+    "urls": ["http://localhost:8000/*", "http://localhost:8020/*"]
+  },
+  "permissions": [
+    "core:default",
+    "core:window:allow-close",
+    "core:window:allow-destroy",
+    "core:window:allow-show",
+    "core:window:allow-hide",
+    "core:window:allow-set-focus",
+    "core:event:default",
+    "dialog:allow-open",
+    "opener:allow-open-url",
+    "notification:default",
+    "os:default",
+    "window-state:default"
+  ]
+}

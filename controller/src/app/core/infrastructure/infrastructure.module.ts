@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { NgModule } from "@angular/core";
+import { NgModule, NgZone } from "@angular/core";
 import { NotificationProvider } from "../provider/notification.provider";
 import { ConfigInfrastructure } from "./config.infrastructure";
 import { ConfigInfrastructureImpl } from "./impl/config.infrastructure.impl";
@@ -20,22 +20,18 @@ import { SingboxInfrastructure } from "./singbox.infrastructure";
     },
     {
       provide: SettingInfrastructure,
-      useFactory: (configInfrastructure: ConfigInfrastructure) => new SettingInfrastructureImpl(configInfrastructure.settingDirectory),
-      deps: [ConfigInfrastructure]
+      useFactory: () => new SettingInfrastructureImpl()
     },
     {
       provide: LoggerInfrastructure,
-      useFactory: (configInfrastructure: ConfigInfrastructure) => new LoggerInfrastructureImpl(configInfrastructure),
-      deps: [ConfigInfrastructure]
+      useFactory: () => new LoggerInfrastructureImpl()
     },
     {
       provide: SingboxInfrastructure,
-      useFactory: (notificationProvider: NotificationProvider, configInfrastructure: ConfigInfrastructure, settingInfrastructure: SettingInfrastructure) =>
-        new SingboxInfrastructureImpl(notificationProvider, configInfrastructure, settingInfrastructure),
-      deps: [NotificationProvider, ConfigInfrastructure, SettingInfrastructure]
+      useFactory: (notificationProvider: NotificationProvider, ngZone: NgZone) =>
+        new SingboxInfrastructureImpl(notificationProvider, ngZone),
+      deps: [NotificationProvider, NgZone]
     }
   ]
 })
-export class InfrastructureModule {
-  constructor() {}
-}
+export class InfrastructureModule {}
