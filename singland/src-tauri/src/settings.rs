@@ -142,10 +142,10 @@ mod tests {
         let mut root = json!({});
         set_dot_value(&mut root, "profile.selected", json!("abc123"));
         set_dot_value(&mut root, "profile.all", json!([{"id": "abc123"}]));
-        set_dot_value(&mut root, "singbox-version", json!("1.8.2"));
+        set_dot_value(&mut root, "singbox-version", json!("1.14.12"));
 
         assert_eq!(get_dot_value(&root, "profile.selected"), Some(&json!("abc123")));
-        assert_eq!(get_dot_value(&root, "singbox-version"), Some(&json!("1.8.2")));
+        assert_eq!(get_dot_value(&root, "singbox-version"), Some(&json!("1.14.12")));
 
         delete_dot_value(&mut root, "profile.selected");
         assert_eq!(get_dot_value(&root, "profile.selected"), None);

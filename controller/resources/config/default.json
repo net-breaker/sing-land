@@ -1,6 +1,6 @@
 {
   "version": "pre-alpha-5",
-  "singbox-version": "1.6.0",
+  "singbox-version": "1.14.12",
   "logger": {
     "directory": "log",
     "level": "all"

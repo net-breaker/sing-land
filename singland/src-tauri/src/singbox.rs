@@ -5,7 +5,9 @@ use regex::Regex;
 use serde::Serialize;
 use serde_json::Value;
 use std::fs;
+use std::future::Future;
 use std::path::PathBuf;
+use std::pin::Pin;
 use std::process::Stdio;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -164,18 +166,19 @@ async fn stop_singbox_internal(inner: &Arc<SingboxInner>, app: &AppHandle) -> Re
     Ok(())
 }
 
-async fn start_singbox_internal(
+fn start_singbox_internal(
     inner: Arc<SingboxInner>,
     app: AppHandle,
     profile_path: String,
-) -> Result<(), String> {
-    {
-        let rt = inner.runtime.lock().await;
-        if rt.status == "running" {
-            tracing::error!(category = "SingboxInfrastructure", "Singbox is already running");
-            return Err("Singbox is already running".to_string());
+) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send>> {
+    Box::pin(async move {
+        {
+            let rt = inner.runtime.lock().await;
+            if rt.status == "running" {
+                tracing::error!(category = "SingboxInfrastructure", "Singbox is already running");
+                return Err("Singbox is already running".to_string());
+            }
         }
-    }
 
     let singbox_path = ensure_singbox_installed(&app, &inner.config)?;
     {
@@ -322,7 +325,8 @@ async fn start_singbox_internal(
         }
     });
 
-    Ok(())
+        Ok(())
+    })
 }
 
 async fn handle_singbox_log_line(app: &AppHandle, inner: &Arc<SingboxInner>, line: &str) {
@@ -446,6 +450,22 @@ mod tests {
         assert_eq!(
             parsed3.message,
             "decode config: json: unknown field \"encrypted\""
+        );
+
+        let line4 = "WARN[0000] independent_cache DNS option is deprecated in sing-box 1.14.0";
+        let parsed4 = parse_singbox_log_line(line4);
+        assert_eq!(parsed4.level, "WARN");
+        assert_eq!(
+            parsed4.message,
+            "independent_cache DNS option is deprecated in sing-box 1.14.0"
+        );
+
+        let line5 = "INFO[0172] [1457806280 0ms] inbound/tun[tun-in]: inbound connection to 34.160.111.145:443";
+        let parsed5 = parse_singbox_log_line(line5);
+        assert_eq!(parsed5.level, "INFO");
+        assert_eq!(
+            parsed5.message,
+            "[1457806280 0ms] inbound/tun[tun-in]: inbound connection to 34.160.111.145:443"
         );
     }
 }
