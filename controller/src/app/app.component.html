@@ -73,12 +73,6 @@
         </span>
         <span class="nav-label">{{ "nav.nodes" | t }}</span>
       </a>
-      <a class="nav-item" routerLink="/endpoints" routerLinkActive="active">
-        <span class="nav-badge nav-badge-indigo">
-          <app-icon name="endpoints" [size]="15" />
-        </span>
-        <span class="nav-label">{{ "nav.endpoints" | t }}</span>
-      </a>
       <a class="nav-item" routerLink="/rules" routerLinkActive="active">
         <span class="nav-badge nav-badge-rose">
           <app-icon name="rules" [size]="15" />
@@ -97,23 +91,17 @@
         </span>
         <span class="nav-label">{{ "nav.logs" | t }}</span>
       </a>
+      <a class="nav-item" routerLink="/endpoints" routerLinkActive="active">
+        <span class="nav-badge nav-badge-indigo">
+          <app-icon name="endpoints" [size]="15" />
+        </span>
+        <span class="nav-label">{{ "nav.endpoints" | t }}</span>
+      </a>
       <a class="nav-item" routerLink="/setting" routerLinkActive="active">
         <span class="nav-badge nav-badge-slate">
           <app-icon name="settings" [size]="15" />
         </span>
         <span class="nav-label">{{ "nav.settings" | t }}</span>
-      </a>
-      <a class="nav-item" routerLink="/about" routerLinkActive="active">
-        <span class="nav-badge nav-badge-violet">
-          <app-icon name="about" [size]="15" />
-        </span>
-        <span class="nav-label">{{ "nav.about" | t }}</span>
-        @if (updaterService.hasAvailableUpdate()) {
-          <span
-            class="nav-update-dot"
-            [appTooltip]="'updater.badgeTooltip' | t: { version: updaterService.state().available?.version ?? '' }"
-          ></span>
-        }
       </a>
     </nav>
 

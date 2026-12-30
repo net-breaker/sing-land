@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { LanguagePreference } from "src/app/core/i18n/i18n.types";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
+import { ConfigManager } from "src/app/core/manager/config.manager";
 import { AutostartService } from "src/app/core/service/autostart.service";
 import {
   DEFAULT_PROXY_SETTINGS,
@@ -40,10 +41,13 @@ function parseStrictInt(raw: string, min: number, max: number): number | null {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SettingComponent implements OnInit {
+  private readonly configManager = inject(ConfigManager);
   readonly i18n = inject(I18nService);
   readonly autostartService = inject(AutostartService);
   readonly proxySettingsService = inject(ProxySettingsService);
   readonly updaterService = inject(UpdaterService);
+
+  readonly version = this.configManager.version;
 
   readonly applying = computed(
     () =>

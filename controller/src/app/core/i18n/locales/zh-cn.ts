@@ -18,14 +18,13 @@ export const zhCN: TranslationSchema = {
   },
   nav: {
     ariaLabel: "主导航",
-    profiles: "配置",
-    nodes: "节点",
+    profiles: "配置管理",
+    nodes: "代理节点",
+    rules: "分流规则",
+    connections: "网络连接",
+    logs: "运行日志",
     endpoints: "组网端点",
-    rules: "规则",
-    connections: "连接",
-    logs: "日志",
-    settings: "设置",
-    about: "关于",
+    settings: "系统设置",
     singboxStart: "启动 sing-box",
     singboxStop: "停止 sing-box",
     singboxNoProfile: "请先选择一个配置",
@@ -39,7 +38,7 @@ export const zhCN: TranslationSchema = {
     close: "关闭"
   },
   profiles: {
-    title: "配置",
+    title: "配置管理",
     actions: {
       add: "新增"
     },
@@ -92,7 +91,7 @@ export const zhCN: TranslationSchema = {
     }
   },
   nodes: {
-    title: "节点",
+    title: "代理节点",
     searchPlaceholder: "搜索节点...",
     selected: "已选中",
     countOne: "{{count}} 个节点",
@@ -141,7 +140,7 @@ export const zhCN: TranslationSchema = {
     }
   },
   rules: {
-    title: "规则",
+    title: "分流规则",
     searchPlaceholder: {
       active: "搜索规则条件、类型或出口...",
       custom: "搜索自定义规则内容、出口或备注...",
@@ -280,7 +279,7 @@ export const zhCN: TranslationSchema = {
     }
   },
   connections: {
-    title: "连接",
+    title: "网络连接",
     searchPlaceholder: "搜索域名、IP、规则、链路或进程...",
     tabs: {
       ariaLabel: "连接状态筛选",
@@ -361,7 +360,7 @@ export const zhCN: TranslationSchema = {
     }
   },
   logs: {
-    title: "日志",
+    title: "运行日志",
     entryCountOne: "{{count}} 条日志",
     entryCountOther: "{{count}} 条日志",
     filterAriaLabel: "日志级别筛选",
@@ -379,7 +378,8 @@ export const zhCN: TranslationSchema = {
     }
   },
   settings: {
-    title: "设置",
+    title: "系统设置",
+    appDescription: "轻量级 sing-box 桌面客户端，让配置切换、编辑与日志监控更快速、更轻松。",
     actions: {
       resetDefaults: "恢复默认",
       applying: "应用中...",
@@ -628,18 +628,6 @@ export const zhCN: TranslationSchema = {
       resetStateSuccessTitle: "已清除 Tailscale 状态",
       resetStateSuccessBody: "请使用预认证密钥或浏览器登录链接重新认证。",
       resetStateFailedTitle: "清除 Tailscale 状态失败"
-    }
-  },
-  about: {
-    title: "关于",
-    description: "轻量级 sing-box 桌面客户端，让配置切换、编辑与日志监控更快速、更轻松。",
-    creditsTitle: "开源致谢",
-    credits: {
-      singbox: "通用代理平台核心",
-      singGeoip: "内置分发的官方 GeoIP 规则集（.srs）",
-      tauri: "跨平台轻量级桌面应用框架",
-      angular: "前端应用框架",
-      monaco: "内置 JSON 配置编辑器"
     }
   },
   updater: {

@@ -18,12 +18,11 @@ export const en = {
     ariaLabel: "Main navigation",
     profiles: "Profiles",
     nodes: "Nodes",
-    endpoints: "Endpoints",
     rules: "Rules",
     connections: "Connections",
     logs: "Logs",
+    endpoints: "Endpoints",
     settings: "Settings",
-    about: "About",
     singboxStart: "Start sing-box",
     singboxStop: "Stop sing-box",
     singboxNoProfile: "Select a profile first",
@@ -378,6 +377,8 @@ export const en = {
   },
   settings: {
     title: "Settings",
+    appDescription:
+      "A lightweight desktop GUI for sing-box, built to keep profile switching, editing, and log monitoring fast and effortless.",
     actions: {
       resetDefaults: "Reset defaults",
       applying: "Applying...",
@@ -626,19 +627,6 @@ export const en = {
       resetStateSuccessTitle: "Tailscale state cleared",
       resetStateSuccessBody: "Re-authenticate using your auth key or browser login link.",
       resetStateFailedTitle: "Failed to clear Tailscale state"
-    }
-  },
-  about: {
-    title: "About",
-    description:
-      "A lightweight desktop GUI for sing-box, built to keep profile switching, editing, and log monitoring fast and effortless.",
-    creditsTitle: "Open Source Acknowledgements",
-    credits: {
-      singbox: "Universal proxy platform core",
-      singGeoip: "Official GeoIP rule-sets (.srs) bundled with Singland",
-      tauri: "Cross-platform desktop application framework",
-      angular: "Frontend application framework",
-      monaco: "Built-in JSON configuration editor"
     }
   },
   updater: {
