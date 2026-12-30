@@ -17,6 +17,7 @@ import { SingboxManager } from "./core/manager/singbox.manager";
 import { NotificationProvider } from "./core/provider/notification.provider";
 import { LogMonitorService } from "./core/service/monitor-log.service";
 import { ProfilesService } from "./core/service/profiles.service";
+import { ThemeService } from "./core/service/theme.service";
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -59,6 +60,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(async () => {
       const configInfrastructure = inject(ConfigInfrastructure);
       const settingInfrastructure = inject(SettingInfrastructure);
+      const themeService = inject(ThemeService);
       const i18nService = inject(I18nService);
       const singboxInfrastructure = inject(SingboxInfrastructure);
       const profilesService = inject(ProfilesService);
@@ -66,6 +68,7 @@ export const appConfig: ApplicationConfig = {
 
       await configInfrastructure.init();
       await settingInfrastructure.init();
+      themeService.init();
       await i18nService.init();
       await singboxInfrastructure.init();
       await profilesService.init();

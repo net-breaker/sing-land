@@ -11,6 +11,7 @@ import {
   TunStack,
   areProxySettingsEqual
 } from "src/app/core/service/proxy-settings.service";
+import { THEME_PREFERENCES, ThemePreference, ThemeService } from "src/app/core/service/theme.service";
 import { UpdaterService } from "src/app/core/service/updater.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
@@ -41,6 +42,7 @@ function parseStrictInt(raw: string, min: number, max: number): number | null {
 export class SettingComponent implements OnInit {
   private readonly configManager = inject(ConfigManager);
   readonly i18n = inject(I18nService);
+  readonly themeService = inject(ThemeService);
   readonly autostartService = inject(AutostartService);
   readonly proxySettingsService = inject(ProxySettingsService);
   readonly updaterService = inject(UpdaterService);
@@ -67,6 +69,7 @@ export class SettingComponent implements OnInit {
       this.proxySettingsService.errorMessage()
   );
 
+  readonly themes = THEME_PREFERENCES;
   readonly tunStacks = TUN_STACKS;
 
   readonly proxyMode = this.proxySettingsService.mode;
@@ -141,6 +144,14 @@ export class SettingComponent implements OnInit {
     void this.proxySettingsService.load();
     void this.autostartService.load();
     void this.updaterService.loadSettings();
+  }
+
+  onThemeSelect(theme: ThemePreference): void {
+    this.themeService.setPreference(theme);
+  }
+
+  themeLabel(theme: ThemePreference): string {
+    return this.i18n.t(`settings.general.themes.${theme}`);
   }
 
   onLanguageChange(value: string): void {

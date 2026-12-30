@@ -422,6 +422,14 @@ export const es: TranslationSchema = {
     },
     general: {
       title: "General",
+      themeTitle: "Apariencia",
+      themeDesc: "Elige el modo claro, el modo oscuro o seguir la apariencia del sistema",
+      themeAriaLabel: "Tema de apariencia",
+      themes: {
+        system: "Sistema",
+        light: "Claro",
+        dark: "Oscuro"
+      },
       languageTitle: "Idioma",
       languageDesc: "Elige el idioma de visualización de Singland",
       followSystem: "Seguir al sistema ({{language}})",

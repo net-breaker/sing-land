@@ -57,6 +57,33 @@
         <div class="settings-card aether-card">
           <div class="setting-row">
             <div class="setting-info">
+              <span class="setting-title">{{ "settings.general.themeTitle" | t }}</span>
+              <div class="setting-desc">{{ "settings.general.themeDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <div
+                class="seg-bar"
+                role="radiogroup"
+                [attr.aria-label]="'settings.general.themeAriaLabel' | t"
+              >
+                @for (item of themes; track item) {
+                  <button
+                    type="button"
+                    class="seg-btn"
+                    role="radio"
+                    [attr.aria-checked]="themeService.preference() === item"
+                    [class.active]="themeService.preference() === item"
+                    (click)="onThemeSelect(item)"
+                  >
+                    {{ themeLabel(item) }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
               <label class="setting-title" for="setting-language">
                 {{ "settings.general.languageTitle" | t }}
               </label>

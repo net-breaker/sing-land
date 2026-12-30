@@ -422,6 +422,14 @@ export const hi: TranslationSchema = {
     },
     general: {
       title: "सामान्य",
+      themeTitle: "रूप-रंग",
+      themeDesc: "लाइट मोड, डार्क मोड चुनें या सिस्टम की थीम का पालन करें",
+      themeAriaLabel: "थीम चयन",
+      themes: {
+        system: "सिस्टम",
+        light: "लाइट",
+        dark: "डार्क"
+      },
       languageTitle: "भाषा",
       languageDesc: "Singland के लिए प्रदर्शन भाषा चुनें",
       followSystem: "सिस्टम के अनुसार ({{language}})",

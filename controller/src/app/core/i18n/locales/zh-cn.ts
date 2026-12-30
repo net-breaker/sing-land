@@ -421,6 +421,14 @@ export const zhCN: TranslationSchema = {
     },
     general: {
       title: "通用",
+      themeTitle: "外观",
+      themeDesc: "选择浅色模式、深色模式或跟随系统外观",
+      themeAriaLabel: "外观主题",
+      themes: {
+        system: "跟随系统",
+        light: "浅色",
+        dark: "深色"
+      },
       languageTitle: "语言",
       languageDesc: "选择 Singland 的界面显示语言",
       followSystem: "跟随系统（{{language}}）",

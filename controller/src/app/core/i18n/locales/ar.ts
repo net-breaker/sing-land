@@ -422,6 +422,14 @@ export const ar: TranslationSchema = {
     },
     general: {
       title: "عام",
+      themeTitle: "المظهر",
+      themeDesc: "اختر الوضع الفاتح أو الداكن أو اتبع مظهر النظام",
+      themeAriaLabel: "سمة المظهر",
+      themes: {
+        system: "النظام",
+        light: "فاتح",
+        dark: "داكن"
+      },
       languageTitle: "اللغة",
       languageDesc: "اختر لغة العرض لواجهة Singland",
       followSystem: "اتباع النظام ({{language}})",

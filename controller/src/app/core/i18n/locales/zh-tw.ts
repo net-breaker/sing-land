@@ -421,6 +421,14 @@ export const zhTW: TranslationSchema = {
     },
     general: {
       title: "一般",
+      themeTitle: "外觀",
+      themeDesc: "選擇淺色模式、深色模式或跟隨系統外觀",
+      themeAriaLabel: "外觀主題",
+      themes: {
+        system: "跟隨系統",
+        light: "淺色",
+        dark: "深色"
+      },
       languageTitle: "語言",
       languageDesc: "選擇 Singland 的介面顯示語言",
       followSystem: "跟隨系統（{{language}}）",

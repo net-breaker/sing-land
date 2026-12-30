@@ -420,6 +420,14 @@ export const en = {
     },
     general: {
       title: "General",
+      themeTitle: "Appearance",
+      themeDesc: "Choose light mode, dark mode, or follow your system appearance",
+      themeAriaLabel: "Appearance theme",
+      themes: {
+        system: "System",
+        light: "Light",
+        dark: "Dark"
+      },
       languageTitle: "Language",
       languageDesc: "Choose the display language for Singland",
       followSystem: "Follow system ({{language}})",
