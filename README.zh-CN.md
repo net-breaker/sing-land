@@ -49,9 +49,9 @@
 
 | 平台 | 架构 | 安装包格式 |
 | :--- | :--- | :--- |
-| **Windows** | `x86_64` | `.exe`（NSIS）、`.msi` |
-| **macOS** | `arm64` / `x86_64`（10.15+） | `.dmg`、`.app.tar.gz` |
-| **Linux** | `x86_64` | `.deb`、`.rpm`、`.AppImage` |
+| **Windows** | `x86_64` / `arm64` | `.exe`、`.msi` |
+| **macOS** | `x86_64` / `arm64`（10.15+） | `.dmg`、`.app.tar.gz` |
+| **Linux** | `x86_64` / `arm64` | `.deb`、`.rpm`、`.AppImage` |
 
 - **正式 / 预览版本：** 前往 [Releases](https://github.com/net-breaker/sing-land/releases) 页面下载。
 - **最新 CI 构建产物：** 可直接从最新一次成功的 [Installer Workflow](https://github.com/net-breaker/sing-land/actions/workflows/installer.yml) 运行记录中下载构建产物。

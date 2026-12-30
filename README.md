@@ -49,9 +49,9 @@ Pre-built installers are compiled for all major desktop platforms via GitHub Act
 
 | Platform | Architecture | Package Formats |
 | :--- | :--- | :--- |
-| **Windows** | `x86_64` | `.exe` (NSIS), `.msi` |
-| **macOS** | `arm64` / `x86_64` (10.15+) | `.dmg`, `.app.tar.gz` |
-| **Linux** | `x86_64` | `.deb`, `.rpm`, `.AppImage` |
+| **Windows** | `x86_64` / `arm64` | `.exe`, `.msi` |
+| **macOS** | `x86_64` / `arm64` (10.15+) | `.dmg`, `.app.tar.gz` |
+| **Linux** | `x86_64` / `arm64` | `.deb`, `.rpm`, `.AppImage` |
 
 - **Tagged Releases:** Download from the [Releases](https://github.com/net-breaker/sing-land/releases) page.
 - **Latest CI Builds:** Download build artifacts directly from the latest successful [Installer Workflow](https://github.com/net-breaker/sing-land/actions/workflows/installer.yml) run.
