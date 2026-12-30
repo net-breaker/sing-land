@@ -100,6 +100,10 @@ jobs:
         run: npm ci
         working-directory: ./singland
 
+      - name: Download GeoIP rule-sets
+        run: npm run download:geoip -- --force
+        working-directory: ./singland
+
       - name: Build Tauri app
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"

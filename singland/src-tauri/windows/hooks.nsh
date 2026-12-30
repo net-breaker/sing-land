@@ -1,10 +1,10 @@
 !macro NSIS_HOOK_POSTINSTALL
-  ; Automatically install or upgrade the privileged daemon service and bundled sing-box binary
-  ; without prompting the user after installation completes.
+  ; Automatically install or upgrade the privileged daemon service, bundled sing-box binary,
+  ; and built-in GeoIP rule-sets without prompting the user after installation completes.
   IfFileExists "$INSTDIR\service\singland-service.exe" 0 +5
     IfFileExists "$INSTDIR\sing-box\sing-box.exe" 0 +4
       DetailPrint "Installing Singland privileged service..."
-      nsExec::ExecToLog '"$INSTDIR\service\singland-service.exe" install --singbox-src "$INSTDIR\sing-box\sing-box.exe" --default-config "$INSTDIR\config\default.json"'
+      nsExec::ExecToLog '"$INSTDIR\service\singland-service.exe" install --singbox-src "$INSTDIR\sing-box\sing-box.exe" --geoip-src "$INSTDIR\geoip" --default-config "$INSTDIR\config\default.json"'
       Pop $0
 !macroend
 

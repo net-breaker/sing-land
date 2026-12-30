@@ -17,9 +17,16 @@ find_resource_dir() {
 }
 
 if RES_DIR="$(find_resource_dir)"; then
-  "$RES_DIR/service/singland-service" install \
-    --singbox-src "$RES_DIR/sing-box/sing-box" \
-    --default-config "$RES_DIR/config/default.json" || true
+  if [ -d "$RES_DIR/geoip" ]; then
+    "$RES_DIR/service/singland-service" install \
+      --singbox-src "$RES_DIR/sing-box/sing-box" \
+      --geoip-src "$RES_DIR/geoip" \
+      --default-config "$RES_DIR/config/default.json" || true
+  else
+    "$RES_DIR/service/singland-service" install \
+      --singbox-src "$RES_DIR/sing-box/sing-box" \
+      --default-config "$RES_DIR/config/default.json" || true
+  fi
 fi
 
 exit 0

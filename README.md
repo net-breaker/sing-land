@@ -31,7 +31,7 @@
 ## Features
 
 - **Lightweight Cross-Platform Shell** — Built on Tauri v2 and Rust for low memory usage and native integration across Windows, macOS (with native sidebar vibrancy), and Linux.
-- **Managed `sing-box` Core** — Bundles `sing-box` (`v1.14.12`), handles automatic binary extraction and version upgrades, gracefully terminates on exit, and automatically recovers after unexpected exits.
+- **Managed `sing-box` Core & Built-in GeoIP** — Bundles `sing-box` (`v1.14.12`) and official `SagerNet/sing-geoip` `.srs` rule-sets, handles automatic binary/resource extraction and upgrades, gracefully terminates on exit, and automatically wires bundled GeoIP files as local/initial fallbacks.
 - **Simple Profile Management** — Import JSON profiles via file picker or **drag-and-drop**, switch active profiles with one click, and manage configurations effortlessly.
 - **Live Hot Reload** — Watches active profile files on disk and automatically reloads `sing-box` whenever changes are saved.
 - **Built-in Monaco Code Editor** — Open any file profile in a dedicated JSON editor window powered by Monaco Editor, complete with dark theme, minimap, `Cmd/Ctrl+S` save shortcuts, external file-change sync, and unsaved-changes prompts.
@@ -84,7 +84,7 @@ At runtime, Singland stores user configuration, profiles, extracted core binarie
 ├── data/profiles/   # Stored JSON profiles
 ├── log/             # Application and sing-box logs
 ├── setting/         # Persisted application settings (config.json)
-└── sing-box/        # Extracted sing-box runtime binary and working directory
+└── sing-box/        # Extracted sing-box runtime binary, working directory & built-in geoip/ rule-sets
 ```
 
 </details>
@@ -126,12 +126,18 @@ git clone https://github.com/net-breaker/sing-land.git
 cd sing-land
 ```
 
-### 2. Download the `sing-box` Core Binary
+### 2. Download the `sing-box` Core Binary & GeoIP Rule-Sets
 
 Download the `sing-box` release matching `"singbox-version"` in [`controller/resources/config/default.json`](controller/resources/config/default.json) (currently `1.14.12`) from [SagerNet/sing-box Releases](https://github.com/SagerNet/sing-box/releases), and place the binary into `controller/resources/sing-box/`:
 
 - **Windows:** `controller/resources/sing-box/sing-box.exe`
 - **macOS / Linux:** `controller/resources/sing-box/sing-box`
+
+Then download the bundled GeoIP `.srs` rule-sets into `controller/resources/geoip/`:
+
+```bash
+npm --prefix singland run download:geoip
+```
 
 ### 3. Install Dependencies
 

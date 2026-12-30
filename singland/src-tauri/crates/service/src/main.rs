@@ -181,6 +181,10 @@ fn main() -> ExitCode {
                         Ok(v) => opts.singbox_version = v,
                         Err(e) => return report_cli_error(opts.result_file.as_deref(), e),
                     },
+                    "--geoip-src" => match next_arg(&mut args, "--geoip-src") {
+                        Ok(v) => opts.geoip_src = Some(PathBuf::from(v)),
+                        Err(e) => return report_cli_error(opts.result_file.as_deref(), e),
+                    },
                     "--default-config" => match next_arg(&mut args, "--default-config") {
                         Ok(v) => opts.default_config = Some(PathBuf::from(v)),
                         Err(e) => return report_cli_error(opts.result_file.as_deref(), e),

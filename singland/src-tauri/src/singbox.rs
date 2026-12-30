@@ -12,7 +12,7 @@ use singland_service_protocol::protocol::{
 #[cfg(test)]
 use singland_service_protocol::security::parse_external_controller as proto_parse_external_controller;
 use singland_service_protocol::security::{
-    inspect_config_privileges, prepare_runtime_config_json,
+    geoip_dir_fingerprint, inspect_config_privileges, prepare_runtime_config_json, sync_geoip_dir,
 };
 use std::fs;
 use std::future::Future;
@@ -208,12 +208,48 @@ fn emit_backend(app: &AppHandle, backend: &str) {
     let _ = app.emit("singbox://backend", backend);
 }
 
+fn ensure_geoip_installed(
+    app: &AppHandle,
+    config: &AppConfig,
+    force_refresh: bool,
+) -> Result<(), String> {
+    let Some(expected_hash) = geoip_dir_fingerprint(&config.resource_geoip_dir) else {
+        tracing::debug!(
+            category = "SingboxInfrastructure",
+            "No bundled GeoIP rule-sets found at {}; skipping sync",
+            config.resource_geoip_dir.display()
+        );
+        return Ok(());
+    };
+
+    let settings = app.state::<SettingsManager>();
+    let installed_hash = settings.get_string("geoip-sha256");
+    let runtime_hash = geoip_dir_fingerprint(&config.geoip_directory);
+
+    if force_refresh
+        || installed_hash.as_deref() != Some(expected_hash.as_str())
+        || runtime_hash.as_deref() != Some(expected_hash.as_str())
+    {
+        let count = sync_geoip_dir(&config.resource_geoip_dir, &config.geoip_directory)?;
+        tracing::info!(
+            category = "SingboxInfrastructure",
+            "Synchronized {} bundled GeoIP rule-set files into {}",
+            count,
+            config.geoip_directory.display()
+        );
+        settings.set("geoip-sha256", Value::String(expected_hash))?;
+    }
+
+    Ok(())
+}
+
 fn ensure_singbox_installed(app: &AppHandle, config: &AppConfig) -> Result<PathBuf, String> {
     let runtime_path = singbox_runtime_path(config);
     let settings = app.state::<SettingsManager>();
     let installed_version = settings.get_string("singbox-version");
     let version_matched =
         installed_version.as_deref() == Some(config.singbox_version_in_package.as_str());
+    let mut upgraded = false;
 
     if !runtime_path.exists() || !version_matched {
         if !config.resource_singbox_path.exists() {
@@ -247,7 +283,10 @@ fn ensure_singbox_installed(app: &AppHandle, config: &AppConfig) -> Result<PathB
             "singbox-version",
             Value::String(config.singbox_version_in_package.clone()),
         )?;
+        upgraded = true;
     }
+
+    ensure_geoip_installed(app, config, upgraded)?;
 
     Ok(runtime_path)
 }

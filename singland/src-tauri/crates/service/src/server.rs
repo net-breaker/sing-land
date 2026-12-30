@@ -3,7 +3,9 @@ use singland_service_protocol::paths;
 use singland_service_protocol::protocol::{
     read_json_line, write_json_line, ClientRequest, RpcEnvelope, ServerResponse, ServiceMetadata,
 };
-use singland_service_protocol::security::{generate_secure_secret, verify_secret_constant_time};
+use singland_service_protocol::security::{
+    generate_secure_secret, geoip_dir_fingerprint, verify_secret_constant_time,
+};
 use singland_service_protocol::transport::{IpcListener, IpcSecurityConfig, IpcStream};
 use singland_service_protocol::{PROTOCOL_VERSION, SERVICE_VERSION};
 use std::fs;
@@ -52,6 +54,10 @@ pub async fn run_server(
         .as_ref()
         .and_then(|m| m.singbox_sha256.clone())
         .or_else(|| singland_service_protocol::security::sha256_file(&config.singbox_binary).ok());
+    let geoip_sha256 = metadata
+        .as_ref()
+        .and_then(|m| m.geoip_sha256.clone())
+        .or_else(|| geoip_dir_fingerprint(&config.runtime_dir.join(paths::GEOIP_DIR_NAME)));
 
     let ipc_security = IpcSecurityConfig {
         windows_owner_sid: metadata.as_ref().and_then(|m| m.owner_sid.clone()),
@@ -73,6 +79,7 @@ pub async fn run_server(
         config.runtime_dir.clone(),
         singbox_version,
         singbox_sha256,
+        geoip_sha256,
     );
     let expected_token = Arc::new(token);
 
@@ -162,6 +169,7 @@ async fn handle_connection(
                 service_version: SERVICE_VERSION.to_string(),
                 singbox_version: core.singbox_version().to_string(),
                 singbox_sha256: core.singbox_sha256().map(str::to_string),
+                geoip_sha256: core.geoip_sha256().map(str::to_string),
                 pid: std::process::id(),
             };
             let _ = write_json_line(&mut write_half, &resp).await;
@@ -327,6 +335,7 @@ mod tests {
             service_version: SERVICE_VERSION.to_string(),
             singbox_version: "1.14.12".to_string(),
             singbox_sha256: None,
+            geoip_sha256: None,
             owner_sid: None,
             owner_uid: None,
             owner_gid: None,

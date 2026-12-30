@@ -38,6 +38,8 @@ testem.log
 Thumbs.db
 
 resources/sing-box/
+resources/geoip/*.srs
+resources/geoip/*.tmp
 
 .wireit
 main.js

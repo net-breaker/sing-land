@@ -5,7 +5,7 @@ use singland_service_protocol::protocol::{
     read_json_line, write_json_line, ClashApiInfo, ClientRequest, DaemonEvent, RpcEnvelope,
     ServerResponse, ServiceStatusPayload, SingboxLogEntry,
 };
-use singland_service_protocol::security::sha256_file;
+use singland_service_protocol::security::{geoip_dir_fingerprint, sha256_file};
 use singland_service_protocol::transport::{connect_ipc, IpcStream};
 use singland_service_protocol::{PROTOCOL_VERSION, SERVICE_VERSION};
 use std::fs;
@@ -22,6 +22,7 @@ pub struct PingResult {
     pub service_version: String,
     pub singbox_version: String,
     pub singbox_sha256: Option<String>,
+    pub geoip_sha256: Option<String>,
     pub pid: u32,
 }
 
@@ -31,6 +32,7 @@ pub struct PrivilegedServiceClient {
     user_token_path: PathBuf,
     expected_singbox_version: String,
     expected_singbox_sha256: Option<String>,
+    expected_geoip_sha256: Option<String>,
     ensure_lock: Arc<Mutex<()>>,
     elevation_declined: Arc<AtomicBool>,
 }
@@ -40,12 +42,14 @@ impl PrivilegedServiceClient {
         let expected_singbox_sha256 = resolve_singbox_source_for_install(config)
             .ok()
             .and_then(|p| sha256_file(&p).ok());
+        let expected_geoip_sha256 = geoip_dir_fingerprint(&config.resource_geoip_dir);
 
         Self {
             endpoint: paths::default_ipc_endpoint(),
             user_token_path: config.service_directory.join("ipc.token"),
             expected_singbox_version: config.singbox_version_in_package.clone(),
             expected_singbox_sha256,
+            expected_geoip_sha256,
             ensure_lock: Arc::new(Mutex::new(())),
             elevation_declined: Arc::new(AtomicBool::new(false)),
         }
@@ -99,12 +103,14 @@ impl PrivilegedServiceClient {
                 service_version,
                 singbox_version,
                 singbox_sha256,
+                geoip_sha256,
                 pid,
             } => Ok(PingResult {
                 protocol_version,
                 service_version,
                 singbox_version,
                 singbox_sha256,
+                geoip_sha256,
                 pid,
             }),
             ServerResponse::Error { code, message } => Err(format!("{code}: {message}")),
@@ -124,6 +130,11 @@ impl PrivilegedServiceClient {
             pong.singbox_sha256.as_deref(),
         ) {
             if expected_hash != actual_hash {
+                return false;
+            }
+        }
+        if let Some(expected_geoip) = self.expected_geoip_sha256.as_deref() {
+            if pong.geoip_sha256.as_deref() != Some(expected_geoip) {
                 return false;
             }
         }
@@ -349,7 +360,7 @@ async fn run_elevated_install(
     let singbox_src = resolve_singbox_source_for_install(config)?;
     let result_file = unique_result_file_path("install");
 
-    let args = vec![
+    let mut args = vec![
         "install".to_string(),
         "--singbox-src".to_string(),
         singbox_src.to_string_lossy().to_string(),
@@ -358,6 +369,10 @@ async fn run_elevated_install(
         "--result-file".to_string(),
         result_file.to_string_lossy().to_string(),
     ];
+    if config.resource_geoip_dir.is_dir() {
+        args.push("--geoip-src".to_string());
+        args.push(config.resource_geoip_dir.to_string_lossy().to_string());
+    }
 
     let svc_bin_clone = service_bin.clone();
     let res_file_clone = result_file.clone();
@@ -581,6 +596,7 @@ mod tests {
             user_token_path: PathBuf::from("token"),
             expected_singbox_version: "1.14.12".to_string(),
             expected_singbox_sha256: Some("aaa".to_string()),
+            expected_geoip_sha256: Some("ggg".to_string()),
             ensure_lock: Arc::new(Mutex::new(())),
             elevation_declined: Arc::new(AtomicBool::new(false)),
         };
@@ -590,6 +606,7 @@ mod tests {
             service_version: SERVICE_VERSION.to_string(),
             singbox_version: "1.14.12".to_string(),
             singbox_sha256: Some("aaa".to_string()),
+            geoip_sha256: Some("ggg".to_string()),
             pid: 100,
         };
         assert!(client.is_up_to_date(&matching));
@@ -605,6 +622,18 @@ mod tests {
             ..matching.clone()
         };
         assert!(!client.is_up_to_date(&outdated_hash));
+
+        let outdated_geoip = PingResult {
+            geoip_sha256: Some("hhh".to_string()),
+            ..matching.clone()
+        };
+        assert!(!client.is_up_to_date(&outdated_geoip));
+
+        let missing_geoip = PingResult {
+            geoip_sha256: None,
+            ..matching.clone()
+        };
+        assert!(!client.is_up_to_date(&missing_geoip));
 
         let outdated_service = PingResult {
             service_version: "0.0.4".to_string(),
