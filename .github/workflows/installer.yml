@@ -74,7 +74,7 @@ jobs:
         if: startsWith(matrix.os, 'ubuntu')
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libgtk-3-dev librsvg2-dev patchelf build-essential curl wget file libxdo-dev libssl-dev libfuse2
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libgtk-3-dev librsvg2-dev patchelf build-essential curl wget file libxdo-dev libssl-dev libfuse2 zstd
 
       - name: Resolve sing-box version
         id: singbox
@@ -130,6 +130,14 @@ jobs:
             npx tauri build
           fi
 
+      - name: Build Arch Linux package
+        if: startsWith(matrix.os, 'ubuntu')
+        env:
+          TAURI_BUILD_TARGET: ${{ matrix.target }}
+        shell: bash
+        working-directory: ./singland
+        run: npm run build:arch-pkg
+
       - name: Publish installer for Linux
         uses: actions/upload-artifact@v6
         if: startsWith(matrix.os, 'ubuntu')
@@ -139,6 +147,7 @@ jobs:
             ./singland/src-tauri/target/release/bundle/deb/*.deb
             ./singland/src-tauri/target/release/bundle/rpm/*.rpm
             ./singland/src-tauri/target/release/bundle/appimage/*.AppImage
+            ./singland/src-tauri/target/release/bundle/arch/*.pkg.tar.zst
           if-no-files-found: error
 
       - name: Publish installer for Mac

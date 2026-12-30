@@ -11,6 +11,7 @@
     "build:editor": "npm --prefix ../frontend run build:editor",
     "build:service": "node ./scripts/build-service.mjs",
     "build:service:dev": "node ./scripts/build-service.mjs --debug",
+    "build:arch-pkg": "node ./scripts/build-arch-pkg.mjs",
     "download:geoip": "node ./scripts/download-geoip.mjs",
     "stage": "node ./scripts/stage-dist.mjs",
     "prepare:dist": "npm run build:controller && npm run build:editor && npm run stage",
