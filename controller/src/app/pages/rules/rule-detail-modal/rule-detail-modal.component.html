@@ -1,0 +1,72 @@
+<app-modal
+  [open]="rule() !== null"
+  [title]="'rules.detail.title' | t"
+  [subtitle]="rule() ? (rule()!.isFinal ? ('rules.badges.final' | t) : '#' + rule()!.index) : ''"
+  [cancelText]="'common.close' | t"
+  [showConfirm]="false"
+  width="520px"
+  (cancelled)="onCancel()"
+>
+  @if (rule(); as item) {
+    <dl class="detail-grid">
+      <div class="detail-row">
+        <dt>{{ "rules.detail.order" | t }}</dt>
+        <dd class="detail-mono">{{ item.isFinal ? ("rules.badges.final" | t) : "#" + item.index }}</dd>
+      </div>
+
+      <div class="detail-row">
+        <dt>{{ "rules.detail.type" | t }}</dt>
+        <dd><span class="status-pill muted">{{ item.rawType }}</span></dd>
+      </div>
+
+      <div class="detail-row">
+        <dt>{{ "rules.detail.matcher" | t }}</dt>
+        <dd class="detail-mono">{{ item.matcher }}</dd>
+      </div>
+
+      <div class="detail-row">
+        <dt>{{ "rules.detail.target" | t }}</dt>
+        <dd>
+          <span class="status-pill" [class]="item.tone">{{ item.target }}</span>
+        </dd>
+      </div>
+
+      <div class="detail-row">
+        <dt>{{ "rules.detail.action" | t }}</dt>
+        <dd class="detail-mono">{{ item.action }}</dd>
+      </div>
+
+      <div class="detail-row">
+        <dt>{{ "rules.detail.rawProxy" | t }}</dt>
+        <dd class="detail-copyable">
+          <span class="detail-mono">{{ item.rawProxy }}</span>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm detail-copy-btn"
+            (click)="copyText('proxy', item.rawProxy)"
+          >
+            <app-icon [name]="copiedField() === 'proxy' ? 'check' : 'copy'" [size]="13" />
+            <span>{{ (copiedField() === "proxy" ? "rules.actions.copied" : "rules.actions.copy") | t }}</span>
+          </button>
+        </dd>
+      </div>
+
+      <div class="detail-row">
+        <dt>{{ "rules.detail.payload" | t }}</dt>
+        <dd class="detail-copyable">
+          <span class="detail-mono">{{ item.payload || ("rules.badges.noCondition" | t) }}</span>
+          @if (item.payload) {
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm detail-copy-btn"
+              (click)="copyText('payload', item.payload)"
+            >
+              <app-icon [name]="copiedField() === 'payload' ? 'check' : 'copy'" [size]="13" />
+              <span>{{ (copiedField() === "payload" ? "rules.actions.copied" : "rules.actions.copy") | t }}</span>
+            </button>
+          }
+        </dd>
+      </div>
+    </dl>
+  }
+</app-modal>

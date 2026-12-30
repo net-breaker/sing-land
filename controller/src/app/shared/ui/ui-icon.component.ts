@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 export type UiIconName =
   | "profiles"
   | "nodes"
+  | "rules"
   | "connections"
   | "logs"
   | "settings"
@@ -26,6 +27,8 @@ export type UiIconName =
   | "pause"
   | "play"
   | "copy"
+  | "arrow-up"
+  | "arrow-down"
   | "win-minimize"
   | "win-maximize"
   | "win-restore"
@@ -58,6 +61,11 @@ export type UiIconName =
           <circle cx="14.75" cy="5.5" r="2.25" />
           <circle cx="10" cy="14.75" r="2.25" />
           <path d="M7.5 5.5h5M6.35 7.45l2.55 5.35M13.65 7.45l-2.55 5.35" />
+        }
+        @case ("rules") {
+          <path d="M3.75 5.5h4.5c1.5 0 2.5 1 3 2.5l1 4c.5 1.5 1.5 2.5 3 2.5h1" />
+          <path d="M3.75 14.5h4.5c1.5 0 2.5-1 3-2.5l1-4c.5-1.5 1.5-2.5 3-2.5h1" />
+          <path d="M14.25 3.5 16.5 5.5 14.25 7.5M14.25 12.5 16.5 14.5 14.25 16.5" />
         }
         @case ("connections") {
           <path d="M4.25 7h11.5M12.5 3.75 15.75 7 12.5 10.25" />
@@ -141,6 +149,12 @@ export type UiIconName =
         @case ("copy") {
           <rect x="7" y="7" width="9.25" height="9.25" rx="1.75" />
           <path d="M13 7V5.25a1.5 1.5 0 0 0-1.5-1.5H5.25a1.5 1.5 0 0 0-1.5 1.5v6.25a1.5 1.5 0 0 0 1.5 1.5H7" />
+        }
+        @case ("arrow-up") {
+          <path d="M10 15.25V4.75M5.75 9 10 4.75 14.25 9" />
+        }
+        @case ("arrow-down") {
+          <path d="M10 4.75v10.5M5.75 11 10 15.25 14.25 11" />
         }
         @case ("win-minimize") {
           <path d="M4.5 10h11" />

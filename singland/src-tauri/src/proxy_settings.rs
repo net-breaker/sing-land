@@ -275,7 +275,7 @@ fn is_dns_protocol_rule(rule: &Value) -> bool {
 /// Identifies leading infrastructure rules (sniff, DNS hijack/resolve, LAN/private IP bypass)
 /// that must remain ahead of injected `clash_mode` rules so DNS and local network access keep
 /// working in Global and Direct modes.
-fn is_leading_infra_rule(rule: &Value) -> bool {
+pub(crate) fn is_leading_infra_rule(rule: &Value) -> bool {
     let Some(obj) = rule.as_object() else {
         return false;
     };

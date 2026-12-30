@@ -2,6 +2,7 @@ use crate::config::AppConfig;
 use crate::nodes;
 use crate::privileged_service::{read_next_daemon_event, PrivilegedServiceClient};
 use crate::proxy_settings::{apply_proxy_settings_to_config, load_proxy_settings, ProxySettings};
+use crate::rules::{apply_custom_rules_to_config, load_custom_rules};
 use crate::settings::SettingsManager;
 use crate::system_proxy::SystemProxyGuard;
 use serde::Serialize;
@@ -507,8 +508,11 @@ fn start_singbox_internal(
 
         let raw_config_content = fs::read_to_string(&profile_path)
             .map_err(|e| format!("Failed to read profile {profile_path}: {e}"))?;
-        let proxy_settings = load_proxy_settings(&app.state::<SettingsManager>());
+        let settings_manager = app.state::<SettingsManager>();
+        let proxy_settings = load_proxy_settings(&settings_manager);
+        let custom_rules = load_custom_rules(&settings_manager);
         let config_content = apply_proxy_settings_to_config(&raw_config_content, &proxy_settings)?;
+        let config_content = apply_custom_rules_to_config(&config_content, &custom_rules)?;
         let priv_req = inspect_config_privileges(&config_content);
 
         // Transparently ensure the privileged daemon and its sing-box binary are installed and

@@ -8,6 +8,7 @@ mod nodes;
 mod privileged_service;
 mod profiles;
 mod proxy_settings;
+mod rules;
 mod settings;
 mod singbox;
 mod system_proxy;
@@ -98,6 +99,10 @@ pub fn run() {
             connections::get_connections,
             connections::close_connection,
             connections::close_all_connections,
+            rules::get_rules,
+            rules::get_profile_rules_overview,
+            rules::get_custom_rules,
+            rules::save_custom_rules,
             profiles::file_exists,
             profiles::is_file,
             profiles::read_text_file,

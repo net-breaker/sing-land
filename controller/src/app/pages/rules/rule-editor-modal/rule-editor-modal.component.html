@@ -1,0 +1,149 @@
+<app-modal
+  [open]="open()"
+  [title]="modalTitle()"
+  [subtitle]="'rules.form.subtitle' | t"
+  [okText]="(editingRule() ? 'common.update' : 'common.add') | t"
+  [okLoading]="saving()"
+  width="500px"
+  (cancelled)="onCancel()"
+  (confirmed)="onConfirm()"
+>
+  <form class="aether-form" (submit)="$event.preventDefault(); onConfirm()">
+    <div class="form-field">
+      <label class="form-label" for="rule-type-select">
+        {{ "rules.form.typeLabel" | t }}<span class="req">*</span>
+      </label>
+      <select
+        id="rule-type-select"
+        class="field-select"
+        [value]="ruleType()"
+        (change)="onRuleTypeChange($event)"
+      >
+        @for (item of ruleTypes; track item) {
+          <option [value]="item">{{ ruleTypeLabel(item) }} ({{ item }})</option>
+        }
+      </select>
+    </div>
+
+    <div class="form-field">
+      <label class="form-label" for="rule-value-input">
+        {{ "rules.form.valueLabel" | t }}<span class="req">*</span>
+      </label>
+      <input
+        id="rule-value-input"
+        type="text"
+        class="field-input mono-input"
+        [class.invalid]="showErrors() && valueError() !== null"
+        [value]="value()"
+        [placeholder]="valuePlaceholder()"
+        (input)="onValueInput($event)"
+      />
+      @if (showErrors() && valueError(); as err) {
+        <div class="field-tip error">{{ err }}</div>
+      } @else {
+        <div class="field-tip">{{ "rules.form.valueTip" | t }}</div>
+      }
+
+      @if (ruleType() === "rule_set" && ruleSets().length > 0) {
+        <div class="ruleset-chips">
+          @for (rs of ruleSets(); track rs.tag) {
+            <button
+              type="button"
+              class="ruleset-chip"
+              (click)="appendRuleSetTag(rs.tag)"
+            >
+              + {{ rs.tag }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="form-field">
+      <span class="form-label">{{ "rules.form.actionLabel" | t }}</span>
+      <div class="seg-bar action-seg" role="radiogroup" [attr.aria-label]="'rules.form.actionLabel' | t">
+        @for (act of ruleActions; track act) {
+          <button
+            type="button"
+            class="seg-btn"
+            role="radio"
+            [attr.aria-checked]="action() === act"
+            [class.active]="action() === act"
+            (click)="setAction(act)"
+          >
+            {{ actionLabel(act) }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (action() === "route") {
+      <div class="form-field">
+        <label class="form-label" for="rule-outbound-select">
+          {{ "rules.form.outboundLabel" | t }}<span class="req">*</span>
+        </label>
+        <select
+          id="rule-outbound-select"
+          class="field-select"
+          [value]="selectedOutbound()"
+          (change)="onOutboundSelectChange($event)"
+        >
+          @for (tag of outboundOptions(); track tag) {
+            <option [value]="tag">{{ tag }}</option>
+          }
+          <option [value]="customOutboundSentinel">{{ "rules.form.outboundCustomOption" | t }}</option>
+        </select>
+
+        @if (isUsingCustomOutbound()) {
+          <input
+            type="text"
+            class="field-input mono-input custom-outbound-input"
+            [class.invalid]="showErrors() && outboundError() !== null"
+            [value]="customOutbound()"
+            [placeholder]="'rules.form.outboundPlaceholder' | t"
+            (input)="onCustomOutboundInput($event)"
+          />
+        }
+
+        @if (showErrors() && outboundError(); as err) {
+          <div class="field-tip error">{{ err }}</div>
+        }
+      </div>
+    }
+
+    <div class="form-field">
+      <label class="form-label" for="rule-remark-input">{{ "rules.form.remarkLabel" | t }}</label>
+      <input
+        id="rule-remark-input"
+        type="text"
+        class="field-input"
+        [value]="remark()"
+        [placeholder]="'rules.form.remarkPlaceholder' | t"
+        (input)="onRemarkInput($event)"
+      />
+    </div>
+
+    <div class="switch-list">
+      <div class="switch-row">
+        <div class="switch-copy">
+          <div class="switch-title">{{ "rules.form.invertLabel" | t }}</div>
+          <div class="switch-desc">{{ "rules.form.invertDesc" | t }}</div>
+        </div>
+        <label class="toggle-switch toggle-switch-sm">
+          <input type="checkbox" [checked]="invert()" (change)="onInvertChange($event)" />
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+
+      <div class="switch-row">
+        <div class="switch-copy">
+          <div class="switch-title">{{ "rules.form.enabledLabel" | t }}</div>
+        </div>
+        <label class="toggle-switch toggle-switch-sm toggle-switch-good">
+          <input type="checkbox" [checked]="enabled()" (change)="onEnabledChange($event)" />
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+    </div>
+  </form>
+</app-modal>

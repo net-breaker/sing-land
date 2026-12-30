@@ -1,0 +1,489 @@
+<section class="page-shell">
+  <header class="page-head">
+    <div class="page-title-group">
+      <h1>{{ "rules.title" | t }}</h1>
+    </div>
+    <div class="page-actions">
+      @if (rulesService.savingCustomRules()) {
+        <span class="status-pill info">{{ "rules.actions.applying" | t }}</span>
+      } @else if (rulesService.savedFeedback()) {
+        <span class="status-pill good">{{ "rules.actions.saved" | t }}</span>
+      }
+
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        [disabled]="rulesService.savingCustomRules()"
+        (click)="openAddModal()"
+      >
+        <app-icon name="plus" [size]="14" />
+        <span>{{ "rules.actions.add" | t }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-sm"
+        [disabled]="rulesService.loading() || rulesService.profileOverviewLoading()"
+        (click)="rulesService.refreshAll()"
+      >
+        <app-icon
+          name="refresh"
+          [size]="14"
+          [class.spin]="rulesService.loading() || rulesService.profileOverviewLoading()"
+        />
+        <span>{{ "rules.actions.refresh" | t }}</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="rules-stats">
+    <div class="stat-tile aether-card">
+      <div class="stat-label">{{ "rules.stats.activeRules" | t }}</div>
+      <div class="stat-value">
+        {{ rulesService.connectionState() === "ready" ? rulesService.activeRules().length : "--" }}
+      </div>
+    </div>
+
+    <div class="stat-tile aether-card">
+      <div class="stat-label">{{ "rules.stats.customRules" | t }}</div>
+      <div class="stat-value-row">
+        <span class="stat-value">{{ rulesService.enabledCustomRulesCount() }}</span>
+        <span class="stat-sub">/ {{ rulesService.customRules().length }}</span>
+      </div>
+    </div>
+
+    <div class="stat-tile aether-card">
+      <div class="stat-label">
+        <span>{{ "rules.stats.ruleSets" | t }}</span>
+        @if (finalOutboundBadge(); as finalBadge) {
+          <span class="status-pill info stat-final-pill" [title]="finalBadge">{{ finalBadge }}</span>
+        }
+      </div>
+      <div class="stat-value">
+        {{ rulesService.hasSelectedProfile() ? rulesService.ruleSets().length : "--" }}
+      </div>
+    </div>
+  </div>
+
+  <div class="rules-toolbar">
+    <div class="seg-bar" role="tablist" [attr.aria-label]="'rules.tabs.ariaLabel' | t">
+      <button
+        type="button"
+        class="seg-btn"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'active'"
+        [class.active]="activeTab() === 'active'"
+        (click)="setTab('active')"
+      >
+        <span>{{ "rules.tabs.active" | t }}</span>
+        @if (rulesService.connectionState() === "ready") {
+          <span class="seg-count">{{ rulesService.activeRules().length }}</span>
+        }
+      </button>
+      <button
+        type="button"
+        class="seg-btn"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'custom'"
+        [class.active]="activeTab() === 'custom'"
+        (click)="setTab('custom')"
+      >
+        <span>{{ "rules.tabs.custom" | t }}</span>
+        <span class="seg-count">{{ rulesService.customRules().length }}</span>
+      </button>
+      <button
+        type="button"
+        class="seg-btn"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'ruleSets'"
+        [class.active]="activeTab() === 'ruleSets'"
+        (click)="setTab('ruleSets')"
+      >
+        <span>{{ "rules.tabs.ruleSets" | t }}</span>
+        @if (rulesService.hasSelectedProfile()) {
+          <span class="seg-count">{{ rulesService.ruleSets().length }}</span>
+        }
+      </button>
+    </div>
+
+    <div class="rules-search">
+      <app-icon class="search-icon" name="search" [size]="14" />
+      <input
+        type="text"
+        class="field-input search-input"
+        [value]="searchQuery()"
+        [placeholder]="searchPlaceholder()"
+        [attr.aria-label]="searchPlaceholder()"
+        (input)="onSearchInput($event)"
+      />
+      @if (searchQuery()) {
+        <button
+          type="button"
+          class="search-clear"
+          [attr.aria-label]="'common.clear' | t"
+          (click)="clearSearch()"
+        >
+          <app-icon name="close" [size]="12" />
+        </button>
+      }
+    </div>
+
+    @if (activeTab() === "active" && rulesService.connectionState() === "ready" && targetFilterOptions().length > 0) {
+      <select
+        class="field-select filter-select"
+        [value]="effectiveTargetFilter()"
+        [attr.aria-label]="'rules.filter.targetAriaLabel' | t"
+        (change)="onTargetFilterChange($event)"
+      >
+        <option value="ALL">{{ "rules.filter.allTargets" | t }}</option>
+        @for (target of targetFilterOptions(); track target) {
+          <option [value]="target">{{ target }}</option>
+        }
+      </select>
+    } @else if (activeTab() === "ruleSets" && rulesService.ruleSets().length > 0) {
+      <select
+        class="field-select filter-select"
+        [value]="ruleSetTypeFilter()"
+        [attr.aria-label]="'rules.filter.ruleSetTypeAriaLabel' | t"
+        (change)="onRuleSetTypeFilterChange($event)"
+      >
+        @for (item of ruleSetTypeFilters; track item) {
+          <option [value]="item">{{ ruleSetTypeFilterLabel(item) }}</option>
+        }
+      </select>
+    }
+  </div>
+
+  <div class="page-body">
+    @switch (activeTab()) {
+      @case ("active") {
+        @switch (rulesService.connectionState()) {
+          @case ("stopped") {
+            <div class="rules-state aether-card">
+              <div class="state-icon">
+                <app-icon name="rules" [size]="22" />
+              </div>
+              <div class="state-title">{{ "rules.empty.stoppedTitle" | t }}</div>
+              <div class="state-hint">{{ "rules.empty.stoppedHint" | t }}</div>
+              <a class="btn btn-primary" routerLink="/profiles">{{ "rules.empty.goProfiles" | t }}</a>
+            </div>
+          }
+
+          @case ("connecting") {
+            <div class="rules-state aether-card">
+              <div class="state-spinner" aria-hidden="true"></div>
+              <div class="state-title">{{ "rules.empty.connectingTitle" | t }}</div>
+              <div class="state-hint">{{ "rules.empty.connectingHint" | t }}</div>
+            </div>
+          }
+
+          @case ("error") {
+            <div class="rules-state aether-card">
+              <div class="state-icon state-icon-warn">
+                <app-icon name="warning" [size]="22" />
+              </div>
+              <div class="state-title">{{ "rules.empty.errorTitle" | t }}</div>
+              <div class="state-hint">{{ rulesService.error() || ("rules.empty.errorHint" | t) }}</div>
+              <button type="button" class="btn btn-primary" (click)="rulesService.refreshActiveRules()">
+                {{ "rules.actions.retry" | t }}
+              </button>
+            </div>
+          }
+
+          @case ("ready") {
+            <div class="rules-card aether-card">
+              @if (filteredActiveRules().length === 0) {
+                <div class="rules-empty">
+                  <div class="state-icon">
+                    <app-icon [name]="hasActiveFilter() ? 'search' : 'rules'" [size]="20" />
+                  </div>
+                  <div class="state-title">
+                    {{ (hasActiveFilter() ? "rules.empty.noSearchResultsTitle" : "rules.empty.noActiveTitle") | t }}
+                  </div>
+                  <div class="state-hint">
+                    {{ (hasActiveFilter() ? "rules.empty.noSearchResultsHint" : "rules.empty.noActiveHint") | t }}
+                  </div>
+                  @if (hasActiveFilter()) {
+                    <button type="button" class="btn btn-sm" (click)="clearFilters()">
+                      {{ "common.clear" | t }}
+                    </button>
+                  }
+                </div>
+              } @else {
+                <div class="rules-list">
+                  @for (rule of filteredActiveRules(); track rule.id) {
+                    <div
+                      class="rule-row rule-row-clickable"
+                      role="button"
+                      tabindex="0"
+                      (click)="inspectActiveRule(rule)"
+                      (keydown.enter)="inspectActiveRule(rule)"
+                      (keydown.space)="$event.preventDefault(); inspectActiveRule(rule)"
+                    >
+                      <span class="rule-index" [class.rule-index-final]="rule.isFinal">
+                        {{ rule.isFinal ? ("rules.badges.final" | t) : "#" + rule.index }}
+                      </span>
+
+                      <div class="rule-main">
+                        <div class="rule-head">
+                          <span class="status-pill muted">{{ rule.matcher }}</span>
+                          @if (rule.rawType === "logical") {
+                            <span class="status-pill warn">logical</span>
+                          }
+                          <span
+                            class="rule-payload"
+                            [class.rule-payload-muted]="!rule.payload"
+                            [title]="rule.payload || ('rules.badges.noCondition' | t)"
+                          >
+                            {{ rule.payload || ("rules.badges.noCondition" | t) }}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div class="rule-right">
+                        <span class="status-pill" [class]="rule.tone" [title]="rule.rawProxy">
+                          {{ rule.target }}
+                        </span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        }
+      }
+
+      @case ("custom") {
+        <div class="rules-card aether-card">
+          @if (filteredCustomRules().length === 0) {
+            <div class="rules-empty">
+              <div class="state-icon">
+                <app-icon [name]="hasActiveFilter() ? 'search' : 'rules'" [size]="20" />
+              </div>
+              <div class="state-title">
+                {{ (hasActiveFilter() ? "rules.empty.noSearchResultsTitle" : "rules.empty.noCustomTitle") | t }}
+              </div>
+              <div class="state-hint">
+                {{ (hasActiveFilter() ? "rules.empty.noSearchResultsHint" : "rules.empty.noCustomHint") | t }}
+              </div>
+              @if (hasActiveFilter()) {
+                <button type="button" class="btn btn-sm" (click)="clearFilters()">
+                  {{ "common.clear" | t }}
+                </button>
+              } @else {
+                <button type="button" class="btn btn-primary" (click)="openAddModal()">
+                  <app-icon name="plus" [size]="14" />
+                  <span>{{ "rules.actions.add" | t }}</span>
+                </button>
+              }
+            </div>
+          } @else {
+            <div class="rules-list">
+              @for (rule of filteredCustomRules(); track rule.id; let idx = $index; let last = $last) {
+                <div class="rule-row custom-rule-row" [class.rule-row-disabled]="!rule.enabled">
+                  <span class="rule-index">#{{ idx + 1 }}</span>
+
+                  <div class="rule-main">
+                    <div class="rule-head">
+                      <span class="status-pill muted">{{ customRuleTypeLabel(rule.ruleType) }}</span>
+                      @if (rule.invert) {
+                        <span class="status-pill warn">{{ "rules.badges.invert" | t }}</span>
+                      }
+                      @if (!rule.enabled) {
+                        <span class="status-pill muted">{{ "rules.badges.disabled" | t }}</span>
+                      }
+                      @if (rule.enabled && rulesService.isCustomRuleTargetMissing(rule)) {
+                        <span class="status-pill warn" [title]="'rules.badges.missingTarget' | t">
+                          <app-icon name="warning" [size]="11" />
+                          <span>{{ "rules.badges.missingTarget" | t }}</span>
+                        </span>
+                      }
+                    </div>
+                    <div class="rule-value" [title]="rule.value">{{ rule.value }}</div>
+                    @if (rule.remark) {
+                      <div class="rule-remark" [title]="rule.remark">{{ rule.remark }}</div>
+                    }
+                  </div>
+
+                  <div class="rule-right">
+                    <span class="status-pill" [class]="customRuleTargetTone(rule)">
+                      {{ customRuleTargetText(rule) }}
+                    </span>
+
+                    <div class="custom-actions">
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-icon row-action-btn"
+                        [title]="'rules.actions.moveUp' | t"
+                        [attr.aria-label]="'rules.actions.moveUp' | t"
+                        [disabled]="!canReorderCustomRules() || idx === 0"
+                        (click)="onMoveCustomRule(rule, 'up')"
+                      >
+                        <app-icon name="arrow-up" [size]="13" />
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-icon row-action-btn"
+                        [title]="'rules.actions.moveDown' | t"
+                        [attr.aria-label]="'rules.actions.moveDown' | t"
+                        [disabled]="!canReorderCustomRules() || last"
+                        (click)="onMoveCustomRule(rule, 'down')"
+                      >
+                        <app-icon name="arrow-down" [size]="13" />
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-icon row-action-btn"
+                        [title]="'rules.actions.edit' | t"
+                        [attr.aria-label]="'rules.actions.edit' | t"
+                        [disabled]="rulesService.savingCustomRules()"
+                        (click)="openEditModal(rule)"
+                      >
+                        <app-icon name="edit" [size]="13" />
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-icon row-action-btn row-action-danger"
+                        [title]="'rules.actions.delete' | t"
+                        [attr.aria-label]="'rules.actions.delete' | t"
+                        [disabled]="rulesService.savingCustomRules()"
+                        (click)="onDeleteCustomRule(rule)"
+                      >
+                        <app-icon name="trash" [size]="13" />
+                      </button>
+                      <label
+                        class="toggle-switch toggle-switch-sm toggle-switch-good row-toggle"
+                        [title]="'rules.actions.toggleEnable' | t"
+                      >
+                        <input
+                          type="checkbox"
+                          [checked]="rule.enabled"
+                          [disabled]="rulesService.savingCustomRules()"
+                          [attr.aria-label]="'rules.actions.toggleEnable' | t"
+                          (change)="onToggleCustomRule(rule, $event)"
+                        />
+                        <span class="toggle-track"></span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @case ("ruleSets") {
+        @if (!rulesService.hasSelectedProfile()) {
+          <div class="rules-state aether-card">
+            <div class="state-icon">
+              <app-icon name="profiles" [size]="22" />
+            </div>
+            <div class="state-title">{{ "rules.empty.noProfileTitle" | t }}</div>
+            <div class="state-hint">{{ "rules.empty.noProfileHint" | t }}</div>
+            <a class="btn btn-primary" routerLink="/profiles">{{ "rules.empty.goProfiles" | t }}</a>
+          </div>
+        } @else if (rulesService.profileOverviewError(); as err) {
+          <div class="rules-state aether-card">
+            <div class="state-icon state-icon-warn">
+              <app-icon name="warning" [size]="22" />
+            </div>
+            <div class="state-title">{{ "common.error" | t }}</div>
+            <div class="state-hint">{{ err }}</div>
+            <button type="button" class="btn btn-primary" (click)="rulesService.loadProfileOverview()">
+              {{ "rules.actions.retry" | t }}
+            </button>
+          </div>
+        } @else {
+          <div class="rules-card aether-card">
+            @if (filteredRuleSets().length === 0) {
+              <div class="rules-empty">
+                <div class="state-icon">
+                  <app-icon [name]="hasActiveFilter() ? 'search' : 'rules'" [size]="20" />
+                </div>
+                <div class="state-title">
+                  {{ (hasActiveFilter() ? "rules.empty.noSearchResultsTitle" : "rules.empty.noRuleSetsTitle") | t }}
+                </div>
+                <div class="state-hint">
+                  {{ (hasActiveFilter() ? "rules.empty.noSearchResultsHint" : "rules.empty.noRuleSetsHint") | t }}
+                </div>
+                @if (hasActiveFilter()) {
+                  <button type="button" class="btn btn-sm" (click)="clearFilters()">
+                    {{ "common.clear" | t }}
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="rules-list">
+                @for (rs of filteredRuleSets(); track rs.tag) {
+                  <div class="rule-row ruleset-row">
+                    <div class="rule-main">
+                      <div class="rule-head">
+                        <span class="ruleset-tag" [title]="rs.tag">{{ rs.tag }}</span>
+                        <span class="status-pill" [class]="ruleSetTypeTone(rs.ruleSetType)">
+                          {{ ruleSetTypeLabel(rs.ruleSetType) }}
+                        </span>
+                        @if (rs.format) {
+                          <span class="status-pill muted">{{ rs.format }}</span>
+                        }
+                        @if (rs.builtinGeoip) {
+                          <span class="status-pill good">{{ "rules.badges.builtinGeoip" | t }}</span>
+                        }
+                      </div>
+
+                      @if (rs.url || rs.path) {
+                        <div class="ruleset-source" [title]="rs.url || rs.path">{{ rs.url || rs.path }}</div>
+                      } @else if (rs.ruleSetType === "inline") {
+                        <div class="ruleset-source">{{ inlineRulesCountLabel(rs.rulesCount) }}</div>
+                      }
+
+                      @if (rs.updateInterval || rs.downloadDetour) {
+                        <div class="ruleset-meta">
+                          @if (rs.updateInterval) {
+                            <span class="meta-item">{{ rs.updateInterval }}</span>
+                          }
+                          @if (rs.downloadDetour) {
+                            <span class="meta-chip">{{ rs.downloadDetour }}</span>
+                          }
+                        </div>
+                      }
+                    </div>
+
+                    @if (rs.url || rs.path) {
+                      <div class="rule-right">
+                        <button
+                          type="button"
+                          class="btn btn-ghost btn-sm copy-source-btn"
+                          (click)="copyRuleSetSource(rs)"
+                        >
+                          <app-icon [name]="copiedRuleSetTag() === rs.tag ? 'check' : 'copy'" [size]="13" />
+                          <span>{{ (copiedRuleSetTag() === rs.tag ? "rules.actions.copied" : "rules.actions.copy") | t }}</span>
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      }
+    }
+  </div>
+</section>
+
+<app-rule-editor-modal
+  [open]="editorOpen()"
+  [editingRule]="editingRule()"
+  [outbounds]="rulesService.availableOutbounds()"
+  [ruleSets]="rulesService.ruleSets()"
+  [saving]="rulesService.savingCustomRules()"
+  (dismissed)="closeEditorModal()"
+  (submitted)="onRuleSubmitted($event)"
+/>
+
+<app-rule-detail-modal
+  [rule]="inspectingRule()"
+  (dismissed)="closeDetailModal()"
+/>

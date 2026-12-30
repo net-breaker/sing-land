@@ -18,6 +18,7 @@ export const en = {
     ariaLabel: "Main navigation",
     profiles: "Profiles",
     nodes: "Nodes",
+    rules: "Rules",
     connections: "Connections",
     logs: "Logs",
     settings: "Settings",
@@ -134,6 +135,145 @@ export const en = {
       selectFailed: "Switch node failed",
       delayFailed: "Latency test failed",
       modeSwitchFailed: "Switch proxy mode failed"
+    }
+  },
+  rules: {
+    title: "Rules",
+    searchPlaceholder: {
+      active: "Search rule condition, type, or target...",
+      custom: "Search custom rule value, target, or note...",
+      ruleSets: "Search rule set tag, URL, or path..."
+    },
+    tabs: {
+      ariaLabel: "Rules view",
+      active: "Active Rules",
+      custom: "Custom Rules",
+      ruleSets: "Rule Sets"
+    },
+    stats: {
+      activeRules: "Active Rules",
+      customRules: "Custom Rules",
+      ruleSets: "Rule Sets",
+      finalPrefix: "Final: {{target}}"
+    },
+    filter: {
+      targetAriaLabel: "Filter by target",
+      allTargets: "All targets",
+      ruleSetTypeAriaLabel: "Filter by rule set type",
+      allTypes: "All types"
+    },
+    actions: {
+      add: "Add rule",
+      refresh: "Refresh",
+      retry: "Retry",
+      edit: "Edit",
+      delete: "Delete",
+      moveUp: "Move up",
+      moveDown: "Move down",
+      toggleEnable: "Toggle rule enabled",
+      copy: "Copy",
+      copied: "Copied",
+      applying: "Applying...",
+      saved: "Applied"
+    },
+    types: {
+      domain: "Domain",
+      domain_suffix: "Domain Suffix",
+      domain_keyword: "Domain Keyword",
+      domain_regex: "Domain Regex",
+      ip_cidr: "IP CIDR",
+      source_ip_cidr: "Source IP CIDR",
+      port: "Port",
+      process_name: "Process Name",
+      process_path: "Process Path",
+      rule_set: "Rule Set"
+    },
+    ruleAction: {
+      route: "Route",
+      reject: "Reject"
+    },
+    badges: {
+      final: "FINAL",
+      invert: "Invert",
+      disabled: "Disabled",
+      missingTarget: "Target not in profile",
+      builtinGeoip: "Built-in GeoIP",
+      inlineRulesCount: "{{count}} rules",
+      noCondition: "Match all"
+    },
+    ruleSetTypes: {
+      remote: "Remote",
+      local: "Local",
+      inline: "Inline"
+    },
+    form: {
+      addTitle: "Add custom rule",
+      editTitle: "Edit custom rule",
+      subtitle: "Injected before profile rules when running in Rule mode without editing the profile file.",
+      typeLabel: "Match type",
+      valueLabel: "Match value",
+      valueTip: "Separate multiple entries with commas.",
+      actionLabel: "Action",
+      outboundLabel: "Target outbound",
+      outboundPlaceholder: "e.g. direct, Proxy",
+      outboundCustomOption: "Custom tag...",
+      invertLabel: "Invert match",
+      invertDesc: "Match traffic that does NOT satisfy this condition",
+      enabledLabel: "Enable rule",
+      remarkLabel: "Note (optional)",
+      remarkPlaceholder: "e.g. Work domains direct",
+      placeholders: {
+        domain: "example.com, api.example.com",
+        domain_suffix: "google.com, github.com",
+        domain_keyword: "openai, anthropic",
+        domain_regex: "^ads\\..*\\.example\\.com$",
+        ip_cidr: "1.1.1.1/32, 10.0.0.0/8",
+        source_ip_cidr: "192.168.1.0/24",
+        port: "443, 8443",
+        process_name: "chrome.exe, curl",
+        process_path: "C:\\Program Files\\App\\app.exe",
+        rule_set: "geosite-cn"
+      },
+      errors: {
+        valueRequired: "Please enter at least one match value",
+        invalidPort: "Ports must be integers between 1 and 65535",
+        invalidCidr: "Enter valid IP or CIDR entries (e.g. 1.1.1.1 or 10.0.0.0/8)",
+        invalidRegex: "Invalid regular expression syntax",
+        outboundRequired: "Please choose or enter a target outbound"
+      }
+    },
+    detail: {
+      title: "Rule details",
+      order: "Priority",
+      type: "Rule Type",
+      matcher: "Matcher",
+      payload: "Condition",
+      action: "Action",
+      target: "Target",
+      rawProxy: "Core Target"
+    },
+    empty: {
+      stoppedTitle: "Proxy service is not running",
+      stoppedHint: "Start sing-box from Profiles to inspect live active routing rules.",
+      goProfiles: "Go to Profiles",
+      connectingTitle: "Connecting to sing-box...",
+      connectingHint: "Loading active routing rules from sing-box.",
+      errorTitle: "Unable to load active rules",
+      errorHint: "Could not reach the sing-box Clash API controller.",
+      noActiveTitle: "No active routing rules",
+      noActiveHint: "The active profile does not define any routing rules.",
+      noCustomTitle: "No custom rules yet",
+      noCustomHint: "Add custom rules to override routing for specific domains, IPs, ports, or processes without modifying your profile file.",
+      noRuleSetsTitle: "No rule sets configured",
+      noRuleSetsHint: "The active profile does not define any entries under route.rule_set.",
+      noProfileTitle: "No active profile selected",
+      noProfileHint: "Select a profile on the Profiles page to view its configured rule sets.",
+      noSearchResultsTitle: "No matching results",
+      noSearchResultsHint: "Try adjusting or clearing your filter or search keyword."
+    },
+    notify: {
+      saveFailed: "Save custom rules failed",
+      applyFailed: "Custom rules saved, but reload failed"
     }
   },
   connections: {
