@@ -2,9 +2,9 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Default capabilities for Singland controller and editor windows",
-  "windows": ["main", "editor-*"],
+  "windows": ["main"],
   "remote": {
-    "urls": ["http://localhost:8000/*", "http://localhost:8020/*"]
+    "urls": ["http://localhost:8000/*"]
   },
   "permissions": [
     "core:default",
@@ -25,6 +25,7 @@
     "opener:allow-open-url",
     "notification:default",
     "os:default",
-    "window-state:default"
+    "window-state:default",
+    "allow-controller-commands"
   ]
 }

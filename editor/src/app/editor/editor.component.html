@@ -69,6 +69,84 @@
         <button
           type="button"
           class="editor-action-btn"
+          [class.is-active]="outlineOpen()"
+          [appTooltip]="i18n.t('outlineTooltip')"
+          appTooltipPlacement="bottom"
+          (click)="toggleOutline()"
+        >
+          <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3.5" width="14" height="13" rx="2" />
+            <path d="M8 3.5v13" />
+          </svg>
+          <span>{{ i18n.t("outline") }}</span>
+        </button>
+
+        <div class="snippet-menu-anchor">
+          <button
+            type="button"
+            class="editor-action-btn"
+            [class.is-active]="snippetsOpen()"
+            [appTooltip]="i18n.t('snippetsTooltip')"
+            appTooltipPlacement="bottom"
+            (click)="toggleSnippetsMenu()"
+          >
+            <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 6 3 10l4 4M13 6l4 4-4 4M11 4.5 9 15.5" />
+            </svg>
+            <span>{{ i18n.t("snippets") }}</span>
+          </button>
+
+          @if (snippetsOpen()) {
+            <div class="snippet-dropdown" role="menu">
+              @for (item of snippets; track item.id) {
+                <button
+                  type="button"
+                  class="snippet-item"
+                  role="menuitem"
+                  (click)="insertSnippet(item)"
+                >
+                  <span class="snippet-item-title">{{ snippetLabel(item) }}</span>
+                  <span class="snippet-item-hint">{{ snippetHint(item) }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="editor-action-btn"
+          [disabled]="formatting()"
+          [appTooltip]="i18n.t('formatTooltip')"
+          appTooltipPlacement="bottom"
+          (click)="formatDocument()"
+        >
+          <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3.5 5.5h13M3.5 10h9M3.5 14.5h11" />
+          </svg>
+          <span>{{ i18n.t("format") }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="editor-action-btn"
+          [disabled]="checking()"
+          [appTooltip]="i18n.t('checkTooltip')"
+          appTooltipPlacement="bottom"
+          (click)="runSingboxCheck(true)"
+        >
+          <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10" cy="10" r="7" />
+            <path d="m7 10.2 2 2 4-4.2" />
+          </svg>
+          <span>{{ i18n.t("check") }}</span>
+        </button>
+
+        <span class="editor-actions-sep" aria-hidden="true"></span>
+
+        <button
+          type="button"
+          class="editor-action-btn"
           [class.is-accent]="fileContentChanged()"
           [appTooltip]="saveShortcutLabel()"
           appTooltipPlacement="bottom"
@@ -147,5 +225,238 @@
     </div>
   </header>
 
-  <div #editor class="editor"></div>
+  <div class="editor-workspace">
+    @if (outlineOpen()) {
+      <aside class="outline-panel">
+        <div class="panel-header">
+          <span class="panel-title">{{ i18n.t("outlineTitle") }}</span>
+          <button
+            type="button"
+            class="panel-close-btn"
+            [attr.aria-label]="i18n.t('close')"
+            (click)="toggleOutline()"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="outline-tree">
+          @if (outlineItems().length === 0) {
+            <div class="panel-empty">{{ i18n.t("outlineEmpty") }}</div>
+          } @else {
+            @for (section of outlineItems(); track section.id) {
+              <div class="outline-group">
+                <button
+                  type="button"
+                  class="outline-row outline-row-root"
+                  (click)="jumpToPosition(section.line, section.column)"
+                >
+                  @if (section.children && section.children.length > 0) {
+                    <span
+                      class="outline-caret"
+                      [class.is-collapsed]="isOutlineCollapsed(section.id)"
+                      (click)="toggleOutlineSection(section.id, $event)"
+                    >▾</span>
+                  } @else {
+                    <span class="outline-caret-spacer"></span>
+                  }
+                  <span class="outline-label">{{ section.label }}</span>
+                  @if (section.badge) {
+                    <span class="outline-badge">{{ section.badge }}</span>
+                  }
+                  <span class="outline-line">:{{ section.line }}</span>
+                </button>
+
+                @if (section.children && section.children.length > 0 && !isOutlineCollapsed(section.id)) {
+                  <div class="outline-children">
+                    @for (child of section.children; track child.id) {
+                      <button
+                        type="button"
+                        class="outline-row outline-row-child"
+                        (click)="jumpToPosition(child.line, child.column)"
+                      >
+                        <span class="outline-label">{{ child.label }}</span>
+                        @if (child.detail) {
+                          <span class="outline-detail">{{ child.detail }}</span>
+                        }
+                      </button>
+
+                      @if (child.children && child.children.length > 0) {
+                        <div class="outline-grandchildren">
+                          @for (grand of child.children; track grand.id) {
+                            <button
+                              type="button"
+                              class="outline-row outline-row-grandchild"
+                              (click)="jumpToPosition(grand.line, grand.column)"
+                            >
+                              <span class="outline-label">{{ grand.label }}</span>
+                              @if (grand.detail) {
+                                <span class="outline-detail">{{ grand.detail }}</span>
+                              }
+                            </button>
+                          }
+                        </div>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+      </aside>
+    }
+
+    <div class="editor-main-column">
+      <div #editor class="editor"></div>
+
+      @if (problemsOpen()) {
+        <section class="problems-panel">
+          <div class="panel-header problems-header">
+            <div class="problems-header-left">
+              <span class="panel-title">{{ i18n.t("problemsTitle") }}</span>
+              <div class="problem-filters">
+                <button
+                  type="button"
+                  class="filter-chip"
+                  [class.active]="problemFilter() === 'all'"
+                  (click)="setProblemFilter('all')"
+                >
+                  {{ i18n.t("filterAll") }} ({{ allProblems().length }})
+                </button>
+                <button
+                  type="button"
+                  class="filter-chip filter-chip-err"
+                  [class.active]="problemFilter() === 'error'"
+                  (click)="setProblemFilter('error')"
+                >
+                  {{ i18n.t("filterErrors") }} ({{ errorCount() }})
+                </button>
+                <button
+                  type="button"
+                  class="filter-chip filter-chip-warn"
+                  [class.active]="problemFilter() === 'warning'"
+                  (click)="setProblemFilter('warning')"
+                >
+                  {{ i18n.t("filterWarnings") }} ({{ warningCount() }})
+                </button>
+              </div>
+            </div>
+
+            <div class="problems-header-right">
+              @if (fixableMigrationCount() > 0) {
+                <button
+                  type="button"
+                  class="fix-all-btn"
+                  (click)="applyAllSafeMigrations()"
+                >
+                  {{ i18n.t("fixAllAction") }} ({{ fixableMigrationCount() }})
+                </button>
+              }
+              <button
+                type="button"
+                class="panel-close-btn"
+                [attr.aria-label]="i18n.t('close')"
+                (click)="toggleProblems()"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+
+          <div class="problems-list">
+            @if (filteredProblems().length === 0) {
+              <div class="panel-empty">{{ i18n.t("problemsEmpty") }}</div>
+            } @else {
+              @for (item of filteredProblems(); track item.id) {
+                <div
+                  class="problem-row"
+                  [class.is-error]="item.severity === 'error'"
+                  [class.is-warning]="item.severity === 'warning'"
+                  (click)="jumpToPosition(item.line, item.column)"
+                >
+                  <span class="problem-severity-dot">
+                    {{ item.severity === "error" ? "✕" : "▲" }}
+                  </span>
+                  <span class="problem-source-badge source-{{ item.source }}">
+                    {{ item.source }}
+                  </span>
+                  <span class="problem-message" [appTooltip]="item.message" [appTooltipWhenTruncated]="true">
+                    @if (item.jsonPath) {
+                      <code class="problem-path">{{ item.jsonPath }}</code>
+                    }
+                    {{ item.message }}
+                  </span>
+                  <span class="problem-loc">Ln {{ item.line }}, Col {{ item.column }}</span>
+                  <div class="problem-row-actions">
+                    @if (item.migrationIssue?.autoFixable) {
+                      <button
+                        type="button"
+                        class="problem-action-btn problem-fix-btn"
+                        (click)="$event.stopPropagation(); applySingleMigrationFix(item)"
+                      >
+                        {{ i18n.t("fixAction") }}
+                      </button>
+                    }
+                    @if (item.migrationUrl; as url) {
+                      <button
+                        type="button"
+                        class="problem-action-btn"
+                        (click)="openMigrationUrl(url, $event)"
+                      >
+                        {{ i18n.t("migrationDocs") }} ↗
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        </section>
+      }
+    </div>
+  </div>
+
+  <footer class="editor-statusbar">
+    <div class="statusbar-left">
+      <button
+        type="button"
+        class="status-item status-check-btn"
+        [class.is-error]="errorCount() > 0"
+        [class.is-warning]="errorCount() === 0 && warningCount() > 0"
+        [class.is-valid]="!checking() && errorCount() === 0 && warningCount() === 0"
+        (click)="toggleProblems()"
+      >
+        @if (checking()) {
+          <span class="status-spinner" aria-hidden="true"></span>
+          <span>{{ i18n.t("statusChecking") }}</span>
+        } @else if (errorCount() > 0 || warningCount() > 0) {
+          <span class="status-metric">✕ {{ errorCount() }} {{ i18n.t("statusErrors") }}</span>
+          @if (warningCount() > 0) {
+            <span class="status-metric">▲ {{ warningCount() }} {{ i18n.t("statusWarnings") }}</span>
+          }
+        } @else {
+          <span>✓ {{ i18n.t("statusValid") }}</span>
+          @if (lastCheckDurationMs() !== null) {
+            <span class="status-muted">· {{ lastCheckDurationMs() }}ms</span>
+          }
+        }
+      </button>
+
+      @if (displayVersion()) {
+        <span class="status-item status-schema-badge" [class.is-ready]="schemaService.loaded()">
+          sing-box v{{ displayVersion() }}
+          @if (schemaService.loaded()) {
+            <span class="status-muted">· {{ i18n.t("schemaReady") }}</span>
+          }
+        </span>
+      }
+    </div>
+
+    <div class="statusbar-right">
+      <span class="status-item">Ln {{ cursorLine() }}, Col {{ cursorColumn() }}</span>
+      <span class="status-item">UTF-8</span>
+      <span class="status-item">JSON</span>
+    </div>
+  </footer>
 </div>

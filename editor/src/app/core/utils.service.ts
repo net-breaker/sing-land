@@ -14,14 +14,15 @@ export class UtilsService {
     try {
       this.filePath = await invoke<string>("get_editor_file_path");
       return this.filePath;
-    } catch {
+    } catch (err) {
+      console.error("Failed to resolve editor file path via Tauri IPC:", err);
       const params = new URLSearchParams(window.location.search);
       const fromQuery = params.get("path");
       if (fromQuery) {
         this.filePath = fromQuery;
         return this.filePath;
       }
-      throw new Error("No file path found for editor window");
+      throw new Error(`No file path found for editor window (${err instanceof Error ? err.message : String(err)})`);
     }
   }
 }

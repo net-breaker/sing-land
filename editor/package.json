@@ -27,6 +27,7 @@
     "@angular/platform-browser": "^22.3.4",
     "@angular/router": "^22.3.4",
     "@tauri-apps/api": "^2.5.0",
+    "@tauri-apps/plugin-opener": "^2.2.0",
     "monaco-editor": "^0.58.0",
     "rxjs": "~7.8.2",
     "sweetalert2": "^11.27.0",
