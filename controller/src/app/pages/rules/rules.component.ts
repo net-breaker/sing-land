@@ -12,6 +12,8 @@ import {
   classifyTargetTone
 } from "src/app/core/service/rules.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
+import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
+import { UiTooltipDirective } from "src/app/shared/ui/ui-tooltip.directive";
 import { RuleDetailModalComponent } from "./rule-detail-modal/rule-detail-modal.component";
 import { RuleEditorModalComponent } from "./rule-editor-modal/rule-editor-modal.component";
 
@@ -47,6 +49,8 @@ function matchesRuleSet(rs: RuleSetInfoDto, query: string): boolean {
   imports: [
     RouterLink,
     UiIconComponent,
+    UiSelectComponent,
+    UiTooltipDirective,
     TranslatePipe,
     RuleEditorModalComponent,
     RuleDetailModalComponent
@@ -86,6 +90,18 @@ export class RulesComponent {
     }
     return options;
   });
+
+  readonly targetFilterSelectOptions = computed<SelectOption[]>(() => [
+    { value: "ALL", label: this.i18n.t("rules.filter.allTargets") },
+    ...this.targetFilterOptions().map((target) => ({ value: target, label: target }))
+  ]);
+
+  readonly ruleSetTypeSelectOptions = computed<SelectOption<RuleSetTypeFilter>[]>(() =>
+    this.ruleSetTypeFilters.map((item) => ({
+      value: item,
+      label: this.ruleSetTypeFilterLabel(item)
+    }))
+  );
 
   readonly effectiveTargetFilter = computed<string>(() => {
     const current = this.targetFilter();
@@ -175,16 +191,12 @@ export class RulesComponent {
     this.ruleSetTypeFilter.set("ALL");
   }
 
-  onTargetFilterChange(event: Event): void {
-    const select = event.target as HTMLSelectElement | null;
-    if (!select) return;
-    this.targetFilter.set(select.value);
+  onTargetFilterChange(value: string): void {
+    this.targetFilter.set(value);
   }
 
-  onRuleSetTypeFilterChange(event: Event): void {
-    const select = event.target as HTMLSelectElement | null;
-    if (!select) return;
-    this.ruleSetTypeFilter.set(select.value as RuleSetTypeFilter);
+  onRuleSetTypeFilterChange(value: string): void {
+    this.ruleSetTypeFilter.set(value as RuleSetTypeFilter);
   }
 
   openAddModal(): void {

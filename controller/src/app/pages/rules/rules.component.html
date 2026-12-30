@@ -56,7 +56,11 @@
       <div class="stat-label">
         <span>{{ "rules.stats.ruleSets" | t }}</span>
         @if (finalOutboundBadge(); as finalBadge) {
-          <span class="status-pill info stat-final-pill" [title]="finalBadge">{{ finalBadge }}</span>
+          <span
+            class="status-pill info stat-final-pill"
+            [appTooltip]="finalBadge"
+            [appTooltipWhenTruncated]="true"
+          >{{ finalBadge }}</span>
         }
       </div>
       <div class="stat-value">
@@ -129,28 +133,23 @@
     </div>
 
     @if (activeTab() === "active" && rulesService.connectionState() === "ready" && targetFilterOptions().length > 0) {
-      <select
-        class="field-select filter-select"
+      <app-select
+        class="filter-select"
+        variant="toolbar"
+        [options]="targetFilterSelectOptions()"
         [value]="effectiveTargetFilter()"
-        [attr.aria-label]="'rules.filter.targetAriaLabel' | t"
-        (change)="onTargetFilterChange($event)"
-      >
-        <option value="ALL">{{ "rules.filter.allTargets" | t }}</option>
-        @for (target of targetFilterOptions(); track target) {
-          <option [value]="target">{{ target }}</option>
-        }
-      </select>
+        [ariaLabel]="'rules.filter.targetAriaLabel' | t"
+        (valueChange)="onTargetFilterChange($event)"
+      />
     } @else if (activeTab() === "ruleSets" && rulesService.ruleSets().length > 0) {
-      <select
-        class="field-select filter-select"
+      <app-select
+        class="filter-select"
+        variant="toolbar"
+        [options]="ruleSetTypeSelectOptions()"
         [value]="ruleSetTypeFilter()"
-        [attr.aria-label]="'rules.filter.ruleSetTypeAriaLabel' | t"
-        (change)="onRuleSetTypeFilterChange($event)"
-      >
-        @for (item of ruleSetTypeFilters; track item) {
-          <option [value]="item">{{ ruleSetTypeFilterLabel(item) }}</option>
-        }
-      </select>
+        [ariaLabel]="'rules.filter.ruleSetTypeAriaLabel' | t"
+        (valueChange)="onRuleSetTypeFilterChange($event)"
+      />
     }
   </div>
 
@@ -233,7 +232,8 @@
                           <span
                             class="rule-payload"
                             [class.rule-payload-muted]="!rule.payload"
-                            [title]="rule.payload || ('rules.badges.noCondition' | t)"
+                            [appTooltip]="rule.payload || ('rules.badges.noCondition' | t)"
+                            [appTooltipWhenTruncated]="true"
                           >
                             {{ rule.payload || ("rules.badges.noCondition" | t) }}
                           </span>
@@ -241,7 +241,12 @@
                       </div>
 
                       <div class="rule-right">
-                        <span class="status-pill" [class]="rule.tone" [title]="rule.rawProxy">
+                        <span
+                          class="status-pill"
+                          [class]="rule.tone"
+                          [appTooltip]="rule.rawProxy"
+                          [appTooltipWhenTruncated]="rule.rawProxy === rule.target"
+                        >
                           {{ rule.target }}
                         </span>
                       </div>
@@ -294,15 +299,15 @@
                         <span class="status-pill muted">{{ "rules.badges.disabled" | t }}</span>
                       }
                       @if (rule.enabled && rulesService.isCustomRuleTargetMissing(rule)) {
-                        <span class="status-pill warn" [title]="'rules.badges.missingTarget' | t">
+                        <span class="status-pill warn">
                           <app-icon name="warning" [size]="11" />
                           <span>{{ "rules.badges.missingTarget" | t }}</span>
                         </span>
                       }
                     </div>
-                    <div class="rule-value" [title]="rule.value">{{ rule.value }}</div>
+                    <div class="rule-value" [appTooltip]="rule.value" [appTooltipWhenTruncated]="true">{{ rule.value }}</div>
                     @if (rule.remark) {
-                      <div class="rule-remark" [title]="rule.remark">{{ rule.remark }}</div>
+                      <div class="rule-remark" [appTooltip]="rule.remark" [appTooltipWhenTruncated]="true">{{ rule.remark }}</div>
                     }
                   </div>
 
@@ -315,7 +320,7 @@
                       <button
                         type="button"
                         class="btn btn-ghost btn-icon row-action-btn"
-                        [title]="'rules.actions.moveUp' | t"
+                        [appTooltip]="'rules.actions.moveUp' | t"
                         [attr.aria-label]="'rules.actions.moveUp' | t"
                         [disabled]="!canReorderCustomRules() || idx === 0"
                         (click)="onMoveCustomRule(rule, 'up')"
@@ -325,7 +330,7 @@
                       <button
                         type="button"
                         class="btn btn-ghost btn-icon row-action-btn"
-                        [title]="'rules.actions.moveDown' | t"
+                        [appTooltip]="'rules.actions.moveDown' | t"
                         [attr.aria-label]="'rules.actions.moveDown' | t"
                         [disabled]="!canReorderCustomRules() || last"
                         (click)="onMoveCustomRule(rule, 'down')"
@@ -335,7 +340,7 @@
                       <button
                         type="button"
                         class="btn btn-ghost btn-icon row-action-btn"
-                        [title]="'rules.actions.edit' | t"
+                        [appTooltip]="'rules.actions.edit' | t"
                         [attr.aria-label]="'rules.actions.edit' | t"
                         [disabled]="rulesService.savingCustomRules()"
                         (click)="openEditModal(rule)"
@@ -345,7 +350,7 @@
                       <button
                         type="button"
                         class="btn btn-ghost btn-icon row-action-btn row-action-danger"
-                        [title]="'rules.actions.delete' | t"
+                        [appTooltip]="'rules.actions.delete' | t"
                         [attr.aria-label]="'rules.actions.delete' | t"
                         [disabled]="rulesService.savingCustomRules()"
                         (click)="onDeleteCustomRule(rule)"
@@ -354,7 +359,7 @@
                       </button>
                       <label
                         class="toggle-switch toggle-switch-sm toggle-switch-good row-toggle"
-                        [title]="'rules.actions.toggleEnable' | t"
+                        [appTooltip]="'rules.actions.toggleEnable' | t"
                       >
                         <input
                           type="checkbox"
@@ -420,7 +425,7 @@
                   <div class="rule-row ruleset-row">
                     <div class="rule-main">
                       <div class="rule-head">
-                        <span class="ruleset-tag" [title]="rs.tag">{{ rs.tag }}</span>
+                        <span class="ruleset-tag" [appTooltip]="rs.tag" [appTooltipWhenTruncated]="true">{{ rs.tag }}</span>
                         <span class="status-pill" [class]="ruleSetTypeTone(rs.ruleSetType)">
                           {{ ruleSetTypeLabel(rs.ruleSetType) }}
                         </span>
@@ -433,7 +438,7 @@
                       </div>
 
                       @if (rs.url || rs.path) {
-                        <div class="ruleset-source" [title]="rs.url || rs.path">{{ rs.url || rs.path }}</div>
+                        <div class="ruleset-source" [appTooltip]="rs.url || rs.path" [appTooltipWhenTruncated]="true">{{ rs.url || rs.path }}</div>
                       } @else if (rs.ruleSetType === "inline") {
                         <div class="ruleset-source">{{ inlineRulesCountLabel(rs.rulesCount) }}</div>
                       }

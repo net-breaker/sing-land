@@ -457,11 +457,7 @@ export const en = {
     stats: {
       active: "Active Endpoints",
       tailscale: "Tailscale",
-      wireguard: "WireGuard",
-      runtime: "Core Runtime",
-      running: "Running",
-      stopped: "Stopped",
-      privilegedHint: "System interface active"
+      wireguard: "WireGuard"
     },
     actions: {
       addTailscale: "Add Tailscale",

@@ -11,6 +11,7 @@ import {
   RuleSetInfoDto
 } from "src/app/core/service/rules.service";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
+import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
 
 const CUSTOM_OUTBOUND_SENTINEL = "__custom__";
 
@@ -61,7 +62,7 @@ function isValidCidrEntry(raw: string): boolean {
 @Component({
   selector: "app-rule-editor-modal",
   standalone: true,
-  imports: [UiModalComponent, TranslatePipe],
+  imports: [UiModalComponent, UiSelectComponent, TranslatePipe],
   templateUrl: "./rule-editor-modal.component.html",
   styleUrls: ["./rule-editor-modal.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -81,6 +82,14 @@ export class RuleEditorModalComponent {
   readonly ruleTypes = CUSTOM_RULE_TYPES;
   readonly ruleActions = CUSTOM_RULE_ACTIONS;
   readonly customOutboundSentinel = CUSTOM_OUTBOUND_SENTINEL;
+
+  readonly ruleTypeSelectOptions = computed<SelectOption<CustomRuleType>[]>(() =>
+    this.ruleTypes.map((item) => ({
+      value: item,
+      label: this.ruleTypeLabel(item),
+      hint: item
+    }))
+  );
 
   readonly ruleType = signal<CustomRuleType>("domain_suffix");
   readonly value = signal("");
@@ -169,6 +178,14 @@ export class RuleEditorModalComponent {
     this.editingRule() ? this.i18n.t("rules.form.editTitle") : this.i18n.t("rules.form.addTitle")
   );
 
+  readonly outboundSelectOptions = computed<SelectOption[]>(() => [
+    ...this.outboundOptions().map((tag) => ({ value: tag, label: tag })),
+    {
+      value: CUSTOM_OUTBOUND_SENTINEL,
+      label: this.i18n.t("rules.form.outboundCustomOption")
+    }
+  ]);
+
   constructor() {
     effect(() => {
       if (!this.open()) return;
@@ -217,10 +234,8 @@ export class RuleEditorModalComponent {
     return this.i18n.t(`rules.ruleAction.${action}`);
   }
 
-  onRuleTypeChange(event: Event): void {
-    const select = event.target as HTMLSelectElement | null;
-    if (!select) return;
-    this.ruleType.set(select.value as CustomRuleType);
+  onRuleTypeChange(value: string): void {
+    this.ruleType.set(value as CustomRuleType);
   }
 
   onValueInput(event: Event): void {
@@ -239,10 +254,8 @@ export class RuleEditorModalComponent {
     this.action.set(action);
   }
 
-  onOutboundSelectChange(event: Event): void {
-    const select = event.target as HTMLSelectElement | null;
-    if (!select) return;
-    this.selectedOutbound.set(select.value);
+  onOutboundSelectChange(value: string): void {
+    this.selectedOutbound.set(value);
   }
 
   onCustomOutboundInput(event: Event): void {

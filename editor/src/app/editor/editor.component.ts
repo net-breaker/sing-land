@@ -7,6 +7,7 @@ import { SweetAlertResult } from "sweetalert2";
 import { AlertService } from "../core/alert.service";
 import { I18nService } from "../core/i18n.service";
 import { UtilsService } from "../core/utils.service";
+import { UiTooltipDirective } from "../shared/ui/ui-tooltip.directive";
 
 function getBaseName(filePath: string): string {
   const normalized = filePath.replace(/\\/g, "/");
@@ -23,6 +24,7 @@ function detectFallbackPlatform(): string {
 
 @Component({
   selector: "app-editor",
+  imports: [UiTooltipDirective],
   templateUrl: "./editor.component.html",
   styleUrls: ["./editor.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush

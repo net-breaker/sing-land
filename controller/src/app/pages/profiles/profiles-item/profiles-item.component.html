@@ -3,12 +3,11 @@
     class="profile-tile"
     [class.active]="selected()"
     [class.loading]="loadding()"
-    [title]="current.name"
     draggable="true"
     (click)="selectProfile()"
   >
     <div class="tile-top">
-      <div class="tile-name">{{ current.name }}</div>
+      <div class="tile-name" [appTooltip]="current.name" [appTooltipWhenTruncated]="true">{{ current.name }}</div>
       <button
         type="button"
         class="tile-menu-btn"

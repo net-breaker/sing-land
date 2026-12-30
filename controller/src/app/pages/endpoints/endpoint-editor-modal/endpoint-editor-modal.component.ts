@@ -27,6 +27,7 @@ import {
 import { OutboundSummaryDto } from "src/app/core/service/rules.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
+import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
 
 interface PeerDraft {
   uid: string;
@@ -80,7 +81,7 @@ function makePeerDraft(peer?: Partial<WireGuardPeerConfig>): PeerDraft {
 @Component({
   selector: "app-endpoint-editor-modal",
   standalone: true,
-  imports: [UiModalComponent, UiIconComponent, TranslatePipe],
+  imports: [UiModalComponent, UiIconComponent, UiSelectComponent, TranslatePipe],
   templateUrl: "./endpoint-editor-modal.component.html",
   styleUrls: ["./endpoint-editor-modal.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -93,7 +94,6 @@ export class EndpointEditorModalComponent {
   readonly open = input<boolean>(false);
   readonly editingEndpoint = input<ManagedEndpoint | null>(null);
   readonly initialType = input<EndpointType>("tailscale");
-  readonly openImportOnStart = input<boolean>(false);
   readonly existingTags = input<string[]>([]);
   readonly outbounds = input<OutboundSummaryDto[]>([]);
   readonly saving = input<boolean>(false);
@@ -163,6 +163,16 @@ export class EndpointEditorModalComponent {
       this.tsControlUrl().trim().replace(/\/+$/, "") === DEFAULT_TAILSCALE_CONTROL_URL
   );
 
+  readonly detourSelectOptions = computed<SelectOption[]>(() => [
+    { value: "", label: this.i18n.t("endpoints.form.detourNone") },
+    ...this.outbounds().map((ob) => ({
+      value: ob.tag,
+      label: ob.tag,
+      hint: ob.outboundType
+    })),
+    { value: "__custom__", label: this.i18n.t("endpoints.form.detourCustom") }
+  ]);
+
   constructor() {
     effect(() => {
       const isOpen = this.open();
@@ -175,15 +185,12 @@ export class EndpointEditorModalComponent {
       this.tsAuthKeyVisible.set(false);
       this.wgPrivateKeyVisible.set(false);
       this.importConfText.set("");
+      this.showImportPanel.set(false);
 
       if (editing) {
         this.loadFromEndpoint(editing);
-        this.showImportPanel.set(false);
       } else {
         this.resetForType(this.initialType());
-        this.showImportPanel.set(
-          this.initialType() === "wireguard" && this.openImportOnStart()
-        );
       }
     });
   }

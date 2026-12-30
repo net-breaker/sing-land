@@ -6,7 +6,8 @@
           <button
             type="button"
             class="mac-btn mac-btn-close"
-            [title]="'window.close' | t"
+            [appTooltip]="'window.close' | t"
+            appTooltipPlacement="bottom"
             [attr.aria-label]="'window.close' | t"
             (click)="closeWindow()"
           >
@@ -15,7 +16,8 @@
           <button
             type="button"
             class="mac-btn mac-btn-minimize"
-            [title]="'window.minimize' | t"
+            [appTooltip]="'window.minimize' | t"
+            appTooltipPlacement="bottom"
             [attr.aria-label]="'window.minimize' | t"
             (click)="minimizeWindow()"
           >
@@ -24,7 +26,8 @@
           <button
             type="button"
             class="mac-btn mac-btn-maximize"
-            [title]="(maximized() ? 'window.restore' : 'window.maximize') | t"
+            [appTooltip]="(maximized() ? 'window.restore' : 'window.maximize') | t"
+            appTooltipPlacement="bottom"
             [attr.aria-label]="(maximized() ? 'window.restore' : 'window.maximize') | t"
             (click)="toggleMaximizeWindow()"
           >
@@ -43,7 +46,8 @@
         class="toggle-switch toggle-switch-sm toggle-switch-good singbox-switch"
         [class.is-busy]="singboxBusy()"
         [class.is-disabled]="switchDisabled()"
-        [title]="switchTooltip()"
+        [appTooltip]="switchTooltip()"
+        appTooltipPlacement="bottom"
       >
         <input
           type="checkbox"
@@ -107,7 +111,7 @@
         @if (updaterService.hasAvailableUpdate()) {
           <span
             class="nav-update-dot"
-            [title]="'updater.badgeTooltip' | t: { version: updaterService.state().available?.version ?? '' }"
+            [appTooltip]="'updater.badgeTooltip' | t: { version: updaterService.state().available?.version ?? '' }"
           ></span>
         }
       </a>
@@ -118,7 +122,7 @@
         <button
           type="button"
           class="sidebar-version-btn"
-          [title]="'updater.badgeTooltip' | t: { version: updaterService.state().available?.version ?? '' }"
+          [appTooltip]="'updater.badgeTooltip' | t: { version: updaterService.state().available?.version ?? '' }"
           (click)="updaterService.openModal()"
         >
           <span class="sidebar-update-dot" aria-hidden="true"></span>
@@ -137,7 +141,8 @@
           <button
             type="button"
             class="win-btn"
-            [title]="'window.minimize' | t"
+            [appTooltip]="'window.minimize' | t"
+            appTooltipPlacement="bottom"
             [attr.aria-label]="'window.minimize' | t"
             (click)="minimizeWindow()"
           >
@@ -146,7 +151,8 @@
           <button
             type="button"
             class="win-btn"
-            [title]="(maximized() ? 'window.restore' : 'window.maximize') | t"
+            [appTooltip]="(maximized() ? 'window.restore' : 'window.maximize') | t"
+            appTooltipPlacement="bottom"
             [attr.aria-label]="(maximized() ? 'window.restore' : 'window.maximize') | t"
             (click)="toggleMaximizeWindow()"
           >
@@ -155,7 +161,8 @@
           <button
             type="button"
             class="win-btn win-btn-close"
-            [title]="'window.close' | t"
+            [appTooltip]="'window.close' | t"
+            appTooltipPlacement="bottom"
             [attr.aria-label]="'window.close' | t"
             (click)="closeWindow()"
           >

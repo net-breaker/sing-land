@@ -13,16 +13,12 @@
       <label class="form-label" for="rule-type-select">
         {{ "rules.form.typeLabel" | t }}<span class="req">*</span>
       </label>
-      <select
-        id="rule-type-select"
-        class="field-select"
+      <app-select
+        triggerId="rule-type-select"
+        [options]="ruleTypeSelectOptions()"
         [value]="ruleType()"
-        (change)="onRuleTypeChange($event)"
-      >
-        @for (item of ruleTypes; track item) {
-          <option [value]="item">{{ ruleTypeLabel(item) }} ({{ item }})</option>
-        }
-      </select>
+        (valueChange)="onRuleTypeChange($event)"
+      />
     </div>
 
     <div class="form-field">
@@ -82,17 +78,12 @@
         <label class="form-label" for="rule-outbound-select">
           {{ "rules.form.outboundLabel" | t }}<span class="req">*</span>
         </label>
-        <select
-          id="rule-outbound-select"
-          class="field-select"
+        <app-select
+          triggerId="rule-outbound-select"
+          [options]="outboundSelectOptions()"
           [value]="selectedOutbound()"
-          (change)="onOutboundSelectChange($event)"
-        >
-          @for (tag of outboundOptions(); track tag) {
-            <option [value]="tag">{{ tag }}</option>
-          }
-          <option [value]="customOutboundSentinel">{{ "rules.form.outboundCustomOption" | t }}</option>
-        </select>
+          (valueChange)="onOutboundSelectChange($event)"
+        />
 
         @if (isUsingCustomOutbound()) {
           <input

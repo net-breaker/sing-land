@@ -4,6 +4,7 @@ import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { ConnectionRecord, ConnectionsService } from "src/app/core/service/connections.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
+import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
 import { ConnectionDetailModalComponent } from "./connection-detail-modal/connection-detail-modal.component";
 import { formatTrafficBytes, formatTrafficSpeed } from "./connection-format.util";
 import { ConnectionItemComponent } from "./connection-item/connection-item.component";
@@ -61,6 +62,7 @@ function compareConnections(
   imports: [
     RouterLink,
     UiIconComponent,
+    UiSelectComponent,
     ConnectionItemComponent,
     ConnectionDetailModalComponent,
     TranslatePipe
@@ -76,6 +78,12 @@ export class ConnectionsComponent {
 
   readonly networkFilters: readonly NetworkFilter[] = ["ALL", "TCP", "UDP"];
   readonly sortOptions: readonly ConnectionSortMode[] = ["latest", "download", "upload", "speed", "host"];
+  readonly sortSelectOptions = computed<SelectOption<ConnectionSortMode>[]>(() =>
+    this.sortOptions.map((option) => ({
+      value: option,
+      label: this.sortLabel(option)
+    }))
+  );
 
   readonly activeTab = signal<ConnectionsTab>("active");
   readonly networkFilter = signal<NetworkFilter>("ALL");
@@ -154,9 +162,8 @@ export class ConnectionsComponent {
     this.networkFilter.set("ALL");
   }
 
-  onSortChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.sortMode.set(target.value as ConnectionSortMode);
+  onSortChange(value: string): void {
+    this.sortMode.set(value as ConnectionSortMode);
   }
 
   openDetail(conn: ConnectionRecord): void {

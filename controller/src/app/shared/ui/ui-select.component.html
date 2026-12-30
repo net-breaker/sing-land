@@ -1,0 +1,24 @@
+<button
+  #trigger
+  type="button"
+  class="aether-select-trigger"
+  [attr.id]="triggerId()"
+  [class.variant-toolbar]="variant() === 'toolbar'"
+  [class.is-open]="open()"
+  [class.is-invalid]="invalid()"
+  [class.is-placeholder]="!selectedOption()"
+  [disabled]="disabled()"
+  role="combobox"
+  aria-haspopup="listbox"
+  [attr.aria-expanded]="open()"
+  [attr.aria-label]="ariaLabel()"
+  (click)="onTriggerClick()"
+>
+  <span class="select-trigger-text">
+    <span class="select-trigger-label">{{ displayLabel() }}</span>
+    @if (displayHint()) {
+      <span class="select-trigger-hint">{{ displayHint() }}</span>
+    }
+  </span>
+  <app-icon class="select-trigger-chevron" name="chevron-down" [size]="14" />
+</button>

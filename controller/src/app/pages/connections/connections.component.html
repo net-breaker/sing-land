@@ -147,16 +147,14 @@
           }
         </div>
 
-        <select
-          class="field-select sort-select"
+        <app-select
+          class="sort-select"
+          variant="toolbar"
+          [options]="sortSelectOptions()"
           [value]="sortMode()"
-          [attr.aria-label]="'connections.sort.ariaLabel' | t"
-          (change)="onSortChange($event)"
-        >
-          @for (option of sortOptions; track option) {
-            <option [value]="option">{{ sortLabel(option) }}</option>
-          }
-        </select>
+          [ariaLabel]="'connections.sort.ariaLabel' | t"
+          (valueChange)="onSortChange($event)"
+        />
       </div>
     </div>
   }

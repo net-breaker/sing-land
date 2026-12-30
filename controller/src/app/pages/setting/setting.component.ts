@@ -14,6 +14,7 @@ import {
 } from "src/app/core/service/proxy-settings.service";
 import { UpdaterService } from "src/app/core/service/updater.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
+import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
 
 const TUN_STACKS: readonly TunStack[] = ["mixed", "system", "gvisor"];
 const TOGGLE_DEBOUNCE_MS = 350;
@@ -33,7 +34,7 @@ function parseStrictInt(raw: string, min: number, max: number): number | null {
 
 @Component({
   selector: "app-setting",
-  imports: [TranslatePipe, UiIconComponent],
+  imports: [TranslatePipe, UiIconComponent, UiSelectComponent],
   templateUrl: "./setting.component.html",
   styleUrls: ["./setting.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -85,6 +86,14 @@ export class SettingComponent implements OnInit {
     });
   });
 
+  readonly languageOptions = computed<SelectOption<LanguagePreference>[]>(() => [
+    { value: "system", label: this.systemLanguageLabel() },
+    ...this.i18n.locales.map((item) => ({
+      value: item.code as LanguagePreference,
+      label: item.label
+    }))
+  ]);
+
   readonly parsedPort = computed(() => parseStrictInt(this.portInput(), 1, 65535));
   readonly portInvalid = computed(() => this.parsedPort() === null);
 
@@ -126,10 +135,8 @@ export class SettingComponent implements OnInit {
     void this.updaterService.loadSettings();
   }
 
-  onLanguageChange(event: Event): void {
-    const select = event.target as HTMLSelectElement | null;
-    if (!select) return;
-    this.i18n.setPreference(select.value as LanguagePreference);
+  onLanguageChange(value: string): void {
+    this.i18n.setPreference(value as LanguagePreference);
   }
 
   async onAutostartChange(event: Event): Promise<void> {

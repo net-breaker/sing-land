@@ -48,21 +48,13 @@
               <div class="setting-desc">{{ "settings.general.languageDesc" | t }}</div>
             </div>
             <div class="setting-control">
-              <select
-                id="setting-language"
-                class="field-select language-select"
+              <app-select
+                class="language-select"
+                triggerId="setting-language"
+                [options]="languageOptions()"
                 [value]="i18n.preference()"
-                (change)="onLanguageChange($event)"
-              >
-                <option value="system" [selected]="i18n.preference() === 'system'">
-                  {{ systemLanguageLabel() }}
-                </option>
-                @for (item of i18n.locales; track item.code) {
-                  <option [value]="item.code" [selected]="i18n.preference() === item.code">
-                    {{ item.label }}
-                  </option>
-                }
-              </select>
+                (valueChange)="onLanguageChange($event)"
+              />
             </div>
           </div>
 

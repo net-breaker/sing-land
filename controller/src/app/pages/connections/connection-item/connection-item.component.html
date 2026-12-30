@@ -10,7 +10,7 @@
 >
   <div class="conn-main">
     <div class="conn-head">
-      <span class="conn-host" [title]="conn.hostDisplay">{{ conn.hostDisplay }}</span>
+      <span class="conn-host" [appTooltip]="conn.hostDisplay" [appTooltipWhenTruncated]="true">{{ conn.hostDisplay }}</span>
       @if (conn.network) {
         <span class="status-pill" [class]="networkTone(conn.network)">{{ conn.network }}</span>
       }
@@ -21,13 +21,13 @@
 
     <div class="conn-meta">
       @if (conn.chainText) {
-        <span class="meta-chip" [title]="conn.chainText">{{ conn.chainText }}</span>
+        <span class="meta-chip" [appTooltip]="conn.chainText" [appTooltipWhenTruncated]="true">{{ conn.chainText }}</span>
       }
       @if (conn.ruleText) {
-        <span class="meta-item" [title]="conn.ruleText">{{ conn.ruleText }}</span>
+        <span class="meta-item" [appTooltip]="conn.ruleText" [appTooltipWhenTruncated]="true">{{ conn.ruleText }}</span>
       }
       @if (conn.processName) {
-        <span class="meta-item meta-process" [title]="conn.metadata.processPath">{{ conn.processName }}</span>
+        <span class="meta-item meta-process" [appTooltip]="conn.metadata.processPath">{{ conn.processName }}</span>
       }
       <span class="meta-item meta-duration">{{ elapsed() }}</span>
     </div>
@@ -55,7 +55,7 @@
       <button
         type="button"
         class="btn btn-ghost btn-icon conn-close-btn"
-        [title]="'connections.actions.closeOne' | t"
+        [appTooltip]="'connections.actions.closeOne' | t"
         [attr.aria-label]="'connections.actions.closeOne' | t"
         [disabled]="closing()"
         (click)="onClose($event)"

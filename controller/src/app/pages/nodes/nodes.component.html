@@ -176,13 +176,17 @@
                       <span class="group-chevron" [class.collapsed]="group.collapsed">
                         <app-icon name="chevron-down" [size]="15" />
                       </span>
-                      <span class="group-name" [title]="group.name">{{ group.name }}</span>
+                      <span class="group-name" [appTooltip]="group.name" [appTooltipWhenTruncated]="true">{{ group.name }}</span>
                       @if (isGlobalActiveGroup(group.name)) {
                         <span class="status-pill good">{{ "nodes.mode.globalBadge" | t }}</span>
                       }
                       <span class="status-pill" [class]="groupTypeTone(group.type)">{{ group.type }}</span>
                       @if (group.now) {
-                        <span class="group-current" [title]="group.resolvedNow ? group.now + ' → ' + group.resolvedNow : group.now">
+                        <span
+                          class="group-current"
+                          [appTooltip]="group.resolvedNow ? group.now + ' → ' + group.resolvedNow : group.now"
+                          [appTooltipWhenTruncated]="true"
+                        >
                           {{ group.now }}
                           @if (group.resolvedNow) {
                             <span class="group-current-arrow">→</span>
@@ -199,7 +203,7 @@
                       <button
                         type="button"
                         class="btn btn-sm btn-ghost group-test-btn"
-                        [title]="'nodes.actions.testGroup' | t"
+                        [appTooltip]="'nodes.actions.testGroup' | t"
                         [disabled]="nodesService.testingGroups().has(group.name)"
                         (click)="testGroupDelay($event, group.name)"
                       >

@@ -12,6 +12,7 @@ import { ProfilesService } from "./core/service/profiles.service";
 import { SingboxService } from "./core/service/singbox.service";
 import { UpdaterService } from "./core/service/updater.service";
 import { UiIconComponent } from "./shared/ui/ui-icon.component";
+import { UiTooltipDirective } from "./shared/ui/ui-tooltip.directive";
 import { UpdateModalComponent } from "./shared/update-modal/update-modal.component";
 
 @Component({
@@ -21,6 +22,7 @@ import { UpdateModalComponent } from "./shared/update-modal/update-modal.compone
     RouterLinkActive,
     RouterOutlet,
     UiIconComponent,
+    UiTooltipDirective,
     UpdateModalComponent,
     TranslatePipe
   ],

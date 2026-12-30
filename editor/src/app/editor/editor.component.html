@@ -6,7 +6,8 @@
           <button
             type="button"
             class="mac-btn mac-btn-close"
-            [title]="i18n.t('close')"
+            [appTooltip]="i18n.t('close')"
+            appTooltipPlacement="bottom"
             [attr.aria-label]="i18n.t('close')"
             (click)="closeWindow()"
           >
@@ -17,7 +18,8 @@
           <button
             type="button"
             class="mac-btn mac-btn-minimize"
-            [title]="i18n.t('minimize')"
+            [appTooltip]="i18n.t('minimize')"
+            appTooltipPlacement="bottom"
             [attr.aria-label]="i18n.t('minimize')"
             (click)="minimizeWindow()"
           >
@@ -28,7 +30,8 @@
           <button
             type="button"
             class="mac-btn mac-btn-maximize"
-            [title]="i18n.t(maximized() ? 'restore' : 'maximize')"
+            [appTooltip]="i18n.t(maximized() ? 'restore' : 'maximize')"
+            appTooltipPlacement="bottom"
             [attr.aria-label]="i18n.t(maximized() ? 'restore' : 'maximize')"
             (click)="toggleMaximizeWindow()"
           >
@@ -54,7 +57,7 @@
           <span class="editor-file-name">{{ fileName() }}</span>
         }
         @if (fileContentChanged()) {
-          <span class="editor-dirty-dot" [title]="i18n.t('unsaved')"></span>
+          <span class="editor-dirty-dot" [appTooltip]="i18n.t('unsaved')" appTooltipPlacement="bottom"></span>
         }
       </div>
     </div>
@@ -67,7 +70,8 @@
           type="button"
           class="editor-action-btn"
           [class.is-accent]="fileContentChanged()"
-          [title]="saveShortcutLabel()"
+          [appTooltip]="saveShortcutLabel()"
+          appTooltipPlacement="bottom"
           (click)="saveFileToDisk()"
         >
           <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
@@ -80,7 +84,8 @@
         <button
           type="button"
           class="editor-action-btn"
-          [title]="i18n.t('reloadTooltip')"
+          [appTooltip]="i18n.t('reloadTooltip')"
+          appTooltipPlacement="bottom"
           (click)="reloadFileFromDisk(true, true)"
         >
           <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
@@ -97,7 +102,8 @@
           <button
             type="button"
             class="win-btn"
-            [title]="i18n.t('minimize')"
+            [appTooltip]="i18n.t('minimize')"
+            appTooltipPlacement="bottom"
             [attr.aria-label]="i18n.t('minimize')"
             (click)="minimizeWindow()"
           >
@@ -108,7 +114,8 @@
           <button
             type="button"
             class="win-btn"
-            [title]="i18n.t(maximized() ? 'restore' : 'maximize')"
+            [appTooltip]="i18n.t(maximized() ? 'restore' : 'maximize')"
+            appTooltipPlacement="bottom"
             [attr.aria-label]="i18n.t(maximized() ? 'restore' : 'maximize')"
             (click)="toggleMaximizeWindow()"
           >
@@ -126,7 +133,8 @@
           <button
             type="button"
             class="win-btn win-btn-close"
-            [title]="i18n.t('close')"
+            [appTooltip]="i18n.t('close')"
+            appTooltipPlacement="bottom"
             [attr.aria-label]="i18n.t('close')"
             (click)="closeWindow()"
           >

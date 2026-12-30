@@ -459,11 +459,7 @@ export const zhCN: TranslationSchema = {
     stats: {
       active: "生效端点",
       tailscale: "Tailscale",
-      wireguard: "WireGuard",
-      runtime: "内核状态",
-      running: "运行中",
-      stopped: "未运行",
-      privilegedHint: "已启用系统网卡模式"
+      wireguard: "WireGuard"
     },
     actions: {
       addTailscale: "新增 Tailscale",

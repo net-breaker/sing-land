@@ -39,18 +39,9 @@
 
       <button
         type="button"
-        class="btn btn-sm"
-        [disabled]="endpointsService.applying()"
-        (click)="openAddModal('wireguard', true)"
-      >
-        <app-icon name="upload" [size]="13" />
-        <span>{{ "endpoints.actions.importWgConf" | t }}</span>
-      </button>
-
-      <button
-        type="button"
         class="btn btn-sm btn-icon"
-        [title]="'endpoints.actions.refresh' | t"
+        [appTooltip]="'endpoints.actions.refresh' | t"
+        appTooltipPlacement="bottom"
         [attr.aria-label]="'endpoints.actions.refresh' | t"
         [disabled]="endpointsService.loading()"
         (click)="endpointsService.loadAll()"
@@ -74,26 +65,6 @@
     <div class="stat-tile aether-card">
       <div class="stat-label">{{ "endpoints.stats.wireguard" | t }}</div>
       <div class="stat-value stat-value-emerald">{{ endpointsService.wireguardCount() }}</div>
-    </div>
-
-    <div class="stat-tile aether-card">
-      <div class="stat-label">
-        <span>{{ "endpoints.stats.runtime" | t }}</span>
-        @if (endpointsService.hasSystemInterfaceEndpoint()) {
-          <span class="status-pill warn" [title]="'endpoints.stats.privilegedHint' | t">
-            <app-icon name="shield" [size]="11" />
-          </span>
-        }
-      </div>
-      <div class="stat-value-row">
-        <span
-          class="status-pill"
-          [class.good]="endpointsService.isCoreRunning()"
-          [class.muted]="!endpointsService.isCoreRunning()"
-        >
-          {{ (endpointsService.isCoreRunning() ? "endpoints.stats.running" : "endpoints.stats.stopped") | t }}
-        </span>
-      </div>
     </div>
   </div>
 
@@ -182,10 +153,6 @@
           <button type="button" class="btn" (click)="openAddModal('wireguard')">
             <app-icon name="plus" [size]="14" />
             <span>{{ "endpoints.actions.addWireGuard" | t }}</span>
-          </button>
-          <button type="button" class="btn" (click)="openAddModal('wireguard', true)">
-            <app-icon name="upload" [size]="14" />
-            <span>{{ "endpoints.actions.importWgConf" | t }}</span>
           </button>
         </div>
       </div>
@@ -323,7 +290,7 @@
               @if (card.endpointType === "tailscale") {
                 <div class="meta-item">
                   <span class="meta-label">{{ "endpoints.card.controlUrl" | t }}</span>
-                  <span class="meta-value mono" [title]="card.controlUrl">
+                  <span class="meta-value mono" [appTooltip]="card.controlUrl">
                     {{ formatControlHost(card.controlUrl) }}
                   </span>
                 </div>
@@ -426,7 +393,6 @@
   [open]="editorOpen()"
   [editingEndpoint]="editingEndpoint()"
   [initialType]="editorInitialType()"
-  [openImportOnStart]="editorOpenImport()"
   [existingTags]="existingManagedTags()"
   [outbounds]="endpointsService.outbounds()"
   [saving]="endpointsService.applying()"

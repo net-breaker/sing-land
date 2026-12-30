@@ -224,8 +224,7 @@
   }
 }
 
-.field-input,
-.field-select {
+.field-input {
   width: 100%;
   height: 36px;
   padding: 0 14px;
@@ -263,31 +262,10 @@
   }
 }
 
-.field-select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 32px;
-  cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238e8e93' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  background-size: 15px;
-
-  option {
-    background: var(--sheet-bg);
-    color: var(--text);
-  }
-}
-
 .input-group {
   display: flex;
   align-items: center;
   gap: 8px;
-
-  .field-select {
-    flex: none;
-    width: 102px;
-  }
 
   .field-input {
     flex: 1;
@@ -382,5 +360,54 @@
     input:checked:focus-visible + .toggle-track {
       box-shadow: 0 0 0 3px var(--good-bg);
     }
+  }
+}
+
+/* Unified Floating Tooltip */
+.aether-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2200;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: var(--tooltip-bg);
+  color: var(--tooltip-text);
+  box-shadow: var(--tooltip-shadow);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.005em;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transform: translate3d(0, var(--tooltip-shift-y, 4px), 0) scale(0.97);
+  transition:
+    opacity 0.14s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  &.is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  &[data-placement="top"] {
+    --tooltip-shift-y: 4px;
+  }
+
+  &[data-placement="bottom"] {
+    --tooltip-shift-y: -4px;
+  }
+
+  &[data-placement="left"],
+  &[data-placement="right"] {
+    --tooltip-shift-y: 0px;
   }
 }

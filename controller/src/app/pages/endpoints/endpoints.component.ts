@@ -15,6 +15,7 @@ import {
 import { ProfilesService } from "src/app/core/service/profiles.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
+import { UiTooltipDirective } from "src/app/shared/ui/ui-tooltip.directive";
 import { EndpointEditorModalComponent } from "./endpoint-editor-modal/endpoint-editor-modal.component";
 
 type TypeFilter = "all" | "tailscale" | "wireguard";
@@ -52,7 +53,13 @@ export interface EndpointCardView {
 @Component({
   selector: "app-endpoints",
   standalone: true,
-  imports: [UiIconComponent, UiModalComponent, EndpointEditorModalComponent, TranslatePipe],
+  imports: [
+    UiIconComponent,
+    UiModalComponent,
+    UiTooltipDirective,
+    EndpointEditorModalComponent,
+    TranslatePipe
+  ],
   templateUrl: "./endpoints.component.html",
   styleUrls: ["./endpoints.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -70,7 +77,6 @@ export class EndpointsComponent {
   readonly editorOpen = signal(false);
   readonly editingEndpoint = signal<ManagedEndpoint | null>(null);
   readonly editorInitialType = signal<EndpointType>("tailscale");
-  readonly editorOpenImport = signal(false);
 
   // Confirm modals
   readonly deleteTarget = signal<ManagedEndpoint | null>(null);
@@ -174,17 +180,15 @@ export class EndpointsComponent {
     this.searchQuery.set("");
   }
 
-  openAddModal(type: EndpointType, openImport = false): void {
+  openAddModal(type: EndpointType): void {
     this.editingEndpoint.set(null);
     this.editorInitialType.set(type);
-    this.editorOpenImport.set(openImport);
     this.editorOpen.set(true);
   }
 
   openEditModal(ep: ManagedEndpoint): void {
     this.editingEndpoint.set(ep);
     this.editorInitialType.set(ep.endpointType);
-    this.editorOpenImport.set(false);
     this.editorOpen.set(true);
   }
 

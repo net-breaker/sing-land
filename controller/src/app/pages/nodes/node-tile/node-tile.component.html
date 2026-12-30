@@ -11,7 +11,7 @@
   (keydown.space)="$event.preventDefault(); onSelect()"
 >
   <div class="node-top">
-    <span class="node-name" [title]="node().name">{{ node().name }}</span>
+    <span class="node-name" [appTooltip]="node().name" [appTooltipWhenTruncated]="true">{{ node().name }}</span>
     @if (active()) {
       <span class="node-check" [attr.aria-label]="'nodes.selected' | t">
         <app-icon name="check" [size]="12" />
@@ -22,7 +22,8 @@
   <div class="node-meta">
     <span
       class="node-type"
-      [title]="node().isGroup && node().resolvedNow ? node().type + ' · ' + node().resolvedNow : node().type"
+      [appTooltip]="node().isGroup && node().resolvedNow ? node().type + ' · ' + node().resolvedNow : node().type"
+      [appTooltipWhenTruncated]="true"
     >
       {{ node().type }}
       @if (node().isGroup && node().resolvedNow) {
@@ -34,7 +35,7 @@
       type="button"
       class="node-delay"
       [class]="delayTone()"
-      [title]="'nodes.actions.testNode' | t"
+      [appTooltip]="'nodes.actions.testNode' | t"
       [disabled]="testing()"
       (click)="onTestDelay($event)"
     >

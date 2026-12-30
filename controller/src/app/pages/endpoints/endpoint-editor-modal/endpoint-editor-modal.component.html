@@ -490,18 +490,12 @@
 
         <div class="form-field">
           <label class="form-label" for="ep-detour">{{ "endpoints.form.detourLabel" | t }}</label>
-          <select
-            id="ep-detour"
-            class="field-select"
+          <app-select
+            triggerId="ep-detour"
+            [options]="detourSelectOptions()"
             [value]="detourMode()"
-            (change)="onDetourSelectChange($any($event.target).value)"
-          >
-            <option value="">{{ "endpoints.form.detourNone" | t }}</option>
-            @for (ob of outbounds(); track ob.tag) {
-              <option [value]="ob.tag">{{ ob.tag }} ({{ ob.outboundType }})</option>
-            }
-            <option value="__custom__">{{ "endpoints.form.detourCustom" | t }}</option>
-          </select>
+            (valueChange)="onDetourSelectChange($event)"
+          />
           @if (detourMode() === "__custom__") {
             <input
               type="text"

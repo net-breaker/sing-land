@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from "@an
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { ProxyNode } from "src/app/core/service/nodes.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
+import { UiTooltipDirective } from "src/app/shared/ui/ui-tooltip.directive";
 
 @Component({
   selector: "app-node-tile",
-  imports: [UiIconComponent, TranslatePipe],
+  imports: [UiIconComponent, UiTooltipDirective, TranslatePipe],
   templateUrl: "./node-tile.component.html",
   styleUrls: ["./node-tile.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush

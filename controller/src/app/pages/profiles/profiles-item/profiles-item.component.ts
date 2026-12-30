@@ -7,10 +7,11 @@ import { NotificationProvider } from "src/app/core/provider/notification.provide
 import { Profile, ProfilesService } from "src/app/core/service/profiles.service";
 import { DurationTimePipe } from "src/app/pipe/duration-time.pipe";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
+import { UiTooltipDirective } from "src/app/shared/ui/ui-tooltip.directive";
 
 @Component({
   selector: "app-profiles-item",
-  imports: [DurationTimePipe, UiIconComponent, TranslatePipe],
+  imports: [DurationTimePipe, UiIconComponent, UiTooltipDirective, TranslatePipe],
   templateUrl: "./profiles-item.component.html",
   styleUrls: ["./profiles-item.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush

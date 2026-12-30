@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from "@angular/core
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { ConnectionRecord } from "src/app/core/service/connections.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
+import { UiTooltipDirective } from "src/app/shared/ui/ui-tooltip.directive";
 import {
   formatConnectionElapsed,
   formatTrafficBytes,
@@ -12,7 +13,7 @@ import {
 @Component({
   selector: "app-connection-item",
   standalone: true,
-  imports: [UiIconComponent, TranslatePipe],
+  imports: [UiIconComponent, UiTooltipDirective, TranslatePipe],
   templateUrl: "./connection-item.component.html",
   styleUrls: ["./connection-item.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush

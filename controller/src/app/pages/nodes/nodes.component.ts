@@ -9,6 +9,7 @@ import {
   ProxySettingsService
 } from "src/app/core/service/proxy-settings.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
+import { UiTooltipDirective } from "src/app/shared/ui/ui-tooltip.directive";
 import { NodeTileComponent } from "./node-tile/node-tile.component";
 
 export type NodeSortMode = "default" | "latency";
@@ -29,7 +30,7 @@ function compareNodeByLatency(a: ProxyNode, b: ProxyNode): number {
 
 @Component({
   selector: "app-nodes",
-  imports: [RouterLink, UiIconComponent, NodeTileComponent, TranslatePipe],
+  imports: [RouterLink, UiIconComponent, UiTooltipDirective, NodeTileComponent, TranslatePipe],
   templateUrl: "./nodes.component.html",
   styleUrls: ["./nodes.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
