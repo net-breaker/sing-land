@@ -15,7 +15,9 @@ pub struct AppConfig {
     pub singbox_directory: PathBuf,
     pub profiles_directory: PathBuf,
     pub setting_directory: PathBuf,
+    pub service_directory: PathBuf,
     pub resource_singbox_path: PathBuf,
+    pub resource_service_path: PathBuf,
     pub platform: String,
     pub arch: String,
 }
@@ -59,6 +61,7 @@ impl AppConfig {
         let setting_directory = ensure_dir(
             &app_home.join(get_dot_str(&raw, "home.setting.directory").unwrap_or("setting")),
         )?;
+        let service_directory = ensure_dir(&app_home.join("service"))?;
 
         let version = get_dot_str(&raw, "version")
             .unwrap_or("unknown")
@@ -76,6 +79,8 @@ impl AppConfig {
             "sing-box"
         };
         let resource_singbox_path = resolve_resource_singbox_path(app, singbox_bin);
+        let service_bin = singland_service_protocol::paths::service_binary_name();
+        let resource_service_path = resolve_resource_service_path(app, service_bin);
 
         Ok(Self {
             raw,
@@ -86,7 +91,9 @@ impl AppConfig {
             singbox_directory,
             profiles_directory,
             setting_directory,
+            service_directory,
             resource_singbox_path,
+            resource_service_path,
             platform: node_compat_platform().to_string(),
             arch: std::env::consts::ARCH.to_string(),
         })
@@ -179,6 +186,42 @@ fn resolve_resource_singbox_path(app: &AppHandle, bin_name: &str) -> PathBuf {
     }
 
     PathBuf::from(format!("../../controller/resources/sing-box/{bin_name}"))
+}
+
+fn resolve_resource_service_path(app: &AppHandle, bin_name: &str) -> PathBuf {
+    if let Ok(path) = app
+        .path()
+        .resolve(format!("service/{bin_name}"), BaseDirectory::Resource)
+    {
+        if path.exists() {
+            return path;
+        }
+    }
+
+    let mut candidates = Vec::new();
+    if let Ok(current_exe) = std::env::current_exe() {
+        if let Some(dir) = current_exe.parent() {
+            candidates.push(dir.join(bin_name));
+            candidates.push(dir.join("service").join(bin_name));
+        }
+    }
+
+    candidates.extend([
+        PathBuf::from(format!("target/debug/{bin_name}")),
+        PathBuf::from(format!("target/release/{bin_name}")),
+        PathBuf::from(format!("resources/service/{bin_name}")),
+        PathBuf::from(format!("src-tauri/target/debug/{bin_name}")),
+        PathBuf::from(format!("src-tauri/target/release/{bin_name}")),
+        PathBuf::from(format!("src-tauri/resources/service/{bin_name}")),
+    ]);
+
+    for candidate in candidates {
+        if candidate.is_file() {
+            return candidate;
+        }
+    }
+
+    PathBuf::from(format!("resources/service/{bin_name}"))
 }
 
 #[tauri::command]

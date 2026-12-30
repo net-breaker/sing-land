@@ -77,7 +77,10 @@ export const zhCN: TranslationSchema = {
       hotReloadFailed: "配置文件热重载失败",
       fileNotExistsTitle: "文件不存在",
       fileNotExistsBody: "找不到文件：{{path}}",
-      addProfileFailed: "新增配置失败"
+      addProfileFailed: "新增配置失败",
+      privilegeRequiredTitle: "需要管理员权限",
+      privilegeRequiredBody:
+        "当前配置启用了 TUN 或特权网络能力，请允许系统权限授权以完成后台服务启动。"
     },
     error: {
       profileNotFound: "未找到配置",

@@ -3,6 +3,7 @@ mod editor;
 mod i18n;
 mod logger;
 mod nodes;
+mod privileged_service;
 mod profiles;
 mod settings;
 mod singbox;
@@ -12,6 +13,7 @@ mod window;
 use config::AppConfig;
 use editor::EditorManager;
 use i18n::I18nState;
+use privileged_service::PrivilegedServiceClient;
 use profiles::ProfileWatcherState;
 use settings::SettingsManager;
 use singbox::SingboxManager;
@@ -36,7 +38,9 @@ pub fn run() {
 
             let settings_manager = SettingsManager::new(&app_config.setting_directory)?;
             let i18n_state = I18nState::new(&settings_manager);
-            let singbox_manager = SingboxManager::new(app_config.clone());
+            let service_client = PrivilegedServiceClient::new(&app_config);
+            service_client.ensure_ready_in_background(app_config.clone());
+            let singbox_manager = SingboxManager::new(app_config.clone(), service_client.clone());
             let editor_manager = EditorManager::default();
             let profile_watcher = profiles::start_profiles_watcher(
                 app.handle().clone(),
@@ -46,6 +50,7 @@ pub fn run() {
             app.manage(app_config);
             app.manage(settings_manager);
             app.manage(i18n_state);
+            app.manage(service_client);
             app.manage(singbox_manager);
             app.manage(editor_manager);
             app.manage(ProfileWatcherState(std::sync::Mutex::new(Some(

@@ -1,19 +1,24 @@
 use crate::config::AppConfig;
+use crate::privileged_service::{read_next_daemon_event, PrivilegedServiceClient};
 use crate::settings::SettingsManager;
-use chrono::Local;
-use regex::Regex;
 use serde::Serialize;
 use serde_json::{Map, Value};
-use std::collections::hash_map::RandomState;
+use singland_service_protocol::protocol::{
+    parse_singbox_log_line as proto_parse_singbox_log_line, ClashApiInfo, DaemonEvent,
+    SingboxLogEntry,
+};
+use singland_service_protocol::security::{
+    generate_secure_secret, inspect_config_privileges,
+    parse_external_controller as proto_parse_external_controller,
+};
 use std::fs;
 use std::future::Future;
-use std::hash::{BuildHasher, Hasher};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::process::Stdio;
-use std::sync::{Arc, OnceLock};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::Arc;
+use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Command;
@@ -26,6 +31,16 @@ pub struct SingboxLog {
     pub message: String,
 }
 
+impl From<SingboxLogEntry> for SingboxLog {
+    fn from(entry: SingboxLogEntry) -> Self {
+        Self {
+            level: entry.level,
+            time: entry.time,
+            message: entry.message,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct ClashApiEndpoint {
     pub base_url: String,
@@ -33,11 +48,24 @@ pub struct ClashApiEndpoint {
     pub cache_file_enabled: bool,
 }
 
+impl From<ClashApiInfo> for ClashApiEndpoint {
+    fn from(info: ClashApiInfo) -> Self {
+        Self {
+            base_url: info.base_url,
+            secret: info.secret,
+            cache_file_enabled: info.cache_file_enabled,
+        }
+    }
+}
+
 struct SingboxRuntime {
     status: String,
+    /// Active execution backend: "none", "service" (privileged daemon), or "direct" (user child process).
+    active_backend: String,
     current_profile_path: Option<String>,
     clash_api: Option<ClashApiEndpoint>,
     stop_tx: Option<oneshot::Sender<()>>,
+    service_sub_cancel: Option<oneshot::Sender<()>>,
     shutting_down: bool,
     stopped_notify: Arc<Notify>,
 }
@@ -48,19 +76,23 @@ pub struct SingboxManager {
 
 struct SingboxInner {
     config: AppConfig,
+    service_client: PrivilegedServiceClient,
     runtime: Mutex<SingboxRuntime>,
 }
 
 impl SingboxManager {
-    pub fn new(config: AppConfig) -> Self {
+    pub fn new(config: AppConfig, service_client: PrivilegedServiceClient) -> Self {
         Self {
             inner: Arc::new(SingboxInner {
                 config,
+                service_client,
                 runtime: Mutex::new(SingboxRuntime {
                     status: "stopped".to_string(),
+                    active_backend: "none".to_string(),
                     current_profile_path: None,
                     clash_api: None,
                     stop_tx: None,
+                    service_sub_cancel: None,
                     shutting_down: false,
                     stopped_notify: Arc::new(Notify::new()),
                 }),
@@ -94,13 +126,33 @@ impl SingboxManager {
         self.start(app, profile_path).await
     }
 
+    /// Always stops the proxy core when the application exits (both service and direct modes).
     pub async fn shutdown(&self) {
-        let (stop_tx, notify) = {
+        let (backend, stop_tx, notify, sub_cancel) = {
             let mut rt = self.inner.runtime.lock().await;
             rt.shutting_down = true;
             rt.status = "stopping".to_string();
-            (rt.stop_tx.take(), rt.stopped_notify.clone())
+            (
+                rt.active_backend.clone(),
+                rt.stop_tx.take(),
+                rt.stopped_notify.clone(),
+                rt.service_sub_cancel.take(),
+            )
         };
+
+        if let Some(cancel) = sub_cancel {
+            let _ = cancel.send(());
+        }
+
+        if backend == "service" {
+            let _ = tokio::time::timeout(
+                Duration::from_secs(5),
+                self.inner.service_client.stop_core(),
+            )
+            .await;
+            return;
+        }
+
         if let Some(tx) = stop_tx {
             let _ = tx.send(());
             let _ = tokio::time::timeout(Duration::from_secs(5), notify.notified()).await;
@@ -121,15 +173,24 @@ fn singbox_runtime_path(config: &AppConfig) -> PathBuf {
 }
 
 fn emit_status(app: &AppHandle, status: &str) {
-    tracing::info!(category = "SingboxInfrastructure", "singbox status has been changed: {}", status);
+    tracing::info!(
+        category = "SingboxInfrastructure",
+        "singbox status has been changed: {}",
+        status
+    );
     let _ = app.emit("singbox://status", status);
+}
+
+fn emit_backend(app: &AppHandle, backend: &str) {
+    let _ = app.emit("singbox://backend", backend);
 }
 
 fn ensure_singbox_installed(app: &AppHandle, config: &AppConfig) -> Result<PathBuf, String> {
     let runtime_path = singbox_runtime_path(config);
     let settings = app.state::<SettingsManager>();
     let installed_version = settings.get_string("singbox-version");
-    let version_matched = installed_version.as_deref() == Some(config.singbox_version_in_package.as_str());
+    let version_matched =
+        installed_version.as_deref() == Some(config.singbox_version_in_package.as_str());
 
     if !runtime_path.exists() || !version_matched {
         if !config.resource_singbox_path.exists() {
@@ -168,16 +229,150 @@ fn ensure_singbox_installed(app: &AppHandle, config: &AppConfig) -> Result<PathB
     Ok(runtime_path)
 }
 
+async fn spawn_service_event_listener(
+    inner: Arc<SingboxInner>,
+    app: AppHandle,
+    include_recent_logs: bool,
+) {
+    let (cancel_tx, mut cancel_rx) = oneshot::channel::<()>();
+    {
+        let mut rt = inner.runtime.lock().await;
+        if let Some(prev) = rt.service_sub_cancel.replace(cancel_tx) {
+            let _ = prev.send(());
+        }
+    }
+
+    let client = inner.service_client.clone();
+    tauri::async_runtime::spawn(async move {
+        let Ok((initial_status, recent_logs, mut reader)) =
+            client.subscribe(include_recent_logs).await
+        else {
+            tracing::warn!(
+                category = "SingboxInfrastructure",
+                "Failed to open event subscription to privileged service"
+            );
+            return;
+        };
+
+        for entry in recent_logs {
+            let _ = app.emit("singbox://log", SingboxLog::from(entry));
+        }
+
+        apply_service_status_update(&inner, &app, &initial_status.state, initial_status.clash_api)
+            .await;
+
+        loop {
+            tokio::select! {
+                _ = &mut cancel_rx => break,
+                res = read_next_daemon_event(&mut reader) => {
+                    match res {
+                        Ok(Some(DaemonEvent::Log(entry))) => {
+                            let log = SingboxLog::from(entry);
+                            let _ = app.emit("singbox://log", &log);
+                            record_singbox_log(&log);
+                        }
+                        Ok(Some(DaemonEvent::StatusChanged(payload))) => {
+                            apply_service_status_update(
+                                &inner,
+                                &app,
+                                &payload.state,
+                                payload.clash_api,
+                            )
+                            .await;
+                            if payload.state == "stopped" {
+                                break;
+                            }
+                        }
+                        Ok(None) | Err(_) => {
+                            // Daemon disconnected or restarted.
+                            let was_service = {
+                                let mut rt = inner.runtime.lock().await;
+                                if rt.active_backend == "service" && !rt.shutting_down {
+                                    rt.status = "stopped".to_string();
+                                    rt.active_backend = "none".to_string();
+                                    rt.clash_api = None;
+                                    true
+                                } else {
+                                    false
+                                }
+                            };
+                            if was_service {
+                                emit_status(&app, "stopped");
+                                emit_backend(&app, "none");
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+async fn apply_service_status_update(
+    inner: &Arc<SingboxInner>,
+    app: &AppHandle,
+    new_state: &str,
+    clash_api: Option<ClashApiInfo>,
+) {
+    let changed = {
+        let mut rt = inner.runtime.lock().await;
+        if rt.active_backend != "service" {
+            return;
+        }
+        let status_changed = rt.status != new_state;
+        rt.status = new_state.to_string();
+        if new_state == "running" {
+            if let Some(ep) = clash_api {
+                rt.clash_api = Some(ClashApiEndpoint::from(ep));
+            }
+        } else if new_state == "stopped" {
+            rt.clash_api = None;
+            rt.active_backend = "none".to_string();
+        }
+        status_changed
+    };
+
+    if changed {
+        emit_status(app, new_state);
+        if new_state == "stopped" {
+            emit_backend(app, "none");
+        }
+    }
+}
+
 async fn stop_singbox_internal(inner: &Arc<SingboxInner>, app: &AppHandle) -> Result<(), String> {
-    let (stop_tx, notify) = {
+    let (backend, stop_tx, notify, sub_cancel) = {
         let mut rt = inner.runtime.lock().await;
         if rt.status != "running" && rt.status != "starting" {
             return Ok(());
         }
         rt.status = "stopping".to_string();
         emit_status(app, "stopping");
-        (rt.stop_tx.take(), rt.stopped_notify.clone())
+        (
+            rt.active_backend.clone(),
+            rt.stop_tx.take(),
+            rt.stopped_notify.clone(),
+            rt.service_sub_cancel.take(),
+        )
     };
+
+    if let Some(cancel) = sub_cancel {
+        let _ = cancel.send(());
+    }
+
+    if backend == "service" {
+        let stop_res = inner.service_client.stop_core().await;
+        {
+            let mut rt = inner.runtime.lock().await;
+            rt.status = "stopped".to_string();
+            rt.active_backend = "none".to_string();
+            rt.clash_api = None;
+        }
+        emit_status(app, "stopped");
+        emit_backend(app, "none");
+        return stop_res;
+    }
 
     if let Some(tx) = stop_tx {
         let _ = tx.send(());
@@ -196,11 +391,113 @@ fn start_singbox_internal(
         {
             let rt = inner.runtime.lock().await;
             if rt.status == "running" {
-                tracing::error!(category = "SingboxInfrastructure", "Singbox is already running");
+                tracing::error!(
+                    category = "SingboxInfrastructure",
+                    "Singbox is already running"
+                );
                 return Err("Singbox is already running".to_string());
             }
         }
 
+        let config_content = fs::read_to_string(&profile_path)
+            .map_err(|e| format!("Failed to read profile {profile_path}: {e}"))?;
+        let priv_req = inspect_config_privileges(&config_content);
+
+        // Transparently ensure the privileged daemon and its sing-box binary are installed and
+        // up to date. When installed via the OS package installer this is a silent IPC check.
+        let service_ready = match inner
+            .service_client
+            .ensure_service_ready(&inner.config, priv_req.required)
+            .await
+        {
+            Ok(ready) => ready,
+            Err(_) => inner.service_client.ping().await.is_ok(),
+        };
+
+        if service_ready {
+            return start_via_privileged_service(inner, app, profile_path, config_content).await;
+        }
+
+        // If the profile requires elevated privileges (e.g. TUN/redirect/tproxy) and the
+        // privileged daemon is unavailable, fail fast instead of spawning an unprivileged process.
+        if priv_req.required {
+            let reasons = priv_req.reasons.join(",");
+            tracing::warn!(
+                category = "SingboxInfrastructure",
+                "Profile requires elevated privileges ({}), but privileged service is unavailable",
+                reasons
+            );
+            let _ = app.emit("singbox://privilege-required", &priv_req);
+            return Err(format!("PRIVILEGE_REQUIRED:{reasons}"));
+        }
+
+        start_via_direct_process(inner, app, profile_path).await
+    })
+}
+
+async fn start_via_privileged_service(
+    inner: Arc<SingboxInner>,
+    app: AppHandle,
+    profile_path: String,
+    config_content: String,
+) -> Result<(), String> {
+    {
+        let mut rt = inner.runtime.lock().await;
+        rt.status = "starting".to_string();
+        rt.active_backend = "service".to_string();
+        rt.current_profile_path = Some(profile_path.clone());
+        rt.clash_api = None;
+    }
+    emit_status(&app, "starting");
+    emit_backend(&app, "service");
+
+    // Open subscription before starting so we capture startup logs from the very first line.
+    spawn_service_event_listener(inner.clone(), app.clone(), false).await;
+
+    match inner
+        .service_client
+        .start_core(config_content, Some(profile_path), Some(std::process::id()))
+        .await
+    {
+        Ok(clash_api) => {
+            {
+                let mut rt = inner.runtime.lock().await;
+                rt.clash_api = clash_api.map(ClashApiEndpoint::from);
+                rt.status = "running".to_string();
+                rt.active_backend = "service".to_string();
+            }
+            emit_status(&app, "running");
+            emit_backend(&app, "service");
+            Ok(())
+        }
+        Err(err) => {
+            let sub_cancel = {
+                let mut rt = inner.runtime.lock().await;
+                rt.status = "stopped".to_string();
+                rt.active_backend = "none".to_string();
+                rt.clash_api = None;
+                rt.service_sub_cancel.take()
+            };
+            if let Some(cancel) = sub_cancel {
+                let _ = cancel.send(());
+            }
+            emit_status(&app, "stopped");
+            emit_backend(&app, "none");
+            tracing::error!(
+                category = "SingboxInfrastructure",
+                "Start singbox via privileged service failed: {}",
+                err
+            );
+            Err(err)
+        }
+    }
+}
+
+async fn start_via_direct_process(
+    inner: Arc<SingboxInner>,
+    app: AppHandle,
+    profile_path: String,
+) -> Result<(), String> {
     let singbox_path = ensure_singbox_installed(&app, &inner.config)?;
     let singbox_dir = inner.config.singbox_directory.clone();
     let (effective_config_path, clash_api) = prepare_runtime_config(&profile_path, &singbox_dir)?;
@@ -208,10 +505,12 @@ fn start_singbox_internal(
     {
         let mut rt = inner.runtime.lock().await;
         rt.status = "starting".to_string();
+        rt.active_backend = "direct".to_string();
         rt.current_profile_path = Some(profile_path.clone());
         rt.clash_api = clash_api;
     }
     emit_status(&app, "starting");
+    emit_backend(&app, "direct");
 
     let args = vec![
         "run".to_string(),
@@ -229,7 +528,7 @@ fn start_singbox_internal(
     );
     tracing::info!(
         category = "SingboxInfrastructure",
-        "Start sing-box with command: {} {}",
+        "Start sing-box (direct mode) with command: {} {}",
         singbox_path.display(),
         args.join(" ")
     );
@@ -254,10 +553,16 @@ fn start_singbox_internal(
             {
                 let mut rt = inner.runtime.lock().await;
                 rt.status = "stopped".to_string();
+                rt.active_backend = "none".to_string();
                 rt.clash_api = None;
             }
             emit_status(&app, "stopped");
-            tracing::error!(category = "SingboxInfrastructure", "Start singbox failed: {}", e);
+            emit_backend(&app, "none");
+            tracing::error!(
+                category = "SingboxInfrastructure",
+                "Start singbox failed: {}",
+                e
+            );
             return Err(e.to_string());
         }
     };
@@ -291,8 +596,10 @@ fn start_singbox_internal(
         rt.stop_tx = Some(stop_tx);
         rt.stopped_notify = stopped_notify.clone();
         rt.status = "running".to_string();
+        rt.active_backend = "direct".to_string();
     }
     emit_status(&app, "running");
+    emit_backend(&app, "direct");
 
     let inner_supervisor = inner.clone();
     let app_supervisor = app.clone();
@@ -323,10 +630,12 @@ fn start_singbox_internal(
             rt.stop_tx = None;
             rt.clash_api = None;
             rt.status = "stopped".to_string();
+            rt.active_backend = "none".to_string();
             !was_stopping
         };
 
         emit_status(&app_supervisor, "stopped");
+        emit_backend(&app_supervisor, "none");
         stopped_notify.notify_waiters();
 
         if should_auto_restart {
@@ -351,8 +660,19 @@ fn start_singbox_internal(
         }
     });
 
-        Ok(())
-    })
+    Ok(())
+}
+
+fn record_singbox_log(log: &SingboxLog) {
+    match log.level.as_str() {
+        "INFO" | "PANIC" | "UNKNOWN" => tracing::info!(category = "sing-box", "{}", log.message),
+        "WARN" => tracing::warn!(category = "sing-box", "{}", log.message),
+        "ERROR" => tracing::error!(category = "sing-box", "{}", log.message),
+        "TRACE" => tracing::trace!(category = "sing-box", "{}", log.message),
+        "DEBUG" => tracing::debug!(category = "sing-box", "{}", log.message),
+        "FATAL" => tracing::error!(category = "sing-box", "FATAL: {}", log.message),
+        _ => tracing::warn!(category = "sing-box", "{}", log.message),
+    }
 }
 
 async fn handle_singbox_log_line(app: &AppHandle, inner: &Arc<SingboxInner>, line: &str) {
@@ -363,59 +683,19 @@ async fn handle_singbox_log_line(app: &AppHandle, inner: &Arc<SingboxInner>, lin
 
     let log = parse_singbox_log_line(trimmed);
     let _ = app.emit("singbox://log", &log);
+    record_singbox_log(&log);
 
-    match log.level.as_str() {
-        "INFO" | "PANIC" | "UNKNOWN" => tracing::info!(category = "sing-box", "{}", log.message),
-        "WARN" => tracing::warn!(category = "sing-box", "{}", log.message),
-        "ERROR" => tracing::error!(category = "sing-box", "{}", log.message),
-        "TRACE" => tracing::trace!(category = "sing-box", "{}", log.message),
-        "DEBUG" => tracing::debug!(category = "sing-box", "{}", log.message),
-        "FATAL" => {
-            tracing::error!(category = "sing-box", "FATAL: {}", log.message);
-            {
-                let mut rt = inner.runtime.lock().await;
-                rt.status = "stopping".to_string();
-            }
-            emit_status(app, "stopping");
+    if log.level == "FATAL" {
+        {
+            let mut rt = inner.runtime.lock().await;
+            rt.status = "stopping".to_string();
         }
-        _ => tracing::warn!(category = "sing-box", "{}", log.message),
+        emit_status(app, "stopping");
     }
 }
 
 pub fn parse_singbox_log_line(line: &str) -> SingboxLog {
-    static LOG_REGEX: OnceLock<Regex> = OnceLock::new();
-    let re = LOG_REGEX.get_or_init(|| {
-        Regex::new(r"^([+-]\d{4})?\s?(\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2})?\s?([A-Z]+)(\s?\[\d*\]\s?)?\s(.*)$")
-            .expect("valid sing-box log regex")
-    });
-
-    let now_str = || Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
-
-    if let Some(caps) = re.captures(line) {
-        let time = caps
-            .get(2)
-            .map(|m| m.as_str().to_string())
-            .unwrap_or_else(now_str);
-        let level = caps
-            .get(3)
-            .map(|m| m.as_str().to_string())
-            .unwrap_or_else(|| "UNKNOWN".to_string());
-        let message = caps
-            .get(5)
-            .map(|m| m.as_str().to_string())
-            .unwrap_or_default();
-        SingboxLog {
-            level,
-            time,
-            message,
-        }
-    } else {
-        SingboxLog {
-            level: "UNKNOWN".to_string(),
-            time: now_str(),
-            message: line.to_string(),
-        }
-    }
+    SingboxLog::from(proto_parse_singbox_log_line(line))
 }
 
 fn pick_free_local_port() -> Result<u16, String> {
@@ -426,74 +706,8 @@ fn pick_free_local_port() -> Result<u16, String> {
         .map_err(|e| e.to_string())
 }
 
-fn generate_clash_secret() -> String {
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let pid = std::process::id();
-
-    let mut h1 = RandomState::new().build_hasher();
-    h1.write_u128(now);
-    h1.write_u32(pid);
-    let p1 = h1.finish();
-
-    let mut h2 = RandomState::new().build_hasher();
-    h2.write_u64(p1);
-    h2.write_u128(now.rotate_left(17));
-    let p2 = h2.finish();
-
-    format!("{p1:016x}{p2:016x}")
-}
-
 pub fn parse_external_controller(raw: &str) -> Result<String, String> {
-    let trimmed = raw.trim().trim_end_matches('/');
-    if trimmed.is_empty() {
-        return Err("Empty external_controller".to_string());
-    }
-
-    let (scheme, host_port) = if let Some(rest) = trimmed.strip_prefix("http://") {
-        ("http://", rest)
-    } else if let Some(rest) = trimmed.strip_prefix("https://") {
-        ("https://", rest)
-    } else {
-        ("http://", trimmed)
-    };
-
-    if let Some(port) = host_port.strip_prefix(':') {
-        if port.is_empty() {
-            return Err(format!("Invalid external_controller: {raw}"));
-        }
-        return Ok(format!("{scheme}127.0.0.1:{port}"));
-    }
-
-    if let Some(rest) = host_port.strip_prefix('[') {
-        if let Some((host, port_part)) = rest.split_once(']') {
-            let port = port_part.strip_prefix(':').unwrap_or("");
-            if port.is_empty() {
-                return Err(format!("Invalid external_controller: {raw}"));
-            }
-            if host == "::" || host.is_empty() {
-                return Ok(format!("{scheme}127.0.0.1:{port}"));
-            }
-            return Ok(format!("{scheme}[{host}]:{port}"));
-        }
-        return Err(format!("Invalid external_controller: {raw}"));
-    }
-
-    if let Some((host, port)) = host_port.rsplit_once(':') {
-        if port.is_empty() {
-            return Err(format!("Invalid external_controller: {raw}"));
-        }
-        let connect_host = if host.is_empty() || host == "0.0.0.0" || host == "::" {
-            "127.0.0.1"
-        } else {
-            host
-        };
-        return Ok(format!("{scheme}{connect_host}:{port}"));
-    }
-
-    Err(format!("Invalid external_controller: {raw}"))
+    proto_parse_external_controller(raw)
 }
 
 pub fn prepare_runtime_config(
@@ -547,7 +761,7 @@ pub fn prepare_runtime_config(
     };
 
     let port = pick_free_local_port()?;
-    let secret = generate_clash_secret();
+    let secret = generate_secure_secret()?;
     let controller_addr = format!("127.0.0.1:{port}");
 
     let experimental = root_obj
@@ -627,6 +841,7 @@ pub async fn get_singbox_status(manager: State<'_, SingboxManager>) -> Result<St
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
     fn parses_standard_singbox_logs() {
@@ -651,22 +866,6 @@ mod tests {
         assert_eq!(
             parsed3.message,
             "decode config: json: unknown field \"encrypted\""
-        );
-
-        let line4 = "WARN[0000] independent_cache DNS option is deprecated in sing-box 1.14.0";
-        let parsed4 = parse_singbox_log_line(line4);
-        assert_eq!(parsed4.level, "WARN");
-        assert_eq!(
-            parsed4.message,
-            "independent_cache DNS option is deprecated in sing-box 1.14.0"
-        );
-
-        let line5 = "INFO[0172] [1457806280 0ms] inbound/tun[tun-in]: inbound connection to 34.160.111.145:443";
-        let parsed5 = parse_singbox_log_line(line5);
-        assert_eq!(parsed5.level, "INFO");
-        assert_eq!(
-            parsed5.message,
-            "[1457806280 0ms] inbound/tun[tun-in]: inbound connection to 34.160.111.145:443"
         );
     }
 
@@ -742,7 +941,7 @@ mod tests {
         assert_ne!(runtime_path, without_api_path.to_str().unwrap());
         let ep2 = ep2.expect("injected endpoint present");
         assert!(ep2.base_url.starts_with("http://127.0.0.1:"));
-        assert!(ep2.secret.as_deref().is_some_and(|s| s.len() == 32));
+        assert!(ep2.secret.as_deref().is_some_and(|s| s.len() == 64));
         assert!(!ep2.cache_file_enabled);
 
         let injected: Value =

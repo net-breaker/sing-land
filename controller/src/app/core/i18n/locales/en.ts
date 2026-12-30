@@ -75,7 +75,10 @@ export const en = {
       hotReloadFailed: "Profile hot reload failed",
       fileNotExistsTitle: "File not exists",
       fileNotExistsBody: "Can not find file: {{path}}",
-      addProfileFailed: "Add profile failed"
+      addProfileFailed: "Add profile failed",
+      privilegeRequiredTitle: "Administrator permission required",
+      privilegeRequiredBody:
+        "This profile uses TUN or privileged network features. Please approve the system permission prompt to activate it."
     },
     error: {
       profileNotFound: "Profile not found",

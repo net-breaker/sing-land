@@ -41,7 +41,17 @@ export class SingboxInfrastructureImpl implements SingboxInfrastructure {
       }
     });
 
-    this.unlistenFns.push(unlistenStatus, unlistenLog);
+    const unlistenPrivilege = await listen<{ required: boolean; reasons: string[] }>(
+      "singbox://privilege-required",
+      () => {
+        this.notificationProvider.notification(
+          this.i18n.t("profiles.notify.privilegeRequiredTitle"),
+          this.i18n.t("profiles.notify.privilegeRequiredBody")
+        );
+      }
+    );
+
+    this.unlistenFns.push(unlistenStatus, unlistenLog, unlistenPrivilege);
   }
 
   async startSingbox(profilePath: string): Promise<void> {

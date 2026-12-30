@@ -8,12 +8,14 @@
   "scripts": {
     "build:controller": "npm --prefix ../controller run build:ng",
     "build:editor": "npm --prefix ../editor run build:ng",
+    "build:service": "node ./scripts/build-service.mjs",
+    "build:service:dev": "node ./scripts/build-service.mjs --debug",
     "stage": "node ./scripts/stage-dist.mjs",
     "prepare:dist": "npm run build:controller && npm run build:editor && npm run stage",
     "dev:frontend": "concurrently -k -n controller,editor \"npm --prefix ../controller run start:ng\" \"npm --prefix ../editor run start:ng\"",
-    "dev": "tauri dev --config src-tauri/tauri.dev.conf.json",
+    "dev": "npm run build:service:dev && tauri dev --config src-tauri/tauri.dev.conf.json",
     "start": "npm run dev",
-    "build": "npm run prepare:dist && tauri build",
+    "build": "npm run build:service && npm run prepare:dist && tauri build",
     "tauri": "tauri"
   },
   "devDependencies": {

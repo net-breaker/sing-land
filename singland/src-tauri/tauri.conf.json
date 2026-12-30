@@ -39,20 +39,28 @@
     "resources": {
       "../../controller/resources/config/default.json": "config/default.json",
       "../../controller/resources/sing-box": "sing-box",
+      "resources/service": "service",
       "../icons/logo-32.png": "icons/logo-32.png"
     },
     "category": "Utility",
     "shortDescription": "A GUI for sing-box",
     "linux": {
-      "deb": {},
-      "rpm": {}
+      "deb": {
+        "postInstallScript": "linux/postinst.sh",
+        "preRemoveScript": "linux/prerm.sh"
+      },
+      "rpm": {
+        "postInstallScript": "linux/postinst.sh",
+        "preRemoveScript": "linux/prerm.sh"
+      }
     },
     "macOS": {
       "minimumSystemVersion": "10.15"
     },
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "perMachine",
+        "installerHooks": "windows/hooks.nsh"
       }
     }
   }
