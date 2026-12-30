@@ -304,3 +304,83 @@
     color: var(--bad);
   }
 }
+
+/* Toggle Switch */
+.toggle-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .toggle-track {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    border-radius: var(--radius-pill);
+    background: var(--fill-on);
+    transition: background-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.18s ease;
+    }
+  }
+
+  input:checked + .toggle-track {
+    background: var(--accent);
+
+    &::after {
+      transform: translateX(18px);
+    }
+  }
+
+  input:focus-visible + .toggle-track {
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  input:disabled + .toggle-track {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &.toggle-switch-sm {
+    .toggle-track {
+      width: 36px;
+      height: 20px;
+
+      &::after {
+        width: 14px;
+        height: 14px;
+      }
+    }
+
+    input:checked + .toggle-track::after {
+      transform: translateX(16px);
+    }
+  }
+
+  &.toggle-switch-good {
+    input:checked + .toggle-track {
+      background: var(--good-dot);
+    }
+
+    input:checked:focus-visible + .toggle-track {
+      box-shadow: 0 0 0 3px var(--good-bg);
+    }
+  }
+}

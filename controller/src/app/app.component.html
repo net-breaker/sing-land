@@ -1,21 +1,59 @@
-<div class="app-shell platform-{{ platform }}">
-  <aside class="sidebar">
-    <div class="brand">
+<div class="app-shell platform-{{ platform }}" [class.is-maximized]="maximized()">
+  <aside class="sidebar" data-tauri-drag-region>
+    @if (platform === "darwin") {
+      <div class="mac-titlebar" data-tauri-drag-region>
+        <div class="mac-controls">
+          <button
+            type="button"
+            class="mac-btn mac-btn-close"
+            [title]="'window.close' | t"
+            [attr.aria-label]="'window.close' | t"
+            (click)="closeWindow()"
+          >
+            <app-icon name="win-close" [size]="8" />
+          </button>
+          <button
+            type="button"
+            class="mac-btn mac-btn-minimize"
+            [title]="'window.minimize' | t"
+            [attr.aria-label]="'window.minimize' | t"
+            (click)="minimizeWindow()"
+          >
+            <app-icon name="win-minimize" [size]="8" />
+          </button>
+          <button
+            type="button"
+            class="mac-btn mac-btn-maximize"
+            [title]="(maximized() ? 'window.restore' : 'window.maximize') | t"
+            [attr.aria-label]="(maximized() ? 'window.restore' : 'window.maximize') | t"
+            (click)="toggleMaximizeWindow()"
+          >
+            <app-icon [name]="maximized() ? 'win-restore' : 'win-maximize'" [size]="7" />
+          </button>
+        </div>
+      </div>
+    }
+
+    <div class="brand" data-tauri-drag-region>
       <div class="brand-icon">
         <img src="assets/logo.svg" alt="Singland" />
       </div>
-      <div class="brand-meta">
-        <div class="brand-name">Singland</div>
-        <div class="brand-sub">
-          <span>v{{ version }}</span>
-          @if (status() === "running") {
-            <span class="connected-badge">
-              <span class="connected-dot"></span>
-              {{ "nav.connected" | t }}
-            </span>
-          }
-        </div>
-      </div>
+      <div class="brand-name">Singland</div>
+      <label
+        class="toggle-switch toggle-switch-sm toggle-switch-good singbox-switch"
+        [class.is-busy]="singboxBusy()"
+        [class.is-disabled]="switchDisabled()"
+        [title]="switchTooltip()"
+      >
+        <input
+          type="checkbox"
+          [checked]="switchChecked()"
+          [disabled]="switchDisabled()"
+          [attr.aria-label]="switchTooltip()"
+          (change)="onToggleSingbox($event)"
+        />
+        <span class="toggle-track"></span>
+      </label>
     </div>
 
     <nav class="nav-list" [attr.aria-label]="'nav.ariaLabel' | t">
@@ -50,9 +88,49 @@
         <span class="nav-label">{{ "nav.about" | t }}</span>
       </a>
     </nav>
+
+    <footer class="sidebar-footer">
+      <span class="sidebar-version">v{{ version }}</span>
+    </footer>
   </aside>
 
-  <main class="stage">
-    <router-outlet></router-outlet>
-  </main>
+  <div class="main-column">
+    <header class="titlebar" data-tauri-drag-region>
+      @if (platform !== "darwin") {
+        <div class="window-controls">
+          <button
+            type="button"
+            class="win-btn"
+            [title]="'window.minimize' | t"
+            [attr.aria-label]="'window.minimize' | t"
+            (click)="minimizeWindow()"
+          >
+            <app-icon name="win-minimize" [size]="13" />
+          </button>
+          <button
+            type="button"
+            class="win-btn"
+            [title]="(maximized() ? 'window.restore' : 'window.maximize') | t"
+            [attr.aria-label]="(maximized() ? 'window.restore' : 'window.maximize') | t"
+            (click)="toggleMaximizeWindow()"
+          >
+            <app-icon [name]="maximized() ? 'win-restore' : 'win-maximize'" [size]="12" />
+          </button>
+          <button
+            type="button"
+            class="win-btn win-btn-close"
+            [title]="'window.close' | t"
+            [attr.aria-label]="'window.close' | t"
+            (click)="closeWindow()"
+          >
+            <app-icon name="win-close" [size]="13" />
+          </button>
+        </div>
+      }
+    </header>
+
+    <main class="stage">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
 </div>

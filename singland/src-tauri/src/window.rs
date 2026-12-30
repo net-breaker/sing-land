@@ -5,6 +5,8 @@ pub fn setup_main_window(app: &AppHandle) -> Result<(), Box<dyn std::error::Erro
         return Ok(());
     };
 
+    let _ = main_window.set_decorations(false);
+
     #[cfg(target_os = "macos")]
     {
         use tauri::window::{Effect, EffectsBuilder};

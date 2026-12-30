@@ -21,7 +21,17 @@ export const en = {
     logs: "Logs",
     settings: "Settings",
     about: "About",
-    connected: "Connected"
+    singboxStart: "Start sing-box",
+    singboxStop: "Stop sing-box",
+    singboxNoProfile: "Select a profile first",
+    singboxStartFailed: "Failed to start sing-box",
+    singboxStopFailed: "Failed to stop sing-box"
+  },
+  window: {
+    minimize: "Minimize",
+    maximize: "Maximize",
+    restore: "Restore",
+    close: "Close"
   },
   profiles: {
     title: "Profiles",

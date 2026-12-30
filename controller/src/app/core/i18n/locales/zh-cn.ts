@@ -23,7 +23,17 @@ export const zhCN: TranslationSchema = {
     logs: "日志",
     settings: "设置",
     about: "关于",
-    connected: "已连接"
+    singboxStart: "启动 sing-box",
+    singboxStop: "停止 sing-box",
+    singboxNoProfile: "请先选择一个配置",
+    singboxStartFailed: "启动 sing-box 失败",
+    singboxStopFailed: "停止 sing-box 失败"
+  },
+  window: {
+    minimize: "最小化",
+    maximize: "最大化",
+    restore: "还原",
+    close: "关闭"
   },
   profiles: {
     title: "配置",

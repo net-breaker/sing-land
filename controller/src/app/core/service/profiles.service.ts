@@ -1,7 +1,7 @@
 import { Injectable } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
-import { BehaviorSubject, interval } from "rxjs";
+import { BehaviorSubject, Subject, interval } from "rxjs";
 import { I18nService } from "../i18n/i18n.service";
 import { getLogger } from "../infrastructure/logger.infrastructure";
 import { ConfigManager } from "../manager/config.manager";
@@ -42,6 +42,9 @@ export class ProfilesService {
   private profileSelectedChangedBehaviorSubject = new BehaviorSubject<Profile | undefined>(undefined);
   profileSelectedChanged$ = this.profileSelectedChangedBehaviorSubject.asObservable();
 
+  private profileHotReloadedSubject = new Subject<Profile>();
+  profileHotReloaded$ = this.profileHotReloadedSubject.asObservable();
+
   private initialized = false;
   private unlistenFileChanged?: UnlistenFn;
 
@@ -73,7 +76,8 @@ export class ProfilesService {
         if (!selected) return;
         if (getBaseName(selected.path) !== getBaseName(event.payload)) return;
         this.logger.info("Profile file changed, will reload");
-        await this.selectProfile(selected.id);
+        await this.verifyProfile(selected);
+        this.profileHotReloadedSubject.next(selected);
       } catch (err: any) {
         this.logger.error("Profile hot reload failed", err?.message ?? String(err));
         this.notificationProvider.notification(this.i18n.t("profiles.notify.hotReloadFailed"), err?.message ?? String(err));

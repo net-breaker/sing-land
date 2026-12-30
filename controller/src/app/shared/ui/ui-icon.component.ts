@@ -21,7 +21,11 @@ export type UiIconName =
   | "warning"
   | "bolt"
   | "search"
-  | "chevron-down";
+  | "chevron-down"
+  | "win-minimize"
+  | "win-maximize"
+  | "win-restore"
+  | "win-close";
 
 @Component({
   selector: "app-icon",
@@ -118,6 +122,19 @@ export type UiIconName =
         }
         @case ("chevron-down") {
           <path d="m5.5 7.75 4.5 4.5 4.5-4.5" />
+        }
+        @case ("win-minimize") {
+          <path d="M4.5 10h11" />
+        }
+        @case ("win-maximize") {
+          <rect x="4.5" y="4.5" width="11" height="11" rx="1.5" />
+        }
+        @case ("win-restore") {
+          <rect x="4.25" y="6.75" width="9" height="9" rx="1.5" />
+          <path d="M6.75 6.75V5.25a1.5 1.5 0 0 1 1.5-1.5h6.5a1.5 1.5 0 0 1 1.5 1.5v6.5a1.5 1.5 0 0 1-1.5 1.5h-1.5" />
+        }
+        @case ("win-close") {
+          <path d="M5 5l10 10M15 5L5 15" />
         }
       }
     </svg>

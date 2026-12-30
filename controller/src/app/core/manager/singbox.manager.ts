@@ -1,6 +1,6 @@
 import { BehaviorSubject } from "rxjs";
 import { getLogger } from "../infrastructure/logger.infrastructure";
-import { SingboxInfrastructure } from "../infrastructure/singbox.infrastructure";
+import { SingboxInfrastructure, SingboxStatus } from "../infrastructure/singbox.infrastructure";
 
 export class SingboxManager {
   private logger = getLogger("SingboxManager");
@@ -16,6 +16,10 @@ export class SingboxManager {
     this.singboxLogs$ = this.singboxInfrastructure.singboxLogs$;
   }
 
+  get currentStatus(): SingboxStatus {
+    return this.singboxInfrastructure.currentStatus;
+  }
+
   async startSingbox(profilePath: string): Promise<void> {
     await this.stopSingbox();
     await this.singboxInfrastructure.restartSingbox(profilePath);
@@ -24,7 +28,8 @@ export class SingboxManager {
   }
 
   async stopSingbox(): Promise<void> {
-    if (this.singboxInfrastructure.currentStatus === "running") {
+    const status = this.singboxInfrastructure.currentStatus;
+    if (status === "running" || status === "starting") {
       await this.singboxInfrastructure.stopSingbox();
     }
   }
