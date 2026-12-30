@@ -1,8 +1,7 @@
 <app-modal
   [open]="rule() !== null"
   [title]="'rules.detail.title' | t"
-  [subtitle]="rule() ? (rule()!.isFinal ? ('rules.badges.final' | t) : '#' + rule()!.index) : ''"
-  [cancelText]="'common.close' | t"
+  [showCancel]="false"
   [showConfirm]="false"
   width="520px"
   (cancelled)="onCancel()"

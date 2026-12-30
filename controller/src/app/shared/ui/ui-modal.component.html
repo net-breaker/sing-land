@@ -29,24 +29,28 @@
         <ng-content></ng-content>
       </div>
 
-      <div class="modal-foot">
-        <button type="button" class="btn" [disabled]="okLoading()" (click)="onCancel()">
-          {{ resolvedCancelText() }}
-        </button>
-        @if (showConfirm()) {
-          <button
-            type="button"
-            class="btn"
-            [class.btn-primary]="!okDanger()"
-            [class.btn-danger]="okDanger()"
-            [class.btn-loading]="okLoading()"
-            [disabled]="okLoading()"
-            (click)="onConfirm()"
-          >
-            <span class="btn-label">{{ resolvedOkText() }}</span>
-          </button>
-        }
-      </div>
+      @if (showCancel() || showConfirm()) {
+        <div class="modal-foot">
+          @if (showCancel()) {
+            <button type="button" class="btn" [disabled]="okLoading()" (click)="onCancel()">
+              {{ resolvedCancelText() }}
+            </button>
+          }
+          @if (showConfirm()) {
+            <button
+              type="button"
+              class="btn"
+              [class.btn-primary]="!okDanger()"
+              [class.btn-danger]="okDanger()"
+              [class.btn-loading]="okLoading()"
+              [disabled]="okLoading()"
+              (click)="onConfirm()"
+            >
+              <span class="btn-label">{{ resolvedOkText() }}</span>
+            </button>
+          }
+        </div>
+      }
     </div>
   </div>
 }

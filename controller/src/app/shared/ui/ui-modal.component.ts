@@ -21,6 +21,7 @@ export class UiModalComponent {
   readonly cancelText = input<string | undefined>(undefined);
   readonly okLoading = input<boolean>(false);
   readonly okDanger = input<boolean>(false);
+  readonly showCancel = input<boolean>(true);
   readonly showConfirm = input<boolean>(true);
   readonly width = input<string>("440px");
 
