@@ -13,7 +13,9 @@
 [![Angular](https://img.shields.io/badge/Angular-22-DD0031?style=flat-square&logo=angular&logoColor=white)](https://angular.dev/)
 [![License](https://img.shields.io/github/license/net-breaker/sing-land?style=flat-square)](LICENSE)
 
-[Features](#features) · [Installation](#installation) · [Architecture](#architecture) · [Development](#development) · [Roadmap](#roadmap) · [Contributing](#contributing)
+**English** · [简体中文](README.zh-CN.md)
+
+[Features](#features) · [Installation](#installation) · [Architecture](#architecture) · [Development](#development) · [Contributing](#contributing)
 
 </div>
 
@@ -62,7 +64,7 @@ Singland is organized into three focused packages:
 
 ```text
 sing-land/
-├── controller/   # Main Angular 22 + NG-ZORRO desktop UI & bundled resources
+├── controller/   # Main Angular 22 desktop UI & bundled resources
 ├── editor/       # Standalone Angular 22 + Monaco Editor window for JSON profiles
 └── singland/     # Tauri v2 desktop shell, Rust backend & bundle scripts
 ```
@@ -71,7 +73,7 @@ sing-land/
 | :--- | :--- |
 | **Desktop Shell & Backend** | [Tauri v2](https://tauri.app/), [Rust](https://www.rust-lang.org/), Tokio, Reqwest, Notify, Tracing |
 | **Core Engine** | [sing-box](https://github.com/SagerNet/sing-box) (`v1.14.12`) |
-| **Controller UI** | [Angular 22](https://angular.dev/), [NG-ZORRO (Ant Design)](https://ng.ant.design/), RxJS, Less |
+| **Controller UI** | [Angular 22](https://angular.dev/), RxJS, Less |
 | **Profile Editor** | [Monaco Editor](https://microsoft.github.io/monaco-editor/), SweetAlert2 |
 | **Build Tooling** | [Wireit](https://github.com/google/wireit), Node.js, npm |
 
@@ -168,19 +170,6 @@ Built installers are output to `singland/src-tauri/target/release/bundle/`.
 
 ---
 
-## Roadmap
-
-- [x] Cross-platform Tauri v2 desktop shell (Windows, macOS, Linux)
-- [x] JSON profile management with drag-and-drop and hot reload
-- [x] Built-in Monaco JSON editor window
-- [x] Real-time `sing-box` log viewer with level filtering
-- [x] System tray integration and window state persistence
-- [x] System proxy toggle
-- [ ] Launch minimized & launch on system startup
-- [x] Automatic update checks and in-app updates
-
----
-
 ## Contributing
 
 Contributions, bug reports, and pull requests are welcome!
@@ -197,11 +186,11 @@ Please review our [Code of Conduct](.github/document/CODE_OF_CONDUCT.md) before 
 
 Singland is made possible by [sing-box](https://github.com/SagerNet/sing-box) and the open-source ecosystem, including:
 
-- [sing-box](https://github.com/SagerNet/sing-box) — Universal proxy platform
+- [sing-box](https://github.com/SagerNet/sing-box) — Universal proxy platform core
+- [sing-geoip](https://github.com/SagerNet/sing-geoip) — Official GeoIP rule-sets (`.srs`) bundled with Singland
 - [Tauri](https://github.com/tauri-apps/tauri) — Cross-platform desktop application framework
-- [Angular](https://github.com/angular/angular) & [NG-ZORRO](https://github.com/NG-ZORRO/ng-zorro-antd) — Frontend framework and UI component library
-- [Monaco Editor](https://github.com/microsoft/monaco-editor) — Code editor powering the built-in profile editor
-- [Wireit](https://github.com/google/wireit) — Task runner for frontend builds
+- [Angular](https://github.com/angular/angular) — Frontend application framework
+- [Monaco Editor](https://github.com/microsoft/monaco-editor) — Code editor powering the built-in JSON profile editor
 
 ---
 
