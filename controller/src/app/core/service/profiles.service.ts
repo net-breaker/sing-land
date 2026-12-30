@@ -30,6 +30,12 @@ function getBaseName(filePath: string): string {
   return idx >= 0 ? normalized.slice(idx + 1) : normalized;
 }
 
+function stripFileExtension(fileName: string): string {
+  const trimmed = fileName.trim();
+  const dotIndex = trimmed.lastIndexOf(".");
+  return dotIndex > 0 ? trimmed.slice(0, dotIndex).trim() : trimmed;
+}
+
 @Injectable({
   providedIn: "root"
 })
@@ -121,19 +127,14 @@ export class ProfilesService {
   }
 
   private buildUniqueProfileName(rawName: string): string {
-    const baseName = rawName.trim() || "profile.json";
+    const baseName = stripFileExtension(rawName) || "profile";
     if (!this.existsName(baseName)) {
       return baseName;
     }
 
-    const dotIndex = baseName.lastIndexOf(".");
-    const hasExtension = dotIndex > 0;
-    const stem = hasExtension ? baseName.slice(0, dotIndex) : baseName;
-    const ext = hasExtension ? baseName.slice(dotIndex) : "";
-
     let index = 1;
     while (true) {
-      const candidate = `${stem} (${index})${ext}`;
+      const candidate = `${baseName} (${index})`;
       if (!this.existsName(candidate)) {
         return candidate;
       }
