@@ -2,8 +2,11 @@ import { Injectable, inject } from "@angular/core";
 import { delay } from "rxjs";
 import { getLogger } from "../infrastructure/logger.infrastructure";
 import { SingboxStatus } from "../infrastructure/singbox.infrastructure";
+import { SettingManager } from "../manager/setting.manager";
 import { SingboxManager } from "../manager/singbox.manager";
 import { Profile, ProfilesService } from "./profiles.service";
+
+const SINGBOX_ENABLED_KEY = "singbox.enabled";
 
 @Injectable({
   providedIn: "root"
@@ -13,20 +16,47 @@ export class SingboxService {
 
   private readonly profilesService = inject(ProfilesService);
   private readonly singboxManager = inject(SingboxManager);
+  private readonly settingManager = inject(SettingManager);
 
   singboxStatusChanged$ = this.singboxManager.singboxStatusChanged$;
   singboxLogs$ = this.singboxManager.singboxLogs$;
 
+  private initialized = false;
+
   constructor() {
     this.profilesService.profileSelectedChanged$.subscribe((profile) => {
+      const isInitial = !this.initialized;
+      this.initialized = true;
+
       if (profile === undefined) {
+        if (!isInitial) {
+          this.setPersistedEnabled(false);
+        }
         void this.singboxManager.stopSingbox();
-      } else {
-        this.logger.info("profile selected changed: ", profile.id);
+        return;
+      }
+
+      if (isInitial) {
+        if (!this.getPersistedEnabled()) {
+          this.logger.info("Skip auto-starting sing-box on startup (remembered switch state is off)");
+          return;
+        }
+        this.logger.info("Auto-starting sing-box for selected profile:", profile.id);
         void this.changeProfile(profile).catch((err) => {
           this.logger.error("Failed to start sing-box for selected profile:", err);
         });
+        return;
       }
+
+      if (!this.isActive()) {
+        this.logger.info("Profile selected changed while sing-box is stopped:", profile.id);
+        return;
+      }
+
+      this.logger.info("profile selected changed: ", profile.id);
+      void this.changeProfile(profile).catch((err) => {
+        this.logger.error("Failed to start sing-box for selected profile:", err);
+      });
     });
 
     this.profilesService.profileHotReloaded$.subscribe((profile) => {
@@ -66,10 +96,12 @@ export class SingboxService {
     }
     await this.profilesService.verifyProfile(selected);
     await this.singboxManager.startSingbox(selected.path);
+    this.setPersistedEnabled(true);
   }
 
   async stop(): Promise<void> {
     await this.singboxManager.stopSingbox();
+    this.setPersistedEnabled(false);
   }
 
   async reloadActiveProfile(): Promise<void> {
@@ -79,9 +111,17 @@ export class SingboxService {
     await this.singboxManager.startSingbox(selected.path);
   }
 
+  private getPersistedEnabled(): boolean {
+    return this.settingManager.get<boolean>(SINGBOX_ENABLED_KEY, false) === true;
+  }
+
+  private setPersistedEnabled(enabled: boolean): void {
+    this.settingManager.set(SINGBOX_ENABLED_KEY, enabled);
+  }
+
   private isActive(): boolean {
     const status = this.singboxManager.currentStatus;
-    return status === "running" || status === "starting";
+    return status === "running" || status === "starting" || status === "installing";
   }
 
   private async changeProfile(profile: Profile): Promise<void> {

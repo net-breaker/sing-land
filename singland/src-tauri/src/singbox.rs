@@ -69,6 +69,8 @@ struct SingboxRuntime {
     clash_api: Option<ClashApiEndpoint>,
     stop_tx: Option<oneshot::Sender<()>>,
     service_sub_cancel: Option<oneshot::Sender<()>>,
+    service_start_generation: u64,
+    service_early_exit_generation: Option<u64>,
     shutting_down: bool,
     stopped_notify: Arc<Notify>,
 }
@@ -98,6 +100,8 @@ impl SingboxManager {
                     clash_api: None,
                     stop_tx: None,
                     service_sub_cancel: None,
+                    service_start_generation: 0,
+                    service_early_exit_generation: None,
                     shutting_down: false,
                     stopped_notify: Arc::new(Notify::new()),
                 }),
@@ -296,6 +300,7 @@ async fn spawn_service_event_listener(
     inner: Arc<SingboxInner>,
     app: AppHandle,
     include_recent_logs: bool,
+    start_generation: u64,
 ) {
     let (cancel_tx, mut cancel_rx) = oneshot::channel::<()>();
     {
@@ -305,24 +310,30 @@ async fn spawn_service_event_listener(
         }
     }
 
-    let client = inner.service_client.clone();
+    let Ok((_initial_status, recent_logs, mut reader)) =
+        inner.service_client.subscribe(include_recent_logs).await
+    else {
+        tracing::warn!(
+            category = "SingboxInfrastructure",
+            "Failed to open event subscription to privileged service"
+        );
+        return;
+    };
+
+    if cancel_rx.try_recv().is_ok() {
+        return;
+    }
+
+    for entry in recent_logs {
+        let _ = app.emit("singbox://log", SingboxLog::from(entry));
+    }
+
     tauri::async_runtime::spawn(async move {
-        let Ok((initial_status, recent_logs, mut reader)) =
-            client.subscribe(include_recent_logs).await
-        else {
-            tracing::warn!(
-                category = "SingboxInfrastructure",
-                "Failed to open event subscription to privileged service"
-            );
-            return;
-        };
-
-        for entry in recent_logs {
-            let _ = app.emit("singbox://log", SingboxLog::from(entry));
-        }
-
-        apply_service_status_update(&inner, &app, &initial_status.state, initial_status.clash_api)
-            .await;
+        // Track whether the daemon has announced the new sing-box instance as "running".
+        // Before that point, the subscribe snapshot and any "stopping"/"stopped" events belong
+        // to the pre-start state or tearing down a previous instance inside `CoreManager::start`,
+        // so they must not overwrite our "starting" status or terminate the listener early.
+        let mut seen_running = false;
 
         loop {
             tokio::select! {
@@ -335,9 +346,17 @@ async fn spawn_service_event_listener(
                             record_singbox_log(&log);
                         }
                         Ok(Some(DaemonEvent::StatusChanged(payload))) => {
+                            if payload.state == "running" {
+                                seen_running = true;
+                                continue;
+                            }
+                            if !seen_running {
+                                continue;
+                            }
                             apply_service_status_update(
                                 &inner,
                                 &app,
+                                start_generation,
                                 &payload.state,
                                 payload.clash_api,
                             )
@@ -350,11 +369,19 @@ async fn spawn_service_event_listener(
                             // Daemon disconnected or restarted.
                             let was_service = {
                                 let mut rt = inner.runtime.lock().await;
-                                if rt.active_backend == "service" && !rt.shutting_down {
-                                    rt.status = "stopped".to_string();
-                                    rt.active_backend = "none".to_string();
-                                    rt.clash_api = None;
-                                    true
+                                if rt.active_backend == "service"
+                                    && rt.service_start_generation == start_generation
+                                    && !rt.shutting_down
+                                {
+                                    if rt.status == "starting" {
+                                        rt.service_early_exit_generation = Some(start_generation);
+                                        false
+                                    } else {
+                                        rt.status = "stopped".to_string();
+                                        rt.active_backend = "none".to_string();
+                                        rt.clash_api = None;
+                                        true
+                                    }
                                 } else {
                                     false
                                 }
@@ -376,12 +403,22 @@ async fn spawn_service_event_listener(
 async fn apply_service_status_update(
     inner: &Arc<SingboxInner>,
     app: &AppHandle,
+    start_generation: u64,
     new_state: &str,
     clash_api: Option<ClashApiInfo>,
 ) {
     let changed = {
         let mut rt = inner.runtime.lock().await;
-        if rt.active_backend != "service" {
+        if rt.active_backend != "service" || rt.service_start_generation != start_generation {
+            return;
+        }
+        // If `start_core` has not returned yet and the newly spawned core already exited,
+        // record the early exit so `start_via_privileged_service` finalizes cleanly to "stopped"
+        // without emitting a spurious "running" after "stopped".
+        if rt.status == "starting" {
+            if new_state == "stopped" {
+                rt.service_early_exit_generation = Some(start_generation);
+            }
             return;
         }
         let status_changed = rt.status != new_state;
@@ -535,18 +572,22 @@ async fn start_via_privileged_service(
     config_content: String,
     proxy_settings: ProxySettings,
 ) -> Result<(), String> {
-    {
+    let start_generation = {
         let mut rt = inner.runtime.lock().await;
+        rt.service_start_generation = rt.service_start_generation.wrapping_add(1);
+        rt.service_early_exit_generation = None;
         rt.status = "starting".to_string();
         rt.active_backend = "service".to_string();
         rt.current_profile_path = Some(profile_path.clone());
         rt.clash_api = None;
-    }
+        rt.service_start_generation
+    };
     emit_status(&app, "starting");
     emit_backend(&app, "service");
 
-    // Open subscription before starting so we capture startup logs from the very first line.
-    spawn_service_event_listener(inner.clone(), app.clone(), false).await;
+    // Open subscription before starting so we capture startup logs from the very first line,
+    // without letting the daemon's pre-start "stopped" snapshot overwrite our "starting" state.
+    spawn_service_event_listener(inner.clone(), app.clone(), false, start_generation).await;
 
     match inner
         .service_client
@@ -555,11 +596,28 @@ async fn start_via_privileged_service(
     {
         Ok(clash_api) => {
             let endpoint = clash_api.map(ClashApiEndpoint::from);
-            {
+            let exited_early = {
                 let mut rt = inner.runtime.lock().await;
-                rt.clash_api = endpoint.clone();
-                rt.status = "running".to_string();
-                rt.active_backend = "service".to_string();
+                if rt.service_start_generation != start_generation || rt.shutting_down {
+                    return Ok(());
+                }
+                if rt.service_early_exit_generation == Some(start_generation) {
+                    rt.status = "stopped".to_string();
+                    rt.active_backend = "none".to_string();
+                    rt.clash_api = None;
+                    true
+                } else {
+                    rt.clash_api = endpoint.clone();
+                    rt.status = "running".to_string();
+                    rt.active_backend = "service".to_string();
+                    false
+                }
+            };
+            if exited_early {
+                let _ = inner.system_proxy.disable(false);
+                emit_status(&app, "stopped");
+                emit_backend(&app, "none");
+                return Ok(());
             }
             apply_system_proxy_after_start(&inner, &proxy_settings).await;
             if let Some(ep) = endpoint {
@@ -575,10 +633,14 @@ async fn start_via_privileged_service(
         Err(err) => {
             let sub_cancel = {
                 let mut rt = inner.runtime.lock().await;
-                rt.status = "stopped".to_string();
-                rt.active_backend = "none".to_string();
-                rt.clash_api = None;
-                rt.service_sub_cancel.take()
+                if rt.service_start_generation == start_generation {
+                    rt.status = "stopped".to_string();
+                    rt.active_backend = "none".to_string();
+                    rt.clash_api = None;
+                    rt.service_sub_cancel.take()
+                } else {
+                    None
+                }
             };
             if let Some(cancel) = sub_cancel {
                 let _ = cancel.send(());
