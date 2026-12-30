@@ -36,11 +36,6 @@ impl Locale {
                 tray_mode_global: "Global Mode",
                 tray_mode_direct: "Direct Mode",
                 editor_title_prefix: "Editor",
-                editor_menu_file: "File",
-                editor_menu_save: "Save",
-                editor_menu_reload: "Reload file from disk",
-                editor_menu_view: "View",
-                editor_menu_devtools: "Toggle developer tools",
             },
             Self::ZhCn => BackendStrings {
                 tray_open: "打开",
@@ -49,11 +44,6 @@ impl Locale {
                 tray_mode_global: "全局模式",
                 tray_mode_direct: "直连模式",
                 editor_title_prefix: "编辑器",
-                editor_menu_file: "文件",
-                editor_menu_save: "保存",
-                editor_menu_reload: "从磁盘重新加载",
-                editor_menu_view: "视图",
-                editor_menu_devtools: "切换开发者工具",
             },
         }
     }
@@ -67,11 +57,6 @@ pub struct BackendStrings {
     pub tray_mode_global: &'static str,
     pub tray_mode_direct: &'static str,
     pub editor_title_prefix: &'static str,
-    pub editor_menu_file: &'static str,
-    pub editor_menu_save: &'static str,
-    pub editor_menu_reload: &'static str,
-    pub editor_menu_view: &'static str,
-    pub editor_menu_devtools: &'static str,
 }
 
 pub struct I18nState {
@@ -155,7 +140,7 @@ mod tests {
     fn returns_localized_strings() {
         assert_eq!(Locale::En.strings().tray_open, "Open");
         assert_eq!(Locale::ZhCn.strings().tray_open, "打开");
-        assert_eq!(Locale::En.strings().editor_menu_save, "Save");
-        assert_eq!(Locale::ZhCn.strings().editor_menu_save, "保存");
+        assert_eq!(Locale::En.strings().editor_title_prefix, "Editor");
+        assert_eq!(Locale::ZhCn.strings().editor_title_prefix, "编辑器");
     }
 }

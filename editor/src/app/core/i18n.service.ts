@@ -8,11 +8,18 @@ const EN_MESSAGES = {
   title: "Editor",
   saveChangesTitle: "Do you want to save the changes?",
   save: "Save",
+  reload: "Reload",
+  reloadTooltip: "Reload file from disk",
+  unsaved: "Unsaved changes",
   dontSave: "Don't save",
   cancel: "Cancel",
   fileReloaded: "File reloaded from disk",
   nothingChanged: "Nothing has been changed",
-  fileSaved: "File saved successfully"
+  fileSaved: "File saved successfully",
+  minimize: "Minimize",
+  maximize: "Maximize",
+  restore: "Restore",
+  close: "Close"
 } as const;
 
 export type EditorTranslationKey = keyof typeof EN_MESSAGES;
@@ -21,11 +28,18 @@ const ZH_CN_MESSAGES: Record<EditorTranslationKey, string> = {
   title: "编辑器",
   saveChangesTitle: "是否保存所做的更改？",
   save: "保存",
+  reload: "重新加载",
+  reloadTooltip: "从磁盘重新加载",
+  unsaved: "有未保存的更改",
   dontSave: "不保存",
   cancel: "取消",
   fileReloaded: "已从磁盘重新加载文件",
   nothingChanged: "文件内容未发生变化",
-  fileSaved: "文件保存成功"
+  fileSaved: "文件保存成功",
+  minimize: "最小化",
+  maximize: "最大化",
+  restore: "还原",
+  close: "关闭"
 };
 
 const TRANSLATIONS: Record<Locale, Record<EditorTranslationKey, string>> = {

@@ -1,18 +1,309 @@
 /* You can add global styles to this file, and also import other style files */
 @import "./styles.swal2.dark.less";
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  color-scheme: dark;
+  --accent: #60a5fa;
+  --accent-text: #93c5fd;
+  --accent-soft: rgba(96, 165, 250, 0.2);
+  --accent-soft-hover: rgba(96, 165, 250, 0.3);
+  --base: #1e1e1e;
+  --titlebar-bg: #18181c;
+  --text: #f3f4f7;
+  --muted: #989ba8;
+  --line: rgba(255, 255, 255, 0.08);
+  --fill: rgba(255, 255, 255, 0.085);
+  --fill-on: rgba(255, 255, 255, 0.15);
+  --bad-solid: #ef4444;
+  --bad-solid-hover: #f87171;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif;
+}
+
 html,
 body {
   height: 100%;
   width: 100%;
   margin: 0;
+  padding: 0;
   overflow: hidden;
-  background-color: #1e1e1e;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background-color: var(--base);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-:root {
-  --title-color: #e9e9e9;
-  --title-background: #3c3c3c;
-  --title-menu-icon-color: white;
-  --title-menu-icon-background: #c7c7c7;
+app-root {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Unified frameless editor shell & custom titlebar */
+.editor-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--base);
+
+  &:not(.is-maximized)::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 1px var(--line);
+    z-index: 2000;
+  }
+}
+
+.editor-titlebar {
+  flex: none;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid var(--line);
+  user-select: none;
+}
+
+.editor-titlebar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-left: 12px;
+}
+
+.platform-darwin .editor-titlebar-left {
+  padding-left: 14px;
+}
+
+.editor-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  pointer-events: none;
+
+  img {
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.editor-title-prefix {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.editor-title-sep {
+  flex: none;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.28);
+}
+
+.editor-file-name {
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editor-dirty-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.editor-drag-spacer {
+  flex: 1;
+  min-width: 24px;
+  height: 100%;
+}
+
+.editor-titlebar-right {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+}
+
+.editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.platform-darwin .editor-actions {
+  padding-right: 12px;
+}
+
+.editor-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.14s ease, color 0.14s ease;
+
+  svg {
+    display: block;
+    flex: none;
+  }
+
+  &:hover {
+    background: var(--fill);
+    color: var(--text);
+  }
+
+  &:active {
+    background: var(--fill-on);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  &.is-accent {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+
+    &:hover {
+      background: var(--accent-soft-hover);
+    }
+  }
+}
+
+.editor-controls-sep {
+  align-self: center;
+  width: 1px;
+  height: 16px;
+  background: var(--line);
+}
+
+.mac-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 6px;
+
+  &:hover .mac-btn svg {
+    opacity: 1;
+  }
+}
+
+.mac-btn,
+.win-btn {
+  padding: 0;
+  border: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  outline: none;
+
+  svg {
+    display: block;
+  }
+}
+
+.mac-btn {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+  transition: filter 0.14s ease, transform 0.12s ease;
+
+  svg {
+    opacity: 0;
+    color: rgba(0, 0, 0, 0.65);
+    transition: opacity 0.12s ease;
+  }
+
+  &:active {
+    transform: scale(0.92);
+    filter: brightness(0.9);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+}
+
+.mac-btn-close {
+  background: #ff5f57;
+}
+
+.mac-btn-minimize {
+  background: #febc2e;
+}
+
+.mac-btn-maximize {
+  background: #28c840;
+}
+
+.window-controls {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+}
+
+.win-btn {
+  width: 44px;
+  height: 36px;
+  background: transparent;
+  color: var(--muted);
+  transition: background-color 0.14s ease, color 0.14s ease;
+
+  &:hover {
+    background: var(--fill);
+    color: var(--text);
+  }
+
+  &:active {
+    background: var(--fill-on);
+  }
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--accent-soft);
+  }
+}
+
+.win-btn-close {
+  &:hover {
+    background: var(--bad-solid);
+    color: #fff;
+  }
+
+  &:active {
+    background: var(--bad-solid-hover);
+    color: #fff;
+  }
 }

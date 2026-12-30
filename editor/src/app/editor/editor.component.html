@@ -1,1 +1,143 @@
-<div #editor class="editor"></div>
+<div class="editor-shell platform-{{ platform() }}" [class.is-maximized]="maximized()">
+  <header class="editor-titlebar" data-tauri-drag-region>
+    <div class="editor-titlebar-left" data-tauri-drag-region>
+      @if (platform() === "darwin") {
+        <div class="mac-controls">
+          <button
+            type="button"
+            class="mac-btn mac-btn-close"
+            [title]="i18n.t('close')"
+            [attr.aria-label]="i18n.t('close')"
+            (click)="closeWindow()"
+          >
+            <svg width="8" height="8" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M5 5l10 10M15 5L5 15" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="mac-btn mac-btn-minimize"
+            [title]="i18n.t('minimize')"
+            [attr.aria-label]="i18n.t('minimize')"
+            (click)="minimizeWindow()"
+          >
+            <svg width="8" height="8" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4.5 10h11" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="mac-btn mac-btn-maximize"
+            [title]="i18n.t(maximized() ? 'restore' : 'maximize')"
+            [attr.aria-label]="i18n.t(maximized() ? 'restore' : 'maximize')"
+            (click)="toggleMaximizeWindow()"
+          >
+            @if (maximized()) {
+              <svg width="7" height="7" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4.25" y="6.75" width="9" height="9" rx="1.5" />
+                <path d="M6.75 6.75V5.25a1.5 1.5 0 0 1 1.5-1.5h6.5a1.5 1.5 0 0 1 1.5 1.5v6.5a1.5 1.5 0 0 1-1.5 1.5h-1.5" />
+              </svg>
+            } @else {
+              <svg width="7" height="7" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4.5" y="4.5" width="11" height="11" rx="1.5" />
+              </svg>
+            }
+          </button>
+        </div>
+      }
+
+      <div class="editor-brand">
+        <img src="assets/logo.svg" alt="Singland" />
+        <span class="editor-title-prefix">{{ i18n.t("title") }}</span>
+        @if (fileName()) {
+          <span class="editor-title-sep">/</span>
+          <span class="editor-file-name">{{ fileName() }}</span>
+        }
+        @if (fileContentChanged()) {
+          <span class="editor-dirty-dot" [title]="i18n.t('unsaved')"></span>
+        }
+      </div>
+    </div>
+
+    <div class="editor-drag-spacer" data-tauri-drag-region></div>
+
+    <div class="editor-titlebar-right">
+      <div class="editor-actions">
+        <button
+          type="button"
+          class="editor-action-btn"
+          [class.is-accent]="fileContentChanged()"
+          [title]="saveShortcutLabel()"
+          (click)="saveFileToDisk()"
+        >
+          <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.25 3.75h9.5l2.5 2.5v9.5a1 1 0 0 1-1 1h-10.5a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1Z" />
+            <path d="M6.75 3.75v4.5h6v-4.5M6.75 16.75v-5h6.5v5" />
+          </svg>
+          <span>{{ i18n.t("save") }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="editor-action-btn"
+          [title]="i18n.t('reloadTooltip')"
+          (click)="reloadFileFromDisk(true, true)"
+        >
+          <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16.25 9.75A6.25 6.25 0 0 0 5.6 5.45L3.75 7.25M3.75 4.25v3h3" />
+            <path d="M3.75 10.25a6.25 6.25 0 0 0 10.65 4.3l1.85-1.8M16.25 15.75v-3h-3" />
+          </svg>
+          <span>{{ i18n.t("reload") }}</span>
+        </button>
+      </div>
+
+      @if (platform() !== "darwin") {
+        <span class="editor-controls-sep" aria-hidden="true"></span>
+        <div class="window-controls">
+          <button
+            type="button"
+            class="win-btn"
+            [title]="i18n.t('minimize')"
+            [attr.aria-label]="i18n.t('minimize')"
+            (click)="minimizeWindow()"
+          >
+            <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round">
+              <path d="M4.5 10h11" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="win-btn"
+            [title]="i18n.t(maximized() ? 'restore' : 'maximize')"
+            [attr.aria-label]="i18n.t(maximized() ? 'restore' : 'maximize')"
+            (click)="toggleMaximizeWindow()"
+          >
+            @if (maximized()) {
+              <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4.25" y="6.75" width="9" height="9" rx="1.5" />
+                <path d="M6.75 6.75V5.25a1.5 1.5 0 0 1 1.5-1.5h6.5a1.5 1.5 0 0 1 1.5 1.5v6.5a1.5 1.5 0 0 1-1.5 1.5h-1.5" />
+              </svg>
+            } @else {
+              <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4.5" y="4.5" width="11" height="11" rx="1.5" />
+              </svg>
+            }
+          </button>
+          <button
+            type="button"
+            class="win-btn win-btn-close"
+            [title]="i18n.t('close')"
+            [attr.aria-label]="i18n.t('close')"
+            (click)="closeWindow()"
+          >
+            <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round">
+              <path d="M5 5l10 10M15 5L5 15" />
+            </svg>
+          </button>
+        </div>
+      }
+    </div>
+  </header>
+
+  <div #editor class="editor"></div>
+</div>

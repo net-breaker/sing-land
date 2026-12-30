@@ -5,8 +5,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
-use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
-use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 #[derive(Default)]
 pub struct EditorManager {
@@ -45,36 +44,6 @@ fn format_editor_title(file_path: &str, locale: Locale) -> String {
         .unwrap_or_else(|| prefix.to_string())
 }
 
-fn build_editor_menu(app: &AppHandle, locale: Locale) -> Result<Menu<Wry>, String> {
-    let strings = locale.strings();
-    let save_item = MenuItemBuilder::with_id("save", strings.editor_menu_save)
-        .accelerator("CmdOrCtrl+S")
-        .build(app)
-        .map_err(|e| e.to_string())?;
-    let reload_item = MenuItemBuilder::with_id("reload", strings.editor_menu_reload)
-        .build(app)
-        .map_err(|e| e.to_string())?;
-    let file_submenu = SubmenuBuilder::new(app, strings.editor_menu_file)
-        .item(&save_item)
-        .item(&reload_item)
-        .build()
-        .map_err(|e| e.to_string())?;
-
-    let devtools_item = MenuItemBuilder::with_id("toggle-devtools", strings.editor_menu_devtools)
-        .build(app)
-        .map_err(|e| e.to_string())?;
-    let view_submenu = SubmenuBuilder::new(app, strings.editor_menu_view)
-        .item(&devtools_item)
-        .build()
-        .map_err(|e| e.to_string())?;
-
-    MenuBuilder::new(app)
-        .item(&file_submenu)
-        .item(&view_submenu)
-        .build()
-        .map_err(|e| e.to_string())
-}
-
 pub fn update_open_editors_locale(app: &AppHandle, locale: Locale) {
     let Some(manager) = app.try_state::<EditorManager>() else {
         return;
@@ -87,9 +56,6 @@ pub fn update_open_editors_locale(app: &AppHandle, locale: Locale) {
     for (label, file_path) in entries {
         if let Some(win) = app.get_webview_window(&label) {
             let _ = win.set_title(&format_editor_title(&file_path, locale));
-            if let Ok(menu) = build_editor_menu(app, locale) {
-                let _ = win.set_menu(menu);
-            }
         }
     }
 }
@@ -120,7 +86,6 @@ pub async fn open_editor(
     let locale = i18n.current();
     let label = editor_label_for_path(&file_path);
     let title = format_editor_title(&file_path, locale);
-    let menu = build_editor_menu(&app, locale)?;
 
     {
         let mut p2l = manager.path_to_label.lock().map_err(|e| e.to_string())?;
@@ -130,22 +95,14 @@ pub async fn open_editor(
     }
 
     let url = editor_window_url()?;
-    #[allow(unused_mut)]
-    let mut builder = WebviewWindowBuilder::new(&app, &label, url)
+    let window = match WebviewWindowBuilder::new(&app, &label, url)
         .title(&title)
         .inner_size(1000.0, 650.0)
         .min_inner_size(850.0, 600.0)
+        .decorations(false)
         .background_color(tauri::window::Color(30, 30, 30, 255))
-        .menu(menu);
-
-    #[cfg(target_os = "macos")]
+        .build()
     {
-        builder = builder
-            .title_bar_style(tauri::TitleBarStyle::Overlay)
-            .hidden_title(true);
-    }
-
-    let window = match builder.build() {
         Ok(win) => win,
         Err(e) => {
             if let Ok(mut p2l) = manager.path_to_label.lock() {
@@ -157,29 +114,6 @@ pub async fn open_editor(
             return Err(e.to_string());
         }
     };
-
-    let app_for_menu = app.clone();
-    let label_for_menu = label.clone();
-    window.on_menu_event(move |_win, event| {
-        if let Some(wv) = app_for_menu.get_webview_window(&label_for_menu) {
-            match event.id().as_ref() {
-                "save" => {
-                    let _ = wv.emit("editor://menu", "save");
-                }
-                "reload" => {
-                    let _ = wv.emit("editor://menu", "reload");
-                }
-                "toggle-devtools" => {
-                    if wv.is_devtools_open() {
-                        wv.close_devtools();
-                    } else {
-                        wv.open_devtools();
-                    }
-                }
-                _ => {}
-            }
-        }
-    });
 
     let app_for_close = app.clone();
     let label_for_close = label.clone();
@@ -281,4 +215,13 @@ pub fn unwatch_editor_file(
         .map_err(|e| e.to_string())?
         .remove(window.label());
     Ok(())
+}
+
+#[tauri::command]
+pub fn toggle_editor_devtools(window: WebviewWindow) {
+    if window.is_devtools_open() {
+        window.close_devtools();
+    } else {
+        window.open_devtools();
+    }
 }
