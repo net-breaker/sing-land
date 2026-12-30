@@ -7,8 +7,8 @@ pub fn setup_main_window(app: &AppHandle) -> Result<(), Box<dyn std::error::Erro
 
     #[cfg(target_os = "macos")]
     {
-        use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial};
-        let _ = apply_vibrancy(&main_window, NSVisualEffectMaterial::Sidebar, None, None);
+        use tauri::window::{Effect, EffectsBuilder};
+        let _ = main_window.set_effects(EffectsBuilder::new().effect(Effect::Sidebar).build());
     }
 
     let window_for_event = main_window.clone();

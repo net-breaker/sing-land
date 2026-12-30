@@ -18,14 +18,14 @@ jobs:
         os: [ubuntu-22.04, macOS-latest, windows-latest]
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 1
           lfs: true
           clean: true
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 24
 
@@ -41,7 +41,7 @@ jobs:
         if: startsWith(matrix.os, 'ubuntu')
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf build-essential curl wget file libxdo-dev libssl-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libgtk-3-dev librsvg2-dev patchelf build-essential curl wget file libxdo-dev libssl-dev libfuse2
 
       - name: Resolve sing-box version
         id: singbox
@@ -101,11 +101,13 @@ jobs:
         working-directory: ./singland
 
       - name: Build Tauri app
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
         run: npm run build
         working-directory: ./singland
 
       - name: Publish installer for Linux
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         if: startsWith(matrix.os, 'ubuntu')
         with:
           name: installer-linux-amd64
@@ -116,7 +118,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish installer for Mac
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         if: startsWith(matrix.os, 'macOS')
         with:
           name: installer-mac
@@ -126,7 +128,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Publish installer for Windows
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         if: startsWith(matrix.os, 'windows')
         with:
           name: installer-windows-amd64

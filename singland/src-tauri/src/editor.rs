@@ -99,6 +99,7 @@ pub fn open_editor(
     }
 
     let url = editor_window_url()?;
+    #[allow(unused_mut)]
     let mut builder = WebviewWindowBuilder::new(&app, &label, url)
         .title(&title)
         .inner_size(850.0, 600.0)
