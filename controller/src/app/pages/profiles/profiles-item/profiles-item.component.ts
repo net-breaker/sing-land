@@ -4,9 +4,9 @@ import { firstValueFrom, timer } from "rxjs";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
-import { FileProfile, Profile, ProfilesService, RemoteProfile } from "src/app/core/service/profiles.service";
+import { Profile, ProfilesService, RemoteProfile } from "src/app/core/service/profiles.service";
 import { DurationTimePipe } from "src/app/pipe/duration-time.pipe";
-import { UiIconComponent, UiIconName } from "src/app/shared/ui/ui-icon.component";
+import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 
 @Component({
   selector: "app-profiles-item",
@@ -34,31 +34,23 @@ export class ProfilesItemComponent {
 
   readonly loadding = computed<boolean>(() => this.selecting());
 
-  readonly fileProfile = computed<FileProfile | undefined>(() => {
-    const current = this.profile();
-    return current?.type === "file" ? (current as FileProfile) : undefined;
-  });
-
   readonly remoteProfile = computed<RemoteProfile | undefined>(() => {
     const current = this.profile();
     return current?.type === "remote" ? (current as RemoteProfile) : undefined;
   });
 
   readonly typeLabel = computed<string>(() => {
-    if (this.fileProfile()) {
-      return this.i18n.t("profiles.item.typeFile");
-    }
     if (this.remoteProfile()) {
       return this.i18n.t("profiles.item.typeRemoteConnection");
     }
-    return this.i18n.t("common.unknown");
+    return "";
   });
 
-  readonly iconName = computed<UiIconName>(() => {
-    if (this.fileProfile()) {
-      return "file";
-    }
-    return "server";
+  readonly tileTitle = computed<string>(() => {
+    const current = this.profile();
+    if (!current) return "";
+    const label = this.typeLabel();
+    return label ? `${current.name}\n${label}` : current.name;
   });
 
   readonly timestamp = computed<number>(() => {

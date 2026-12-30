@@ -7,7 +7,6 @@ export const en = {
     update: "Update",
     edit: "Edit",
     delete: "Delete",
-    sync: "Sync",
     export: "Export",
     clear: "Clear",
     loading: "Loading",
@@ -26,68 +25,50 @@ export const en = {
   },
   profiles: {
     title: "Profiles",
-    subtitle: "Manage local JSON configs and remote subscriptions",
+    subtitle: "Manage sing-box JSON profiles",
     actions: {
-      localFile: "Local file",
-      remote: "Remote"
+      add: "Add"
     },
     drop: {
       title: "Drop JSON profiles here",
-      hint: "Release to import local sing-box configuration files"
+      hint: "Release to import sing-box configuration files"
     },
     empty: {
       title: "No profiles yet",
-      hint: "Drop sing-box JSON files anywhere here, or choose an option below to get started.",
-      chooseLocal: "Choose local file",
-      addRemote: "Add remote subscription"
+      hint: "Drop sing-box JSON files anywhere here, or click below to add a profile.",
+      add: "Add profile"
     },
     item: {
       active: "Active",
       options: "Profile options",
-      typeLocalFile: "Local file",
-      typeRemoteFile: "Remote file",
       typeRemoteConnection: "Remote connection"
     },
     menu: {
       edit: "Edit",
       openInEditor: "Open in Editor",
-      sync: "Sync",
       delete: "Delete"
     },
     deleteModal: {
       title: "Delete profile",
-      subtitle: "This action removes the profile and its stored local file.",
+      subtitle: "This action removes the profile and its stored file.",
       confirmPrefix: "Are you sure you want to delete ",
       confirmSuffix: "?"
     },
     modal: {
-      localAddTitle: "Add local profile",
-      localUpdateTitle: "Update local profile",
-      localSubtitle: "Import a local sing-box JSON configuration file",
-      remoteAddTitle: "Add remote profile",
-      remoteUpdateTitle: "Update remote profile",
-      remoteSubtitle: "Download and sync a sing-box configuration from a URL",
+      addTitle: "Add profile",
+      updateTitle: "Update profile",
+      subtitle: "Import a sing-box JSON profile",
       connectionAddTitle: "Add remote connection",
       connectionUpdateTitle: "Update remote connection",
       connectionSubtitle: "Connect to a remote sing-box API instance"
     },
     form: {
       name: "Name",
-      localNamePlaceholder: "My profile",
-      remoteNamePlaceholder: "Subscription name",
+      namePlaceholder: "My profile",
       connectionNamePlaceholder: "Remote node",
       path: "Path",
       pathPlaceholder: "/path/to/config.json",
-      url: "URL",
-      urlPlaceholder: "https://example.com/config.json",
       authorization: "Authorization",
-      authNone: "None",
-      authBasic: "Basic",
-      authBearer: "Bearer",
-      username: "Username",
-      password: "Password",
-      token: "Token",
-      tokenPlaceholder: "Bearer token",
       host: "Host",
       protocol: "Protocol",
       port: "Port",
@@ -96,24 +77,18 @@ export const en = {
       errorNameExists: "Name already exists",
       errorNameRequired: "Please enter a profile name",
       errorPathRequired: "Please provide a valid file path",
-      errorUrlInvalid: "Please enter a valid http(s) URL",
       errorHostRequired: "Please enter a host address",
       errorPortRange: "Please enter a port between 1 and 65535",
       errorAuthRequired: "Please enter an authorization token"
     },
     notify: {
       openEditorFailed: "Open editor failed",
-      syncSuccessTitle: "Sync profile success",
-      syncSuccessBody: "Profile synced successfully",
-      syncFailed: "Sync profile failed",
       deleteFailed: "Delete profile failed",
       changeFailed: "Change profile failed",
-      hotReloadFailed: "File profile hot reload failed",
+      hotReloadFailed: "Profile hot reload failed",
       fileNotExistsTitle: "File not exists",
       fileNotExistsBody: "Can not find file: {{path}}",
       addProfileFailed: "Add profile failed",
-      addRemoteFailed: "Add remote profile failed",
-      updateRemoteFailed: "Update remote profile failed",
       addConnectionFailed: "Add remote connection failed",
       updateConnectionFailed: "Update remote connection failed"
     },

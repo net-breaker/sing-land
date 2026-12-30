@@ -5,11 +5,10 @@ export const zhCN: TranslationSchema = {
     confirm: "确认",
     cancel: "取消",
     close: "关闭",
-    add: "添加",
+    add: "新增",
     update: "更新",
     edit: "编辑",
     delete: "删除",
-    sync: "同步",
     export: "导出",
     clear: "清空",
     loading: "加载中",
@@ -28,68 +27,50 @@ export const zhCN: TranslationSchema = {
   },
   profiles: {
     title: "配置",
-    subtitle: "管理本地 JSON 配置与远程订阅",
+    subtitle: "管理 sing-box JSON 配置",
     actions: {
-      localFile: "本地文件",
-      remote: "远程订阅"
+      add: "新增"
     },
     drop: {
-      title: "拖放 JSON 配置文件到此处",
-      hint: "松开即可导入本地 sing-box 配置文件"
+      title: "拖放 JSON 文件到此处",
+      hint: "松开即可导入 sing-box 配置"
     },
     empty: {
       title: "暂无配置",
-      hint: "将 sing-box JSON 文件拖放到此处，或选择下方方式开始添加。",
-      chooseLocal: "选择本地文件",
-      addRemote: "添加远程订阅"
+      hint: "将 sing-box JSON 文件拖放到此处，或点击下方按钮新增配置。",
+      add: "新增配置"
     },
     item: {
       active: "使用中",
       options: "配置选项",
-      typeLocalFile: "本地文件",
-      typeRemoteFile: "远程订阅",
       typeRemoteConnection: "远程连接"
     },
     menu: {
       edit: "编辑",
       openInEditor: "在编辑器中打开",
-      sync: "同步",
       delete: "删除"
     },
     deleteModal: {
       title: "删除配置",
-      subtitle: "此操作将移除该配置及其本地存储的文件。",
+      subtitle: "此操作将移除该配置及其存储的文件。",
       confirmPrefix: "确定要删除 ",
       confirmSuffix: " 吗？"
     },
     modal: {
-      localAddTitle: "添加本地配置",
-      localUpdateTitle: "更新本地配置",
-      localSubtitle: "导入本地 sing-box JSON 配置文件",
-      remoteAddTitle: "添加远程配置",
-      remoteUpdateTitle: "更新远程配置",
-      remoteSubtitle: "从 URL 下载并同步 sing-box 配置",
+      addTitle: "新增配置",
+      updateTitle: "更新配置",
+      subtitle: "导入 sing-box JSON 配置",
       connectionAddTitle: "添加远程连接",
       connectionUpdateTitle: "更新远程连接",
       connectionSubtitle: "连接到远程 sing-box API 实例"
     },
     form: {
       name: "名称",
-      localNamePlaceholder: "我的配置",
-      remoteNamePlaceholder: "订阅名称",
+      namePlaceholder: "我的配置",
       connectionNamePlaceholder: "远程节点",
       path: "路径",
       pathPlaceholder: "/path/to/config.json",
-      url: "订阅地址",
-      urlPlaceholder: "https://example.com/config.json",
       authorization: "认证方式",
-      authNone: "无",
-      authBasic: "Basic",
-      authBearer: "Bearer",
-      username: "用户名",
-      password: "密码",
-      token: "令牌",
-      tokenPlaceholder: "Bearer 令牌",
       host: "主机",
       protocol: "协议",
       port: "端口",
@@ -98,24 +79,18 @@ export const zhCN: TranslationSchema = {
       errorNameExists: "名称已存在",
       errorNameRequired: "请输入配置名称",
       errorPathRequired: "请提供有效的文件路径",
-      errorUrlInvalid: "请输入有效的 http(s) 链接",
       errorHostRequired: "请输入主机地址",
       errorPortRange: "请输入 1 到 65535 之间的端口号",
       errorAuthRequired: "请输入认证令牌"
     },
     notify: {
       openEditorFailed: "打开编辑器失败",
-      syncSuccessTitle: "同步配置成功",
-      syncSuccessBody: "配置已同步",
-      syncFailed: "同步配置失败",
       deleteFailed: "删除配置失败",
       changeFailed: "切换配置失败",
       hotReloadFailed: "配置文件热重载失败",
       fileNotExistsTitle: "文件不存在",
       fileNotExistsBody: "找不到文件：{{path}}",
-      addProfileFailed: "添加配置失败",
-      addRemoteFailed: "添加远程配置失败",
-      updateRemoteFailed: "更新远程配置失败",
+      addProfileFailed: "新增配置失败",
       addConnectionFailed: "添加远程连接失败",
       updateConnectionFailed: "更新远程连接失败"
     },

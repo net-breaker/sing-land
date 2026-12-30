@@ -7,12 +7,8 @@ export type UiIconName =
   | "settings"
   | "about"
   | "plus"
-  | "file"
-  | "globe"
-  | "server"
   | "edit"
   | "code"
-  | "sync"
   | "refresh"
   | "trash"
   | "more"
@@ -70,29 +66,11 @@ export type UiIconName =
         @case ("plus") {
           <path d="M10 4.25v11.5M4.25 10h11.5" />
         }
-        @case ("file") {
-          <path d="M5.5 2.75h6l3.75 3.75v10.75a1.5 1.5 0 0 1-1.5 1.5h-8.25a1.5 1.5 0 0 1-1.5-1.5V4.25a1.5 1.5 0 0 1 1.5-1.5Z" />
-          <path d="M11.25 2.75v4h4M7.25 10.5h5.5M7.25 13.5h3.5" />
-        }
-        @case ("globe") {
-          <circle cx="10" cy="10" r="7.25" />
-          <ellipse cx="10" cy="10" rx="3.25" ry="7.25" />
-          <path d="M3.25 7.5h13.5M3.25 12.5h13.5" />
-        }
-        @case ("server") {
-          <rect x="3" y="3.5" width="14" height="5.25" rx="1.75" />
-          <rect x="3" y="11.25" width="14" height="5.25" rx="1.75" />
-          <path d="M6.25 6.12h.01M6.25 13.88h.01" />
-        }
         @case ("edit") {
           <path d="M13.5 3.5a1.77 1.77 0 0 1 2.5 2.5L7.25 14.75l-3.5.75.75-3.5L13.5 3.5Z" />
         }
         @case ("code") {
           <path d="M7.25 6.25 3.5 10l3.75 3.75M12.75 6.25 16.5 10l-3.75 3.75M11 4.75 9 15.25" />
-        }
-        @case ("sync") {
-          <path d="M16.25 9.75A6.25 6.25 0 0 0 5.6 5.45L3.75 7.25M3.75 4.25v3h3" />
-          <path d="M3.75 10.25a6.25 6.25 0 0 0 10.65 4.3l1.85-1.8M16.25 15.75v-3h-3" />
         }
         @case ("refresh") {
           <path d="M16.25 9.75A6.25 6.25 0 0 0 5.6 5.45L3.75 7.25M3.75 4.25v3h3" />

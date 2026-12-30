@@ -80,7 +80,6 @@ pub fn run() {
             profiles::write_text_file,
             profiles::delete_file,
             profiles::copy_profile_file,
-            profiles::fetch_remote_profile,
             profiles::test_remote_connection,
             editor::open_editor,
             editor::get_editor_file_path,

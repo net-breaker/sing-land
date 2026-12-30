@@ -3,38 +3,33 @@
     class="profile-tile"
     [class.active]="selected()"
     [class.loading]="loadding()"
-    [title]="current.name + '\n' + typeLabel()"
+    [title]="tileTitle()"
     draggable="true"
     (click)="selectProfile()"
   >
     <div class="tile-top">
-      <div class="tile-icon">
-        <app-icon [name]="iconName()" [size]="18" />
-      </div>
-      <div class="tile-right">
-        @if (loadding()) {
-          <span class="tile-spinner" [attr.aria-label]="'common.loading' | t"></span>
-        } @else if (selected()) {
-          <span class="tile-active-pill">
-            <app-icon name="check" [size]="12" />
-            <span>{{ "profiles.item.active" | t }}</span>
-          </span>
-        }
-        <button
-          type="button"
-          class="tile-menu-btn"
-          [attr.aria-label]="'profiles.item.options' | t"
-          (click)="onMenuTrigger($event)"
-        >
-          <app-icon name="more" [size]="15" />
-        </button>
-      </div>
+      <div class="tile-name">{{ current.name }}</div>
+      <button
+        type="button"
+        class="tile-menu-btn"
+        [attr.aria-label]="'profiles.item.options' | t"
+        (click)="onMenuTrigger($event)"
+      >
+        <app-icon name="more" [size]="15" />
+      </button>
     </div>
 
-    <div class="tile-name">{{ current.name }}</div>
-
     <div class="tile-meta">
-      <span class="tile-type">{{ typeLabel() }}</span>
+      @if (loadding()) {
+        <span class="tile-spinner" [attr.aria-label]="'common.loading' | t"></span>
+      } @else if (selected()) {
+        <span class="tile-active-pill">
+          <app-icon name="check" [size]="12" />
+          <span>{{ "profiles.item.active" | t }}</span>
+        </span>
+      } @else if (typeLabel(); as label) {
+        <span class="tile-type">{{ label }}</span>
+      }
       <span class="tile-time">{{ timestamp() | durationTime }}</span>
     </div>
   </div>
