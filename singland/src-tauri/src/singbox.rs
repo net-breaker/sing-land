@@ -65,6 +65,10 @@ impl From<ClashApiInfo> for ClashApiEndpoint {
     }
 }
 
+const MAX_AUTO_RESTART_ATTEMPTS: u32 = 3;
+const AUTO_RESTART_BASE_DELAY_SECS: u64 = 3;
+const AUTO_RESTART_STABLE_WINDOW_SECS: u64 = 30;
+
 struct SingboxRuntime {
     status: String,
     /// Active execution backend: "none", "service" (privileged daemon), or "direct" (user child process).
@@ -76,6 +80,8 @@ struct SingboxRuntime {
     service_sub_cancel: Option<oneshot::Sender<()>>,
     service_start_generation: u64,
     service_early_exit_generation: Option<u64>,
+    consecutive_auto_restarts: u32,
+    last_direct_started_at: Option<std::time::Instant>,
     shutting_down: bool,
     stopped_notify: Arc<Notify>,
 }
@@ -108,6 +114,8 @@ impl SingboxManager {
                     service_sub_cancel: None,
                     service_start_generation: 0,
                     service_early_exit_generation: None,
+                    consecutive_auto_restarts: 0,
+                    last_direct_started_at: None,
                     shutting_down: false,
                     stopped_notify: Arc::new(Notify::new()),
                 }),
@@ -159,7 +167,7 @@ impl SingboxManager {
     }
 
     pub async fn start(&self, app: AppHandle, profile_path: String) -> Result<(), String> {
-        start_singbox_internal(self.inner.clone(), app, profile_path).await
+        start_singbox_internal(self.inner.clone(), app, profile_path, false).await
     }
 
     pub async fn stop(&self, app: &AppHandle) -> Result<(), String> {
@@ -518,77 +526,114 @@ fn start_singbox_internal(
     inner: Arc<SingboxInner>,
     app: AppHandle,
     profile_path: String,
+    is_auto_restart: bool,
 ) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send>> {
     Box::pin(async move {
         {
-            let rt = inner.runtime.lock().await;
-            if rt.status == "running" {
+            let mut rt = inner.runtime.lock().await;
+            if rt.status != "stopped" {
+                let current_status = rt.status.clone();
                 tracing::error!(
                     category = "SingboxInfrastructure",
-                    "Singbox is already running"
+                    "Singbox cannot start while status is {}",
+                    current_status
                 );
-                return Err("Singbox is already running".to_string());
+                return Err(if current_status == "running" {
+                    "Singbox is already running".to_string()
+                } else {
+                    format!("Singbox is currently {current_status}")
+                });
             }
+            if !is_auto_restart {
+                rt.consecutive_auto_restarts = 0;
+            }
+            rt.status = "starting".to_string();
         }
+        emit_status(&app, "starting");
 
-        let raw_config_content = fs::read_to_string(&profile_path)
-            .map_err(|e| format!("Failed to read profile {profile_path}: {e}"))?;
-        let settings_manager = app.state::<SettingsManager>();
-        let proxy_settings = load_proxy_settings(&settings_manager);
-        let managed_endpoints = load_managed_endpoints(&settings_manager);
-        let custom_rules = load_custom_rules(&settings_manager);
-        let config_content = apply_proxy_settings_to_config(&raw_config_content, &proxy_settings)?;
-        let config_content = apply_endpoints_to_config(&config_content, &managed_endpoints)?;
-        let config_content = apply_custom_rules_to_config(&config_content, &custom_rules)?;
-        let (config_content, delay_probe) = nodes::inject_delay_probe_into_config(&config_content)?;
-        let priv_req = inspect_config_privileges(&config_content);
-        reset_runtime_hints(&app);
+        let inner_ref = Arc::clone(&inner);
+        let app_ref = app.clone();
+        let result: Result<(), String> = async move {
+            let raw_config_content = fs::read_to_string(&profile_path)
+                .map_err(|e| format!("Failed to read profile {profile_path}: {e}"))?;
+            let settings_manager = app_ref.state::<SettingsManager>();
+            let proxy_settings = load_proxy_settings(&settings_manager);
+            let managed_endpoints = load_managed_endpoints(&settings_manager);
+            let custom_rules = load_custom_rules(&settings_manager);
+            let config_content = apply_proxy_settings_to_config(&raw_config_content, &proxy_settings)?;
+            let config_content = apply_endpoints_to_config(&config_content, &managed_endpoints)?;
+            let config_content = apply_custom_rules_to_config(&config_content, &custom_rules)?;
+            let (config_content, delay_probe) = nodes::inject_delay_probe_into_config(&config_content)?;
+            let priv_req = inspect_config_privileges(&config_content);
+            reset_runtime_hints(&app_ref);
 
-        // Transparently ensure the privileged daemon and its sing-box binary are installed and
-        // up to date. When installed via the OS package installer this is a silent IPC check.
-        let service_ready = match inner
-            .service_client
-            .ensure_service_ready(&inner.config, priv_req.required)
-            .await
-        {
-            Ok(ready) => ready,
-            Err(_) => inner.service_client.ping().await.is_ok(),
-        };
+            // Transparently ensure the privileged daemon and its sing-box binary are installed and
+            // up to date. When installed via the OS package installer this is a silent IPC check.
+            let service_ready = match inner_ref
+                .service_client
+                .ensure_service_ready(&inner_ref.config, priv_req.required)
+                .await
+            {
+                Ok(ready) => ready,
+                Err(_) => inner_ref.service_client.ping().await.is_ok(),
+            };
 
-        if service_ready {
-            return start_via_privileged_service(
-                inner,
-                app,
+            if service_ready {
+                return start_via_privileged_service(
+                    inner_ref,
+                    app_ref,
+                    profile_path,
+                    config_content,
+                    proxy_settings,
+                    delay_probe,
+                )
+                .await;
+            }
+
+            // If the profile requires elevated privileges (e.g. TUN/redirect/tproxy) and the
+            // privileged daemon is unavailable, fail fast instead of spawning an unprivileged process.
+            if priv_req.required {
+                let reasons = priv_req.reasons.join(",");
+                tracing::warn!(
+                    category = "SingboxInfrastructure",
+                    "Profile requires elevated privileges ({}), but privileged service is unavailable",
+                    reasons
+                );
+                let _ = app_ref.emit("singbox://privilege-required", &priv_req);
+                return Err(format!("PRIVILEGE_REQUIRED:{reasons}"));
+            }
+
+            start_via_direct_process(
+                inner_ref,
+                app_ref,
                 profile_path,
                 config_content,
                 proxy_settings,
                 delay_probe,
             )
-            .await;
+            .await
+        }
+        .await;
+
+        if result.is_err() {
+            let mut should_emit = false;
+            {
+                let mut rt = inner.runtime.lock().await;
+                if rt.status == "starting" {
+                    rt.status = "stopped".to_string();
+                    rt.active_backend = "none".to_string();
+                    rt.clash_api = None;
+                    rt.delay_probe = None;
+                    should_emit = true;
+                }
+            }
+            if should_emit {
+                emit_status(&app, "stopped");
+                emit_backend(&app, "none");
+            }
         }
 
-        // If the profile requires elevated privileges (e.g. TUN/redirect/tproxy) and the
-        // privileged daemon is unavailable, fail fast instead of spawning an unprivileged process.
-        if priv_req.required {
-            let reasons = priv_req.reasons.join(",");
-            tracing::warn!(
-                category = "SingboxInfrastructure",
-                "Profile requires elevated privileges ({}), but privileged service is unavailable",
-                reasons
-            );
-            let _ = app.emit("singbox://privilege-required", &priv_req);
-            return Err(format!("PRIVILEGE_REQUIRED:{reasons}"));
-        }
-
-        start_via_direct_process(
-            inner,
-            app,
-            profile_path,
-            config_content,
-            proxy_settings,
-            delay_probe,
-        )
-        .await
+        result
     })
 }
 
@@ -726,6 +771,7 @@ async fn start_via_direct_process(
         rt.current_profile_path = Some(profile_path.clone());
         rt.clash_api = clash_api.clone();
         rt.delay_probe = delay_probe;
+        rt.last_direct_started_at = Some(std::time::Instant::now());
     }
     emit_status(&app, "starting");
     emit_backend(&app, "direct");
@@ -850,7 +896,7 @@ async fn start_via_direct_process(
             }
         };
 
-        let should_auto_restart = {
+        let auto_restart_plan = {
             let mut rt = inner_supervisor.runtime.lock().await;
             let was_stopping = manual_stop || rt.status == "stopping" || rt.shutting_down;
             rt.stop_tx = None;
@@ -858,7 +904,34 @@ async fn start_via_direct_process(
             rt.delay_probe = None;
             rt.status = "stopped".to_string();
             rt.active_backend = "none".to_string();
-            !was_stopping
+            let ran_stably = rt
+                .last_direct_started_at
+                .take()
+                .map(|t| t.elapsed() >= Duration::from_secs(AUTO_RESTART_STABLE_WINDOW_SECS))
+                .unwrap_or(false);
+
+            if was_stopping {
+                rt.consecutive_auto_restarts = 0;
+                None
+            } else {
+                if ran_stably {
+                    rt.consecutive_auto_restarts = 0;
+                }
+                if rt.consecutive_auto_restarts >= MAX_AUTO_RESTART_ATTEMPTS {
+                    tracing::error!(
+                        category = "SingboxInfrastructure",
+                        "singbox exited unexpectedly {} times consecutively; giving up auto-restart",
+                        rt.consecutive_auto_restarts
+                    );
+                    None
+                } else {
+                    rt.consecutive_auto_restarts += 1;
+                    let attempt = rt.consecutive_auto_restarts;
+                    let delay_secs = AUTO_RESTART_BASE_DELAY_SECS
+                        .saturating_mul(1u64 << attempt.saturating_sub(1));
+                    Some((attempt, delay_secs))
+                }
+            }
         };
 
         let _ = inner_supervisor.system_proxy.disable(false);
@@ -866,12 +939,15 @@ async fn start_via_direct_process(
         emit_backend(&app_supervisor, "none");
         stopped_notify.notify_waiters();
 
-        if should_auto_restart {
+        if let Some((attempt, delay_secs)) = auto_restart_plan {
             tracing::error!(
                 category = "SingboxInfrastructure",
-                "singbox exited unexpectedly, will restart it after 3 seconds"
+                "singbox exited unexpectedly (attempt {}/{}), will restart after {} seconds",
+                attempt,
+                MAX_AUTO_RESTART_ATTEMPTS,
+                delay_secs
             );
-            tokio::time::sleep(Duration::from_secs(3)).await;
+            tokio::time::sleep(Duration::from_secs(delay_secs)).await;
             let restart_profile = {
                 let rt = inner_supervisor.runtime.lock().await;
                 if rt.status == "stopped" && !rt.shutting_down {
@@ -882,7 +958,7 @@ async fn start_via_direct_process(
             };
             if let Some(path) = restart_profile {
                 tauri::async_runtime::spawn(async move {
-                    let _ = start_singbox_internal(inner_supervisor, app_supervisor, path).await;
+                    let _ = start_singbox_internal(inner_supervisor, app_supervisor, path, true).await;
                 });
             }
         }

@@ -33,6 +33,7 @@ pub struct CoreManager {
     singbox_version: String,
     singbox_sha256: Option<String>,
     geoip_sha256: Option<String>,
+    lifecycle_lock: Mutex<()>,
     state: Mutex<CoreState>,
     recent_logs: Mutex<VecDeque<SingboxLogEntry>>,
     event_tx: broadcast::Sender<DaemonEvent>,
@@ -65,6 +66,7 @@ impl CoreManager {
             singbox_version,
             singbox_sha256,
             geoip_sha256,
+            lifecycle_lock: Mutex::new(()),
             state: Mutex::new(CoreState {
                 status: "stopped".to_string(),
                 profile_id: None,
@@ -134,8 +136,9 @@ impl CoreManager {
         profile_id: Option<String>,
         client_pid: Option<u32>,
     ) -> Result<Option<ClashApiInfo>, String> {
+        let _lifecycle = self.lifecycle_lock.lock().await;
         // Ensure any running instance is stopped cleanly before launching a new one.
-        self.stop().await?;
+        self.stop_inner().await?;
 
         if !self.singbox_binary.is_file() {
             return Err(format!(
@@ -308,6 +311,11 @@ impl CoreManager {
     }
 
     pub async fn stop(&self) -> Result<(), String> {
+        let _lifecycle = self.lifecycle_lock.lock().await;
+        self.stop_inner().await
+    }
+
+    async fn stop_inner(&self) -> Result<(), String> {
         let (stop_tx, notify, watch_cancel) = {
             let mut st = self.state.lock().await;
             if st.status != "running" && st.status != "starting" {
@@ -336,11 +344,12 @@ impl CoreManager {
     }
 
     pub async fn shutdown(&self) {
+        let _lifecycle = self.lifecycle_lock.lock().await;
         {
             let mut st = self.state.lock().await;
             st.shutting_down = true;
         }
-        let _ = self.stop().await;
+        let _ = self.stop_inner().await;
     }
 
     async fn handle_log_line(&self, raw_line: &str) {
