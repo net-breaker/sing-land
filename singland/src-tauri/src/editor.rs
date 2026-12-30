@@ -36,7 +36,7 @@ fn editor_window_url() -> Result<WebviewUrl, String> {
 }
 
 #[tauri::command]
-pub fn open_editor(
+pub async fn open_editor(
     file_path: String,
     app: AppHandle,
     manager: State<'_, EditorManager>,
@@ -104,6 +104,7 @@ pub fn open_editor(
         .title(&title)
         .inner_size(850.0, 600.0)
         .min_inner_size(850.0, 600.0)
+        .background_color(tauri::window::Color(30, 30, 30, 255))
         .menu(menu);
 
     #[cfg(target_os = "macos")]
@@ -113,7 +114,18 @@ pub fn open_editor(
             .hidden_title(true);
     }
 
-    let window = builder.build().map_err(|e| e.to_string())?;
+    let window = match builder.build() {
+        Ok(win) => win,
+        Err(e) => {
+            if let Ok(mut p2l) = manager.path_to_label.lock() {
+                p2l.remove(&file_path);
+            }
+            if let Ok(mut l2p) = manager.label_to_path.lock() {
+                l2p.remove(&label);
+            }
+            return Err(e.to_string());
+        }
+    };
 
     let app_for_menu = app.clone();
     let label_for_menu = label.clone();
