@@ -27,7 +27,6 @@ export const zhCN: TranslationSchema = {
   },
   profiles: {
     title: "配置",
-    subtitle: "管理 sing-box JSON 配置",
     actions: {
       add: "新增"
     },
@@ -89,7 +88,6 @@ export const zhCN: TranslationSchema = {
   },
   nodes: {
     title: "节点",
-    subtitle: "选择代理节点并测试连接延迟",
     searchPlaceholder: "搜索节点...",
     selected: "已选中",
     countOne: "{{count}} 个节点",
@@ -130,7 +128,6 @@ export const zhCN: TranslationSchema = {
   },
   logs: {
     title: "日志",
-    subtitle: "实时 sing-box 运行输出",
     entryCountOne: "{{count}} 条日志",
     entryCountOther: "{{count}} 条日志",
     filterAriaLabel: "日志级别筛选",
@@ -149,7 +146,6 @@ export const zhCN: TranslationSchema = {
   },
   settings: {
     title: "设置",
-    subtitle: "自定义应用偏好设置",
     actions: {
       resetDefaults: "恢复默认",
       applying: "应用中...",
@@ -196,7 +192,6 @@ export const zhCN: TranslationSchema = {
   },
   about: {
     title: "关于",
-    subtitle: "应用信息与开源致谢",
     description: "轻量级 sing-box 桌面客户端，让配置切换、编辑与日志监控更快速、更轻松。",
     creditsTitle: "开源致谢",
     credits: {

@@ -25,7 +25,6 @@ export const en = {
   },
   profiles: {
     title: "Profiles",
-    subtitle: "Manage sing-box JSON profiles",
     actions: {
       add: "Add"
     },
@@ -87,7 +86,6 @@ export const en = {
   },
   nodes: {
     title: "Nodes",
-    subtitle: "Select proxy nodes and test connection latency",
     searchPlaceholder: "Search nodes...",
     selected: "Selected",
     countOne: "{{count}} node",
@@ -128,7 +126,6 @@ export const en = {
   },
   logs: {
     title: "Logs",
-    subtitle: "Real-time sing-box runtime output",
     entryCountOne: "{{count}} entry",
     entryCountOther: "{{count}} entries",
     filterAriaLabel: "Log level filter",
@@ -147,7 +144,6 @@ export const en = {
   },
   settings: {
     title: "Settings",
-    subtitle: "Customize application preferences",
     actions: {
       resetDefaults: "Reset defaults",
       applying: "Applying...",
@@ -194,7 +190,6 @@ export const en = {
   },
   about: {
     title: "About",
-    subtitle: "Application details and open source acknowledgements",
     description:
       "A lightweight desktop GUI for sing-box, built to keep profile switching, editing, and log monitoring fast and effortless.",
     creditsTitle: "Open Source Acknowledgements",
