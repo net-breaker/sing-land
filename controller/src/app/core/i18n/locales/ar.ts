@@ -18,7 +18,7 @@ export const ar: TranslationSchema = {
   },
   nav: {
     ariaLabel: "التنقل الرئيسي",
-    profiles: "ملفات التعريف",
+    home: "الرئيسية",
     nodes: "العُقد",
     rules: "القواعد",
     connections: "الاتصالات",
@@ -36,6 +36,40 @@ export const ar: TranslationSchema = {
     maximize: "تكبير",
     restore: "استعادة",
     close: "إغلاق"
+  },
+  home: {
+    title: "الرئيسية",
+    status: {
+      running: "قيد التشغيل",
+      starting: "جارٍ التشغيل...",
+      stopping: "جارٍ الإيقاف...",
+      stopped: "متوقف"
+    },
+    traffic: {
+      title: "حركة البيانات المباشرة",
+      ariaLabel: "مخطط سرعة التنزيل والرفع المباشرة",
+      idle: "خامل",
+      idleHint: "شغّل sing-box لمراقبة حركة البيانات المباشرة"
+    },
+    metrics: {
+      downloadTotal: "إجمالي التنزيل",
+      uploadTotal: "إجمالي الرفع",
+      activeConnections: "الاتصالات النشطة",
+      viewConnections: "عرض الاتصالات",
+      memory: "استخدام الذاكرة",
+      coreMemory: "نواة sing-box"
+    },
+    settings: {
+      title: "إعدادات الوكيل السريعة",
+      more: "المزيد من الإعدادات",
+      systemProxyShort: "توجيه حركة النظام عبر الوكيل المحلي",
+      tunShort: "التقاط جميع حركة البيانات عبر واجهة افتراضية",
+      portShort: "منفذ HTTP وSOCKS المحلي",
+      allowLanShort: "السماح لأجهزة الشبكة المحلية بالاتصال"
+    },
+    profiles: {
+      title: "ملفات التعريف"
+    }
   },
   profiles: {
     title: "ملفات التعريف",
@@ -122,8 +156,8 @@ export const ar: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "خدمة الوكيل غير قيد التشغيل",
-      stoppedHint: "اختر ملف تعريف وفعّله من صفحة ملفات التعريف أولاً.",
-      goProfiles: "الانتقال إلى ملفات التعريف",
+      stoppedHint: "اختر ملف تعريف وفعّله من الصفحة الرئيسية أولاً.",
+      goHome: "الانتقال إلى الرئيسية",
       connectingTitle: "جارٍ الاتصال بـ sing-box...",
       connectingHint: "جارٍ تحميل مجموعات الوكيل والعُقد المتاحة.",
       errorTitle: "تعذّر تحميل العُقد",
@@ -256,8 +290,8 @@ export const ar: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "خدمة الوكيل غير قيد التشغيل",
-      stoppedHint: "شغّل sing-box من صفحة ملفات التعريف لاستعراض قواعد التوجيه النشطة.",
-      goProfiles: "الانتقال إلى ملفات التعريف",
+      stoppedHint: "شغّل sing-box من الصفحة الرئيسية لاستعراض قواعد التوجيه النشطة.",
+      goHome: "الانتقال إلى الرئيسية",
       connectingTitle: "جارٍ الاتصال بـ sing-box...",
       connectingHint: "جارٍ تحميل قواعد التوجيه النشطة من sing-box.",
       errorTitle: "تعذّر تحميل القواعد النشطة",
@@ -269,7 +303,7 @@ export const ar: TranslationSchema = {
       noRuleSetsTitle: "لا توجد مجموعات قواعد مهيأة",
       noRuleSetsHint: "ملف التعريف النشط لا يعرّف أي إدخالات تحت route.rule_set.",
       noProfileTitle: "لم يتم اختيار ملف تعريف نشط",
-      noProfileHint: "اختر ملف تعريف من صفحة ملفات التعريف لعرض مجموعات القواعد المهيأة فيه.",
+      noProfileHint: "اختر ملف تعريف من الصفحة الرئيسية لعرض مجموعات القواعد المهيأة فيه.",
       noSearchResultsTitle: "لا توجد نتائج مطابقة",
       noSearchResultsHint: "جرّب تعديل عامل التصفية أو مسح كلمة البحث."
     },
@@ -341,8 +375,8 @@ export const ar: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "خدمة الوكيل غير قيد التشغيل",
-      stoppedHint: "اختر ملف تعريف وفعّله من صفحة ملفات التعريف أولاً.",
-      goProfiles: "الانتقال إلى ملفات التعريف",
+      stoppedHint: "اختر ملف تعريف وفعّله من الصفحة الرئيسية أولاً.",
+      goHome: "الانتقال إلى الرئيسية",
       connectingTitle: "جارٍ الاتصال بـ sing-box...",
       connectingHint: "جارٍ تحميل اتصالات الشبكة المباشرة.",
       errorTitle: "تعذّر تحميل الاتصالات",

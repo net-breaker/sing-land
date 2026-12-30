@@ -1,0 +1,84 @@
+<div class="traffic-card aether-card" [class.is-idle]="!running()">
+  <div class="traffic-head">
+    <div class="traffic-title-group">
+      <span class="traffic-title">{{ "home.traffic.title" | t }}</span>
+      @if (!running()) {
+        <span class="status-pill muted">{{ "home.traffic.idle" | t }}</span>
+      }
+    </div>
+
+    <div class="traffic-legend">
+      <span class="speed-item speed-down">
+        <span class="speed-dot" aria-hidden="true"></span>
+        <span class="speed-arrow">↓</span>
+        <span class="speed-value">{{ formatSpeed(downloadSpeed()) }}</span>
+      </span>
+      <span class="speed-item speed-up">
+        <span class="speed-dot" aria-hidden="true"></span>
+        <span class="speed-arrow">↑</span>
+        <span class="speed-value">{{ formatSpeed(uploadSpeed()) }}</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="traffic-canvas">
+    <svg
+      class="traffic-svg"
+      [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
+      preserveAspectRatio="none"
+      role="img"
+      [attr.aria-label]="'home.traffic.ariaLabel' | t"
+    >
+      <defs>
+        <linearGradient id="home-dl-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--good-dot)" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="var(--good-dot)" stop-opacity="0.01" />
+        </linearGradient>
+        <linearGradient id="home-ul-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.01" />
+        </linearGradient>
+      </defs>
+
+      <line
+        class="grid-line"
+        x1="0"
+        [attr.y1]="padTop"
+        [attr.x2]="chartWidth"
+        [attr.y2]="padTop"
+      />
+      <line
+        class="grid-line"
+        x1="0"
+        [attr.y1]="midY"
+        [attr.x2]="chartWidth"
+        [attr.y2]="midY"
+      />
+      <line
+        class="grid-line grid-baseline"
+        x1="0"
+        [attr.y1]="baselineY"
+        [attr.x2]="chartWidth"
+        [attr.y2]="baselineY"
+      />
+
+      @if (running()) {
+        <path class="area-down" [attr.d]="downloadAreaPath()" fill="url(#home-dl-grad)" />
+        <path class="area-up" [attr.d]="uploadAreaPath()" fill="url(#home-ul-grad)" />
+        <path class="line-up" [attr.d]="uploadLinePath()" />
+        <path class="line-down" [attr.d]="downloadLinePath()" />
+      }
+    </svg>
+
+    <div class="scale-labels" aria-hidden="true">
+      <span class="scale-label">{{ maxScaleLabel() }}</span>
+      <span class="scale-label">{{ midScaleLabel() }}</span>
+    </div>
+
+    @if (!running()) {
+      <div class="idle-overlay">
+        <span>{{ "home.traffic.idleHint" | t }}</span>
+      </div>
+    }
+  </div>
+</div>

@@ -18,7 +18,7 @@ export const hi: TranslationSchema = {
   },
   nav: {
     ariaLabel: "मुख्य नेविगेशन",
-    profiles: "प्रोफ़ाइल",
+    home: "होम",
     nodes: "नोड्स",
     rules: "नियम",
     connections: "कनेक्शन",
@@ -36,6 +36,40 @@ export const hi: TranslationSchema = {
     maximize: "बड़ा करें",
     restore: "पुनर्स्थापित करें",
     close: "बंद करें"
+  },
+  home: {
+    title: "होम",
+    status: {
+      running: "चल रहा है",
+      starting: "शुरू हो रहा है...",
+      stopping: "रुक रहा है...",
+      stopped: "रुका हुआ"
+    },
+    traffic: {
+      title: "रियल-टाइम ट्रैफ़िक",
+      ariaLabel: "रियल-टाइम डाउनलोड और अपलोड गति चार्ट",
+      idle: "निष्क्रिय",
+      idleHint: "लाइव ट्रैफ़िक देखने के लिए sing-box शुरू करें"
+    },
+    metrics: {
+      downloadTotal: "कुल डाउनलोड",
+      uploadTotal: "कुल अपलोड",
+      activeConnections: "सक्रिय कनेक्शन",
+      viewConnections: "कनेक्शन देखें",
+      memory: "मेमोरी उपयोग",
+      coreMemory: "sing-box कोर"
+    },
+    settings: {
+      title: "त्वरित प्रॉक्सी सेटिंग्स",
+      more: "अधिक सेटिंग्स",
+      systemProxyShort: "स्थानीय प्रॉक्सी से सिस्टम ट्रैफ़िक रूट करें",
+      tunShort: "वर्चुअल इंटरफ़ेस से सभी ट्रैफ़िक कैप्चर करें",
+      portShort: "स्थानीय HTTP और SOCKS पोर्ट",
+      allowLanShort: "LAN डिवाइस को कनेक्ट करने दें"
+    },
+    profiles: {
+      title: "प्रोफ़ाइल"
+    }
   },
   profiles: {
     title: "प्रोफ़ाइल",
@@ -122,8 +156,8 @@ export const hi: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "प्रॉक्सी सेवा नहीं चल रही है",
-      stoppedHint: "पहले प्रोफ़ाइल पृष्ठ पर एक प्रोफ़ाइल चुनें और सक्रिय करें।",
-      goProfiles: "प्रोफ़ाइल पर जाएँ",
+      stoppedHint: "पहले होम पृष्ठ पर एक प्रोफ़ाइल चुनें और सक्रिय करें।",
+      goHome: "होम पर जाएँ",
       connectingTitle: "sing-box से कनेक्ट हो रहा है...",
       connectingHint: "प्रॉक्सी समूह और उपलब्ध नोड्स लोड हो रहे हैं।",
       errorTitle: "नोड्स लोड करने में असमर्थ",
@@ -256,8 +290,8 @@ export const hi: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "प्रॉक्सी सेवा नहीं चल रही है",
-      stoppedHint: "लाइव सक्रिय रूटिंग नियमों की जाँच के लिए प्रोफ़ाइल से sing-box शुरू करें।",
-      goProfiles: "प्रोफ़ाइल पर जाएँ",
+      stoppedHint: "लाइव सक्रिय रूटिंग नियमों की जाँच के लिए होम से sing-box शुरू करें।",
+      goHome: "होम पर जाएँ",
       connectingTitle: "sing-box से कनेक्ट हो रहा है...",
       connectingHint: "sing-box से सक्रिय रूटिंग नियम लोड हो रहे हैं।",
       errorTitle: "सक्रिय नियम लोड करने में असमर्थ",
@@ -269,7 +303,7 @@ export const hi: TranslationSchema = {
       noRuleSetsTitle: "कोई रूल सेट कॉन्फ़िगर नहीं है",
       noRuleSetsHint: "सक्रिय प्रोफ़ाइल में route.rule_set के अंतर्गत कोई प्रविष्टि परिभाषित नहीं है।",
       noProfileTitle: "कोई सक्रिय प्रोफ़ाइल चयनित नहीं",
-      noProfileHint: "इसके कॉन्फ़िगर किए गए रूल सेट देखने के लिए प्रोफ़ाइल पृष्ठ पर एक प्रोफ़ाइल चुनें।",
+      noProfileHint: "इसके कॉन्फ़िगर किए गए रूल सेट देखने के लिए होम पृष्ठ पर एक प्रोफ़ाइल चुनें।",
       noSearchResultsTitle: "कोई मिलान करने वाला परिणाम नहीं",
       noSearchResultsHint: "अपना फ़िल्टर या खोज शब्द बदलने या साफ़ करने का प्रयास करें।"
     },
@@ -341,8 +375,8 @@ export const hi: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "प्रॉक्सी सेवा नहीं चल रही है",
-      stoppedHint: "पहले प्रोफ़ाइल पृष्ठ पर एक प्रोफ़ाइल चुनें और सक्रिय करें।",
-      goProfiles: "प्रोफ़ाइल पर जाएँ",
+      stoppedHint: "पहले होम पृष्ठ पर एक प्रोफ़ाइल चुनें और सक्रिय करें।",
+      goHome: "होम पर जाएँ",
       connectingTitle: "sing-box से कनेक्ट हो रहा है...",
       connectingHint: "लाइव नेटवर्क कनेक्शन लोड हो रहे हैं।",
       errorTitle: "कनेक्शन लोड करने में असमर्थ",

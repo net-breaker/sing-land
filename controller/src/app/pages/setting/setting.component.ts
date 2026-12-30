@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from "@angular/core";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { LanguagePreference } from "src/app/core/i18n/i18n.types";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
@@ -6,8 +6,6 @@ import { ConfigManager } from "src/app/core/manager/config.manager";
 import { AutostartService } from "src/app/core/service/autostart.service";
 import {
   DEFAULT_PROXY_SETTINGS,
-  PROXY_MODES,
-  ProxyMode,
   ProxySettings,
   ProxySettingsService,
   TunStack,
@@ -69,7 +67,6 @@ export class SettingComponent implements OnInit {
       this.proxySettingsService.errorMessage()
   );
 
-  readonly proxyModes = PROXY_MODES;
   readonly tunStacks = TUN_STACKS;
 
   readonly proxyMode = this.proxySettingsService.mode;
@@ -81,7 +78,15 @@ export class SettingComponent implements OnInit {
   readonly tunStrictRoute = signal<boolean>(DEFAULT_PROXY_SETTINGS.tun.strictRoute);
   readonly mtuInput = signal<string>(String(DEFAULT_PROXY_SETTINGS.tun.mtu));
 
-  private userEdited = false;
+  private portFocused = false;
+  private mtuFocused = false;
+
+  constructor() {
+    effect(() => {
+      const current = this.proxySettingsService.settings();
+      this.syncDraftFromSettings(current);
+    });
+  }
 
   readonly systemLanguageLabel = computed(() => {
     const detected = this.i18n.systemLocale();
@@ -133,8 +138,7 @@ export class SettingComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.syncDraftFromSettings(this.proxySettingsService.settings());
-    void this.loadProxySettings();
+    void this.proxySettingsService.load();
     void this.autostartService.load();
     void this.updaterService.loadSettings();
   }
@@ -171,18 +175,18 @@ export class SettingComponent implements OnInit {
     input.checked = saved.includePrerelease;
   }
 
-  onProxyModeSelect(mode: ProxyMode): void {
-    void this.proxySettingsService.setMode(mode, { showFeedback: true });
+  onPortFocus(): void {
+    this.portFocused = true;
   }
 
-  modeLabel(mode: ProxyMode): string {
-    return this.i18n.t(`settings.proxy.modes.${mode}`);
+  onPortBlur(): void {
+    this.portFocused = false;
+    this.onNumberCommit();
   }
 
   onPortInput(event: Event): void {
     const input = event.target as HTMLInputElement | null;
     if (!input) return;
-    this.userEdited = true;
     this.portInput.set(input.value);
     this.scheduleAutoApply(INPUT_DEBOUNCE_MS);
   }
@@ -190,24 +194,13 @@ export class SettingComponent implements OnInit {
   onAllowLanChange(event: Event): void {
     const input = event.target as HTMLInputElement | null;
     if (!input) return;
-    this.userEdited = true;
     this.allowLan.set(input.checked);
     this.scheduleAutoApply(TOGGLE_DEBOUNCE_MS);
-  }
-
-  async onSystemProxyChange(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement | null;
-    if (!input) return;
-    const actual = await this.proxySettingsService.setSystemProxy(input.checked, {
-      showFeedback: true
-    });
-    input.checked = actual;
   }
 
   onTunEnabledChange(event: Event): void {
     const input = event.target as HTMLInputElement | null;
     if (!input) return;
-    this.userEdited = true;
     this.tunEnabled.set(input.checked);
     if (!input.checked && this.parsedMtu() === null) {
       this.mtuInput.set(String(this.proxySettingsService.settings().tun.mtu));
@@ -217,7 +210,6 @@ export class SettingComponent implements OnInit {
 
   onTunStackSelect(stack: TunStack): void {
     if (!this.tunEnabled()) return;
-    this.userEdited = true;
     this.tunStack.set(stack);
     this.scheduleAutoApply(TOGGLE_DEBOUNCE_MS);
   }
@@ -225,15 +217,22 @@ export class SettingComponent implements OnInit {
   onTunStrictRouteChange(event: Event): void {
     const input = event.target as HTMLInputElement | null;
     if (!input) return;
-    this.userEdited = true;
     this.tunStrictRoute.set(input.checked);
     this.scheduleAutoApply(TOGGLE_DEBOUNCE_MS);
+  }
+
+  onMtuFocus(): void {
+    this.mtuFocused = true;
+  }
+
+  onMtuBlur(): void {
+    this.mtuFocused = false;
+    this.onNumberCommit();
   }
 
   onMtuInput(event: Event): void {
     const input = event.target as HTMLInputElement | null;
     if (!input) return;
-    this.userEdited = true;
     this.mtuInput.set(input.value);
     this.scheduleAutoApply(INPUT_DEBOUNCE_MS);
   }
@@ -245,7 +244,8 @@ export class SettingComponent implements OnInit {
   }
 
   onResetDefaults(): void {
-    this.userEdited = true;
+    this.portFocused = false;
+    this.mtuFocused = false;
     this.syncDraftFromSettings(DEFAULT_PROXY_SETTINGS);
     this.proxySettingsService.scheduleApply(DEFAULT_PROXY_SETTINGS, 0);
   }
@@ -264,19 +264,16 @@ export class SettingComponent implements OnInit {
     this.proxySettingsService.scheduleApply(draft, debounceMs);
   }
 
-  private async loadProxySettings(): Promise<void> {
-    const loaded = await this.proxySettingsService.load();
-    if (!this.userEdited) {
-      this.syncDraftFromSettings(loaded);
-    }
-  }
-
   private syncDraftFromSettings(source: ProxySettings): void {
-    this.portInput.set(String(source.port));
+    if (!this.portFocused) {
+      this.portInput.set(String(source.port));
+    }
     this.allowLan.set(source.allowLan);
     this.tunEnabled.set(source.tun.enabled);
     this.tunStack.set(source.tun.stack);
     this.tunStrictRoute.set(source.tun.strictRoute);
-    this.mtuInput.set(String(source.tun.mtu));
+    if (!this.mtuFocused) {
+      this.mtuInput.set(String(source.tun.mtu));
+    }
   }
 }

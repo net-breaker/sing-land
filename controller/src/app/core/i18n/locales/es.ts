@@ -18,7 +18,7 @@ export const es: TranslationSchema = {
   },
   nav: {
     ariaLabel: "Navegación principal",
-    profiles: "Perfiles",
+    home: "Inicio",
     nodes: "Nodos",
     rules: "Reglas",
     connections: "Conexiones",
@@ -36,6 +36,40 @@ export const es: TranslationSchema = {
     maximize: "Maximizar",
     restore: "Restaurar",
     close: "Cerrar"
+  },
+  home: {
+    title: "Inicio",
+    status: {
+      running: "En ejecución",
+      starting: "Iniciando...",
+      stopping: "Deteniendo...",
+      stopped: "Detenido"
+    },
+    traffic: {
+      title: "Tráfico en tiempo real",
+      ariaLabel: "Gráfico de velocidad de descarga y subida en tiempo real",
+      idle: "Inactivo",
+      idleHint: "Inicia sing-box para ver el tráfico en tiempo real"
+    },
+    metrics: {
+      downloadTotal: "Descarga total",
+      uploadTotal: "Subida total",
+      activeConnections: "Conexiones activas",
+      viewConnections: "Ver conexiones",
+      memory: "Uso de memoria",
+      coreMemory: "Núcleo sing-box"
+    },
+    settings: {
+      title: "Ajustes rápidos de proxy",
+      more: "Más ajustes",
+      systemProxyShort: "Enrutar tráfico del sistema por proxy local",
+      tunShort: "Capturar todo el tráfico mediante interfaz virtual",
+      portShort: "Puerto local HTTP y SOCKS",
+      allowLanShort: "Permitir conexiones desde la LAN"
+    },
+    profiles: {
+      title: "Perfiles"
+    }
   },
   profiles: {
     title: "Perfiles",
@@ -122,8 +156,8 @@ export const es: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "El servicio proxy no está en ejecución",
-      stoppedHint: "Selecciona y activa primero un perfil en la página de Perfiles.",
-      goProfiles: "Ir a Perfiles",
+      stoppedHint: "Selecciona y activa primero un perfil en la página de Inicio.",
+      goHome: "Ir a Inicio",
       connectingTitle: "Conectando con sing-box...",
       connectingHint: "Cargando grupos proxy y nodos disponibles.",
       errorTitle: "No se pudieron cargar los nodos",
@@ -256,8 +290,8 @@ export const es: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "El servicio proxy no está en ejecución",
-      stoppedHint: "Inicia sing-box desde Perfiles para inspeccionar las reglas de enrutamiento activas.",
-      goProfiles: "Ir a Perfiles",
+      stoppedHint: "Inicia sing-box desde Inicio para inspeccionar las reglas de enrutamiento activas.",
+      goHome: "Ir a Inicio",
       connectingTitle: "Conectando con sing-box...",
       connectingHint: "Cargando reglas de enrutamiento activas desde sing-box.",
       errorTitle: "No se pudieron cargar las reglas activas",
@@ -269,7 +303,7 @@ export const es: TranslationSchema = {
       noRuleSetsTitle: "No hay conjuntos de reglas configurados",
       noRuleSetsHint: "El perfil activo no define ninguna entrada en route.rule_set.",
       noProfileTitle: "No hay ningún perfil activo seleccionado",
-      noProfileHint: "Selecciona un perfil en la página de Perfiles para ver sus conjuntos de reglas.",
+      noProfileHint: "Selecciona un perfil en la página de Inicio para ver sus conjuntos de reglas.",
       noSearchResultsTitle: "No se encontraron resultados",
       noSearchResultsHint: "Prueba ajustando o borrando tu filtro o búsqueda."
     },
@@ -341,8 +375,8 @@ export const es: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "El servicio proxy no está en ejecución",
-      stoppedHint: "Selecciona y activa primero un perfil en la página de Perfiles.",
-      goProfiles: "Ir a Perfiles",
+      stoppedHint: "Selecciona y activa primero un perfil en la página de Inicio.",
+      goHome: "Ir a Inicio",
       connectingTitle: "Conectando con sing-box...",
       connectingHint: "Cargando conexiones de red en tiempo real.",
       errorTitle: "No se pudieron cargar las conexiones",

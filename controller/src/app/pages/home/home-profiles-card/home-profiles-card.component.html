@@ -1,0 +1,152 @@
+<div class="section-group">
+  <div class="section-head">
+    <div class="section-title-row">
+      <span class="section-label">{{ "home.profiles.title" | t }}</span>
+      <span class="status-pill muted count-pill">{{ profiles().length }}</span>
+    </div>
+
+    <button type="button" class="btn btn-sm btn-primary" (click)="addProfile.emit()">
+      <app-icon name="plus" [size]="14" />
+      <span>{{ "profiles.actions.add" | t }}</span>
+    </button>
+  </div>
+
+  <div class="profiles-card aether-card">
+    @if (profiles().length === 0) {
+      <div class="empty-dropzone">
+        <div class="empty-badge">
+          <app-icon name="upload" [size]="18" />
+        </div>
+        <div class="empty-title">{{ "profiles.empty.title" | t }}</div>
+        <div class="empty-hint">{{ "profiles.empty.hint" | t }}</div>
+        <button type="button" class="btn btn-sm btn-primary empty-btn" (click)="addProfile.emit()">
+          <app-icon name="plus" [size]="14" />
+          <span>{{ "profiles.empty.add" | t }}</span>
+        </button>
+      </div>
+    } @else {
+      <div class="profiles-list" role="listbox" [attr.aria-label]="'home.profiles.title' | t">
+        @for (profile of profiles(); track profile.id) {
+          <div
+            class="profile-row"
+            role="option"
+            tabindex="0"
+            [attr.aria-selected]="isSelected(profile)"
+            [class.active]="isSelected(profile)"
+            [class.loading]="selectingId() === profile.id"
+            (click)="selectProfile(profile)"
+            (keydown.enter)="selectProfile(profile)"
+            (keydown.space)="$event.preventDefault(); selectProfile(profile)"
+          >
+            <div class="row-indicator" aria-hidden="true">
+              @if (selectingId() === profile.id) {
+                <span class="row-spinner"></span>
+              } @else if (isSelected(profile)) {
+                <span class="indicator-dot active">
+                  <app-icon name="check" [size]="11" />
+                </span>
+              } @else {
+                <span class="indicator-dot"></span>
+              }
+            </div>
+
+            <div class="row-main">
+              <div class="row-title-line">
+                <span
+                  class="row-name"
+                  [appTooltip]="profile.name"
+                  [appTooltipWhenTruncated]="true"
+                >
+                  {{ profile.name }}
+                </span>
+                @if (isSelected(profile)) {
+                  <span class="status-pill good active-pill">{{ "profiles.item.active" | t }}</span>
+                }
+              </div>
+              <div class="row-meta">{{ profileTimestamp(profile) | durationTime }}</div>
+            </div>
+
+            <div class="row-actions">
+              <button
+                type="button"
+                class="btn btn-ghost btn-icon row-action-btn"
+                [appTooltip]="'profiles.menu.openInEditor' | t"
+                [attr.aria-label]="'profiles.menu.openInEditor' | t"
+                (click)="onOpenInEditor($event, profile)"
+              >
+                <app-icon name="code" [size]="14" />
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost btn-icon row-action-btn"
+                [appTooltip]="'profiles.menu.rename' | t"
+                [attr.aria-label]="'profiles.menu.rename' | t"
+                (click)="onOpenRename($event, profile)"
+              >
+                <app-icon name="edit" [size]="14" />
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost btn-icon row-action-btn row-action-danger"
+                [appTooltip]="'profiles.menu.delete' | t"
+                [attr.aria-label]="'profiles.menu.delete' | t"
+                (click)="onOpenDelete($event, profile)"
+              >
+                <app-icon name="trash" [size]="14" />
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<app-modal
+  [open]="renameTarget() !== null"
+  [title]="'profiles.renameModal.title' | t"
+  [okText]="'profiles.menu.rename' | t"
+  [cancelText]="'common.cancel' | t"
+  width="400px"
+  (confirmed)="confirmRename()"
+  (cancelled)="cancelRename()"
+>
+  <form class="aether-form" (submit)="onRenameSubmit($event)">
+    <div class="form-field rename-field">
+      <label class="form-label" for="home-profile-rename">
+        {{ "profiles.form.name" | t }}<span class="req">*</span>
+      </label>
+      <input
+        #renameInput
+        id="home-profile-rename"
+        type="text"
+        class="field-input"
+        [class.invalid]="showRenameError()"
+        [value]="renameValue()"
+        [placeholder]="'profiles.form.namePlaceholder' | t"
+        (input)="onRenameInput($event)"
+        (blur)="renameTouched.set(true)"
+      />
+      @if (showRenameError()) {
+        <div class="field-tip error">{{ renameError() }}</div>
+      }
+    </div>
+  </form>
+</app-modal>
+
+<app-modal
+  [open]="deleteTarget() !== null"
+  [title]="'profiles.deleteModal.title' | t"
+  [subtitle]="'profiles.deleteModal.subtitle' | t"
+  [okText]="'common.delete' | t"
+  [cancelText]="'common.cancel' | t"
+  [okDanger]="true"
+  [okLoading]="deleting()"
+  width="400px"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+>
+  <p class="delete-copy">
+    {{ "profiles.deleteModal.confirmPrefix" | t }}<strong>{{ deleteTarget()?.name }}</strong>{{ "profiles.deleteModal.confirmSuffix" | t }}
+  </p>
+</app-modal>

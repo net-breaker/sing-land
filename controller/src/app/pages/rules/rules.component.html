@@ -164,7 +164,7 @@
               </div>
               <div class="state-title">{{ "rules.empty.stoppedTitle" | t }}</div>
               <div class="state-hint">{{ "rules.empty.stoppedHint" | t }}</div>
-              <a class="btn btn-primary" routerLink="/profiles">{{ "rules.empty.goProfiles" | t }}</a>
+              <a class="btn btn-primary" routerLink="/home">{{ "rules.empty.goHome" | t }}</a>
             </div>
           }
 
@@ -383,11 +383,11 @@
         @if (!rulesService.hasSelectedProfile()) {
           <div class="rules-state aether-card">
             <div class="state-icon">
-              <app-icon name="profiles" [size]="22" />
+              <app-icon name="home" [size]="22" />
             </div>
             <div class="state-title">{{ "rules.empty.noProfileTitle" | t }}</div>
             <div class="state-hint">{{ "rules.empty.noProfileHint" | t }}</div>
-            <a class="btn btn-primary" routerLink="/profiles">{{ "rules.empty.goProfiles" | t }}</a>
+            <a class="btn btn-primary" routerLink="/home">{{ "rules.empty.goHome" | t }}</a>
           </div>
         } @else if (rulesService.profileOverviewError(); as err) {
           <div class="rules-state aether-card">

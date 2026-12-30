@@ -137,7 +137,10 @@ export class ConnectionsComponent {
 
   constructor() {
     const release = this.connectionsService.activate();
-    this.destroyRef.onDestroy(release);
+    this.destroyRef.onDestroy(() => {
+      this.connectionsService.setPaused(false);
+      release();
+    });
   }
 
   setTab(tab: ConnectionsTab): void {

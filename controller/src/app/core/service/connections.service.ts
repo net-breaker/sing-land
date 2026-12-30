@@ -34,7 +34,14 @@ export interface ConnectionDto {
 export interface ConnectionsSnapshotDto {
   downloadTotal: number;
   uploadTotal: number;
+  memory?: number;
   connections: ConnectionDto[];
+}
+
+export interface TrafficSample {
+  download: number;
+  upload: number;
+  timestamp: number;
 }
 
 export interface ConnectionRecord {
@@ -66,6 +73,7 @@ export type ConnectionsViewState = "stopped" | "connecting" | "ready" | "error";
 
 const POLL_INTERVAL_MS = 1000;
 const MAX_CLOSED_CONNECTIONS = 200;
+const MAX_SPEED_HISTORY = 40;
 const STARTUP_RETRY_DELAYS_MS = [250, 400, 600, 900, 1200];
 
 function sleep(ms: number): Promise<void> {
@@ -185,6 +193,8 @@ export class ConnectionsService {
   readonly uploadTotal = signal<number>(0);
   readonly downloadSpeed = signal<number>(0);
   readonly uploadSpeed = signal<number>(0);
+  readonly memory = signal<number>(0);
+  readonly speedHistory = signal<readonly TrafficSample[]>([]);
   readonly paused = signal<boolean>(false);
   readonly loading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
@@ -256,7 +266,11 @@ export class ConnectionsService {
   }
 
   togglePause(): void {
-    const next = !this.paused();
+    this.setPaused(!this.paused());
+  }
+
+  setPaused(next: boolean): void {
+    if (this.paused() === next) return;
     this.paused.set(next);
     if (next) {
       this.clearPollTimer();
@@ -373,6 +387,8 @@ export class ConnectionsService {
     this.uploadTotal.set(0);
     this.downloadSpeed.set(0);
     this.uploadSpeed.set(0);
+    this.memory.set(0);
+    this.speedHistory.set([]);
     this.paused.set(false);
     this.loading.set(false);
     this.error.set(null);
@@ -486,21 +502,34 @@ export class ConnectionsService {
 
     const dlTotal = snapshot.downloadTotal ?? 0;
     const ulTotal = snapshot.uploadTotal ?? 0;
+    const memory = snapshot.memory ?? 0;
     const countersReset =
       this.lastSnapshotTimeMs !== null &&
       (dlTotal < this.lastDownloadTotal || ulTotal < this.lastUploadTotal);
 
+    let nextDownloadSpeed = 0;
+    let nextUploadSpeed = 0;
+
     if (countersReset) {
       this.prevActiveById.clear();
       this.closedConnections.set([]);
-      this.downloadSpeed.set(0);
-      this.uploadSpeed.set(0);
+      this.speedHistory.set([]);
     } else if (elapsedSec > 0) {
-      this.downloadSpeed.set(Math.max(0, Math.round((dlTotal - this.lastDownloadTotal) / elapsedSec)));
-      this.uploadSpeed.set(Math.max(0, Math.round((ulTotal - this.lastUploadTotal) / elapsedSec)));
-    } else {
-      this.downloadSpeed.set(0);
-      this.uploadSpeed.set(0);
+      nextDownloadSpeed = Math.max(0, Math.round((dlTotal - this.lastDownloadTotal) / elapsedSec));
+      nextUploadSpeed = Math.max(0, Math.round((ulTotal - this.lastUploadTotal) / elapsedSec));
+    }
+
+    this.downloadSpeed.set(nextDownloadSpeed);
+    this.uploadSpeed.set(nextUploadSpeed);
+    this.memory.set(memory);
+
+    if (elapsedSec > 0 && !countersReset) {
+      const history = this.speedHistory();
+      const nextHistory =
+        history.length >= MAX_SPEED_HISTORY
+          ? [...history.slice(history.length - MAX_SPEED_HISTORY + 1), { download: nextDownloadSpeed, upload: nextUploadSpeed, timestamp: now }]
+          : [...history, { download: nextDownloadSpeed, upload: nextUploadSpeed, timestamp: now }];
+      this.speedHistory.set(nextHistory);
     }
 
     this.downloadTotal.set(dlTotal);

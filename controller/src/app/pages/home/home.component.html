@@ -1,0 +1,217 @@
+<section class="page-shell">
+  <header class="page-head" [class.blur]="dragging()">
+    <div class="page-title-group home-title-row">
+      <h1>{{ "home.title" | t }}</h1>
+      <span class="status-pill" [class]="statusTone()">
+        @if (statusTone() === "info") {
+          <span class="inline-spinner" aria-hidden="true"></span>
+        } @else {
+          <span class="status-dot" aria-hidden="true"></span>
+        }
+        <span>{{ statusLabel() }}</span>
+      </span>
+    </div>
+
+    <div class="page-actions">
+      @if (applying()) {
+        <span class="status-pill info">
+          <span class="inline-spinner" aria-hidden="true"></span>
+          <span>{{ "settings.actions.applying" | t }}</span>
+        </span>
+      } @else if (proxySettingsService.savedFeedback()) {
+        <span class="status-pill good">
+          <app-icon name="check" [size]="12" />
+          <span>{{ "settings.actions.saved" | t }}</span>
+        </span>
+      }
+    </div>
+  </header>
+
+  <div class="page-body" [class.blur]="dragging()">
+    <div class="home-stack">
+      @if (proxySettingsService.errorMessage(); as errMsg) {
+        <div class="home-error-banner" role="alert">
+          <app-icon name="warning" [size]="15" />
+          <span>{{ errMsg }}</span>
+        </div>
+      }
+
+      <div class="overview-grid">
+        <app-home-traffic-chart
+          [samples]="connectionsService.speedHistory()"
+          [downloadSpeed]="connectionsService.downloadSpeed()"
+          [uploadSpeed]="connectionsService.uploadSpeed()"
+          [running]="isRunning()"
+        />
+
+        <div class="kpi-grid">
+          <div class="kpi-tile aether-card">
+            <div class="kpi-label">{{ "home.metrics.downloadTotal" | t }}</div>
+            <div class="kpi-value">{{ formatBytes(connectionsService.downloadTotal()) }}</div>
+            <div class="kpi-sub kpi-down">↓ {{ formatSpeed(connectionsService.downloadSpeed()) }}</div>
+          </div>
+
+          <div class="kpi-tile aether-card">
+            <div class="kpi-label">{{ "home.metrics.uploadTotal" | t }}</div>
+            <div class="kpi-value">{{ formatBytes(connectionsService.uploadTotal()) }}</div>
+            <div class="kpi-sub kpi-up">↑ {{ formatSpeed(connectionsService.uploadSpeed()) }}</div>
+          </div>
+
+          <a class="kpi-tile kpi-tile-link aether-card" routerLink="/connections">
+            <div class="kpi-label">
+              <span>{{ "home.metrics.activeConnections" | t }}</span>
+              <app-icon name="connections" [size]="13" />
+            </div>
+            <div class="kpi-value">{{ activeConnectionsDisplay() }}</div>
+            <div class="kpi-sub">{{ "home.metrics.viewConnections" | t }}</div>
+          </a>
+
+          <div class="kpi-tile aether-card">
+            <div class="kpi-label">
+              <span>{{ "home.metrics.memory" | t }}</span>
+              <app-icon name="activity" [size]="13" />
+            </div>
+            <div class="kpi-value">{{ memoryDisplay() }}</div>
+            <div class="kpi-sub">{{ "home.metrics.coreMemory" | t }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-group">
+        <div class="section-head">
+          <span class="section-label">{{ "home.settings.title" | t }}</span>
+          <a class="more-link" routerLink="/setting">
+            <span>{{ "home.settings.more" | t }}</span>
+            <app-icon name="sliders" [size]="13" />
+          </a>
+        </div>
+
+        <div class="quick-settings-card aether-card">
+          <div class="quick-row quick-row-mode">
+            <div class="quick-info">
+              <span class="quick-title">{{ "settings.proxy.modeTitle" | t }}</span>
+              <span class="quick-desc">{{ "settings.proxy.modeDesc" | t }}</span>
+            </div>
+            <div
+              class="seg-bar"
+              role="radiogroup"
+              [attr.aria-label]="'settings.proxy.modeAriaLabel' | t"
+            >
+              @for (item of proxyModes; track item) {
+                <button
+                  type="button"
+                  class="seg-btn"
+                  role="radio"
+                  [attr.aria-checked]="proxySettingsService.mode() === item"
+                  [class.active]="proxySettingsService.mode() === item"
+                  [disabled]="proxySettingsService.switchingMode()"
+                  (click)="onProxyModeSelect(item)"
+                >
+                  {{ modeLabel(item) }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="quick-controls-grid">
+            <div class="quick-cell">
+              <div class="quick-info">
+                <label class="quick-title" for="home-system-proxy">
+                  {{ "settings.proxy.systemProxyTitle" | t }}
+                </label>
+                <span class="quick-desc">{{ "home.settings.systemProxyShort" | t }}</span>
+              </div>
+              <label class="toggle-switch">
+                <input
+                  id="home-system-proxy"
+                  type="checkbox"
+                  [checked]="proxySettingsService.systemProxy()"
+                  [disabled]="proxySettingsService.togglingSystemProxy()"
+                  (change)="onSystemProxyChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="quick-cell">
+              <div class="quick-info">
+                <label class="quick-title" for="home-tun-enabled">
+                  {{ "settings.tun.title" | t }}
+                </label>
+                <span class="quick-desc">{{ "home.settings.tunShort" | t }}</span>
+              </div>
+              <label class="toggle-switch">
+                <input
+                  id="home-tun-enabled"
+                  type="checkbox"
+                  [checked]="tunEnabled()"
+                  (change)="onTunEnabledChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="quick-cell">
+              <div class="quick-info">
+                <label class="quick-title" for="home-proxy-port">
+                  {{ "settings.proxy.portTitle" | t }}
+                </label>
+                @if (portInvalid()) {
+                  <span class="quick-error">{{ "settings.proxy.portError" | t }}</span>
+                } @else {
+                  <span class="quick-desc">{{ "home.settings.portShort" | t }}</span>
+                }
+              </div>
+              <input
+                id="home-proxy-port"
+                type="text"
+                inputmode="numeric"
+                class="field-input port-input"
+                [class.invalid]="portInvalid()"
+                [attr.aria-invalid]="portInvalid()"
+                [value]="portInput()"
+                placeholder="7890"
+                (focus)="onPortFocus()"
+                (input)="onPortInput($event)"
+                (blur)="onPortCommit()"
+                (keydown.enter)="onPortCommit()"
+              />
+            </div>
+
+            <div class="quick-cell">
+              <div class="quick-info">
+                <label class="quick-title" for="home-allow-lan">
+                  {{ "settings.proxy.allowLanTitle" | t }}
+                </label>
+                <span class="quick-desc">{{ "home.settings.allowLanShort" | t }}</span>
+              </div>
+              <label class="toggle-switch">
+                <input
+                  id="home-allow-lan"
+                  type="checkbox"
+                  [checked]="allowLan()"
+                  (change)="onAllowLanChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <app-home-profiles-card (addProfile)="selectProfileFiles()" />
+    </div>
+  </div>
+
+  @if (dragging()) {
+    <div class="drop-overlay">
+      <div class="drop-box aether-card">
+        <div class="drop-icon">
+          <app-icon name="upload" [size]="24" />
+        </div>
+        <div class="drop-title">{{ "profiles.drop.title" | t }}</div>
+        <div class="drop-hint">{{ "profiles.drop.hint" | t }}</div>
+      </div>
+    </div>
+  }
+</section>

@@ -16,7 +16,7 @@ export const en = {
   },
   nav: {
     ariaLabel: "Main navigation",
-    profiles: "Profiles",
+    home: "Home",
     nodes: "Nodes",
     rules: "Rules",
     connections: "Connections",
@@ -34,6 +34,40 @@ export const en = {
     maximize: "Maximize",
     restore: "Restore",
     close: "Close"
+  },
+  home: {
+    title: "Home",
+    status: {
+      running: "Running",
+      starting: "Starting...",
+      stopping: "Stopping...",
+      stopped: "Stopped"
+    },
+    traffic: {
+      title: "Real-time Traffic",
+      ariaLabel: "Real-time download and upload speed chart",
+      idle: "Idle",
+      idleHint: "Start sing-box to monitor live traffic"
+    },
+    metrics: {
+      downloadTotal: "Total Download",
+      uploadTotal: "Total Upload",
+      activeConnections: "Active Connections",
+      viewConnections: "View connections",
+      memory: "Memory Usage",
+      coreMemory: "sing-box core"
+    },
+    settings: {
+      title: "Quick Proxy Settings",
+      more: "More settings",
+      systemProxyShort: "Route OS traffic via local proxy",
+      tunShort: "Capture all traffic via virtual interface",
+      portShort: "Local HTTP & SOCKS port",
+      allowLanShort: "Allow devices on LAN to connect"
+    },
+    profiles: {
+      title: "Profiles"
+    }
   },
   profiles: {
     title: "Profiles",
@@ -120,8 +154,8 @@ export const en = {
     },
     empty: {
       stoppedTitle: "Proxy service is not running",
-      stoppedHint: "Select and activate a profile on the Profiles page first.",
-      goProfiles: "Go to Profiles",
+      stoppedHint: "Select and activate a profile on the Home page first.",
+      goHome: "Go to Home",
       connectingTitle: "Connecting to sing-box...",
       connectingHint: "Loading proxy groups and available nodes.",
       errorTitle: "Unable to load nodes",
@@ -254,8 +288,8 @@ export const en = {
     },
     empty: {
       stoppedTitle: "Proxy service is not running",
-      stoppedHint: "Start sing-box from Profiles to inspect live active routing rules.",
-      goProfiles: "Go to Profiles",
+      stoppedHint: "Start sing-box from Home to inspect live active routing rules.",
+      goHome: "Go to Home",
       connectingTitle: "Connecting to sing-box...",
       connectingHint: "Loading active routing rules from sing-box.",
       errorTitle: "Unable to load active rules",
@@ -267,7 +301,7 @@ export const en = {
       noRuleSetsTitle: "No rule sets configured",
       noRuleSetsHint: "The active profile does not define any entries under route.rule_set.",
       noProfileTitle: "No active profile selected",
-      noProfileHint: "Select a profile on the Profiles page to view its configured rule sets.",
+      noProfileHint: "Select a profile on the Home page to view its configured rule sets.",
       noSearchResultsTitle: "No matching results",
       noSearchResultsHint: "Try adjusting or clearing your filter or search keyword."
     },
@@ -339,8 +373,8 @@ export const en = {
     },
     empty: {
       stoppedTitle: "Proxy service is not running",
-      stoppedHint: "Select and activate a profile on the Profiles page first.",
-      goProfiles: "Go to Profiles",
+      stoppedHint: "Select and activate a profile on the Home page first.",
+      goHome: "Go to Home",
       connectingTitle: "Connecting to sing-box...",
       connectingHint: "Loading live network connections.",
       errorTitle: "Unable to load connections",

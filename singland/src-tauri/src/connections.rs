@@ -77,6 +77,8 @@ pub struct ConnectionsSnapshotDto {
     pub download_total: u64,
     #[serde(rename = "uploadTotal", default)]
     pub upload_total: u64,
+    #[serde(default)]
+    pub memory: u64,
     #[serde(default, deserialize_with = "deserialize_null_default")]
     pub connections: Vec<ConnectionDto>,
 }
@@ -182,6 +184,7 @@ mod tests {
         let snapshot: ConnectionsSnapshotDto = serde_json::from_str(raw).unwrap();
         assert_eq!(snapshot.download_total, 1_048_576);
         assert_eq!(snapshot.upload_total, 20_480);
+        assert_eq!(snapshot.memory, 33_554_432);
         assert_eq!(snapshot.connections.len(), 1);
 
         let conn = &snapshot.connections[0];
@@ -203,6 +206,7 @@ mod tests {
             "connections": null
         }"#;
         let snapshot: ConnectionsSnapshotDto = serde_json::from_str(raw).unwrap();
+        assert_eq!(snapshot.memory, 0);
         assert!(snapshot.connections.is_empty());
 
         let raw_item = r#"{

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 
 export type UiIconName =
+  | "home"
   | "profiles"
   | "nodes"
   | "endpoints"
@@ -9,6 +10,8 @@ export type UiIconName =
   | "logs"
   | "settings"
   | "about"
+  | "activity"
+  | "sliders"
   | "plus"
   | "edit"
   | "code"
@@ -55,6 +58,20 @@ export type UiIconName =
       aria-hidden="true"
     >
       @switch (name()) {
+        @case ("home") {
+          <path d="M3.25 9.25 10 3.5l6.75 5.75" />
+          <path d="M5.25 8v7.25a1.5 1.5 0 0 0 1.5 1.5h6.5a1.5 1.5 0 0 0 1.5-1.5V8" />
+          <path d="M8.25 16.75v-4.25a1 1 0 0 1 1-1h1.5a1 1 0 0 1 1 1v4.25" />
+        }
+        @case ("activity") {
+          <path d="M2.75 10.5h3.25l2-5.5 3.25 10 2.25-4.5h3.75" />
+        }
+        @case ("sliders") {
+          <path d="M3.5 5.75h13M3.5 10h13M3.5 14.25h13" />
+          <circle cx="7.25" cy="5.75" r="1.75" fill="var(--base)" />
+          <circle cx="12.75" cy="10" r="1.75" fill="var(--base)" />
+          <circle cx="8.75" cy="14.25" r="1.75" fill="var(--base)" />
+        }
         @case ("profiles") {
           <rect x="2.75" y="2.75" width="6.25" height="6.25" rx="1.75" />
           <rect x="11" y="2.75" width="6.25" height="6.25" rx="1.75" />

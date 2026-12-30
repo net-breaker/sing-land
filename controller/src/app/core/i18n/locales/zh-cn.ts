@@ -18,7 +18,7 @@ export const zhCN: TranslationSchema = {
   },
   nav: {
     ariaLabel: "主导航",
-    profiles: "配置管理",
+    home: "首页",
     nodes: "代理节点",
     rules: "分流规则",
     connections: "网络连接",
@@ -36,6 +36,40 @@ export const zhCN: TranslationSchema = {
     maximize: "最大化",
     restore: "还原",
     close: "关闭"
+  },
+  home: {
+    title: "首页",
+    status: {
+      running: "运行中",
+      starting: "启动中...",
+      stopping: "停止中...",
+      stopped: "已停止"
+    },
+    traffic: {
+      title: "实时流量",
+      ariaLabel: "实时下载与上传速率曲线",
+      idle: "未运行",
+      idleHint: "启动 sing-box 后将在此显示实时流量"
+    },
+    metrics: {
+      downloadTotal: "累计下载",
+      uploadTotal: "累计上传",
+      activeConnections: "活跃连接",
+      viewConnections: "查看连接详情",
+      memory: "内存占用",
+      coreMemory: "sing-box 内核"
+    },
+    settings: {
+      title: "代理设置",
+      more: "更多参数",
+      systemProxyShort: "自动配置系统代理",
+      tunShort: "通过虚拟网卡接管全部流量",
+      portShort: "本地 HTTP / SOCKS 端口",
+      allowLanShort: "允许同局域网设备连接"
+    },
+    profiles: {
+      title: "配置文件"
+    }
   },
   profiles: {
     title: "配置管理",
@@ -122,8 +156,8 @@ export const zhCN: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "代理服务未运行",
-      stoppedHint: "请先在配置页面选择并启用一个配置。",
-      goProfiles: "前往配置",
+      stoppedHint: "请先在首页选择并启用一个配置。",
+      goHome: "前往首页",
       connectingTitle: "正在连接 sing-box...",
       connectingHint: "正在获取代理分组与可用节点列表。",
       errorTitle: "无法加载节点列表",
@@ -256,8 +290,8 @@ export const zhCN: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "代理服务未运行",
-      stoppedHint: "请先在配置页面选择并启动一个配置，以查看当前生效的分流规则。",
-      goProfiles: "前往配置",
+      stoppedHint: "请先在首页选择并启动一个配置，以查看当前生效的分流规则。",
+      goHome: "前往首页",
       connectingTitle: "正在连接 sing-box...",
       connectingHint: "正在获取当前运行中的分流规则列表。",
       errorTitle: "无法加载生效规则",
@@ -269,7 +303,7 @@ export const zhCN: TranslationSchema = {
       noRuleSetsTitle: "暂无规则集",
       noRuleSetsHint: "当前配置未在 route.rule_set 中定义任何规则集。",
       noProfileTitle: "未选择配置",
-      noProfileHint: "请先在配置页面选择一个配置文件以查看其中的规则集。",
+      noProfileHint: "请先在首页选择一个配置文件以查看其中的规则集。",
       noSearchResultsTitle: "未找到匹配项",
       noSearchResultsHint: "请尝试调整筛选条件或清空搜索关键词。"
     },
@@ -341,8 +375,8 @@ export const zhCN: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "代理服务未运行",
-      stoppedHint: "请先在配置页面选择并启用一个配置。",
-      goProfiles: "前往配置",
+      stoppedHint: "请先在首页选择并启用一个配置。",
+      goHome: "前往首页",
       connectingTitle: "正在连接 sing-box...",
       connectingHint: "正在获取实时网络连接列表。",
       errorTitle: "无法加载连接列表",

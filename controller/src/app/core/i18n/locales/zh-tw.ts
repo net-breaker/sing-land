@@ -18,7 +18,7 @@ export const zhTW: TranslationSchema = {
   },
   nav: {
     ariaLabel: "主導覽",
-    profiles: "設定檔",
+    home: "首頁",
     nodes: "代理節點",
     rules: "分流規則",
     connections: "網路連線",
@@ -36,6 +36,40 @@ export const zhTW: TranslationSchema = {
     maximize: "最大化",
     restore: "還原",
     close: "關閉"
+  },
+  home: {
+    title: "首頁",
+    status: {
+      running: "執行中",
+      starting: "啟動中...",
+      stopping: "停止中...",
+      stopped: "已停止"
+    },
+    traffic: {
+      title: "即時流量",
+      ariaLabel: "即時下載與上傳速率曲線",
+      idle: "未執行",
+      idleHint: "啟動 sing-box 後將在此顯示即時流量"
+    },
+    metrics: {
+      downloadTotal: "累計下載",
+      uploadTotal: "累計上傳",
+      activeConnections: "活躍連線",
+      viewConnections: "檢視連線詳情",
+      memory: "記憶體佔用",
+      coreMemory: "sing-box 核心"
+    },
+    settings: {
+      title: "代理設定",
+      more: "更多參數",
+      systemProxyShort: "自動設定系統代理",
+      tunShort: "透過虛擬網卡接管全部流量",
+      portShort: "本機 HTTP / SOCKS 連接埠",
+      allowLanShort: "允許同區域網路裝置連線"
+    },
+    profiles: {
+      title: "設定檔"
+    }
   },
   profiles: {
     title: "設定檔",
@@ -122,8 +156,8 @@ export const zhTW: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "代理服務未執行",
-      stoppedHint: "請先在設定檔頁面選擇並啟用一個設定檔。",
-      goProfiles: "前往設定檔",
+      stoppedHint: "請先在首頁選擇並啟用一個設定檔。",
+      goHome: "前往首頁",
       connectingTitle: "正在連線至 sing-box...",
       connectingHint: "正在取得代理分組與可用節點清單。",
       errorTitle: "無法載入節點清單",
@@ -256,8 +290,8 @@ export const zhTW: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "代理服務未執行",
-      stoppedHint: "請先在設定檔頁面選擇並啟動一個設定檔，以檢視目前生效的分流規則。",
-      goProfiles: "前往設定檔",
+      stoppedHint: "請先在首頁選擇並啟動一個設定檔，以檢視目前生效的分流規則。",
+      goHome: "前往首頁",
       connectingTitle: "正在連線至 sing-box...",
       connectingHint: "正在取得目前執行中的分流規則清單。",
       errorTitle: "無法載入生效規則",
@@ -269,7 +303,7 @@ export const zhTW: TranslationSchema = {
       noRuleSetsTitle: "尚無規則集",
       noRuleSetsHint: "目前設定檔未在 route.rule_set 中定義任何規則集。",
       noProfileTitle: "尚未選擇設定檔",
-      noProfileHint: "請先在設定檔頁面選擇一個設定檔以檢視其中的規則集。",
+      noProfileHint: "請先在首頁選擇一個設定檔以檢視其中的規則集。",
       noSearchResultsTitle: "找不到符合項目",
       noSearchResultsHint: "請嘗試調整篩選條件或清除搜尋關鍵字。"
     },
@@ -341,8 +375,8 @@ export const zhTW: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "代理服務未執行",
-      stoppedHint: "請先在設定檔頁面選擇並啟用一個設定檔。",
-      goProfiles: "前往設定檔",
+      stoppedHint: "請先在首頁選擇並啟用一個設定檔。",
+      goHome: "前往首頁",
       connectingTitle: "正在連線至 sing-box...",
       connectingHint: "正在取得即時網路連線清單。",
       errorTitle: "無法載入連線清單",
