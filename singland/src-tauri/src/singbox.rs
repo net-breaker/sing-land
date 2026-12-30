@@ -71,6 +71,7 @@ struct SingboxRuntime {
     active_backend: String,
     current_profile_path: Option<String>,
     clash_api: Option<ClashApiEndpoint>,
+    delay_probe: Option<nodes::DelayProbeConfig>,
     stop_tx: Option<oneshot::Sender<()>>,
     service_sub_cancel: Option<oneshot::Sender<()>>,
     service_start_generation: u64,
@@ -102,6 +103,7 @@ impl SingboxManager {
                     active_backend: "none".to_string(),
                     current_profile_path: None,
                     clash_api: None,
+                    delay_probe: None,
                     stop_tx: None,
                     service_sub_cancel: None,
                     service_start_generation: 0,
@@ -142,6 +144,15 @@ impl SingboxManager {
         let rt = self.inner.runtime.lock().await;
         if rt.status == "running" {
             rt.clash_api.clone()
+        } else {
+            None
+        }
+    }
+
+    pub async fn delay_probe_config(&self) -> Option<nodes::DelayProbeConfig> {
+        let rt = self.inner.runtime.lock().await;
+        if rt.status == "running" {
+            rt.delay_probe.clone()
         } else {
             None
         }
@@ -391,6 +402,7 @@ async fn spawn_service_event_listener(
                                         rt.status = "stopped".to_string();
                                         rt.active_backend = "none".to_string();
                                         rt.clash_api = None;
+                                        rt.delay_probe = None;
                                         true
                                     }
                                 } else {
@@ -440,6 +452,7 @@ async fn apply_service_status_update(
             }
         } else if new_state == "stopped" {
             rt.clash_api = None;
+            rt.delay_probe = None;
             rt.active_backend = "none".to_string();
         }
         status_changed
@@ -486,6 +499,7 @@ async fn stop_singbox_internal(inner: &Arc<SingboxInner>, app: &AppHandle) -> Re
             rt.status = "stopped".to_string();
             rt.active_backend = "none".to_string();
             rt.clash_api = None;
+            rt.delay_probe = None;
         }
         emit_status(app, "stopped");
         emit_backend(app, "none");
@@ -526,6 +540,7 @@ fn start_singbox_internal(
         let config_content = apply_proxy_settings_to_config(&raw_config_content, &proxy_settings)?;
         let config_content = apply_endpoints_to_config(&config_content, &managed_endpoints)?;
         let config_content = apply_custom_rules_to_config(&config_content, &custom_rules)?;
+        let (config_content, delay_probe) = nodes::inject_delay_probe_into_config(&config_content)?;
         let priv_req = inspect_config_privileges(&config_content);
         reset_runtime_hints(&app);
 
@@ -547,6 +562,7 @@ fn start_singbox_internal(
                 profile_path,
                 config_content,
                 proxy_settings,
+                delay_probe,
             )
             .await;
         }
@@ -564,7 +580,15 @@ fn start_singbox_internal(
             return Err(format!("PRIVILEGE_REQUIRED:{reasons}"));
         }
 
-        start_via_direct_process(inner, app, profile_path, config_content, proxy_settings).await
+        start_via_direct_process(
+            inner,
+            app,
+            profile_path,
+            config_content,
+            proxy_settings,
+            delay_probe,
+        )
+        .await
     })
 }
 
@@ -589,6 +613,7 @@ async fn start_via_privileged_service(
     profile_path: String,
     config_content: String,
     proxy_settings: ProxySettings,
+    delay_probe: Option<nodes::DelayProbeConfig>,
 ) -> Result<(), String> {
     let start_generation = {
         let mut rt = inner.runtime.lock().await;
@@ -598,6 +623,7 @@ async fn start_via_privileged_service(
         rt.active_backend = "service".to_string();
         rt.current_profile_path = Some(profile_path.clone());
         rt.clash_api = None;
+        rt.delay_probe = None;
         rt.service_start_generation
     };
     emit_status(&app, "starting");
@@ -623,9 +649,11 @@ async fn start_via_privileged_service(
                     rt.status = "stopped".to_string();
                     rt.active_backend = "none".to_string();
                     rt.clash_api = None;
+                    rt.delay_probe = None;
                     true
                 } else {
                     rt.clash_api = endpoint.clone();
+                    rt.delay_probe = delay_probe;
                     rt.status = "running".to_string();
                     rt.active_backend = "service".to_string();
                     false
@@ -655,6 +683,7 @@ async fn start_via_privileged_service(
                     rt.status = "stopped".to_string();
                     rt.active_backend = "none".to_string();
                     rt.clash_api = None;
+                    rt.delay_probe = None;
                     rt.service_sub_cancel.take()
                 } else {
                     None
@@ -681,6 +710,7 @@ async fn start_via_direct_process(
     profile_path: String,
     config_content: String,
     proxy_settings: ProxySettings,
+    delay_probe: Option<nodes::DelayProbeConfig>,
 ) -> Result<(), String> {
     let singbox_path = ensure_singbox_installed(&app, &inner.config)?;
     let singbox_dir = inner.config.singbox_directory.clone();
@@ -695,6 +725,7 @@ async fn start_via_direct_process(
         rt.active_backend = "direct".to_string();
         rt.current_profile_path = Some(profile_path.clone());
         rt.clash_api = clash_api.clone();
+        rt.delay_probe = delay_probe;
     }
     emit_status(&app, "starting");
     emit_backend(&app, "direct");
@@ -742,6 +773,7 @@ async fn start_via_direct_process(
                 rt.status = "stopped".to_string();
                 rt.active_backend = "none".to_string();
                 rt.clash_api = None;
+                rt.delay_probe = None;
             }
             emit_status(&app, "stopped");
             emit_backend(&app, "none");
@@ -823,6 +855,7 @@ async fn start_via_direct_process(
             let was_stopping = manual_stop || rt.status == "stopping" || rt.shutting_down;
             rt.stop_tx = None;
             rt.clash_api = None;
+            rt.delay_probe = None;
             rt.status = "stopped".to_string();
             rt.active_backend = "none".to_string();
             !was_stopping

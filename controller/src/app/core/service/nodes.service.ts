@@ -353,6 +353,20 @@ export class NodesService {
         const response = await invoke<ProxiesResponseDto>("get_proxies");
         if (generation !== this.loadGeneration) return;
 
+        // Preserve client-measured delays on manual refresh within the same running session
+        // when sing-box's internal history has no entry (direct SOCKS5 HTTP probes bypass Clash API history).
+        if (!retryOnStartup) {
+          const prevRaw = this.rawProxiesSignal();
+          const nowIso = new Date().toISOString();
+          for (const [name, freshEntry] of Object.entries(response.proxies)) {
+            const freshDelay = getLatestDelay(freshEntry);
+            const prevDelay = getLatestDelay(prevRaw[name]);
+            if (freshDelay === undefined && prevDelay !== undefined) {
+              freshEntry.history = [...(freshEntry.history ?? []), { time: nowIso, delay: prevDelay }];
+            }
+          }
+        }
+
         this.rawProxiesSignal.set(response.proxies);
         this.cacheFileEnabled = response.cacheFileEnabled;
         this.connectionState.set("ready");
@@ -521,16 +535,27 @@ export class NodesService {
         const nowIso = new Date().toISOString();
 
         for (const [name, freshEntry] of Object.entries(fresh.proxies)) {
-          const freshDelay = getLatestDelay(freshEntry);
-          if (freshDelay !== undefined && freshDelay > 0) {
+          if (testedSet.has(name)) {
+            const measured = delays[name];
+            const finalDelay = typeof measured === "number" && measured > 0 ? measured : 0;
+            freshEntry.history = [...(freshEntry.history ?? []), { time: nowIso, delay: finalDelay }];
             continue;
           }
-          const measured = delays[name];
+
+          if (Array.isArray(freshEntry.all) && freshEntry.all.length > 0) {
+            const leaf = resolveLeafNode(fresh.proxies, freshEntry.now);
+            if (leaf && testedSet.has(leaf)) {
+              const leafMeasured = delays[leaf];
+              const finalDelay = typeof leafMeasured === "number" && leafMeasured > 0 ? leafMeasured : 0;
+              freshEntry.history = [...(freshEntry.history ?? []), { time: nowIso, delay: finalDelay }];
+            }
+            continue;
+          }
+
+          const freshDelay = getLatestDelay(freshEntry);
           const prevDelay = getLatestDelay(prevRaw[name]);
-          if (typeof measured === "number" && measured > 0) {
-            freshEntry.history = [...(freshEntry.history ?? []), { time: nowIso, delay: measured }];
-          } else if (testedSet.has(name) || prevDelay === 0) {
-            freshEntry.history = [...(freshEntry.history ?? []), { time: nowIso, delay: 0 }];
+          if (freshDelay === undefined && prevDelay !== undefined) {
+            freshEntry.history = [...(freshEntry.history ?? []), { time: nowIso, delay: prevDelay }];
           }
         }
         this.rawProxiesSignal.set(fresh.proxies);

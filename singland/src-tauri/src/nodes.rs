@@ -1,29 +1,48 @@
 use crate::singbox::{ClashApiEndpoint, SingboxManager};
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
+use singland_service_protocol::security::generate_secure_secret;
 use std::collections::{HashMap, HashSet};
+use std::net::{SocketAddr, TcpListener};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, State};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 use url::Url;
 
+pub const INTERNAL_PROBE_INBOUND_TAG: &str = "singland-probe-in";
+
+const DEFAULT_PROBE_HTTP_URL: &str = "http://www.gstatic.com/generate_204";
 const DEFAULT_DELAY_TEST_URL: &str = "https://www.gstatic.com/generate_204";
-/// Per-node delay timeout in milliseconds. sing-box 1.14 performs a warm-up + measured HTTPS
-/// probe for QUIC/Hysteria2/multiplex outbounds within a single timeout context, so 5s often
-/// times out healthy nodes. Keep <= 30_000ms because sing-box's `/proxies/{name}/delay` parses
-/// `timeout` as a signed 16-bit integer (max 32767).
+/// Per-node delay timeout in milliseconds. Keep <= 30_000ms because sing-box's Clash API
+/// `/proxies/{name}/delay` parses `timeout` as a signed 16-bit integer (max 32767).
 const DEFAULT_DELAY_TIMEOUT_MS: u64 = 10_000;
 const MIN_DELAY_TIMEOUT_MS: u64 = 1_000;
 const MAX_DELAY_TIMEOUT_MS: u64 = 30_000;
+/// When a cold QUIC/multiplexed node dial succeeds above this threshold, run one quick warm
+/// follow-up probe to measure steady-state RTT (falling back to the first measurement if needed).
+const WARM_FOLLOWUP_THRESHOLD_MS: u64 = 400;
+const WARM_FOLLOWUP_TIMEOUT_MS: u64 = 4_000;
 /// Bounded concurrency for batch/group node probes so simultaneous QUIC/TLS handshakes do not
 /// saturate the uplink or trigger remote server session limits.
 const BATCH_DELAY_CONCURRENCY: usize = 6;
 const NODE_DELAY_RESULT_EVENT: &str = "nodes://delay-result";
 
 static SHARED_CLASH_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+
+#[derive(Debug, Clone)]
+pub struct DelayProbeConfig {
+    pub port: u16,
+    pub password: String,
+    /// Maps outbound/endpoint tag -> ASCII SOCKS5 username (`"p0"`, `"p1"`, ...).
+    pub user_by_tag: HashMap<String, String>,
+    /// Tags using QUIC/multiplexed protocols where a cold session setup adds one-time latency.
+    pub multiplexed_tags: HashSet<String>,
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -233,17 +252,439 @@ fn normalize_delay_timeout(timeout_ms: Option<u64>) -> u64 {
         .clamp(MIN_DELAY_TIMEOUT_MS, MAX_DELAY_TIMEOUT_MS)
 }
 
-fn normalize_delay_url(url: Option<String>) -> String {
-    url.map(|u| u.trim().to_string())
-        .filter(|u| !u.is_empty())
-        .unwrap_or_else(|| DEFAULT_DELAY_TEST_URL.to_string())
-}
-
 fn is_non_testable_proxy_type(proxy_type: &str) -> bool {
     matches!(
         proxy_type.trim().to_ascii_lowercase().as_str(),
         "reject" | "block" | "dns" | "compatible" | "pass"
     )
+}
+
+fn is_group_proxy_type(proxy_type: &str) -> bool {
+    matches!(
+        proxy_type.trim().to_ascii_lowercase().as_str(),
+        "selector" | "urltest" | "fallback"
+    )
+}
+
+fn is_multiplexed_outbound(item: &Value) -> bool {
+    let kind = item
+        .get("type")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
+    if matches!(
+        kind.as_str(),
+        "hysteria" | "hysteria2" | "tuic" | "anytls" | "wireguard" | "tailscale" | "snell"
+    ) {
+        return true;
+    }
+    item.get("multiplex")
+        .and_then(|m| m.get("enabled"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+}
+
+fn pick_free_local_port() -> Result<u16, String> {
+    let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
+    listener
+        .local_addr()
+        .map(|addr| addr.port())
+        .map_err(|e| e.to_string())
+}
+
+fn unique_inbound_tag(inbounds: &[Value], preferred: &str) -> String {
+    let exists = |candidate: &str| {
+        inbounds
+            .iter()
+            .filter_map(|item| item.get("tag").and_then(Value::as_str))
+            .any(|tag| tag == candidate)
+    };
+    if !exists(preferred) {
+        return preferred.to_string();
+    }
+    let mut index = 1usize;
+    loop {
+        let candidate = format!("{preferred}-{index}");
+        if !exists(&candidate) {
+            return candidate;
+        }
+        index += 1;
+    }
+}
+
+/// Injects an internal loopback-only SOCKS5 inbound (`singland-probe-in`) with per-outbound
+/// `auth_user` routing rules into the runtime sing-box config JSON.
+///
+/// Why this is needed: sing-box 1.14's Clash API `/proxies/{name}/delay` strips `http://` URLs
+/// (forcing HTTPS), executes two sequential HTTPS requests for QUIC/multiplexed outbounds, and
+/// hardcodes a 5-second `http.Client{Timeout: C.TCPTimeout}` regardless of the caller's `timeout`
+/// query parameter. Routing lightweight `HEAD http://www.gstatic.com/generate_204` probes through
+/// a dedicated loopback SOCKS5 inbound avoids the hardcoded 5s TLS stall, works identically in
+/// `rule`, `global`, and `direct` modes, and matches the latency behavior of Mihomo/v2rayN.
+pub fn inject_delay_probe_into_config(
+    config_json: &str,
+) -> Result<(String, Option<DelayProbeConfig>), String> {
+    let mut root: Value = serde_json::from_str(config_json)
+        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
+    let root_obj = root
+        .as_object_mut()
+        .ok_or_else(|| "sing-box configuration root must be a JSON object".to_string())?;
+
+    let mut ordered_tags: Vec<String> = Vec::new();
+    let mut seen_tags: HashSet<String> = HashSet::new();
+    let mut multiplexed_tags: HashSet<String> = HashSet::new();
+
+    for section in ["outbounds", "endpoints"] {
+        if let Some(items) = root_obj.get(section).and_then(Value::as_array) {
+            for item in items {
+                let Some(tag) = item
+                    .get("tag")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                else {
+                    continue;
+                };
+                let kind = item.get("type").and_then(Value::as_str).unwrap_or("");
+                if is_group_proxy_type(kind) || is_non_testable_proxy_type(kind) {
+                    continue;
+                }
+                if seen_tags.insert(tag.to_string()) {
+                    ordered_tags.push(tag.to_string());
+                }
+                if is_multiplexed_outbound(item) {
+                    multiplexed_tags.insert(tag.to_string());
+                }
+            }
+        }
+    }
+
+    if ordered_tags.is_empty() {
+        return Ok((config_json.to_string(), None));
+    }
+
+    let port = pick_free_local_port()?;
+    let password = generate_secure_secret()?;
+
+    let mut inbounds: Vec<Value> = match root_obj.remove("inbounds") {
+        Some(Value::Array(items)) => items,
+        _ => Vec::new(),
+    };
+    let inbound_tag = unique_inbound_tag(&inbounds, INTERNAL_PROBE_INBOUND_TAG);
+
+    let mut users = Vec::with_capacity(ordered_tags.len());
+    let mut probe_rules = Vec::with_capacity(ordered_tags.len());
+    let mut user_by_tag = HashMap::with_capacity(ordered_tags.len());
+
+    for (idx, tag) in ordered_tags.into_iter().enumerate() {
+        let username = format!("p{idx}");
+        users.push(json!({
+            "username": username,
+            "password": password,
+        }));
+        probe_rules.push(json!({
+            "inbound": [inbound_tag],
+            "auth_user": [username],
+            "outbound": tag,
+        }));
+        user_by_tag.insert(tag, username);
+    }
+
+    inbounds.push(json!({
+        "type": "socks",
+        "tag": inbound_tag,
+        "listen": "127.0.0.1",
+        "listen_port": port,
+        "users": users,
+    }));
+    root_obj.insert("inbounds".to_string(), Value::Array(inbounds));
+
+    let route_val = root_obj
+        .entry("route".to_string())
+        .or_insert_with(|| Value::Object(Map::new()));
+    if !route_val.is_object() {
+        *route_val = Value::Object(Map::new());
+    }
+    let route_obj = route_val.as_object_mut().expect("route is object");
+    let existing_rules: Vec<Value> = match route_obj.remove("rules") {
+        Some(Value::Array(items)) => items,
+        _ => Vec::new(),
+    };
+
+    let mut merged_rules = Vec::with_capacity(probe_rules.len() + existing_rules.len());
+    merged_rules.extend(probe_rules);
+    merged_rules.extend(existing_rules);
+    route_obj.insert("rules".to_string(), Value::Array(merged_rules));
+
+    let serialized = serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?;
+    Ok((
+        serialized,
+        Some(DelayProbeConfig {
+            port,
+            password,
+            user_by_tag,
+            multiplexed_tags,
+        }),
+    ))
+}
+
+#[derive(Debug, Clone)]
+struct HttpProbeTarget {
+    host: String,
+    port: u16,
+    host_header: String,
+    path_and_query: String,
+}
+
+fn parse_http_probe_target(raw_url: &str) -> Option<HttpProbeTarget> {
+    let parsed = Url::parse(raw_url).ok()?;
+    if parsed.scheme() != "http" {
+        return None;
+    }
+    let host = parsed.host_str()?.trim();
+    if host.is_empty() || host.len() > 255 {
+        return None;
+    }
+    let port = parsed.port().unwrap_or(80);
+    let host_header = if port == 80 {
+        host.to_string()
+    } else {
+        format!("{host}:{port}")
+    };
+    let mut path_and_query = parsed.path().to_string();
+    if path_and_query.is_empty() {
+        path_and_query.push('/');
+    }
+    if let Some(query) = parsed.query() {
+        path_and_query.push('?');
+        path_and_query.push_str(query);
+    }
+    Some(HttpProbeTarget {
+        host: host.to_string(),
+        port,
+        host_header,
+        path_and_query,
+    })
+}
+
+fn parse_http_status_code(line: &str) -> Option<u16> {
+    let rest = line.strip_prefix("HTTP/1.")?;
+    let mut parts = rest.split_whitespace();
+    let _minor = parts.next()?;
+    let code_str = parts.next()?;
+    code_str.parse::<u16>().ok()
+}
+
+async fn probe_once_via_socks5_http(
+    port: u16,
+    username: &str,
+    password: &str,
+    target: &HttpProbeTarget,
+    timeout_ms: u64,
+) -> SingleDelayOutcome {
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    let timeout_dur = Duration::from_millis(timeout_ms);
+
+    let fut = async {
+        let mut stream = match TcpStream::connect(addr).await {
+            Ok(s) => s,
+            Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => {
+                return SingleDelayOutcome::ConnectionLost(e.to_string());
+            }
+            Err(_) => return SingleDelayOutcome::Measured(None),
+        };
+        let _ = stream.set_nodelay(true);
+
+        // 1. SOCKS5 method negotiation (RFC 1928): Username/Password (0x02).
+        if stream.write_all(&[0x05, 0x01, 0x02]).await.is_err() {
+            return SingleDelayOutcome::Measured(None);
+        }
+        let mut method_resp = [0u8; 2];
+        if stream.read_exact(&mut method_resp).await.is_err()
+            || method_resp[0] != 0x05
+            || method_resp[1] != 0x02
+        {
+            return SingleDelayOutcome::Measured(None);
+        }
+
+        // 2. Username/Password subnegotiation (RFC 1929).
+        let u_bytes = username.as_bytes();
+        let p_bytes = password.as_bytes();
+        if u_bytes.len() > 255 || p_bytes.len() > 255 {
+            return SingleDelayOutcome::Error("SOCKS5 credentials exceed 255 bytes".to_string());
+        }
+        let mut auth_req = Vec::with_capacity(3 + u_bytes.len() + p_bytes.len());
+        auth_req.push(0x01);
+        auth_req.push(u_bytes.len() as u8);
+        auth_req.extend_from_slice(u_bytes);
+        auth_req.push(p_bytes.len() as u8);
+        auth_req.extend_from_slice(p_bytes);
+        if stream.write_all(&auth_req).await.is_err() {
+            return SingleDelayOutcome::Measured(None);
+        }
+        let mut auth_resp = [0u8; 2];
+        if stream.read_exact(&mut auth_resp).await.is_err() || auth_resp[1] != 0x00 {
+            return SingleDelayOutcome::Measured(None);
+        }
+
+        // 3. SOCKS5 CONNECT with remote domain resolution (ATYP = 0x03).
+        let host_bytes = target.host.as_bytes();
+        let mut connect_req = Vec::with_capacity(7 + host_bytes.len());
+        connect_req.extend_from_slice(&[0x05, 0x01, 0x00, 0x03, host_bytes.len() as u8]);
+        connect_req.extend_from_slice(host_bytes);
+        connect_req.push((target.port >> 8) as u8);
+        connect_req.push((target.port & 0xff) as u8);
+
+        let start = Instant::now();
+        if stream.write_all(&connect_req).await.is_err() {
+            return SingleDelayOutcome::Measured(None);
+        }
+
+        let mut reply_hdr = [0u8; 4];
+        if stream.read_exact(&mut reply_hdr).await.is_err()
+            || reply_hdr[0] != 0x05
+            || reply_hdr[1] != 0x00
+        {
+            return SingleDelayOutcome::Measured(None);
+        }
+
+        let addr_tail_len: usize = match reply_hdr[3] {
+            0x01 => 4 + 2,
+            0x04 => 16 + 2,
+            0x03 => {
+                let mut len_buf = [0u8; 1];
+                if stream.read_exact(&mut len_buf).await.is_err() {
+                    return SingleDelayOutcome::Measured(None);
+                }
+                len_buf[0] as usize + 2
+            }
+            _ => return SingleDelayOutcome::Measured(None),
+        };
+        let mut discard = vec![0u8; addr_tail_len];
+        if stream.read_exact(&mut discard).await.is_err() {
+            return SingleDelayOutcome::Measured(None);
+        }
+
+        // 4. Send minimal HTTP/1.1 HEAD probe and wait for status line.
+        let http_req = format!(
+            "HEAD {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: singland-probe/1.0\r\nConnection: close\r\n\r\n",
+            target.path_and_query, target.host_header
+        );
+        if stream.write_all(http_req.as_bytes()).await.is_err() || stream.flush().await.is_err() {
+            return SingleDelayOutcome::Measured(None);
+        }
+
+        let mut buf = [0u8; 512];
+        let mut filled = 0usize;
+        loop {
+            if filled >= buf.len() {
+                break;
+            }
+            match stream.read(&mut buf[filled..]).await {
+                Ok(0) => break,
+                Ok(n) => {
+                    filled += n;
+                    if buf[..filled].contains(&b'\n') {
+                        break;
+                    }
+                }
+                Err(_) => return SingleDelayOutcome::Measured(None),
+            }
+        }
+
+        if filled == 0 {
+            return SingleDelayOutcome::Measured(None);
+        }
+        let line_end = buf[..filled]
+            .iter()
+            .position(|&b| b == b'\n')
+            .unwrap_or(filled);
+        let status_line = std::str::from_utf8(&buf[..line_end]).unwrap_or("").trim();
+        let Some(code) = parse_http_status_code(status_line) else {
+            return SingleDelayOutcome::Measured(None);
+        };
+        if !(200..=399).contains(&code) {
+            return SingleDelayOutcome::Measured(None);
+        }
+
+        let elapsed_ms = start.elapsed().as_millis().max(1) as u64;
+        SingleDelayOutcome::Measured(Some(elapsed_ms))
+    };
+
+    match tokio::time::timeout(timeout_dur, fut).await {
+        Ok(outcome) => outcome,
+        Err(_) => SingleDelayOutcome::Measured(None),
+    }
+}
+
+async fn probe_via_socks5_with_warmup(
+    probe: &DelayProbeConfig,
+    tag: &str,
+    username: &str,
+    target: &HttpProbeTarget,
+    timeout_ms: u64,
+) -> SingleDelayOutcome {
+    let first = probe_once_via_socks5_http(
+        probe.port,
+        username,
+        &probe.password,
+        target,
+        timeout_ms,
+    )
+    .await;
+
+    match first {
+        SingleDelayOutcome::Measured(Some(cold_ms))
+            if cold_ms > WARM_FOLLOWUP_THRESHOLD_MS && probe.multiplexed_tags.contains(tag) =>
+        {
+            let followup_timeout = timeout_ms.min(WARM_FOLLOWUP_TIMEOUT_MS);
+            if let SingleDelayOutcome::Measured(Some(warm_ms)) = probe_once_via_socks5_http(
+                probe.port,
+                username,
+                &probe.password,
+                target,
+                followup_timeout,
+            )
+            .await
+            {
+                return SingleDelayOutcome::Measured(Some(warm_ms));
+            }
+            SingleDelayOutcome::Measured(Some(cold_ms))
+        }
+        other => other,
+    }
+}
+
+async fn probe_node_auto(
+    client: &reqwest::Client,
+    ep: &ClashApiEndpoint,
+    probe: Option<&DelayProbeConfig>,
+    name: &str,
+    custom_url: Option<&str>,
+    test_timeout: u64,
+) -> SingleDelayOutcome {
+    if let Some(probe_cfg) = probe {
+        if let Some(username) = probe_cfg.user_by_tag.get(name) {
+            let http_target = match custom_url {
+                None => parse_http_probe_target(DEFAULT_PROBE_HTTP_URL),
+                Some(raw) => parse_http_probe_target(raw),
+            };
+            if let Some(target) = http_target {
+                return probe_via_socks5_with_warmup(
+                    probe_cfg,
+                    name,
+                    username,
+                    &target,
+                    test_timeout,
+                )
+                .await;
+            }
+        }
+    }
+
+    let clash_url = custom_url.unwrap_or(DEFAULT_DELAY_TEST_URL);
+    probe_single_proxy_delay(client, ep, name, clash_url, test_timeout).await
 }
 
 fn is_group_node(node: &ProxyNodeDto) -> bool {
@@ -399,8 +840,9 @@ async fn probe_single_proxy_delay(
 
 async fn run_batch_delay_tests(
     ep: ClashApiEndpoint,
+    probe: Option<DelayProbeConfig>,
     names: Vec<String>,
-    test_url: String,
+    custom_url: Option<String>,
     test_timeout: u64,
     test_id: Option<String>,
     app: Option<AppHandle>,
@@ -419,6 +861,7 @@ async fn run_batch_delay_tests(
     }
 
     let client = shared_clash_client()?.clone();
+    let probe_arc = probe.map(Arc::new);
     let semaphore = Arc::new(Semaphore::new(BATCH_DELAY_CONCURRENCY));
     let aborted = Arc::new(AtomicBool::new(false));
     let mut join_set = JoinSet::new();
@@ -427,7 +870,8 @@ async fn run_batch_delay_tests(
         let permit_sem = Arc::clone(&semaphore);
         let client_clone = client.clone();
         let ep_clone = ep.clone();
-        let url_clone = test_url.clone();
+        let probe_clone = probe_arc.clone();
+        let url_clone = custom_url.clone();
         let aborted_clone = Arc::clone(&aborted);
         let app_clone = app.clone();
         let test_id_clone = test_id.clone();
@@ -443,11 +887,12 @@ async fn run_batch_delay_tests(
                 );
             }
 
-            let outcome = probe_single_proxy_delay(
+            let outcome = probe_node_auto(
                 &client_clone,
                 &ep_clone,
+                probe_clone.as_deref(),
                 &name,
-                &url_clone,
+                url_clone.as_deref(),
                 test_timeout,
             )
             .await;
@@ -566,11 +1011,35 @@ pub async fn test_proxy_delay(
     manager: State<'_, SingboxManager>,
 ) -> Result<Option<u64>, String> {
     let ep = resolve_endpoint(&manager).await?;
+    let probe = manager.delay_probe_config().await;
     let test_timeout = normalize_delay_timeout(timeout_ms);
-    let test_url = normalize_delay_url(url);
+    let custom_url = url.map(|u| u.trim().to_string()).filter(|u| !u.is_empty());
     let client = shared_clash_client()?;
 
-    match probe_single_proxy_delay(client, &ep, &name, &test_url, test_timeout).await {
+    // If the user clicked a group tile (e.g. URLTest/Selector), resolve its active leaf node so
+    // it also benefits from the fast loopback SOCKS5 HTTP probe.
+    let mut target_name = name.clone();
+    if let Some(ref probe_cfg) = probe {
+        if !probe_cfg.user_by_tag.contains_key(&target_name) {
+            if let Ok(proxies) = fetch_proxies_map(&ep).await {
+                let resolved = resolve_leaf_name(&proxies, &target_name);
+                if probe_cfg.user_by_tag.contains_key(resolved) {
+                    target_name = resolved.to_string();
+                }
+            }
+        }
+    }
+
+    match probe_node_auto(
+        client,
+        &ep,
+        probe.as_ref(),
+        &target_name,
+        custom_url.as_deref(),
+        test_timeout,
+    )
+    .await
+    {
         SingleDelayOutcome::Measured(delay) => Ok(delay),
         SingleDelayOutcome::ConnectionLost(err) | SingleDelayOutcome::Error(err) => Err(err),
     }
@@ -588,20 +1057,14 @@ pub async fn test_nodes_delay(
     manager: State<'_, SingboxManager>,
 ) -> Result<HashMap<String, u64>, String> {
     let ep = resolve_endpoint(&manager).await?;
+    let probe = manager.delay_probe_config().await;
     let test_timeout = normalize_delay_timeout(timeout_ms);
-    let test_url = normalize_delay_url(url);
+    let custom_url = url.map(|u| u.trim().to_string()).filter(|u| !u.is_empty());
 
-    run_batch_delay_tests(ep, names, test_url, test_timeout, test_id, Some(app)).await
+    run_batch_delay_tests(ep, probe, names, custom_url, test_timeout, test_id, Some(app)).await
 }
 
-/// Tests all unique testable leaf nodes reachable from `group` concurrently via per-node
-/// `/proxies/{name}/delay` requests.
-///
-/// Using per-node probes instead of sing-box's `/group/{group}/delay` avoids:
-/// 1. sing-box applying a single shared timeout across all waves of 10 nodes (which cancels
-///    later waves in medium/large profiles before they finish), and
-/// 2. `URLTestGroup.checking` mutex collisions returning `{}` when overlapping groups or
-///    sing-box's own startup check run concurrently.
+/// Tests all unique testable leaf nodes reachable from `group` concurrently.
 #[tauri::command]
 pub async fn test_group_delay(
     group: String,
@@ -612,16 +1075,25 @@ pub async fn test_group_delay(
     manager: State<'_, SingboxManager>,
 ) -> Result<HashMap<String, u64>, String> {
     let ep = resolve_endpoint(&manager).await?;
+    let probe = manager.delay_probe_config().await;
     let test_timeout = normalize_delay_timeout(timeout_ms);
-    let test_url = normalize_delay_url(url);
+    let custom_url = url.map(|u| u.trim().to_string()).filter(|u| !u.is_empty());
 
     let proxies = fetch_proxies_map(&ep).await?;
     let Some(leaf_nodes) = collect_group_leaf_nodes(&proxies, &group) else {
         return Err(format!("Proxy group '{group}' not found"));
     };
 
-    let mut delays =
-        run_batch_delay_tests(ep, leaf_nodes, test_url, test_timeout, test_id, Some(app)).await?;
+    let mut delays = run_batch_delay_tests(
+        ep,
+        probe,
+        leaf_nodes,
+        custom_url,
+        test_timeout,
+        test_id,
+        Some(app),
+    )
+    .await?;
 
     if let Some(group_entry) = proxies.get(&group) {
         for member in &group_entry.all {
@@ -792,5 +1264,177 @@ mod tests {
         assert_eq!(leaves, vec!["Node A", "Node B", "Direct"]);
         assert_eq!(resolve_leaf_name(&proxies, "Proxy"), "Node B");
         assert!(collect_group_leaf_nodes(&proxies, "Missing").is_none());
+    }
+
+    #[test]
+    fn parses_http_probe_targets_and_status_lines() {
+        let target = parse_http_probe_target(DEFAULT_PROBE_HTTP_URL).unwrap();
+        assert_eq!(target.host, "www.gstatic.com");
+        assert_eq!(target.port, 80);
+        assert_eq!(target.host_header, "www.gstatic.com");
+        assert_eq!(target.path_and_query, "/generate_204");
+
+        let custom = parse_http_probe_target("http://example.com:8080/check?a=1").unwrap();
+        assert_eq!(custom.host_header, "example.com:8080");
+        assert_eq!(custom.path_and_query, "/check?a=1");
+
+        assert!(parse_http_probe_target("https://www.gstatic.com/generate_204").is_none());
+        assert_eq!(parse_http_status_code("HTTP/1.1 204 No Content"), Some(204));
+        assert_eq!(parse_http_status_code("HTTP/1.0 200 OK"), Some(200));
+        assert_eq!(parse_http_status_code("INVALID"), None);
+    }
+
+    #[test]
+    fn injects_delay_probe_inbound_and_auth_rules_ahead_of_clash_mode() {
+        let raw = r#"{
+            "inbounds": [
+                { "type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 7890 }
+            ],
+            "outbounds": [
+                { "type": "selector", "tag": "Proxy", "outbounds": ["HY2", "VLESS", "direct"] },
+                { "type": "hysteria2", "tag": "HY2", "server": "1.1.1.1", "server_port": 443, "password": "pw" },
+                { "type": "vless", "tag": "VLESS", "server": "2.2.2.2", "server_port": 443, "uuid": "00000000-0000-0000-0000-000000000000" },
+                { "type": "direct", "tag": "direct" },
+                { "type": "block", "tag": "block" }
+            ],
+            "route": {
+                "rules": [
+                    { "clash_mode": "direct", "outbound": "direct" }
+                ],
+                "final": "Proxy"
+            }
+        }"#;
+
+        let (updated, probe) = inject_delay_probe_into_config(raw).unwrap();
+        let probe = probe.expect("probe config injected");
+        assert!(probe.port > 0);
+        assert_eq!(probe.password.len(), 64);
+        assert!(probe.user_by_tag.contains_key("HY2"));
+        assert!(probe.user_by_tag.contains_key("VLESS"));
+        assert!(probe.user_by_tag.contains_key("direct"));
+        assert!(!probe.user_by_tag.contains_key("Proxy"));
+        assert!(!probe.user_by_tag.contains_key("block"));
+        assert!(probe.multiplexed_tags.contains("HY2"));
+        assert!(!probe.multiplexed_tags.contains("VLESS"));
+
+        let parsed: Value = serde_json::from_str(&updated).unwrap();
+        let rules = parsed["route"]["rules"].as_array().unwrap();
+        // Probe rules must come ahead of clash_mode=direct so probing works in Direct mode.
+        assert_eq!(rules.len(), 4);
+        assert_eq!(rules[0]["inbound"][0], INTERNAL_PROBE_INBOUND_TAG);
+        assert_eq!(rules[3]["clash_mode"], "direct");
+    }
+
+    #[test]
+    fn injected_delay_probe_config_passes_bundled_singbox_check_if_available() {
+        let bin_name = if cfg!(target_os = "windows") {
+            "sing-box.exe"
+        } else {
+            "sing-box"
+        };
+        let candidates = [
+            std::path::PathBuf::from(format!("../../controller/resources/sing-box/{bin_name}")),
+            std::path::PathBuf::from(format!("../controller/resources/sing-box/{bin_name}")),
+        ];
+        let Some(singbox_bin) = candidates.into_iter().find(|p| p.is_file()) else {
+            return;
+        };
+
+        let raw = r#"{
+            "inbounds": [
+                { "type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 7890 }
+            ],
+            "outbounds": [
+                { "type": "selector", "tag": "Proxy", "outbounds": ["HY2", "direct"] },
+                { "type": "hysteria2", "tag": "HY2", "server": "1.1.1.1", "server_port": 443, "password": "pw", "tls": { "enabled": true, "server_name": "example.com" } },
+                { "type": "direct", "tag": "direct" }
+            ],
+            "route": {
+                "rules": [
+                    { "clash_mode": "direct", "outbound": "direct" }
+                ],
+                "final": "Proxy"
+            }
+        }"#;
+        let (updated, _) = inject_delay_probe_into_config(raw).unwrap();
+        let tmp = std::env::temp_dir().join(format!(
+            "singland-probe-check-{}.json",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::write(&tmp, updated).unwrap();
+        let out = std::process::Command::new(&singbox_bin)
+            .args(["check", "-c", &tmp.to_string_lossy(), "--disable-color"])
+            .output()
+            .unwrap();
+        let _ = std::fs::remove_file(&tmp);
+        assert!(
+            out.status.success(),
+            "sing-box check failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    #[tokio::test]
+    async fn probes_http_head_through_mock_socks5_server() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+
+        let server = tokio::spawn(async move {
+            let (mut sock, _) = listener.accept().await.unwrap();
+            // 1. Method negotiation
+            let mut m = [0u8; 3];
+            sock.read_exact(&mut m).await.unwrap();
+            assert_eq!(m, [0x05, 0x01, 0x02]);
+            sock.write_all(&[0x05, 0x02]).await.unwrap();
+
+            // 2. Username/password auth
+            let mut ver_ulen = [0u8; 2];
+            sock.read_exact(&mut ver_ulen).await.unwrap();
+            assert_eq!(ver_ulen[0], 0x01);
+            let mut u = vec![0u8; ver_ulen[1] as usize];
+            sock.read_exact(&mut u).await.unwrap();
+            assert_eq!(u, b"p0");
+            let mut plen = [0u8; 1];
+            sock.read_exact(&mut plen).await.unwrap();
+            let mut p = vec![0u8; plen[0] as usize];
+            sock.read_exact(&mut p).await.unwrap();
+            assert_eq!(p, b"secret");
+            sock.write_all(&[0x01, 0x00]).await.unwrap();
+
+            // 3. CONNECT with domain ATYP=0x03
+            let mut hdr = [0u8; 5];
+            sock.read_exact(&mut hdr).await.unwrap();
+            assert_eq!(&hdr[..4], &[0x05, 0x01, 0x00, 0x03]);
+            let mut domain = vec![0u8; hdr[4] as usize];
+            sock.read_exact(&mut domain).await.unwrap();
+            assert_eq!(domain, b"www.gstatic.com");
+            let mut port_bytes = [0u8; 2];
+            sock.read_exact(&mut port_bytes).await.unwrap();
+            assert_eq!(u16::from_be_bytes(port_bytes), 80);
+            sock.write_all(&[0x05, 0x00, 0x00, 0x01, 127, 0, 0, 1, 0, 0])
+                .await
+                .unwrap();
+
+            // 4. HTTP HEAD request
+            let mut req_buf = [0u8; 256];
+            let n = sock.read(&mut req_buf).await.unwrap();
+            let req_text = std::str::from_utf8(&req_buf[..n]).unwrap();
+            assert!(req_text.starts_with("HEAD /generate_204 HTTP/1.1\r\n"));
+            assert!(req_text.contains("Host: www.gstatic.com\r\n"));
+            sock.write_all(b"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\n\r\n")
+                .await
+                .unwrap();
+        });
+
+        let target = parse_http_probe_target(DEFAULT_PROBE_HTTP_URL).unwrap();
+        let outcome = probe_once_via_socks5_http(port, "p0", "secret", &target, 3_000).await;
+        server.await.unwrap();
+        match outcome {
+            SingleDelayOutcome::Measured(Some(ms)) => assert!((1..3_000).contains(&ms)),
+            _ => panic!("expected successful SOCKS5 HTTP probe measurement"),
+        }
     }
 }

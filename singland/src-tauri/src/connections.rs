@@ -1,4 +1,7 @@
-use crate::nodes::{apply_auth, build_api_url, build_http_client, extract_error_message, resolve_endpoint};
+use crate::nodes::{
+    apply_auth, build_api_url, build_http_client, extract_error_message, resolve_endpoint,
+    INTERNAL_PROBE_INBOUND_TAG,
+};
 use crate::singbox::SingboxManager;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::sync::OnceLock;
@@ -93,7 +96,11 @@ pub async fn get_connections(
         return Err(extract_error_message(response).await);
     }
 
-    let snapshot: ConnectionsSnapshotDto = response.json().await.map_err(|e| e.to_string())?;
+    let mut snapshot: ConnectionsSnapshotDto = response.json().await.map_err(|e| e.to_string())?;
+    snapshot.connections.retain(|conn| {
+        !conn.rule_payload.contains(INTERNAL_PROBE_INBOUND_TAG)
+            && !conn.metadata.connection_type.contains(INTERNAL_PROBE_INBOUND_TAG)
+    });
     Ok(snapshot)
 }
 

@@ -1,5 +1,8 @@
 use crate::config::AppConfig;
-use crate::nodes::{apply_auth, build_api_url, build_http_client, extract_error_message, resolve_endpoint};
+use crate::nodes::{
+    apply_auth, build_api_url, build_http_client, extract_error_message, resolve_endpoint,
+    INTERNAL_PROBE_INBOUND_TAG,
+};
 use crate::proxy_settings::is_leading_infra_rule;
 use crate::settings::SettingsManager;
 use crate::singbox::SingboxManager;
@@ -720,7 +723,12 @@ pub async fn get_rules(manager: State<'_, SingboxManager>) -> Result<Vec<ClashRu
     }
 
     let payload: ClashRulesPayload = response.json().await.map_err(|e| e.to_string())?;
-    Ok(payload.rules)
+    let rules = payload
+        .rules
+        .into_iter()
+        .filter(|rule| !rule.payload.contains(INTERNAL_PROBE_INBOUND_TAG))
+        .collect();
+    Ok(rules)
 }
 
 #[tauri::command]
