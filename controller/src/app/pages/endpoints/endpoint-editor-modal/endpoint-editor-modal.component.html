@@ -1,0 +1,724 @@
+<app-modal
+  [open]="open()"
+  [title]="modalTitle()"
+  [subtitle]="'endpoints.form.subtitle' | t"
+  [okLoading]="saving()"
+  width="600px"
+  (confirmed)="onConfirm()"
+  (cancelled)="onCancel()"
+>
+  <div class="ep-editor-scroll">
+    <div class="aether-form">
+      @if (validationError(); as err) {
+        <div class="editor-error-banner" role="alert">
+          <app-icon name="warning" [size]="15" />
+          <span>{{ err }}</span>
+        </div>
+      }
+
+      @if (!isEdit()) {
+        <div class="form-field">
+          <span class="form-label">{{ "endpoints.form.typeLabel" | t }}</span>
+          <div class="seg-bar type-seg-bar" role="tablist">
+            <button
+              type="button"
+              class="seg-btn"
+              role="tab"
+              [attr.aria-selected]="endpointType() === 'tailscale'"
+              [class.active]="endpointType() === 'tailscale'"
+              (click)="onTypeSwitch('tailscale')"
+            >
+              Tailscale / Headscale
+            </button>
+            <button
+              type="button"
+              class="seg-btn"
+              role="tab"
+              [attr.aria-selected]="endpointType() === 'wireguard'"
+              [class.active]="endpointType() === 'wireguard'"
+              (click)="onTypeSwitch('wireguard')"
+            >
+              WireGuard
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- Common Identity -->
+      <div class="field-grid-2">
+        <div class="form-field">
+          <label class="form-label" for="ep-tag">
+            {{ "endpoints.form.tagLabel" | t }}<span class="req">*</span>
+          </label>
+          <input
+            id="ep-tag"
+            type="text"
+            class="field-input mono-input"
+            [value]="tag()"
+            [placeholder]="'endpoints.form.tagPlaceholder' | t"
+            (input)="tag.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="ep-remark">{{ "endpoints.form.remarkLabel" | t }}</label>
+          <input
+            id="ep-remark"
+            type="text"
+            class="field-input"
+            [value]="remark()"
+            [placeholder]="'endpoints.form.remarkPlaceholder' | t"
+            (input)="remark.set($any($event.target).value)"
+          />
+        </div>
+      </div>
+
+      <div class="inline-switch-row">
+        <div class="inline-switch-copy">
+          <span class="inline-switch-title">{{ "endpoints.form.enabledLabel" | t }}</span>
+        </div>
+        <label class="toggle-switch toggle-switch-sm">
+          <input
+            type="checkbox"
+            [checked]="enabled()"
+            (change)="enabled.set($any($event.target).checked)"
+          />
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+
+      <!-- TAILSCALE SECTION -->
+      @if (endpointType() === "tailscale") {
+        <div class="editor-section">
+          <div class="section-head">
+            <span class="section-title">{{ "endpoints.form.tailscale.sectionTitle" | t }}</span>
+            @if (!isOfficialTailscale()) {
+              <button type="button" class="btn btn-sm btn-ghost" (click)="setOfficialTailscaleUrl()">
+                Tailscale Official
+              </button>
+            }
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="ts-control-url">
+              {{ "endpoints.form.tailscale.controlUrlLabel" | t }}
+            </label>
+            <input
+              id="ts-control-url"
+              type="text"
+              class="field-input mono-input"
+              [value]="tsControlUrl()"
+              [placeholder]="'endpoints.form.tailscale.controlUrlPlaceholder' | t"
+              (input)="tsControlUrl.set($any($event.target).value)"
+            />
+            <span class="field-hint">{{ "endpoints.form.tailscale.controlUrlTip" | t }}</span>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="ts-auth-key">
+              {{ "endpoints.form.tailscale.authKeyLabel" | t }}
+            </label>
+            <div class="input-action-row">
+              <input
+                id="ts-auth-key"
+                [type]="tsAuthKeyVisible() ? 'text' : 'password'"
+                class="field-input mono-input"
+                [value]="tsAuthKey()"
+                [placeholder]="'endpoints.form.tailscale.authKeyPlaceholder' | t"
+                (input)="tsAuthKey.set($any($event.target).value)"
+              />
+              <button
+                type="button"
+                class="btn btn-icon"
+                (click)="tsAuthKeyVisible.set(!tsAuthKeyVisible())"
+              >
+                <app-icon [name]="tsAuthKeyVisible() ? 'eye-off' : 'eye'" [size]="15" />
+              </button>
+            </div>
+            <span class="field-hint">{{ "endpoints.form.tailscale.authKeyTip" | t }}</span>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="ts-hostname">
+              {{ "endpoints.form.tailscale.hostnameLabel" | t }}
+            </label>
+            <input
+              id="ts-hostname"
+              type="text"
+              class="field-input mono-input"
+              [value]="tsHostname()"
+              [placeholder]="'endpoints.form.tailscale.hostnamePlaceholder' | t"
+              (input)="tsHostname.set($any($event.target).value)"
+            />
+          </div>
+
+          <div class="inline-switch-row">
+            <div class="inline-switch-copy">
+              <span class="inline-switch-title">{{ "endpoints.form.tailscale.magicDnsLabel" | t }}</span>
+              <span class="inline-switch-desc">{{ "endpoints.form.tailscale.magicDnsDesc" | t }}</span>
+            </div>
+            <label class="toggle-switch toggle-switch-sm">
+              <input
+                type="checkbox"
+                [checked]="tsMagicDnsEnabled()"
+                (change)="tsMagicDnsEnabled.set($any($event.target).checked)"
+              />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          @if (tsMagicDnsEnabled()) {
+            <div class="form-field">
+              <label class="form-label" for="ts-magic-domains">
+                {{ "endpoints.form.tailscale.magicDnsDomainsLabel" | t }}
+              </label>
+              <input
+                id="ts-magic-domains"
+                type="text"
+                class="field-input mono-input"
+                [value]="tsMagicDnsDomains()"
+                [placeholder]="'endpoints.form.tailscale.magicDnsDomainsPlaceholder' | t"
+                (input)="tsMagicDnsDomains.set($any($event.target).value)"
+              />
+            </div>
+          }
+
+          <div class="inline-switch-row">
+            <div class="inline-switch-copy">
+              <span class="inline-switch-title">{{ "endpoints.form.tailscale.acceptRoutesLabel" | t }}</span>
+              <span class="inline-switch-desc">{{ "endpoints.form.tailscale.acceptRoutesDesc" | t }}</span>
+            </div>
+            <label class="toggle-switch toggle-switch-sm">
+              <input
+                type="checkbox"
+                [checked]="tsAcceptRoutes()"
+                (change)="tsAcceptRoutes.set($any($event.target).checked)"
+              />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+      }
+
+      <!-- WIREGUARD SECTION -->
+      @if (endpointType() === "wireguard") {
+        <div class="editor-section">
+          <div class="section-head">
+            <span class="section-title">{{ "endpoints.form.wireguard.sectionTitle" | t }}</span>
+            <button type="button" class="btn btn-sm" (click)="toggleImportPanel()">
+              <app-icon name="upload" [size]="13" />
+              <span>{{ "endpoints.actions.importWgConf" | t }}</span>
+            </button>
+          </div>
+
+          @if (showImportPanel()) {
+            <div class="import-box">
+              <div class="import-box-head">
+                <span class="import-box-title">{{ "endpoints.form.wireguard.importConfTitle" | t }}</span>
+                <button type="button" class="btn btn-sm" (click)="onPickWgConfFile()">
+                  <app-icon name="upload" [size]="13" />
+                  <span>{{ "endpoints.form.wireguard.importConfFile" | t }}</span>
+                </button>
+              </div>
+              <p class="field-hint">{{ "endpoints.form.wireguard.importConfHint" | t }}</p>
+              <textarea
+                class="field-textarea mono-input"
+                rows="5"
+                [value]="importConfText()"
+                [placeholder]="'endpoints.form.wireguard.importConfPlaceholder' | t"
+                (input)="importConfText.set($any($event.target).value)"
+              ></textarea>
+              <div class="import-box-actions">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  [class.btn-loading]="importingConf()"
+                  [disabled]="!importConfText().trim() || importingConf()"
+                  (click)="onParseWgConf()"
+                >
+                  <span class="btn-label">{{ "endpoints.form.wireguard.importConfApply" | t }}</span>
+                </button>
+              </div>
+            </div>
+          }
+
+          <div class="form-field">
+            <label class="form-label" for="wg-address">
+              {{ "endpoints.form.wireguard.addressLabel" | t }}<span class="req">*</span>
+            </label>
+            <input
+              id="wg-address"
+              type="text"
+              class="field-input mono-input"
+              [value]="wgAddress()"
+              [placeholder]="'endpoints.form.wireguard.addressPlaceholder' | t"
+              (input)="wgAddress.set($any($event.target).value)"
+            />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="wg-private-key">
+              {{ "endpoints.form.wireguard.privateKeyLabel" | t }}<span class="req">*</span>
+            </label>
+            <div class="input-action-row">
+              <input
+                id="wg-private-key"
+                [type]="wgPrivateKeyVisible() ? 'text' : 'password'"
+                class="field-input mono-input"
+                [value]="wgPrivateKey()"
+                [placeholder]="'endpoints.form.wireguard.privateKeyPlaceholder' | t"
+                (input)="wgPrivateKey.set($any($event.target).value)"
+              />
+              <button
+                type="button"
+                class="btn btn-icon"
+                (click)="wgPrivateKeyVisible.set(!wgPrivateKeyVisible())"
+              >
+                <app-icon [name]="wgPrivateKeyVisible() ? 'eye-off' : 'eye'" [size]="15" />
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm"
+                [class.btn-loading]="wgGeneratingKeypair()"
+                [disabled]="wgGeneratingKeypair()"
+                (click)="onGenerateKeypair()"
+              >
+                <app-icon class="btn-label" name="key" [size]="13" />
+                <span class="btn-label">{{ "endpoints.actions.generateKeypair" | t }}</span>
+              </button>
+            </div>
+          </div>
+
+          @if (wgGeneratedPublicKey(); as pubKey) {
+            <div class="derived-pubkey-box">
+              <div class="derived-pubkey-meta">
+                <span class="derived-pubkey-label">
+                  {{ "endpoints.form.wireguard.generatedPublicKeyLabel" | t }}
+                </span>
+                <code class="derived-pubkey-value">{{ pubKey }}</code>
+              </div>
+              <button type="button" class="btn btn-sm" (click)="copyGeneratedPublicKey()">
+                <app-icon [name]="wgCopiedPublicKey() ? 'check' : 'copy'" [size]="13" />
+                <span>{{ (wgCopiedPublicKey() ? "endpoints.actions.copied" : "endpoints.actions.copyAuthUrl") | t }}</span>
+              </button>
+            </div>
+          }
+
+          <div class="field-grid-2">
+            <div class="form-field">
+              <label class="form-label" for="wg-mtu">{{ "endpoints.form.wireguard.mtuLabel" | t }}</label>
+              <input
+                id="wg-mtu"
+                type="text"
+                inputmode="numeric"
+                class="field-input mono-input"
+                [value]="wgMtu()"
+                (input)="wgMtu.set($any($event.target).value)"
+              />
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="wg-listen-port">
+                {{ "endpoints.form.wireguard.listenPortLabel" | t }}
+              </label>
+              <input
+                id="wg-listen-port"
+                type="text"
+                inputmode="numeric"
+                class="field-input mono-input"
+                [value]="wgListenPort()"
+                (input)="wgListenPort.set($any($event.target).value)"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Peers Section -->
+        <div class="editor-section">
+          <div class="section-head">
+            <span class="section-title">{{ "endpoints.form.wireguard.peersTitle" | t }}</span>
+            <button type="button" class="btn btn-sm" (click)="addPeer()">
+              <app-icon name="plus" [size]="13" />
+              <span>{{ "endpoints.actions.addPeer" | t }}</span>
+            </button>
+          </div>
+
+          @for (peer of wgPeers(); track peer.uid; let idx = $index) {
+            <div class="peer-card">
+              <div class="peer-card-head">
+                <span class="peer-card-title">
+                  {{ "endpoints.form.wireguard.peerIndex" | t: { index: idx + 1 } }}
+                </span>
+                @if (wgPeers().length > 1) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost peer-remove-btn"
+                    (click)="removePeer(peer.uid)"
+                  >
+                    <app-icon name="trash" [size]="13" />
+                    <span>{{ "endpoints.actions.removePeer" | t }}</span>
+                  </button>
+                }
+              </div>
+
+              <div class="field-grid-peer-endpoint">
+                <div class="form-field">
+                  <label class="form-label">
+                    {{ "endpoints.form.wireguard.peerAddressLabel" | t }}<span class="req">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    class="field-input mono-input"
+                    [value]="peer.address"
+                    [placeholder]="'endpoints.form.wireguard.peerAddressPlaceholder' | t"
+                    (input)="updatePeerField(peer.uid, 'address', $any($event.target).value)"
+                  />
+                </div>
+                <div class="form-field">
+                  <label class="form-label">
+                    {{ "endpoints.form.wireguard.peerPortLabel" | t }}<span class="req">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    class="field-input mono-input"
+                    [value]="peer.port"
+                    placeholder="51820"
+                    (input)="updatePeerField(peer.uid, 'port', $any($event.target).value)"
+                  />
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label class="form-label">
+                  {{ "endpoints.form.wireguard.peerPublicKeyLabel" | t }}<span class="req">*</span>
+                </label>
+                <input
+                  type="text"
+                  class="field-input mono-input"
+                  [value]="peer.publicKey"
+                  [placeholder]="'endpoints.form.wireguard.peerPublicKeyPlaceholder' | t"
+                  (input)="updatePeerField(peer.uid, 'publicKey', $any($event.target).value)"
+                />
+              </div>
+
+              <div class="field-grid-2">
+                <div class="form-field">
+                  <label class="form-label">{{ "endpoints.form.wireguard.peerPskLabel" | t }}</label>
+                  <input
+                    type="text"
+                    class="field-input mono-input"
+                    [value]="peer.preSharedKey"
+                    (input)="updatePeerField(peer.uid, 'preSharedKey', $any($event.target).value)"
+                  />
+                </div>
+                <div class="form-field">
+                  <label class="form-label">{{ "endpoints.form.wireguard.peerKeepaliveLabel" | t }}</label>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    class="field-input mono-input"
+                    [value]="peer.persistentKeepaliveInterval"
+                    placeholder="25"
+                    (input)="
+                      updatePeerField(peer.uid, 'persistentKeepaliveInterval', $any($event.target).value)
+                    "
+                  />
+                </div>
+              </div>
+
+              <div class="field-grid-2">
+                <div class="form-field">
+                  <label class="form-label">{{ "endpoints.form.wireguard.peerAllowedIpsLabel" | t }}</label>
+                  <input
+                    type="text"
+                    class="field-input mono-input"
+                    [value]="peer.allowedIps"
+                    [placeholder]="'endpoints.form.wireguard.peerAllowedIpsPlaceholder' | t"
+                    (input)="updatePeerField(peer.uid, 'allowedIps', $any($event.target).value)"
+                  />
+                </div>
+                <div class="form-field">
+                  <label class="form-label">{{ "endpoints.form.wireguard.peerReservedLabel" | t }}</label>
+                  <input
+                    type="text"
+                    class="field-input mono-input"
+                    [value]="peer.reserved"
+                    placeholder="1, 2, 3"
+                    (input)="updatePeerField(peer.uid, 'reserved', $any($event.target).value)"
+                  />
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Routing & Detour Section -->
+      <div class="editor-section">
+        <div class="inline-switch-row">
+          <div class="inline-switch-copy">
+            <span class="inline-switch-title">{{ "endpoints.form.autoRouteLabel" | t }}</span>
+            <span class="inline-switch-desc">{{ "endpoints.form.autoRouteDesc" | t }}</span>
+          </div>
+          <label class="toggle-switch toggle-switch-sm">
+            <input
+              type="checkbox"
+              [checked]="autoRoute()"
+              (change)="autoRoute.set($any($event.target).checked)"
+            />
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+
+        @if (autoRoute()) {
+          <div class="form-field">
+            <label class="form-label" for="ep-route-cidrs">
+              {{ "endpoints.form.routeCidrsLabel" | t }}
+            </label>
+            <input
+              id="ep-route-cidrs"
+              type="text"
+              class="field-input mono-input"
+              [value]="routeCidrs()"
+              [placeholder]="'endpoints.form.routeCidrsPlaceholder' | t"
+              (input)="routeCidrs.set($any($event.target).value)"
+            />
+            <span class="field-hint">{{ "endpoints.form.routeCidrsTip" | t }}</span>
+          </div>
+        }
+
+        <div class="form-field">
+          <label class="form-label" for="ep-detour">{{ "endpoints.form.detourLabel" | t }}</label>
+          <select
+            id="ep-detour"
+            class="field-select"
+            [value]="detourMode()"
+            (change)="onDetourSelectChange($any($event.target).value)"
+          >
+            <option value="">{{ "endpoints.form.detourNone" | t }}</option>
+            @for (ob of outbounds(); track ob.tag) {
+              <option [value]="ob.tag">{{ ob.tag }} ({{ ob.outboundType }})</option>
+            }
+            <option value="__custom__">{{ "endpoints.form.detourCustom" | t }}</option>
+          </select>
+          @if (detourMode() === "__custom__") {
+            <input
+              type="text"
+              class="field-input mono-input"
+              [value]="customDetour()"
+              placeholder="outbound-tag"
+              (input)="customDetour.set($any($event.target).value)"
+            />
+          }
+        </div>
+      </div>
+
+      <!-- Advanced Collapsible Section -->
+      <details class="advanced-details">
+        <summary class="advanced-summary">
+          <span>{{ "endpoints.form.advancedTitle" | t }}</span>
+          <app-icon name="chevron-down" [size]="14" />
+        </summary>
+
+        <div class="advanced-body">
+          @if (endpointType() === "tailscale") {
+            <div class="form-field">
+              <label class="form-label" for="ts-exit-node">
+                {{ "endpoints.form.tailscale.exitNodeLabel" | t }}
+              </label>
+              <input
+                id="ts-exit-node"
+                type="text"
+                class="field-input mono-input"
+                [value]="tsExitNode()"
+                [placeholder]="'endpoints.form.tailscale.exitNodePlaceholder' | t"
+                (input)="tsExitNode.set($any($event.target).value)"
+              />
+            </div>
+
+            @if (tsExitNode().trim()) {
+              <div class="inline-switch-row">
+                <div class="inline-switch-copy">
+                  <span class="inline-switch-title">
+                    {{ "endpoints.form.tailscale.exitNodeAllowLanLabel" | t }}
+                  </span>
+                </div>
+                <label class="toggle-switch toggle-switch-sm">
+                  <input
+                    type="checkbox"
+                    [checked]="tsExitNodeAllowLan()"
+                    (change)="tsExitNodeAllowLan.set($any($event.target).checked)"
+                  />
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+            }
+
+            <div class="form-field">
+              <label class="form-label" for="ts-adv-routes">
+                {{ "endpoints.form.tailscale.advertiseRoutesLabel" | t }}
+              </label>
+              <input
+                id="ts-adv-routes"
+                type="text"
+                class="field-input mono-input"
+                [value]="tsAdvertiseRoutes()"
+                [placeholder]="'endpoints.form.tailscale.advertiseRoutesPlaceholder' | t"
+                (input)="tsAdvertiseRoutes.set($any($event.target).value)"
+              />
+            </div>
+
+            <div class="inline-switch-row">
+              <div class="inline-switch-copy">
+                <span class="inline-switch-title">
+                  {{ "endpoints.form.tailscale.advertiseExitNodeLabel" | t }}
+                </span>
+              </div>
+              <label class="toggle-switch toggle-switch-sm">
+                <input
+                  type="checkbox"
+                  [checked]="tsAdvertiseExitNode()"
+                  (change)="tsAdvertiseExitNode.set($any($event.target).checked)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="inline-switch-row">
+              <div class="inline-switch-copy">
+                <span class="inline-switch-title">{{ "endpoints.form.tailscale.ephemeralLabel" | t }}</span>
+                <span class="inline-switch-desc">{{ "endpoints.form.tailscale.ephemeralDesc" | t }}</span>
+              </div>
+              <label class="toggle-switch toggle-switch-sm">
+                <input
+                  type="checkbox"
+                  [checked]="tsEphemeral()"
+                  (change)="tsEphemeral.set($any($event.target).checked)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="inline-switch-row">
+              <div class="inline-switch-copy">
+                <span class="inline-switch-title">
+                  {{ "endpoints.form.tailscale.acceptDefaultResolversLabel" | t }}
+                </span>
+              </div>
+              <label class="toggle-switch toggle-switch-sm">
+                <input
+                  type="checkbox"
+                  [checked]="tsAcceptDefaultResolvers()"
+                  (change)="tsAcceptDefaultResolvers.set($any($event.target).checked)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="inline-switch-row">
+              <div class="inline-switch-copy">
+                <span class="inline-switch-title">
+                  {{ "endpoints.form.tailscale.systemInterfaceLabel" | t }}
+                </span>
+                <span class="inline-switch-desc">
+                  {{ "endpoints.form.tailscale.systemInterfaceDesc" | t }}
+                </span>
+              </div>
+              <label class="toggle-switch toggle-switch-sm">
+                <input
+                  type="checkbox"
+                  [checked]="tsSystemInterface()"
+                  (change)="tsSystemInterface.set($any($event.target).checked)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            @if (tsSystemInterface()) {
+              <div class="field-grid-2">
+                <div class="form-field">
+                  <label class="form-label">
+                    {{ "endpoints.form.tailscale.systemInterfaceNameLabel" | t }}
+                  </label>
+                  <input
+                    type="text"
+                    class="field-input mono-input"
+                    [value]="tsSystemInterfaceName()"
+                    placeholder="ts0"
+                    (input)="tsSystemInterfaceName.set($any($event.target).value)"
+                  />
+                </div>
+                <div class="form-field">
+                  <label class="form-label">
+                    {{ "endpoints.form.tailscale.systemInterfaceMtuLabel" | t }}
+                  </label>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    class="field-input mono-input"
+                    [value]="tsSystemInterfaceMtu()"
+                    placeholder="0"
+                    (input)="tsSystemInterfaceMtu.set($any($event.target).value)"
+                  />
+                </div>
+              </div>
+            }
+
+            <div class="form-field">
+              <label class="form-label">{{ "endpoints.form.tailscale.udpTimeoutLabel" | t }}</label>
+              <input
+                type="text"
+                class="field-input mono-input"
+                [value]="tsUdpTimeout()"
+                placeholder="5m"
+                (input)="tsUdpTimeout.set($any($event.target).value)"
+              />
+            </div>
+          } @else {
+            <div class="inline-switch-row">
+              <div class="inline-switch-copy">
+                <span class="inline-switch-title">{{ "endpoints.form.wireguard.systemLabel" | t }}</span>
+                <span class="inline-switch-desc">{{ "endpoints.form.wireguard.systemDesc" | t }}</span>
+              </div>
+              <label class="toggle-switch toggle-switch-sm">
+                <input
+                  type="checkbox"
+                  [checked]="wgSystem()"
+                  (change)="wgSystem.set($any($event.target).checked)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            @if (wgSystem()) {
+              <div class="form-field">
+                <label class="form-label">
+                  {{ "endpoints.form.wireguard.interfaceNameLabel" | t }}
+                </label>
+                <input
+                  type="text"
+                  class="field-input mono-input"
+                  [value]="wgName()"
+                  placeholder="wg0"
+                  (input)="wgName.set($any($event.target).value)"
+                />
+              </div>
+            }
+
+            <div class="form-field">
+              <label class="form-label">{{ "endpoints.form.wireguard.udpTimeoutLabel" | t }}</label>
+              <input
+                type="text"
+                class="field-input mono-input"
+                [value]="wgUdpTimeout()"
+                placeholder="5m"
+                (input)="wgUdpTimeout.set($any($event.target).value)"
+              />
+            </div>
+          }
+        </div>
+      </details>
+    </div>
+  </div>
+</app-modal>

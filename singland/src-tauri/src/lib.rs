@@ -2,6 +2,7 @@ mod autostart;
 mod config;
 mod connections;
 mod editor;
+mod endpoints;
 mod i18n;
 mod logger;
 mod nodes;
@@ -103,6 +104,12 @@ pub fn run() {
             rules::get_profile_rules_overview,
             rules::get_custom_rules,
             rules::save_custom_rules,
+            endpoints::get_managed_endpoints,
+            endpoints::save_managed_endpoints,
+            endpoints::get_endpoints_overview,
+            endpoints::generate_wireguard_keypair,
+            endpoints::parse_wireguard_conf,
+            endpoints::clear_tailscale_state,
             profiles::file_exists,
             profiles::is_file,
             profiles::read_text_file,

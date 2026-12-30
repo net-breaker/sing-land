@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 export type UiIconName =
   | "profiles"
   | "nodes"
+  | "endpoints"
   | "rules"
   | "connections"
   | "logs"
@@ -27,6 +28,10 @@ export type UiIconName =
   | "pause"
   | "play"
   | "copy"
+  | "key"
+  | "eye"
+  | "eye-off"
+  | "shield"
   | "arrow-up"
   | "arrow-down"
   | "win-minimize"
@@ -61,6 +66,14 @@ export type UiIconName =
           <circle cx="14.75" cy="5.5" r="2.25" />
           <circle cx="10" cy="14.75" r="2.25" />
           <path d="M7.5 5.5h5M6.35 7.45l2.55 5.35M13.65 7.45l-2.55 5.35" />
+        }
+        @case ("endpoints") {
+          <circle cx="10" cy="10" r="2.25" />
+          <circle cx="4.5" cy="5" r="1.5" />
+          <circle cx="15.5" cy="5" r="1.5" />
+          <circle cx="4.5" cy="15" r="1.5" />
+          <circle cx="15.5" cy="15" r="1.5" />
+          <path d="M5.75 6.1 8.3 8.4M14.25 6.1 11.7 8.4M5.75 13.9 8.3 11.6M14.25 13.9 11.7 11.6" />
         }
         @case ("rules") {
           <path d="M3.75 5.5h4.5c1.5 0 2.5 1 3 2.5l1 4c.5 1.5 1.5 2.5 3 2.5h1" />
@@ -149,6 +162,23 @@ export type UiIconName =
         @case ("copy") {
           <rect x="7" y="7" width="9.25" height="9.25" rx="1.75" />
           <path d="M13 7V5.25a1.5 1.5 0 0 0-1.5-1.5H5.25a1.5 1.5 0 0 0-1.5 1.5v6.25a1.5 1.5 0 0 0 1.5 1.5H7" />
+        }
+        @case ("key") {
+          <circle cx="7" cy="12.5" r="3.25" />
+          <path d="m9.4 10.1 6.35-6.35M13.5 6l2 2M11.5 8l1.75 1.75" />
+        }
+        @case ("eye") {
+          <path d="M2.75 10s2.75-4.75 7.25-4.75S17.25 10 17.25 10s-2.75 4.75-7.25 4.75S2.75 10 2.75 10Z" />
+          <circle cx="10" cy="10" r="2.25" />
+        }
+        @case ("eye-off") {
+          <path d="M3.25 3.25 16.75 16.75" />
+          <path d="M8.4 5.45A7.4 7.4 0 0 1 10 5.25c4.5 0 7.25 4.75 7.25 4.75a12.8 12.8 0 0 1-2.5 2.95" />
+          <path d="M11.6 14.55A7.4 7.4 0 0 1 10 14.75c-4.5 0-7.25-4.75-7.25-4.75a12.8 12.8 0 0 1 3.1-3.4" />
+        }
+        @case ("shield") {
+          <path d="M10 2.75 16 5.25v4.5c0 3.7-2.55 6.45-6 7.5-3.45-1.05-6-3.8-6-7.5v-4.5L10 2.75Z" />
+          <path d="m7.5 10.25 1.75 1.75 3.5-3.75" />
         }
         @case ("arrow-up") {
           <path d="M10 15.25V4.75M5.75 9 10 4.75 14.25 9" />

@@ -1,0 +1,475 @@
+<section class="page-shell">
+  <header class="page-head">
+    <div class="page-title-group">
+      <h1>{{ "endpoints.title" | t }}</h1>
+    </div>
+
+    <div class="page-actions">
+      @if (endpointsService.applying()) {
+        <span class="status-pill info">
+          <span class="inline-spinner" aria-hidden="true"></span>
+          {{ "endpoints.actions.applying" | t }}
+        </span>
+      } @else if (endpointsService.savedFeedback()) {
+        <span class="status-pill good">
+          <app-icon name="check" [size]="12" />
+          {{ "endpoints.actions.saved" | t }}
+        </span>
+      }
+
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        [disabled]="endpointsService.applying()"
+        (click)="openAddModal('tailscale')"
+      >
+        <app-icon name="plus" [size]="13" />
+        <span>{{ "endpoints.actions.addTailscale" | t }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-sm"
+        [disabled]="endpointsService.applying()"
+        (click)="openAddModal('wireguard')"
+      >
+        <app-icon name="plus" [size]="13" />
+        <span>{{ "endpoints.actions.addWireGuard" | t }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-sm"
+        [disabled]="endpointsService.applying()"
+        (click)="openAddModal('wireguard', true)"
+      >
+        <app-icon name="upload" [size]="13" />
+        <span>{{ "endpoints.actions.importWgConf" | t }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-sm btn-icon"
+        [title]="'endpoints.actions.refresh' | t"
+        [attr.aria-label]="'endpoints.actions.refresh' | t"
+        [disabled]="endpointsService.loading()"
+        (click)="endpointsService.loadAll()"
+      >
+        <app-icon name="refresh" [size]="14" [class.spin]="endpointsService.loading()" />
+      </button>
+    </div>
+  </header>
+
+  <div class="endpoints-stats">
+    <div class="stat-tile aether-card">
+      <div class="stat-label">{{ "endpoints.stats.active" | t }}</div>
+      <div class="stat-value">{{ endpointsService.totalActiveCount() }}</div>
+    </div>
+
+    <div class="stat-tile aether-card">
+      <div class="stat-label">{{ "endpoints.stats.tailscale" | t }}</div>
+      <div class="stat-value stat-value-indigo">{{ endpointsService.tailscaleCount() }}</div>
+    </div>
+
+    <div class="stat-tile aether-card">
+      <div class="stat-label">{{ "endpoints.stats.wireguard" | t }}</div>
+      <div class="stat-value stat-value-emerald">{{ endpointsService.wireguardCount() }}</div>
+    </div>
+
+    <div class="stat-tile aether-card">
+      <div class="stat-label">
+        <span>{{ "endpoints.stats.runtime" | t }}</span>
+        @if (endpointsService.hasSystemInterfaceEndpoint()) {
+          <span class="status-pill warn" [title]="'endpoints.stats.privilegedHint' | t">
+            <app-icon name="shield" [size]="11" />
+          </span>
+        }
+      </div>
+      <div class="stat-value-row">
+        <span
+          class="status-pill"
+          [class.good]="endpointsService.isCoreRunning()"
+          [class.muted]="!endpointsService.isCoreRunning()"
+        >
+          {{ (endpointsService.isCoreRunning() ? "endpoints.stats.running" : "endpoints.stats.stopped") | t }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  @if (endpointsService.errorMessage(); as errMsg) {
+    <div class="page-error-banner" role="alert">
+      <app-icon name="warning" [size]="15" />
+      <span>{{ errMsg }}</span>
+    </div>
+  }
+
+  @if (hasAnyEndpoints()) {
+    <div class="endpoints-toolbar">
+      <div class="seg-bar" role="tablist" [attr.aria-label]="'endpoints.tabs.ariaLabel' | t">
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          [attr.aria-selected]="typeFilter() === 'all'"
+          [class.active]="typeFilter() === 'all'"
+          (click)="setTypeFilter('all')"
+        >
+          <span>{{ "endpoints.tabs.all" | t }}</span>
+          <span class="seg-count">{{ totalCount() }}</span>
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          [attr.aria-selected]="typeFilter() === 'tailscale'"
+          [class.active]="typeFilter() === 'tailscale'"
+          (click)="setTypeFilter('tailscale')"
+        >
+          <span>{{ "endpoints.tabs.tailscale" | t }}</span>
+          <span class="seg-count">{{ endpointsService.tailscaleCount() }}</span>
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          [attr.aria-selected]="typeFilter() === 'wireguard'"
+          [class.active]="typeFilter() === 'wireguard'"
+          (click)="setTypeFilter('wireguard')"
+        >
+          <span>{{ "endpoints.tabs.wireguard" | t }}</span>
+          <span class="seg-count">{{ endpointsService.wireguardCount() }}</span>
+        </button>
+      </div>
+
+      <div class="endpoints-search">
+        <app-icon class="search-icon" name="search" [size]="14" />
+        <input
+          type="text"
+          class="field-input search-input"
+          [value]="searchQuery()"
+          [placeholder]="'endpoints.searchPlaceholder' | t"
+          [attr.aria-label]="'endpoints.searchPlaceholder' | t"
+          (input)="onSearchInput($event)"
+        />
+        @if (searchQuery()) {
+          <button
+            type="button"
+            class="search-clear"
+            [attr.aria-label]="'common.clear' | t"
+            (click)="clearSearch()"
+          >
+            <app-icon name="close" [size]="12" />
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="page-body">
+    @if (!hasAnyEndpoints()) {
+      <div class="empty-state aether-card">
+        <div class="empty-icon">
+          <app-icon name="endpoints" [size]="28" />
+        </div>
+        <h2>{{ "endpoints.empty.title" | t }}</h2>
+        <p>{{ "endpoints.empty.hint" | t }}</p>
+        <div class="empty-actions">
+          <button type="button" class="btn btn-primary" (click)="openAddModal('tailscale')">
+            <app-icon name="plus" [size]="14" />
+            <span>{{ "endpoints.actions.addTailscale" | t }}</span>
+          </button>
+          <button type="button" class="btn" (click)="openAddModal('wireguard')">
+            <app-icon name="plus" [size]="14" />
+            <span>{{ "endpoints.actions.addWireGuard" | t }}</span>
+          </button>
+          <button type="button" class="btn" (click)="openAddModal('wireguard', true)">
+            <app-icon name="upload" [size]="14" />
+            <span>{{ "endpoints.actions.importWgConf" | t }}</span>
+          </button>
+        </div>
+      </div>
+    } @else if (filteredCards().length === 0) {
+      <div class="empty-state aether-card">
+        <div class="empty-icon">
+          <app-icon name="search" [size]="26" />
+        </div>
+        <h2>{{ "endpoints.empty.noMatchTitle" | t }}</h2>
+        <p>{{ "endpoints.empty.noMatchHint" | t }}</p>
+      </div>
+    } @else {
+      <div class="endpoints-grid">
+        @for (card of filteredCards(); track card.key) {
+          <article
+            class="endpoint-card aether-card"
+            [class.is-disabled]="!card.enabled"
+            [class.is-overridden]="card.overriddenByManaged"
+          >
+            <div class="card-head">
+              <div class="card-identity">
+                <span
+                  class="type-chip"
+                  [class.type-tailscale]="card.endpointType === 'tailscale'"
+                  [class.type-wireguard]="card.endpointType === 'wireguard'"
+                >
+                  {{ card.endpointType === "tailscale" ? "Tailscale" : card.endpointType === "wireguard" ? "WireGuard" : card.endpointType }}
+                </span>
+
+                <div class="card-titles">
+                  <div class="card-tag-row">
+                    <span class="card-tag">{{ card.tag }}</span>
+                    <span
+                      class="status-pill"
+                      [class.info]="card.source === 'managed'"
+                      [class.muted]="card.source === 'profile'"
+                    >
+                      {{ (card.source === "managed" ? "endpoints.badges.managed" : "endpoints.badges.profile") | t }}
+                    </span>
+
+                    @if (card.overriddenByManaged) {
+                      <span class="status-pill warn">{{ "endpoints.badges.overridden" | t }}</span>
+                    } @else if (!card.enabled) {
+                      <span class="status-pill muted">{{ "endpoints.badges.disabled" | t }}</span>
+                    } @else if (card.runtimeHint?.state === "needs_auth") {
+                      <span class="status-pill warn">{{ "endpoints.badges.needsAuth" | t }}</span>
+                    } @else if (card.runtimeHint?.state === "connected") {
+                      <span class="status-pill good">{{ "endpoints.badges.connected" | t }}</span>
+                    } @else if (card.runtimeHint?.state === "error") {
+                      <span class="status-pill bad">{{ "endpoints.badges.error" | t }}</span>
+                    }
+                  </div>
+                  @if (card.remark) {
+                    <div class="card-remark">{{ card.remark }}</div>
+                  }
+                </div>
+              </div>
+
+              @if (card.managed; as managed) {
+                <label class="toggle-switch toggle-switch-sm toggle-switch-good">
+                  <input
+                    type="checkbox"
+                    [checked]="managed.enabled"
+                    [disabled]="endpointsService.applying()"
+                    (change)="onToggleEnabled(managed, $event)"
+                  />
+                  <span class="toggle-track"></span>
+                </label>
+              }
+            </div>
+
+            <!-- Live Tailscale Interactive Auth Banner -->
+            @if (card.runtimeHint?.authUrl; as authUrl) {
+              <div class="auth-banner">
+                <div class="auth-banner-copy">
+                  <div class="auth-banner-title">
+                    <app-icon name="warning" [size]="14" />
+                    <span>{{ "endpoints.card.authBannerTitle" | t }}</span>
+                  </div>
+                  <div class="auth-banner-hint">{{ "endpoints.card.authBannerHint" | t }}</div>
+                  <code class="auth-banner-url">{{ authUrl }}</code>
+                </div>
+                <div class="auth-banner-actions">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    (click)="openAuthUrl(authUrl)"
+                  >
+                    <app-icon name="external" [size]="13" />
+                    <span>{{ "endpoints.actions.openAuthUrl" | t }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    (click)="copyAuthUrl(card.key, authUrl)"
+                  >
+                    <app-icon [name]="copiedAuthKey() === card.key ? 'check' : 'copy'" [size]="13" />
+                    <span>
+                      {{ (copiedAuthKey() === card.key ? "endpoints.actions.copied" : "endpoints.actions.copyAuthUrl") | t }}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            }
+
+            @if (card.overriddenByManaged) {
+              <div class="override-note">{{ "endpoints.card.overriddenHint" | t }}</div>
+            }
+
+            <!-- Feature pills -->
+            <div class="card-pills">
+              <span
+                class="meta-pill"
+                [class.meta-pill-warn]="card.systemInterface"
+              >
+                {{ (card.systemInterface ? "endpoints.badges.systemInterface" : "endpoints.badges.userspace") | t }}
+              </span>
+
+              @if (card.endpointType === "tailscale" && card.magicDnsEnabled) {
+                <span class="meta-pill meta-pill-info">{{ "endpoints.badges.magicDns" | t }}</span>
+              }
+              @if (card.endpointType === "tailscale" && card.acceptRoutes) {
+                <span class="meta-pill">{{ "endpoints.badges.acceptRoutes" | t }}</span>
+              }
+              @if (card.endpointType === "tailscale" && card.exitNode) {
+                <span class="meta-pill">{{ "endpoints.badges.exitNode" | t }}: {{ card.exitNode }}</span>
+              }
+              @if (card.autoRoute && card.routeCidrs.length > 0) {
+                <span class="meta-pill meta-pill-good">{{ "endpoints.badges.autoRoute" | t }}</span>
+              }
+            </div>
+
+            <!-- Structured metadata -->
+            <div class="card-meta-grid">
+              @if (card.endpointType === "tailscale") {
+                <div class="meta-item">
+                  <span class="meta-label">{{ "endpoints.card.controlUrl" | t }}</span>
+                  <span class="meta-value mono" [title]="card.controlUrl">
+                    {{ formatControlHost(card.controlUrl) }}
+                  </span>
+                </div>
+                @if (card.hostname) {
+                  <div class="meta-item">
+                    <span class="meta-label">{{ "endpoints.card.hostname" | t }}</span>
+                    <span class="meta-value mono">{{ card.hostname }}</span>
+                  </div>
+                }
+              } @else if (card.endpointType === "wireguard") {
+                @if (card.addresses.length > 0) {
+                  <div class="meta-item">
+                    <span class="meta-label">{{ "endpoints.card.addresses" | t }}</span>
+                    <span class="meta-value mono">{{ card.addresses.join(", ") }}</span>
+                  </div>
+                }
+                <div class="meta-item">
+                  <span class="meta-label">{{ "endpoints.card.peers" | t }}</span>
+                  <span class="meta-value mono">
+                    {{ card.primaryPeer || peerCountLabel(card.peersCount) }}
+                    @if (card.peersCount > 1) {
+                      <span class="meta-sub">(+{{ card.peersCount - 1 }})</span>
+                    }
+                  </span>
+                </div>
+                @if (card.mtu > 0) {
+                  <div class="meta-item">
+                    <span class="meta-label">{{ "endpoints.card.mtu" | t }}</span>
+                    <span class="meta-value mono">{{ card.mtu }}</span>
+                  </div>
+                }
+              }
+
+              @if (card.autoRoute && card.routeCidrs.length > 0) {
+                <div class="meta-item meta-item-wide">
+                  <span class="meta-label">{{ "endpoints.card.routeCidrs" | t }}</span>
+                  <span class="meta-value mono">{{ card.routeCidrs.join(", ") }}</span>
+                </div>
+              }
+
+              @if (card.detour) {
+                <div class="meta-item">
+                  <span class="meta-label">{{ "endpoints.card.detour" | t }}</span>
+                  <span class="meta-value mono">{{ card.detour }}</span>
+                </div>
+              }
+            </div>
+
+            <div class="card-footer">
+              @if (card.managed; as managed) {
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  (click)="openEditModal(managed)"
+                >
+                  <app-icon name="edit" [size]="13" />
+                  <span>{{ "endpoints.actions.edit" | t }}</span>
+                </button>
+
+                @if (managed.endpointType === "tailscale") {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost"
+                    [disabled]="endpointsService.applying()"
+                    (click)="requestResetState(managed)"
+                  >
+                    <app-icon name="refresh" [size]="13" />
+                    <span>{{ "endpoints.actions.resetState" | t }}</span>
+                  </button>
+                }
+
+                <button
+                  type="button"
+                  class="btn btn-sm btn-ghost btn-delete-ep"
+                  [disabled]="endpointsService.applying()"
+                  (click)="requestDelete(managed)"
+                >
+                  <app-icon name="trash" [size]="13" />
+                  <span>{{ "endpoints.actions.delete" | t }}</span>
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  (click)="openActiveProfileInEditor()"
+                >
+                  <app-icon name="code" [size]="13" />
+                  <span>{{ "endpoints.actions.openProfileEditor" | t }}</span>
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<app-endpoint-editor-modal
+  [open]="editorOpen()"
+  [editingEndpoint]="editingEndpoint()"
+  [initialType]="editorInitialType()"
+  [openImportOnStart]="editorOpenImport()"
+  [existingTags]="existingManagedTags()"
+  [outbounds]="endpointsService.outbounds()"
+  [saving]="endpointsService.applying()"
+  (submitted)="onEditorSubmit($event)"
+  (cancelled)="closeEditorModal()"
+/>
+
+<!-- Delete Confirmation Modal -->
+<app-modal
+  [open]="deleteTarget() !== null"
+  [title]="'endpoints.deleteModal.title' | t"
+  [subtitle]="'endpoints.deleteModal.subtitle' | t"
+  [okDanger]="true"
+  [okText]="'endpoints.actions.delete' | t"
+  [okLoading]="endpointsService.applying()"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+>
+  @if (deleteTarget(); as target) {
+    <p class="confirm-copy">
+      {{ "endpoints.deleteModal.confirmPrefix" | t }}
+      <strong>{{ target.tag }}</strong>
+      {{ "endpoints.deleteModal.confirmSuffix" | t }}
+    </p>
+  }
+</app-modal>
+
+<!-- Reset Tailscale State Confirmation Modal -->
+<app-modal
+  [open]="resetTarget() !== null"
+  [title]="'endpoints.resetModal.title' | t"
+  [subtitle]="'endpoints.resetModal.subtitle' | t"
+  [okDanger]="true"
+  [okText]="'endpoints.actions.resetState' | t"
+  [okLoading]="endpointsService.applying()"
+  (confirmed)="confirmResetState()"
+  (cancelled)="cancelResetState()"
+>
+  @if (resetTarget(); as target) {
+    <p class="confirm-copy">
+      {{ "endpoints.resetModal.confirmPrefix" | t }}
+      <strong>{{ target.tag }}</strong>
+      {{ "endpoints.resetModal.confirmSuffix" | t }}
+    </p>
+  }
+</app-modal>

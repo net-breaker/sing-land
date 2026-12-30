@@ -285,7 +285,7 @@ fn apply_builtin_geoip_rule_sets(root: &mut Value, runtime_dir: &Path) {
 }
 
 /// Inspects a sing-box JSON configuration to determine whether elevated privileges
-/// are required (e.g., TUN, redirect, tproxy, or privileged ports < 1024 on Unix).
+/// are required (e.g., TUN, redirect, tproxy, system endpoints, or privileged ports < 1024 on Unix).
 pub fn inspect_config_privileges(config_json: &str) -> PrivilegeRequirement {
     let Ok(root) = serde_json::from_str::<Value>(config_json) else {
         return PrivilegeRequirement {
@@ -312,6 +312,41 @@ pub fn inspect_config_privileges(config_json: &str) -> PrivilegeRequirement {
                 if (1..1024).contains(&port) {
                     push_unique(&mut reasons, "privileged_port");
                 }
+            }
+        }
+    }
+
+    if let Some(endpoints) = root.get("endpoints").and_then(|v| v.as_array()) {
+        for endpoint in endpoints {
+            let Some(endpoint_type) = endpoint.get("type").and_then(|v| v.as_str()) else {
+                continue;
+            };
+            match endpoint_type {
+                "wireguard" => {
+                    if endpoint
+                        .get("system")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false)
+                    {
+                        push_unique(&mut reasons, "wireguard_system_endpoint");
+                    }
+                    #[cfg(unix)]
+                    if let Some(port) = endpoint.get("listen_port").and_then(|v| v.as_u64()) {
+                        if (1..1024).contains(&port) {
+                            push_unique(&mut reasons, "privileged_port");
+                        }
+                    }
+                }
+                "tailscale" => {
+                    if endpoint
+                        .get("system_interface")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false)
+                    {
+                        push_unique(&mut reasons, "tailscale_system_interface");
+                    }
+                }
+                _ => {}
             }
         }
     }
@@ -537,6 +572,32 @@ mod tests {
         let res3 = inspect_config_privileges(tproxy_cfg);
         assert!(res3.required);
         assert_eq!(res3.reasons, vec!["redirect_inbound", "tproxy_inbound"]);
+    }
+
+    #[test]
+    fn detects_privileged_endpoints() {
+        let userspace_cfg = r#"{
+            "endpoints": [
+                {"type": "wireguard", "tag": "wg-u", "system": false},
+                {"type": "tailscale", "tag": "ts-u", "system_interface": false}
+            ]
+        }"#;
+        let res = inspect_config_privileges(userspace_cfg);
+        assert!(!res.required);
+        assert!(res.reasons.is_empty());
+
+        let system_cfg = r#"{
+            "endpoints": [
+                {"type": "wireguard", "tag": "wg-s", "system": true},
+                {"type": "tailscale", "tag": "ts-s", "system_interface": true}
+            ]
+        }"#;
+        let res2 = inspect_config_privileges(system_cfg);
+        assert!(res2.required);
+        assert_eq!(
+            res2.reasons,
+            vec!["wireguard_system_endpoint", "tailscale_system_interface"]
+        );
     }
 
     #[test]

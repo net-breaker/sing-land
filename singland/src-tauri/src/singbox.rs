@@ -1,4 +1,7 @@
 use crate::config::AppConfig;
+use crate::endpoints::{
+    apply_endpoints_to_config, load_managed_endpoints, observe_singbox_log, reset_runtime_hints,
+};
 use crate::nodes;
 use crate::privileged_service::{read_next_daemon_event, PrivilegedServiceClient};
 use crate::proxy_settings::{apply_proxy_settings_to_config, load_proxy_settings, ProxySettings};
@@ -112,6 +115,10 @@ impl SingboxManager {
 
     pub async fn status(&self) -> String {
         self.inner.runtime.lock().await.status.clone()
+    }
+
+    pub async fn current_profile_path(&self) -> Option<String> {
+        self.inner.runtime.lock().await.current_profile_path.clone()
     }
 
     pub async fn sync_system_proxy(
@@ -326,7 +333,9 @@ async fn spawn_service_event_listener(
     }
 
     for entry in recent_logs {
-        let _ = app.emit("singbox://log", SingboxLog::from(entry));
+        let log = SingboxLog::from(entry);
+        observe_singbox_log(&app, &log.level, &log.message);
+        let _ = app.emit("singbox://log", log);
     }
 
     tauri::async_runtime::spawn(async move {
@@ -343,6 +352,7 @@ async fn spawn_service_event_listener(
                     match res {
                         Ok(Some(DaemonEvent::Log(entry))) => {
                             let log = SingboxLog::from(entry);
+                            observe_singbox_log(&app, &log.level, &log.message);
                             let _ = app.emit("singbox://log", &log);
                             record_singbox_log(&log);
                         }
@@ -448,6 +458,7 @@ async fn apply_service_status_update(
 
 async fn stop_singbox_internal(inner: &Arc<SingboxInner>, app: &AppHandle) -> Result<(), String> {
     let _ = inner.system_proxy.disable(false);
+    reset_runtime_hints(app);
 
     let (backend, stop_tx, notify, sub_cancel) = {
         let mut rt = inner.runtime.lock().await;
@@ -510,10 +521,13 @@ fn start_singbox_internal(
             .map_err(|e| format!("Failed to read profile {profile_path}: {e}"))?;
         let settings_manager = app.state::<SettingsManager>();
         let proxy_settings = load_proxy_settings(&settings_manager);
+        let managed_endpoints = load_managed_endpoints(&settings_manager);
         let custom_rules = load_custom_rules(&settings_manager);
         let config_content = apply_proxy_settings_to_config(&raw_config_content, &proxy_settings)?;
+        let config_content = apply_endpoints_to_config(&config_content, &managed_endpoints)?;
         let config_content = apply_custom_rules_to_config(&config_content, &custom_rules)?;
         let priv_req = inspect_config_privileges(&config_content);
+        reset_runtime_hints(&app);
 
         // Transparently ensure the privileged daemon and its sing-box binary are installed and
         // up to date. When installed via the OS package installer this is a silent IPC check.
@@ -863,6 +877,7 @@ async fn handle_singbox_log_line(app: &AppHandle, inner: &Arc<SingboxInner>, lin
     }
 
     let log = parse_singbox_log_line(trimmed);
+    observe_singbox_log(app, &log.level, &log.message);
     let _ = app.emit("singbox://log", &log);
     record_singbox_log(&log);
 
