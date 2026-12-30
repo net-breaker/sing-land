@@ -164,7 +164,9 @@ export const en = {
       title: "General",
       languageTitle: "Language",
       languageDesc: "Choose the display language for Singland",
-      followSystem: "Follow system ({{language}})"
+      followSystem: "Follow system ({{language}})",
+      autostartTitle: "Launch at Startup",
+      autostartDesc: "Automatically start Singland in the background when you sign in"
     },
     proxy: {
       title: "Proxy",
@@ -204,7 +206,8 @@ export const en = {
     },
     notify: {
       saveFailedTitle: "Failed to save settings",
-      applyFailedTitle: "Settings saved, but failed to apply"
+      applyFailedTitle: "Settings saved, but failed to apply",
+      autostartFailedTitle: "Failed to update startup setting"
     }
   },
   about: {

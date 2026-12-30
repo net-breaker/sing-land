@@ -166,7 +166,9 @@ export const zhCN: TranslationSchema = {
       title: "通用",
       languageTitle: "语言",
       languageDesc: "选择 Singland 的界面显示语言",
-      followSystem: "跟随系统（{{language}}）"
+      followSystem: "跟随系统（{{language}}）",
+      autostartTitle: "开机自启动",
+      autostartDesc: "登录系统时自动在后台启动 Singland"
     },
     proxy: {
       title: "代理",
@@ -206,7 +208,8 @@ export const zhCN: TranslationSchema = {
     },
     notify: {
       saveFailedTitle: "保存设置失败",
-      applyFailedTitle: "设置已保存，但应用失败"
+      applyFailedTitle: "设置已保存，但应用失败",
+      autostartFailedTitle: "更新开机自启动设置失败"
     }
   },
   about: {

@@ -21,5 +21,10 @@ pub fn setup_main_window(app: &AppHandle) -> Result<(), Box<dyn std::error::Erro
         }
     });
 
+    if !crate::autostart::is_autostart_launch() {
+        let _ = main_window.show();
+        let _ = main_window.set_focus();
+    }
+
     Ok(())
 }

@@ -18,6 +18,7 @@
         "fullscreen": false,
         "decorations": false,
         "transparent": false,
+        "visible": false,
         "dragDropEnabled": true
       }
     ]

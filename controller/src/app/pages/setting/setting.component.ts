@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { LanguagePreference } from "src/app/core/i18n/i18n.types";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
+import { AutostartService } from "src/app/core/service/autostart.service";
 import {
   DEFAULT_PROXY_SETTINGS,
   PROXY_MODES,
@@ -38,7 +39,18 @@ function parseStrictInt(raw: string, min: number, max: number): number | null {
 })
 export class SettingComponent implements OnInit {
   readonly i18n = inject(I18nService);
+  readonly autostartService = inject(AutostartService);
   readonly proxySettingsService = inject(ProxySettingsService);
+
+  readonly applying = computed(
+    () => this.proxySettingsService.applying() || this.autostartService.updating()
+  );
+  readonly savedFeedback = computed(
+    () => this.proxySettingsService.savedFeedback() || this.autostartService.savedFeedback()
+  );
+  readonly errorMessage = computed(
+    () => this.autostartService.errorMessage() ?? this.proxySettingsService.errorMessage()
+  );
 
   readonly proxyModes = PROXY_MODES;
   readonly tunStacks = TUN_STACKS;
@@ -98,12 +110,20 @@ export class SettingComponent implements OnInit {
   ngOnInit(): void {
     this.syncDraftFromSettings(this.proxySettingsService.settings());
     void this.loadProxySettings();
+    void this.autostartService.load();
   }
 
   onLanguageChange(event: Event): void {
     const select = event.target as HTMLSelectElement | null;
     if (!select) return;
     this.i18n.setPreference(select.value as LanguagePreference);
+  }
+
+  async onAutostartChange(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    const actual = await this.autostartService.setEnabled(input.checked);
+    input.checked = actual;
   }
 
   onProxyModeSelect(mode: ProxyMode): void {

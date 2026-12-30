@@ -1,3 +1,4 @@
+mod autostart;
 mod config;
 mod editor;
 mod i18n;
@@ -29,7 +30,8 @@ pub fn run() {
                 .with_filter(|label| label == "main")
                 .with_state_flags(
                     tauri_plugin_window_state::StateFlags::all()
-                        .difference(tauri_plugin_window_state::StateFlags::DECORATIONS),
+                        .difference(tauri_plugin_window_state::StateFlags::DECORATIONS)
+                        .difference(tauri_plugin_window_state::StateFlags::VISIBLE),
                 )
                 .build(),
         )
@@ -43,6 +45,7 @@ pub fn run() {
             app.manage(log_guard);
 
             let settings_manager = SettingsManager::new(&app_config.setting_directory)?;
+            autostart::sync_on_startup(&settings_manager);
             let i18n_state = I18nState::new(&settings_manager);
             let service_client = PrivilegedServiceClient::new(&app_config);
             service_client.ensure_ready_in_background(app_config.clone());
@@ -70,6 +73,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             config::get_app_config,
+            autostart::get_autostart,
+            autostart::set_autostart,
             settings::get_all_settings,
             settings::set_setting,
             settings::delete_setting,

@@ -5,12 +5,12 @@
     </div>
 
     <div class="page-actions">
-      @if (proxySettingsService.applying()) {
+      @if (applying()) {
         <span class="status-pill info">
           <span class="inline-spinner" aria-hidden="true"></span>
           {{ "settings.actions.applying" | t }}
         </span>
-      } @else if (proxySettingsService.savedFeedback()) {
+      } @else if (savedFeedback()) {
         <span class="status-pill good">
           <app-icon name="check" [size]="12" />
           {{ "settings.actions.saved" | t }}
@@ -30,7 +30,7 @@
 
   <div class="page-body">
     <div class="settings-stack">
-      @if (proxySettingsService.errorMessage(); as errMsg) {
+      @if (errorMessage(); as errMsg) {
         <div class="settings-error-banner" role="alert">
           <app-icon name="warning" [size]="15" />
           <span>{{ errMsg }}</span>
@@ -63,6 +63,27 @@
                   </option>
                 }
               </select>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-title" for="setting-autostart">
+                {{ "settings.general.autostartTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.general.autostartDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch">
+                <input
+                  id="setting-autostart"
+                  type="checkbox"
+                  [checked]="autostartService.enabled()"
+                  [disabled]="autostartService.updating()"
+                  (change)="onAutostartChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
             </div>
           </div>
         </div>
