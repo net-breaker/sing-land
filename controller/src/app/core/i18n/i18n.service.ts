@@ -10,23 +10,48 @@ import {
   TranslationParams,
   TranslationSchema
 } from "./i18n.types";
+import { ar } from "./locales/ar";
 import { en } from "./locales/en";
+import { es } from "./locales/es";
+import { hi } from "./locales/hi";
 import { zhCN } from "./locales/zh-cn";
+import { zhTW } from "./locales/zh-tw";
 
 const SETTING_KEY_LANGUAGE = "language";
 
 const TRANSLATIONS: Record<Locale, TranslationSchema> = {
+  ar,
   en,
-  "zh-CN": zhCN
+  es,
+  hi,
+  "zh-CN": zhCN,
+  "zh-TW": zhTW
 };
 
 export function normalizeLocale(input?: string | null): Locale {
   if (!input) return "en";
-  const normalized = input.trim().toLowerCase().replace(/_/g, "-");
-  if (normalized.startsWith("zh")) {
-    return "zh-CN";
+  const normalized = input.trim().toLowerCase().split(/[.@]/)[0].replace(/_/g, "-");
+  const parts = normalized.split("-");
+  const primary = parts[0];
+  switch (primary) {
+    case "ar":
+      return "ar";
+    case "es":
+      return "es";
+    case "hi":
+      return "hi";
+    case "zh": {
+      const subtags = parts.slice(1);
+      if (subtags.includes("hant")) return "zh-TW";
+      if (subtags.includes("hans")) return "zh-CN";
+      if (subtags.some((t) => t === "tw" || t === "hk" || t === "mo")) {
+        return "zh-TW";
+      }
+      return "zh-CN";
+    }
+    default:
+      return "en";
   }
-  return "en";
 }
 
 export function normalizeLanguagePreference(input?: string | null): LanguagePreference {
@@ -108,7 +133,20 @@ export class I18nService {
   }
 
   dayjsLocale(): string {
-    return this.locale() === "zh-CN" ? "zh-cn" : "en";
+    switch (this.locale()) {
+      case "ar":
+        return "ar";
+      case "es":
+        return "es";
+      case "hi":
+        return "hi";
+      case "zh-CN":
+        return "zh-cn";
+      case "zh-TW":
+        return "zh-tw";
+      default:
+        return "en";
+    }
   }
 
   private async detectSystemLocale(): Promise<Locale> {

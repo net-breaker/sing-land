@@ -1,0 +1,693 @@
+import { TranslationSchema } from "../i18n.types";
+
+export const zhTW: TranslationSchema = {
+  common: {
+    confirm: "確認",
+    cancel: "取消",
+    close: "關閉",
+    add: "新增",
+    update: "更新",
+    edit: "編輯",
+    delete: "刪除",
+    export: "匯出",
+    clear: "清除",
+    loading: "載入中",
+    error: "錯誤",
+    unknown: "未知",
+    language: "語言"
+  },
+  nav: {
+    ariaLabel: "主導覽",
+    profiles: "設定檔",
+    nodes: "代理節點",
+    rules: "分流規則",
+    connections: "網路連線",
+    logs: "執行日誌",
+    endpoints: "組網端點",
+    settings: "系統設定",
+    singboxStart: "啟動 sing-box",
+    singboxStop: "停止 sing-box",
+    singboxNoProfile: "請先選擇一個設定檔",
+    singboxStartFailed: "啟動 sing-box 失敗",
+    singboxStopFailed: "停止 sing-box 失敗"
+  },
+  window: {
+    minimize: "最小化",
+    maximize: "最大化",
+    restore: "還原",
+    close: "關閉"
+  },
+  profiles: {
+    title: "設定檔",
+    actions: {
+      add: "新增"
+    },
+    drop: {
+      title: "將 JSON 設定檔拖放至此",
+      hint: "放開即可匯入 sing-box 設定檔"
+    },
+    empty: {
+      title: "尚無設定檔",
+      hint: "將 sing-box JSON 檔案拖放至此，或點擊下方按鈕新增設定檔。",
+      add: "新增設定檔"
+    },
+    item: {
+      active: "使用中",
+      options: "設定檔選項"
+    },
+    menu: {
+      rename: "重新命名",
+      openInEditor: "在編輯器中開啟",
+      delete: "刪除"
+    },
+    renameModal: {
+      title: "重新命名設定檔"
+    },
+    deleteModal: {
+      title: "刪除設定檔",
+      subtitle: "此操作將移除該設定檔及其儲存的檔案。",
+      confirmPrefix: "確定要刪除 ",
+      confirmSuffix: " 嗎？"
+    },
+    form: {
+      name: "名稱",
+      namePlaceholder: "我的設定檔",
+      errorNameExists: "名稱已存在",
+      errorNameRequired: "請輸入設定檔名稱"
+    },
+    notify: {
+      openEditorFailed: "開啟編輯器失敗",
+      deleteFailed: "刪除設定檔失敗",
+      changeFailed: "切換設定檔失敗",
+      hotReloadFailed: "設定檔熱重載失敗",
+      addProfileFailed: "新增設定檔失敗",
+      privilegeRequiredTitle: "需要管理員權限",
+      privilegeRequiredBody:
+        "目前設定檔啟用了 TUN 或特權網路功能，請允許系統權限授權以完成背景服務啟動。"
+    },
+    error: {
+      profileNotFound: "找不到設定檔",
+      fileNotFound: "找不到檔案"
+    }
+  },
+  nodes: {
+    title: "代理節點",
+    searchPlaceholder: "搜尋節點...",
+    selected: "已選取",
+    countOne: "{{count}} 個節點",
+    countOther: "{{count}} 個節點",
+    actions: {
+      testAll: "全部測速",
+      test: "測速",
+      testGroup: "測試分組延遲",
+      testNode: "測試節點延遲",
+      refresh: "重新整理",
+      retry: "重試"
+    },
+    sort: {
+      ariaLabel: "節點排序方式",
+      default: "預設",
+      latency: "延遲"
+    },
+    mode: {
+      ariaLabel: "代理模式",
+      rule: "規則",
+      global: "全域",
+      direct: "直連",
+      directNotice: "目前處於直連模式，所有網路流量將略過代理節點直接連線。",
+      globalBadge: "全域出口"
+    },
+    delay: {
+      timeout: "逾時"
+    },
+    empty: {
+      stoppedTitle: "代理服務未執行",
+      stoppedHint: "請先在設定檔頁面選擇並啟用一個設定檔。",
+      goProfiles: "前往設定檔",
+      connectingTitle: "正在連線至 sing-box...",
+      connectingHint: "正在取得代理分組與可用節點清單。",
+      errorTitle: "無法載入節點清單",
+      errorHint: "無法連線至 sing-box Clash API 控制器。",
+      noGroupsTitle: "尚無可選節點分組",
+      noGroupsHint: "目前啟用的設定檔未定義 selector 或 urltest 節點分組。",
+      noSearchResultsTitle: "找不到符合的節點",
+      noSearchResultsHint: "請嘗試調整或清除搜尋關鍵字。"
+    },
+    notify: {
+      selectFailed: "切換節點失敗",
+      delayFailed: "延遲測試失敗",
+      modeSwitchFailed: "切換代理模式失敗"
+    }
+  },
+  rules: {
+    title: "分流規則",
+    searchPlaceholder: {
+      active: "搜尋規則條件、類型或出口...",
+      custom: "搜尋自訂規則內容、出口或備註...",
+      ruleSets: "搜尋規則集標籤、URL 或路徑..."
+    },
+    tabs: {
+      ariaLabel: "規則檢視切換",
+      active: "生效規則",
+      custom: "自訂規則",
+      ruleSets: "規則集"
+    },
+    stats: {
+      activeRules: "生效規則",
+      customRules: "自訂規則",
+      ruleSets: "規則集",
+      finalPrefix: "預設出口: {{target}}"
+    },
+    filter: {
+      targetAriaLabel: "依出口篩選",
+      allTargets: "全部出口",
+      ruleSetTypeAriaLabel: "依規則集類型篩選",
+      allTypes: "全部類型"
+    },
+    actions: {
+      add: "新增規則",
+      refresh: "重新整理",
+      retry: "重試",
+      edit: "編輯",
+      delete: "刪除",
+      moveUp: "上移",
+      moveDown: "下移",
+      toggleEnable: "啟用或停用規則",
+      copy: "複製",
+      copied: "已複製",
+      applying: "套用中...",
+      saved: "已套用"
+    },
+    types: {
+      domain: "完整網域",
+      domain_suffix: "網域後綴",
+      domain_keyword: "網域關鍵字",
+      domain_regex: "網域正規表示式",
+      ip_cidr: "目標 IP/CIDR",
+      source_ip_cidr: "來源 IP/CIDR",
+      port: "目標連接埠",
+      process_name: "處理程序名稱",
+      process_path: "處理程序路徑",
+      rule_set: "規則集"
+    },
+    ruleAction: {
+      route: "路由",
+      reject: "拒絕"
+    },
+    badges: {
+      final: "FINAL",
+      invert: "反轉",
+      disabled: "已停用",
+      missingTarget: "目前設定檔無此目標",
+      builtinGeoip: "內建 GeoIP",
+      inlineRulesCount: "{{count}} 條規則",
+      noCondition: "符合全部"
+    },
+    ruleSetTypes: {
+      remote: "遠端",
+      local: "本機",
+      inline: "內嵌"
+    },
+    form: {
+      addTitle: "新增自訂規則",
+      editTitle: "編輯自訂規則",
+      subtitle: "在規則模式下優先於設定檔規則生效，不會修改原始設定檔。",
+      typeLabel: "符合類型",
+      valueLabel: "符合內容",
+      valueTip: "支援使用逗號分隔多個項目。",
+      actionLabel: "命中動作",
+      outboundLabel: "目標出口",
+      outboundPlaceholder: "例如 direct、Proxy",
+      outboundCustomOption: "自訂標籤...",
+      invertLabel: "反轉符合",
+      invertDesc: "僅符合不滿足上述條件的流量",
+      enabledLabel: "啟用此規則",
+      remarkLabel: "備註（選填）",
+      remarkPlaceholder: "例如 公司內網直連",
+      placeholders: {
+        domain: "example.com, api.example.com",
+        domain_suffix: "google.com, github.com",
+        domain_keyword: "openai, anthropic",
+        domain_regex: "^ads\\..*\\.example\\.com$",
+        ip_cidr: "1.1.1.1/32, 10.0.0.0/8",
+        source_ip_cidr: "192.168.1.0/24",
+        port: "443, 8443",
+        process_name: "chrome.exe, curl",
+        process_path: "C:\\Program Files\\App\\app.exe",
+        rule_set: "geosite-cn"
+      },
+      errors: {
+        valueRequired: "請輸入至少一個符合值",
+        invalidPort: "連接埠必須為 1 至 65535 之間的整數",
+        invalidCidr: "請輸入有效的 IP 或 CIDR（如 1.1.1.1 或 10.0.0.0/8）",
+        invalidRegex: "正規表示式語法無效",
+        outboundRequired: "請選擇或輸入目標出口"
+      }
+    },
+    detail: {
+      title: "規則詳情",
+      order: "優先順序",
+      type: "規則類型",
+      matcher: "符合維度",
+      payload: "符合條件",
+      action: "執行動作",
+      target: "目標出口",
+      rawProxy: "核心目標"
+    },
+    empty: {
+      stoppedTitle: "代理服務未執行",
+      stoppedHint: "請先在設定檔頁面選擇並啟動一個設定檔，以檢視目前生效的分流規則。",
+      goProfiles: "前往設定檔",
+      connectingTitle: "正在連線至 sing-box...",
+      connectingHint: "正在取得目前執行中的分流規則清單。",
+      errorTitle: "無法載入生效規則",
+      errorHint: "無法連線至 sing-box Clash API 控制器。",
+      noActiveTitle: "尚無生效規則",
+      noActiveHint: "目前啟用的設定檔未定義任何路由規則。",
+      noCustomTitle: "尚無自訂規則",
+      noCustomHint: "新增自訂規則即可針對特定網域、IP、連接埠或處理程序覆寫分流策略，無需修改原始設定檔。",
+      noRuleSetsTitle: "尚無規則集",
+      noRuleSetsHint: "目前設定檔未在 route.rule_set 中定義任何規則集。",
+      noProfileTitle: "尚未選擇設定檔",
+      noProfileHint: "請先在設定檔頁面選擇一個設定檔以檢視其中的規則集。",
+      noSearchResultsTitle: "找不到符合項目",
+      noSearchResultsHint: "請嘗試調整篩選條件或清除搜尋關鍵字。"
+    },
+    notify: {
+      saveFailed: "儲存自訂規則失敗",
+      applyFailed: "自訂規則已儲存，但熱重載失敗"
+    }
+  },
+  connections: {
+    title: "網路連線",
+    searchPlaceholder: "搜尋主機、IP、規則、鏈路或處理程序...",
+    tabs: {
+      ariaLabel: "連線狀態篩選",
+      active: "活躍",
+      closed: "已關閉"
+    },
+    network: {
+      ariaLabel: "網路協定篩選",
+      all: "全部",
+      tcp: "TCP",
+      udp: "UDP"
+    },
+    sort: {
+      ariaLabel: "連線排序方式",
+      latest: "最新",
+      download: "下載量",
+      upload: "上傳量",
+      speed: "目前速率",
+      host: "主機"
+    },
+    stats: {
+      active: "活躍連線",
+      upload: "上傳",
+      download: "下載",
+      paused: "已暫停"
+    },
+    actions: {
+      pause: "暫停",
+      resume: "繼續",
+      closeAll: "全部中斷",
+      closeOne: "中斷連線",
+      clearClosed: "清除",
+      refresh: "重新整理",
+      retry: "重試",
+      copy: "複製",
+      copied: "已複製"
+    },
+    status: {
+      active: "活躍",
+      closed: "已關閉"
+    },
+    detail: {
+      title: "連線詳情",
+      id: "連線 ID",
+      status: "狀態",
+      host: "目標主機",
+      destination: "目標位址",
+      source: "來源位址",
+      network: "網路協定",
+      inboundType: "入站類型",
+      dnsMode: "DNS 模式",
+      process: "處理程序路徑",
+      rule: "命中規則",
+      chain: "代理鏈路",
+      upload: "上傳流量",
+      download: "下載流量",
+      startTime: "開始時間",
+      duration: "持續時間"
+    },
+    empty: {
+      stoppedTitle: "代理服務未執行",
+      stoppedHint: "請先在設定檔頁面選擇並啟用一個設定檔。",
+      goProfiles: "前往設定檔",
+      connectingTitle: "正在連線至 sing-box...",
+      connectingHint: "正在取得即時網路連線清單。",
+      errorTitle: "無法載入連線清單",
+      errorHint: "無法連線至 sing-box Clash API 控制器。",
+      noActiveTitle: "尚無活躍連線",
+      noActiveHint: "經過 sing-box 路由的即時網路連線將在此自動顯示。",
+      noClosedTitle: "尚無已關閉連線",
+      noClosedHint: "在此頁面開啟期間結束的連線將會記錄於此。",
+      noSearchResultsTitle: "找不到符合的連線",
+      noSearchResultsHint: "請嘗試調整篩選條件或清除搜尋關鍵字。"
+    },
+    notify: {
+      closeFailed: "中斷連線失敗",
+      closeAllFailed: "中斷全部連線失敗"
+    }
+  },
+  logs: {
+    title: "執行日誌",
+    entryCountOne: "{{count}} 筆日誌",
+    entryCountOther: "{{count}} 筆日誌",
+    filterAriaLabel: "日誌層級篩選",
+    levelAll: "全部",
+    emptyTitle: "尚無日誌",
+    emptyFilteredTitle: "尚無 {{level}} 層級的日誌",
+    emptyHint: "啟動或切換設定檔後，執行日誌將在此即時顯示。",
+    emptyFilteredHint: "請嘗試在上方選擇其他日誌層級。",
+    exportDialogTitle: "匯出日誌",
+    exportFilterName: "日誌檔案",
+    notify: {
+      exportSuccessTitle: "匯出日誌成功",
+      exportSuccessBody: "日誌已儲存至 {{path}}",
+      exportFailed: "匯出日誌失敗"
+    }
+  },
+  settings: {
+    title: "系統設定",
+    appDescription: "輕量級 sing-box 桌面用戶端，讓設定檔切換、編輯與日誌監控更快速、更輕鬆。",
+    actions: {
+      resetDefaults: "還原預設",
+      applying: "套用中...",
+      saved: "已套用"
+    },
+    general: {
+      title: "一般",
+      languageTitle: "語言",
+      languageDesc: "選擇 Singland 的介面顯示語言",
+      followSystem: "跟隨系統（{{language}}）",
+      autostartTitle: "開機自動啟動",
+      autostartDesc: "登入系統時自動在背景啟動 Singland"
+    },
+    proxy: {
+      title: "代理",
+      modeTitle: "代理模式",
+      modeDesc: "控制流量的路由方式：依規則分流、全部走全域代理或全部直連",
+      modeAriaLabel: "代理模式",
+      modes: {
+        rule: "規則",
+        global: "全域",
+        direct: "直連"
+      },
+      portTitle: "本機代理連接埠",
+      portDesc: "用於本機 HTTP 與 SOCKS 代理監聽的連接埠號",
+      portError: "請輸入 1 至 65535 之間的有效連接埠號",
+      allowLanTitle: "允許區域網路連線",
+      allowLanDesc: "允許同一區域網路內的其他裝置透過本機代理連接埠連線",
+      systemProxyTitle: "系統代理",
+      systemProxyDesc: "自動將系統代理設為本機代理連接埠，並自動略過本機與區域網路位址"
+    },
+    tun: {
+      title: "TUN 模式",
+      enabledTitle: "啟用 TUN 模式",
+      enabledDesc: "透過虛擬網路卡接管系統全部網路流量，涵蓋不支援代理設定的應用程式",
+      stackTitle: "協定堆疊",
+      stackDesc: "選擇虛擬網路卡處理網路封包的方式",
+      stackAriaLabel: "TUN 協定堆疊",
+      stacks: {
+        mixed: "Mixed",
+        system: "System",
+        gvisor: "gVisor"
+      },
+      strictRouteTitle: "嚴格路由",
+      strictRouteDesc: "防止部分流量略過虛擬網路卡導致外洩",
+      mtuTitle: "MTU",
+      mtuDesc: "虛擬網路卡的最大傳輸單位大小",
+      mtuError: "請輸入 1280 至 65535 之間的有效 MTU 值"
+    },
+    updates: {
+      title: "更新",
+      autoCheckTitle: "自動檢查更新",
+      autoCheckDesc: "啟動應用程式時及背景定期從 GitHub Releases 檢查新版本",
+      autoDownloadTitle: "自動背景下載更新",
+      autoDownloadDesc: "發現新版本時於背景自動下載並驗證簽章，就緒後由您決定何時重新啟動安裝",
+      includePrereleaseTitle: "接收預覽版更新",
+      includePrereleaseDesc: "包含發佈於 GitHub Pre-releases 中的測試版與預覽版本"
+    },
+    notify: {
+      saveFailedTitle: "儲存設定失敗",
+      applyFailedTitle: "設定已儲存，但套用失敗",
+      autostartFailedTitle: "更新開機自動啟動設定失敗",
+      systemProxyFailedTitle: "切換系統代理失敗",
+      updaterFailedTitle: "儲存更新設定失敗"
+    }
+  },
+  endpoints: {
+    title: "組網端點",
+    subtitle: "原生管理 sing-box 的 Tailscale 與 WireGuard 端點，與代理分流無衝突共存。",
+    searchPlaceholder: "搜尋標籤、對端位址、主機名稱、控制伺服器或備註...",
+    tabs: {
+      ariaLabel: "依端點類型篩選",
+      all: "全部",
+      tailscale: "Tailscale",
+      wireguard: "WireGuard"
+    },
+    stats: {
+      active: "生效端點",
+      tailscale: "Tailscale",
+      wireguard: "WireGuard"
+    },
+    actions: {
+      addTailscale: "新增 Tailscale",
+      addWireGuard: "新增 WireGuard",
+      importWgConf: "匯入 .conf",
+      refresh: "重新整理",
+      edit: "編輯",
+      delete: "刪除",
+      resetState: "重設登入",
+      openAuthUrl: "開啟登入授權",
+      copyAuthUrl: "複製連結",
+      copied: "已複製",
+      applying: "套用中...",
+      saved: "已套用",
+      generateKeypair: "產生金鑰對",
+      addPeer: "新增對端",
+      removePeer: "移除",
+      openProfileEditor: "在設定檔中編輯"
+    },
+    badges: {
+      managed: "Singland 託管",
+      profile: "來自設定檔",
+      overridden: "已被託管覆寫",
+      disabled: "已停用",
+      userspace: "使用者空間",
+      systemInterface: "系統網路卡",
+      magicDns: "MagicDNS",
+      acceptRoutes: "接收子網路由",
+      exitNode: "出口節點",
+      autoRoute: "自動分流",
+      needsAuth: "等待授權登入",
+      connected: "已連線",
+      error: "異常"
+    },
+    card: {
+      controlUrl: "控制伺服器",
+      hostname: "裝置名稱",
+      addresses: "本機位址",
+      peers: "對端節點",
+      peerCountOne: "1 個對端",
+      peerCountOther: "{{count}} 個對端",
+      routeCidrs: "自動分流網段",
+      detour: "前置代理",
+      mtu: "MTU",
+      authBannerTitle: "Tailscale 需要瀏覽器授權登入",
+      authBannerHint: "點擊下方按鈕於瀏覽器中完成裝置認證，認證後將自動接入您的 Tailnet。",
+      overriddenHint: "目前存在相同標籤的託管端點，執行期以託管設定為準。"
+    },
+    empty: {
+      title: "尚無組網端點",
+      hint: "新增 Tailscale 或 WireGuard 端點，無需切換外部用戶端即可在同一 sing-box 核心下實現內網組網與代理分流共存。",
+      noMatchTitle: "找不到符合的端點",
+      noMatchHint: "請嘗試清除搜尋關鍵字或切換類型篩選。"
+    },
+    form: {
+      addTitle: "新增端點",
+      editTitle: "編輯端點",
+      subtitle: "執行時自動注入 sing-box 設定中，不會修改磁碟上的原始設定檔。",
+      typeLabel: "端點類型",
+      tagLabel: "端點標籤 (Tag)",
+      tagPlaceholder: "例如 ts-home 或 wg-office",
+      remarkLabel: "備註（選填）",
+      remarkPlaceholder: "例如 家庭內網組網",
+      enabledLabel: "啟用此端點",
+      detourLabel: "前置代理 Detour（選填）",
+      detourNone: "直連（不使用前置代理）",
+      detourCustom: "自訂標籤...",
+      autoRouteLabel: "自動注入路由分流規則",
+      autoRouteDesc: "自動將下方網段流量路由至該端點，無需手動修改設定檔的 route.rules。",
+      routeCidrsLabel: "自動分流網段 (CIDR)",
+      routeCidrsPlaceholder: "100.64.0.0/10, fd7a:115c:a1e0::/48",
+      routeCidrsTip: "多個 IPv4/IPv6 網段請以逗號分隔。",
+      advancedTitle: "進階選項",
+      tailscale: {
+        sectionTitle: "Tailscale / Headscale 連線",
+        controlUrlLabel: "控制伺服器位址 (Control URL)",
+        controlUrlPlaceholder: "https://controlplane.tailscale.com",
+        controlUrlTip: "官方 Tailscale 維持預設即可；自建 Headscale 請填寫您的伺服器位址。",
+        authKeyLabel: "預先認證金鑰 Auth Key（選填）",
+        authKeyPlaceholder: "tskey-auth-...",
+        authKeyTip: "可留空。留空時啟動 sing-box 後會自動擷取瀏覽器登入連結並顯示於端點卡片上。",
+        hostnameLabel: "裝置主機名稱（選填）",
+        hostnamePlaceholder: "singland-desktop",
+        magicDnsLabel: "啟用 MagicDNS",
+        magicDnsDesc: "自動注入 Tailscale DNS 伺服器並將 Tailnet 網域後綴交由其解析。",
+        magicDnsDomainsLabel: "MagicDNS 網域後綴",
+        magicDnsDomainsPlaceholder: ".ts.net",
+        acceptRoutesLabel: "接收子網路由 (Accept Routes)",
+        acceptRoutesDesc: "接收 Tailnet 中其他節點通告的內網子網路由。",
+        exitNodeLabel: "出口節點 Exit Node（選填）",
+        exitNodePlaceholder: "節點名稱或 Tailscale IP",
+        exitNodeAllowLanLabel: "使用出口節點時允許存取區域網路",
+        advertiseRoutesLabel: "通告本機子網路由（選填）",
+        advertiseRoutesPlaceholder: "192.168.1.0/24",
+        advertiseExitNodeLabel: "作為出口節點通告",
+        ephemeralLabel: "暫時節點 (Ephemeral)",
+        ephemeralDesc: "離線後控制伺服器自動清理該裝置記錄。",
+        systemInterfaceLabel: "使用系統虛擬網路卡",
+        systemInterfaceDesc: "建立原生系統網路卡（需要管理員權限）。建議保持關閉以使用零衝突使用者空間模式。",
+        systemInterfaceNameLabel: "網路卡名稱（選填）",
+        systemInterfaceMtuLabel: "網路卡 MTU（0 表示自動）",
+        acceptDefaultResolversLabel: "接收預設 DNS 解析器",
+        udpTimeoutLabel: "UDP 逾時（選填）"
+      },
+      wireguard: {
+        sectionTitle: "本機介面設定",
+        importConfTitle: "匯入 WireGuard .conf",
+        importConfHint: "貼上標準 wg-quick 設定檔內容或從本機選擇 .conf 檔案，自動填入介面與對端資訊。",
+        importConfPlaceholder: "[Interface]\nPrivateKey = ...\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = ...\nEndpoint = 203.0.113.1:51820",
+        importConfFile: "選擇 .conf 檔案",
+        importConfApply: "解析並填入",
+        addressLabel: "本機介面位址 (CIDR)",
+        addressPlaceholder: "10.0.0.2/32, fd00::2/128",
+        privateKeyLabel: "私鑰 (Private Key)",
+        privateKeyPlaceholder: "Base64 格式 WireGuard 私鑰",
+        generatedPublicKeyLabel: "對應公鑰（可複製到伺服器端 Peer 設定）",
+        mtuLabel: "MTU",
+        listenPortLabel: "監聽連接埠（0 表示自動）",
+        peersTitle: "對端節點 (Peers)",
+        peerIndex: "對端 #{{index}}",
+        peerAddressLabel: "伺服器位址",
+        peerAddressPlaceholder: "203.0.113.1 或 vpn.example.com",
+        peerPortLabel: "連接埠",
+        peerPublicKeyLabel: "對端公鑰 (Public Key)",
+        peerPublicKeyPlaceholder: "Base64 格式對端公鑰",
+        peerPskLabel: "預先共用金鑰 Pre-Shared Key（選填）",
+        peerAllowedIpsLabel: "允許路由 IP (Allowed IPs)",
+        peerAllowedIpsPlaceholder: "0.0.0.0/0, ::/0",
+        peerKeepaliveLabel: "心跳保活間隔（秒）",
+        peerReservedLabel: "Reserved 保留位元組（選填，如 1, 2, 3）",
+        systemLabel: "使用系統虛擬網路卡",
+        systemDesc: "使用系統原生 WireGuard 網路卡（需要管理員權限）。建議保持關閉以使用使用者空間模式。",
+        interfaceNameLabel: "網路卡名稱（選填）",
+        udpTimeoutLabel: "UDP 逾時（選填）"
+      },
+      errors: {
+        tagRequired: "請輸入不含空格的唯一端點標籤",
+        tagDuplicate: "已存在相同標籤的端點",
+        controlUrlInvalid: "請輸入有效的 http:// 或 https:// 控制伺服器位址",
+        wgAddressRequired: "請至少輸入一個有效的本機 IP/CIDR 位址",
+        wgPrivateKeyRequired: "請填寫 WireGuard 私鑰",
+        wgPeerRequired: "至少需要設定一個對端節點",
+        wgPeerInvalid: "每個對端都需要有效的伺服器位址、連接埠（1-65535）及公鑰",
+        wgMtuInvalid: "MTU 必須在 1280 至 65535 之間",
+        wgReservedInvalid: "Reserved 需留空或填寫 3 個以逗號分隔的位元組值（0-255）"
+      }
+    },
+    deleteModal: {
+      title: "刪除端點",
+      subtitle: "此操作將從 Singland 設定中移除該託管端點。",
+      confirmPrefix: "確定要刪除端點 ",
+      confirmSuffix: " 嗎？"
+    },
+    resetModal: {
+      title: "重設 Tailscale 登入狀態",
+      subtitle: "將清除本機快取的 Tailscale 節點憑證，以便重新認證或切換帳號。",
+      confirmPrefix: "確定要重設 ",
+      confirmSuffix: " 的已儲存登入狀態嗎？"
+    },
+    notify: {
+      saveFailedTitle: "儲存端點失敗",
+      keypairFailedTitle: "產生 WireGuard 金鑰對失敗",
+      importFailedTitle: "解析 WireGuard 設定失敗",
+      importSuccessTitle: "已匯入 WireGuard 設定",
+      importSuccessBody: "介面與對端節點欄位已自動填入。",
+      resetStateSuccessTitle: "已清除 Tailscale 狀態",
+      resetStateSuccessBody: "請使用預先認證金鑰或瀏覽器登入連結重新認證。",
+      resetStateFailedTitle: "清除 Tailscale 狀態失敗"
+    }
+  },
+  updater: {
+    badgeTooltip: "發現新版本 v{{version}}",
+    lastChecked: "上次檢查：{{time}}",
+    status: {
+      upToDate: "已是最新版本",
+      ready: "已就緒，可安裝",
+      error: "檢查失敗"
+    },
+    actions: {
+      checkForUpdates: "檢查更新",
+      updateToVersion: "更新至 v{{version}}",
+      restartToVersion: "重新啟動更新至 v{{version}}",
+      downloadingProgress: "下載中 {{percent}}%",
+      downloadAndInstall: "下載並安裝",
+      installAndRestart: "安裝並重新啟動",
+      downloading: "下載中...",
+      installing: "安裝中...",
+      downloadOnGithub: "前往 GitHub 下載",
+      viewOnGithub: "在 GitHub 檢視",
+      skipVersion: "略過此版本",
+      later: "稍後提醒",
+      retry: "重試"
+    },
+    modal: {
+      checkingTitle: "正在檢查更新",
+      checkingDesc: "正在從 GitHub Releases 取得 Singland 最新版本資訊...",
+      upToDateTitle: "已是最新版本",
+      upToDateDesc: "目前 Singland v{{version}} 已是最新版本。",
+      availableTitle: "發現新版本",
+      downloadingTitle: "正在下載更新",
+      downloadingDesc: "正在從 GitHub 下載更新套件並驗證簽章...",
+      readyTitle: "更新已就緒",
+      readyDesc: "更新套件已下載並驗證通過。安裝前會自動停止 sing-box 並重新啟動應用程式。",
+      installingTitle: "正在安裝更新",
+      installingDesc: "正在停止 sing-box 並啟動安裝程式...",
+      errorTitle: "檢查更新失敗",
+      errorFallback: "無法連線至 GitHub 取得更新資訊，請檢查網路或代理後重試。",
+      manualDownloadHint: "目前版本或系統安裝套件格式暫不支援應用程式內覆寫更新，可點擊下方按鈕前往 GitHub 手動下載。",
+      releaseNotes: "更新日誌",
+      noReleaseNotes: "該版本暫未提供更新說明。"
+    },
+    notify: {
+      availableTitle: "發現 Singland 新版本",
+      availableBody: "GitHub 已發佈新版本 v{{version}}。",
+      readyTitle: "Singland 更新已就緒",
+      readyBody: "新版本 v{{version}} 已下載完成，開啟應用程式即可安裝並重新啟動。"
+    }
+  },
+  duration: {
+    justNow: "剛剛",
+    minuteOne: "1 分鐘前",
+    minuteOther: "{{count}} 分鐘前",
+    hourOne: "1 小時前",
+    hourOther: "{{count}} 小時前",
+    dayOne: "1 天前",
+    dayOther: "{{count}} 天前",
+    monthOne: "1 個月前",
+    monthOther: "{{count}} 個月前",
+    longAgo: "很久以前"
+  }
+};

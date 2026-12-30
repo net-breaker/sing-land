@@ -1,6 +1,6 @@
 import { en } from "./locales/en";
 
-export type Locale = "zh-CN" | "en";
+export type Locale = "ar" | "en" | "es" | "hi" | "zh-CN" | "zh-TW";
 export type LanguagePreference = "system" | Locale;
 
 export interface LocaleOption {
@@ -10,8 +10,12 @@ export interface LocaleOption {
 }
 
 export const SUPPORTED_LOCALES: readonly LocaleOption[] = [
-  { code: "zh-CN", label: "简体中文", shortLabel: "中文" },
-  { code: "en", label: "English", shortLabel: "EN" }
+  { code: "ar", label: "العربية", shortLabel: "AR" },
+  { code: "en", label: "English", shortLabel: "EN" },
+  { code: "es", label: "Español", shortLabel: "ES" },
+  { code: "hi", label: "हिन्दी", shortLabel: "HI" },
+  { code: "zh-CN", label: "简体中文", shortLabel: "简中" },
+  { code: "zh-TW", label: "繁體中文", shortLabel: "繁中" }
 ];
 
 type DeepStringRecord<T> = {

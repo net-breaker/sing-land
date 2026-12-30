@@ -6,29 +6,68 @@ use tauri::{AppHandle, Emitter, State};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Locale {
+    Ar,
     En,
+    Es,
+    Hi,
     ZhCn,
+    ZhTw,
 }
 
 impl Locale {
     pub fn from_code(code: &str) -> Self {
-        let normalized = code.trim().to_ascii_lowercase().replace('_', "-");
-        if normalized.starts_with("zh") {
-            Self::ZhCn
-        } else {
-            Self::En
+        let stripped = code
+            .trim()
+            .split(['.', '@'])
+            .next()
+            .unwrap_or("");
+        let normalized = stripped.to_ascii_lowercase().replace('_', "-");
+        let mut parts = normalized.split('-');
+        let primary = parts.next().unwrap_or("");
+        match primary {
+            "ar" => Self::Ar,
+            "es" => Self::Es,
+            "hi" => Self::Hi,
+            "zh" => {
+                let subtags: Vec<&str> = parts.collect();
+                if subtags.contains(&"hant") {
+                    Self::ZhTw
+                } else if subtags.contains(&"hans") {
+                    Self::ZhCn
+                } else if subtags.iter().any(|t| matches!(*t, "tw" | "hk" | "mo")) {
+                    Self::ZhTw
+                } else {
+                    Self::ZhCn
+                }
+            }
+            _ => Self::En,
         }
     }
 
     pub fn as_code(self) -> &'static str {
         match self {
+            Self::Ar => "ar",
             Self::En => "en",
+            Self::Es => "es",
+            Self::Hi => "hi",
             Self::ZhCn => "zh-CN",
+            Self::ZhTw => "zh-TW",
         }
     }
 
     pub fn strings(self) -> BackendStrings {
         match self {
+            Self::Ar => BackendStrings {
+                tray_open: "فتح",
+                tray_quit: "خروج",
+                tray_system_proxy: "وكيل النظام",
+                tray_check_updates: "التحقق من التحديثات",
+                tray_mode_menu: "وضع الوكيل",
+                tray_mode_rule: "القواعد",
+                tray_mode_global: "شامل",
+                tray_mode_direct: "مباشر",
+                editor_title_prefix: "المحرر",
+            },
             Self::En => BackendStrings {
                 tray_open: "Open",
                 tray_quit: "Quit",
@@ -40,6 +79,28 @@ impl Locale {
                 tray_mode_direct: "Direct",
                 editor_title_prefix: "Editor",
             },
+            Self::Es => BackendStrings {
+                tray_open: "Abrir",
+                tray_quit: "Salir",
+                tray_system_proxy: "Proxy del sistema",
+                tray_check_updates: "Buscar actualizaciones",
+                tray_mode_menu: "Modo proxy",
+                tray_mode_rule: "Reglas",
+                tray_mode_global: "Global",
+                tray_mode_direct: "Directo",
+                editor_title_prefix: "Editor",
+            },
+            Self::Hi => BackendStrings {
+                tray_open: "खोलें",
+                tray_quit: "बाहर निकलें",
+                tray_system_proxy: "सिस्टम प्रॉक्सी",
+                tray_check_updates: "अपडेट की जाँच करें",
+                tray_mode_menu: "प्रॉक्सी मोड",
+                tray_mode_rule: "नियम",
+                tray_mode_global: "ग्लोबल",
+                tray_mode_direct: "डायरेक्ट",
+                editor_title_prefix: "एडिटर",
+            },
             Self::ZhCn => BackendStrings {
                 tray_open: "打开",
                 tray_quit: "退出",
@@ -50,6 +111,17 @@ impl Locale {
                 tray_mode_global: "全局",
                 tray_mode_direct: "直连",
                 editor_title_prefix: "编辑器",
+            },
+            Self::ZhTw => BackendStrings {
+                tray_open: "開啟",
+                tray_quit: "結束",
+                tray_system_proxy: "系統代理",
+                tray_check_updates: "檢查更新",
+                tray_mode_menu: "代理模式",
+                tray_mode_rule: "規則",
+                tray_mode_global: "全域",
+                tray_mode_direct: "直連",
+                editor_title_prefix: "編輯器",
             },
         }
     }
@@ -140,8 +212,24 @@ mod tests {
         assert_eq!(Locale::from_code("zh-CN"), Locale::ZhCn);
         assert_eq!(Locale::from_code("zh_cn"), Locale::ZhCn);
         assert_eq!(Locale::from_code("zh-Hans"), Locale::ZhCn);
+        assert_eq!(Locale::from_code("zh-Hans-HK"), Locale::ZhCn);
+        assert_eq!(Locale::from_code("zh-TW"), Locale::ZhTw);
+        assert_eq!(Locale::from_code("zh_TW.UTF-8"), Locale::ZhTw);
+        assert_eq!(Locale::from_code("zh-HK"), Locale::ZhTw);
+        assert_eq!(Locale::from_code("zh-MO"), Locale::ZhTw);
+        assert_eq!(Locale::from_code("zh-Hant"), Locale::ZhTw);
+        assert_eq!(Locale::from_code("zh-Hant-TW"), Locale::ZhTw);
         assert_eq!(Locale::from_code("en"), Locale::En);
         assert_eq!(Locale::from_code("en-US"), Locale::En);
+        assert_eq!(Locale::from_code("hi"), Locale::Hi);
+        assert_eq!(Locale::from_code("hi_IN.UTF-8"), Locale::Hi);
+        assert_eq!(Locale::from_code("es"), Locale::Es);
+        assert_eq!(Locale::from_code("es-MX"), Locale::Es);
+        assert_eq!(Locale::from_code("es_ES@euro"), Locale::Es);
+        assert_eq!(Locale::from_code("ar"), Locale::Ar);
+        assert_eq!(Locale::from_code("ar-SA"), Locale::Ar);
+        assert_eq!(Locale::from_code("ar_EG.UTF-8"), Locale::Ar);
+        assert_eq!(Locale::from_code("est"), Locale::En);
         assert_eq!(Locale::from_code("fr-FR"), Locale::En);
     }
 
@@ -149,11 +237,30 @@ mod tests {
     fn returns_localized_strings() {
         assert_eq!(Locale::En.strings().tray_open, "Open");
         assert_eq!(Locale::ZhCn.strings().tray_open, "打开");
+        assert_eq!(Locale::ZhTw.strings().tray_open, "開啟");
+        assert_eq!(Locale::Hi.strings().tray_open, "खोलें");
+        assert_eq!(Locale::Es.strings().tray_open, "Abrir");
+        assert_eq!(Locale::Ar.strings().tray_open, "فتح");
+
         assert_eq!(Locale::En.strings().tray_system_proxy, "System Proxy");
         assert_eq!(Locale::ZhCn.strings().tray_system_proxy, "系统代理");
+        assert_eq!(Locale::ZhTw.strings().tray_system_proxy, "系統代理");
+        assert_eq!(Locale::Hi.strings().tray_system_proxy, "सिस्टम प्रॉक्सी");
+        assert_eq!(Locale::Es.strings().tray_system_proxy, "Proxy del sistema");
+        assert_eq!(Locale::Ar.strings().tray_system_proxy, "وكيل النظام");
+
         assert_eq!(Locale::En.strings().tray_check_updates, "Check for Updates");
         assert_eq!(Locale::ZhCn.strings().tray_check_updates, "检查更新");
+        assert_eq!(Locale::ZhTw.strings().tray_check_updates, "檢查更新");
+        assert_eq!(Locale::Hi.strings().tray_check_updates, "अपडेट की जाँच करें");
+        assert_eq!(Locale::Es.strings().tray_check_updates, "Buscar actualizaciones");
+        assert_eq!(Locale::Ar.strings().tray_check_updates, "التحقق من التحديثات");
+
         assert_eq!(Locale::En.strings().editor_title_prefix, "Editor");
         assert_eq!(Locale::ZhCn.strings().editor_title_prefix, "编辑器");
+        assert_eq!(Locale::ZhTw.strings().editor_title_prefix, "編輯器");
+        assert_eq!(Locale::Hi.strings().editor_title_prefix, "एडिटर");
+        assert_eq!(Locale::Es.strings().editor_title_prefix, "Editor");
+        assert_eq!(Locale::Ar.strings().editor_title_prefix, "المحرر");
     }
 }

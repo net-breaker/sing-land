@@ -1,0 +1,694 @@
+import { TranslationSchema } from "../i18n.types";
+
+export const ar: TranslationSchema = {
+  common: {
+    confirm: "تأكيد",
+    cancel: "إلغاء",
+    close: "إغلاق",
+    add: "إضافة",
+    update: "تحديث",
+    edit: "تعديل",
+    delete: "حذف",
+    export: "تصدير",
+    clear: "مسح",
+    loading: "جارٍ التحميل",
+    error: "خطأ",
+    unknown: "غير معروف",
+    language: "اللغة"
+  },
+  nav: {
+    ariaLabel: "التنقل الرئيسي",
+    profiles: "ملفات التعريف",
+    nodes: "العُقد",
+    rules: "القواعد",
+    connections: "الاتصالات",
+    logs: "السجلات",
+    endpoints: "نقاط النهاية",
+    settings: "الإعدادات",
+    singboxStart: "تشغيل sing-box",
+    singboxStop: "إيقاف sing-box",
+    singboxNoProfile: "اختر ملف تعريف أولاً",
+    singboxStartFailed: "فشل تشغيل sing-box",
+    singboxStopFailed: "فشل إيقاف sing-box"
+  },
+  window: {
+    minimize: "تصغير",
+    maximize: "تكبير",
+    restore: "استعادة",
+    close: "إغلاق"
+  },
+  profiles: {
+    title: "ملفات التعريف",
+    actions: {
+      add: "إضافة"
+    },
+    drop: {
+      title: "أفلت ملفات JSON هنا",
+      hint: "أفلت لاستيراد ملفات إعداد sing-box"
+    },
+    empty: {
+      title: "لا توجد ملفات تعريف بعد",
+      hint: "أفلت ملفات JSON الخاصة بـ sing-box في أي مكان هنا، أو انقر أدناه لإضافة ملف تعريف.",
+      add: "إضافة ملف تعريف"
+    },
+    item: {
+      active: "نشط",
+      options: "خيارات ملف التعريف"
+    },
+    menu: {
+      rename: "إعادة تسمية",
+      openInEditor: "فتح في المحرر",
+      delete: "حذف"
+    },
+    renameModal: {
+      title: "إعادة تسمية ملف التعريف"
+    },
+    deleteModal: {
+      title: "حذف ملف التعريف",
+      subtitle: "سيؤدي هذا الإجراء إلى إزالة ملف التعريف والملف المخزن الخاص به.",
+      confirmPrefix: "هل أنت متأكد من حذف ",
+      confirmSuffix: "؟"
+    },
+    form: {
+      name: "الاسم",
+      namePlaceholder: "ملف التعريف الخاص بي",
+      errorNameExists: "الاسم موجود بالفعل",
+      errorNameRequired: "يرجى إدخال اسم ملف التعريف"
+    },
+    notify: {
+      openEditorFailed: "فشل فتح المحرر",
+      deleteFailed: "فشل حذف ملف التعريف",
+      changeFailed: "فشل تبديل ملف التعريف",
+      hotReloadFailed: "فشل إعادة التحميل الفوري لملف التعريف",
+      addProfileFailed: "فشل إضافة ملف التعريف",
+      privilegeRequiredTitle: "مطلوب صلاحيات المسؤول",
+      privilegeRequiredBody:
+        "يستخدم هذا الملف وضع TUN أو ميزات شبكة ذات صلاحيات مرتفعة. يرجى الموافقة على طلب إذن النظام لتفعيله."
+    },
+    error: {
+      profileNotFound: "ملف التعريف غير موجود",
+      fileNotFound: "الملف غير موجود"
+    }
+  },
+  nodes: {
+    title: "العُقد",
+    searchPlaceholder: "البحث في العُقد...",
+    selected: "محدد",
+    countOne: "عقدة واحدة ({{count}})",
+    countOther: "{{count}} عُقد",
+    actions: {
+      testAll: "اختبار الكل",
+      test: "اختبار",
+      testGroup: "اختبار زمن استجابة المجموعة",
+      testNode: "اختبار زمن استجابة العقدة",
+      refresh: "تحديث",
+      retry: "إعادة المحاولة"
+    },
+    sort: {
+      ariaLabel: "ترتيب العُقد",
+      default: "افتراضي",
+      latency: "زمن الاستجابة"
+    },
+    mode: {
+      ariaLabel: "وضع توجيه الوكيل",
+      rule: "القواعد",
+      global: "شامل",
+      direct: "مباشر",
+      directNotice: "الوضع المباشر نشط. تتجاوز جميع حركة البيانات عُقد الوكيل وتتصل مباشرة.",
+      globalBadge: "شامل"
+    },
+    delay: {
+      timeout: "انتهت المهلة"
+    },
+    empty: {
+      stoppedTitle: "خدمة الوكيل غير قيد التشغيل",
+      stoppedHint: "اختر ملف تعريف وفعّله من صفحة ملفات التعريف أولاً.",
+      goProfiles: "الانتقال إلى ملفات التعريف",
+      connectingTitle: "جارٍ الاتصال بـ sing-box...",
+      connectingHint: "جارٍ تحميل مجموعات الوكيل والعُقد المتاحة.",
+      errorTitle: "تعذّر تحميل العُقد",
+      errorHint: "تعذّر الوصول إلى وحدة تحكم Clash API في sing-box.",
+      noGroupsTitle: "لا توجد مجموعات عُقد قابلة للاختيار",
+      noGroupsHint: "ملف التعريف النشط لا يعرّف أي مجموعات selector أو urltest.",
+      noSearchResultsTitle: "لا توجد عُقد مطابقة",
+      noSearchResultsHint: "جرّب تعديل كلمة البحث أو مسحها."
+    },
+    notify: {
+      selectFailed: "فشل تبديل العقدة",
+      delayFailed: "فشل اختبار زمن الاستجابة",
+      modeSwitchFailed: "فشل تبديل وضع الوكيل"
+    }
+  },
+  rules: {
+    title: "القواعد",
+    searchPlaceholder: {
+      active: "ابحث في الشرط أو النوع أو الهدف...",
+      custom: "ابحث في قيمة القاعدة أو الهدف أو الملاحظة...",
+      ruleSets: "ابحث في وسم مجموعة القواعد أو الرابط أو المسار..."
+    },
+    tabs: {
+      ariaLabel: "عرض القواعد",
+      active: "القواعد النشطة",
+      custom: "قواعد مخصصة",
+      ruleSets: "مجموعات القواعد"
+    },
+    stats: {
+      activeRules: "القواعد النشطة",
+      customRules: "قواعد مخصصة",
+      ruleSets: "مجموعات القواعد",
+      finalPrefix: "الافتراضي: {{target}}"
+    },
+    filter: {
+      targetAriaLabel: "تصفية حسب الهدف",
+      allTargets: "جميع الأهداف",
+      ruleSetTypeAriaLabel: "تصفية حسب نوع مجموعة القواعد",
+      allTypes: "جميع الأنواع"
+    },
+    actions: {
+      add: "إضافة قاعدة",
+      refresh: "تحديث",
+      retry: "إعادة المحاولة",
+      edit: "تعديل",
+      delete: "حذف",
+      moveUp: "تحريك لأعلى",
+      moveDown: "تحريك لأسفل",
+      toggleEnable: "تفعيل أو تعطيل القاعدة",
+      copy: "نسخ",
+      copied: "تم النسخ",
+      applying: "جارٍ التطبيق...",
+      saved: "تم التطبيق"
+    },
+    types: {
+      domain: "نطاق",
+      domain_suffix: "لاحقة النطاق",
+      domain_keyword: "كلمة مفتاحية للنطاق",
+      domain_regex: "تعبير نمطي للنطاق",
+      ip_cidr: "IP CIDR",
+      source_ip_cidr: "IP CIDR للمصدر",
+      port: "منفذ",
+      process_name: "اسم العملية",
+      process_path: "مسار العملية",
+      rule_set: "مجموعة قواعد"
+    },
+    ruleAction: {
+      route: "توجيه",
+      reject: "رفض"
+    },
+    badges: {
+      final: "FINAL",
+      invert: "عكس",
+      disabled: "معطّل",
+      missingTarget: "الهدف غير موجود في ملف التعريف",
+      builtinGeoip: "GeoIP مدمج",
+      inlineRulesCount: "{{count}} قواعد",
+      noCondition: "مطابقة الكل"
+    },
+    ruleSetTypes: {
+      remote: "عن بُعد",
+      local: "محلي",
+      inline: "مضمّن"
+    },
+    form: {
+      addTitle: "إضافة قاعدة مخصصة",
+      editTitle: "تعديل قاعدة مخصصة",
+      subtitle: "تُدرج قبل قواعد ملف التعريف عند التشغيل في وضع القواعد دون تعديل ملف التعريف الأصلي.",
+      typeLabel: "نوع المطابقة",
+      valueLabel: "قيمة المطابقة",
+      valueTip: "افصل بين القيم المتعددة بفاصلة.",
+      actionLabel: "الإجراء",
+      outboundLabel: "المخرج المستهدف",
+      outboundPlaceholder: "مثال: direct, Proxy",
+      outboundCustomOption: "وسم مخصص...",
+      invertLabel: "عكس المطابقة",
+      invertDesc: "مطابقة حركة البيانات التي لا تستوفي هذا الشرط",
+      enabledLabel: "تفعيل القاعدة",
+      remarkLabel: "ملاحظة (اختياري)",
+      remarkPlaceholder: "مثال: نطاقات العمل مباشرة",
+      placeholders: {
+        domain: "example.com, api.example.com",
+        domain_suffix: "google.com, github.com",
+        domain_keyword: "openai, anthropic",
+        domain_regex: "^ads\\..*\\.example\\.com$",
+        ip_cidr: "1.1.1.1/32, 10.0.0.0/8",
+        source_ip_cidr: "192.168.1.0/24",
+        port: "443, 8443",
+        process_name: "chrome.exe, curl",
+        process_path: "C:\\Program Files\\App\\app.exe",
+        rule_set: "geosite-cn"
+      },
+      errors: {
+        valueRequired: "يرجى إدخال قيمة مطابقة واحدة على الأقل",
+        invalidPort: "يجب أن تكون المنافذ أعداداً صحيحة بين 1 و65535",
+        invalidCidr: "أدخل عناوين IP أو CIDR صالحة (مثل 1.1.1.1 أو 10.0.0.0/8)",
+        invalidRegex: "صيغة التعبير النمطي غير صالحة",
+        outboundRequired: "يرجى اختيار أو إدخال مخرج مستهدف"
+      }
+    },
+    detail: {
+      title: "تفاصيل القاعدة",
+      order: "الأولوية",
+      type: "نوع القاعدة",
+      matcher: "المطابق",
+      payload: "الشرط",
+      action: "الإجراء",
+      target: "الهدف",
+      rawProxy: "هدف النواة"
+    },
+    empty: {
+      stoppedTitle: "خدمة الوكيل غير قيد التشغيل",
+      stoppedHint: "شغّل sing-box من صفحة ملفات التعريف لاستعراض قواعد التوجيه النشطة.",
+      goProfiles: "الانتقال إلى ملفات التعريف",
+      connectingTitle: "جارٍ الاتصال بـ sing-box...",
+      connectingHint: "جارٍ تحميل قواعد التوجيه النشطة من sing-box.",
+      errorTitle: "تعذّر تحميل القواعد النشطة",
+      errorHint: "تعذّر الوصول إلى وحدة تحكم Clash API في sing-box.",
+      noActiveTitle: "لا توجد قواعد توجيه نشطة",
+      noActiveHint: "ملف التعريف النشط لا يعرّف أي قواعد توجيه.",
+      noCustomTitle: "لا توجد قواعد مخصصة بعد",
+      noCustomHint: "أضف قواعد مخصصة لتجاوز التوجيه لنطاقات أو عناوين IP أو منافذ أو عمليات محددة دون تعديل ملف التعريف.",
+      noRuleSetsTitle: "لا توجد مجموعات قواعد مهيأة",
+      noRuleSetsHint: "ملف التعريف النشط لا يعرّف أي إدخالات تحت route.rule_set.",
+      noProfileTitle: "لم يتم اختيار ملف تعريف نشط",
+      noProfileHint: "اختر ملف تعريف من صفحة ملفات التعريف لعرض مجموعات القواعد المهيأة فيه.",
+      noSearchResultsTitle: "لا توجد نتائج مطابقة",
+      noSearchResultsHint: "جرّب تعديل عامل التصفية أو مسح كلمة البحث."
+    },
+    notify: {
+      saveFailed: "فشل حفظ القواعد المخصصة",
+      applyFailed: "تم حفظ القواعد المخصصة، لكن فشل إعادة التحميل"
+    }
+  },
+  connections: {
+    title: "الاتصالات",
+    searchPlaceholder: "ابحث عن المضيف أو IP أو القاعدة أو السلسلة أو العملية...",
+    tabs: {
+      ariaLabel: "تصفية حالة الاتصال",
+      active: "نشطة",
+      closed: "مغلقة"
+    },
+    network: {
+      ariaLabel: "تصفية بروتوكول الشبكة",
+      all: "الكل",
+      tcp: "TCP",
+      udp: "UDP"
+    },
+    sort: {
+      ariaLabel: "ترتيب الاتصالات",
+      latest: "الأحدث",
+      download: "التنزيل",
+      upload: "الرفع",
+      speed: "السرعة",
+      host: "المضيف"
+    },
+    stats: {
+      active: "نشطة",
+      upload: "الرفع",
+      download: "التنزيل",
+      paused: "متوقف مؤقتاً"
+    },
+    actions: {
+      pause: "إيقاف مؤقت",
+      resume: "استئناف",
+      closeAll: "إغلاق الكل",
+      closeOne: "إغلاق الاتصال",
+      clearClosed: "مسح",
+      refresh: "تحديث",
+      retry: "إعادة المحاولة",
+      copy: "نسخ",
+      copied: "تم النسخ"
+    },
+    status: {
+      active: "نشط",
+      closed: "مغلق"
+    },
+    detail: {
+      title: "تفاصيل الاتصال",
+      id: "المعرّف",
+      status: "الحالة",
+      host: "المضيف",
+      destination: "الوجهة",
+      source: "المصدر",
+      network: "الشبكة",
+      inboundType: "المدخل",
+      dnsMode: "وضع DNS",
+      process: "العملية",
+      rule: "القاعدة",
+      chain: "سلسلة الوكيل",
+      upload: "الرفع",
+      download: "التنزيل",
+      startTime: "وقت البدء",
+      duration: "المدة"
+    },
+    empty: {
+      stoppedTitle: "خدمة الوكيل غير قيد التشغيل",
+      stoppedHint: "اختر ملف تعريف وفعّله من صفحة ملفات التعريف أولاً.",
+      goProfiles: "الانتقال إلى ملفات التعريف",
+      connectingTitle: "جارٍ الاتصال بـ sing-box...",
+      connectingHint: "جارٍ تحميل اتصالات الشبكة المباشرة.",
+      errorTitle: "تعذّر تحميل الاتصالات",
+      errorHint: "تعذّر الوصول إلى وحدة تحكم Clash API في sing-box.",
+      noActiveTitle: "لا توجد اتصالات نشطة",
+      noActiveHint: "ستظهر حركة البيانات المباشرة الموجّهة عبر sing-box هنا تلقائياً.",
+      noClosedTitle: "لا توجد اتصالات مغلقة",
+      noClosedHint: "تُسجَّل هنا الاتصالات التي تنتهي أثناء فتح هذه الصفحة.",
+      noSearchResultsTitle: "لا توجد اتصالات مطابقة",
+      noSearchResultsHint: "جرّب تعديل عامل التصفية أو مسح كلمة البحث."
+    },
+    notify: {
+      closeFailed: "فشل إغلاق الاتصال",
+      closeAllFailed: "فشل إغلاق جميع الاتصالات"
+    }
+  },
+  logs: {
+    title: "السجلات",
+    entryCountOne: "سجل واحد ({{count}})",
+    entryCountOther: "{{count}} سجلات",
+    filterAriaLabel: "تصفية مستوى السجل",
+    levelAll: "الكل",
+    emptyTitle: "لا توجد سجلات بعد",
+    emptyFilteredTitle: "لا توجد سجلات بمستوى {{level}}",
+    emptyHint: "شغّل أو بدّل ملف تعريف لعرض سجلات التشغيل المباشرة هنا.",
+    emptyFilteredHint: "جرّب اختيار مستوى تصفية آخر أعلاه.",
+    exportDialogTitle: "تصدير السجلات",
+    exportFilterName: "ملف سجل",
+    notify: {
+      exportSuccessTitle: "تم تصدير السجلات بنجاح",
+      exportSuccessBody: "تم حفظ السجلات في {{path}}",
+      exportFailed: "فشل تصدير السجلات"
+    }
+  },
+  settings: {
+    title: "الإعدادات",
+    appDescription:
+      "واجهة سطح مكتب خفيفة لـ sing-box مصممة لجعل تبديل ملفات التعريف وتحريرها ومراقبة السجلات سريعة وسهلة.",
+    actions: {
+      resetDefaults: "استعادة الافتراضيات",
+      applying: "جارٍ التطبيق...",
+      saved: "تم التطبيق"
+    },
+    general: {
+      title: "عام",
+      languageTitle: "اللغة",
+      languageDesc: "اختر لغة العرض لواجهة Singland",
+      followSystem: "اتباع النظام ({{language}})",
+      autostartTitle: "التشغيل عند بدء النظام",
+      autostartDesc: "تشغيل Singland تلقائياً في الخلفية عند تسجيل الدخول"
+    },
+    proxy: {
+      title: "الوكيل",
+      modeTitle: "وضع الوكيل",
+      modeDesc: "اختر كيفية توجيه حركة البيانات: حسب قواعد الملف، عبر وكيل شامل، أو مباشرة",
+      modeAriaLabel: "وضع توجيه الوكيل",
+      modes: {
+        rule: "القواعد",
+        global: "شامل",
+        direct: "مباشر"
+      },
+      portTitle: "منفذ الوكيل المحلي",
+      portDesc: "المنفذ المستخدم لاتصالات الوكيل المحلية HTTP وSOCKS",
+      portError: "أدخل رقم منفذ بين 1 و65535",
+      allowLanTitle: "السماح للشبكة المحلية (LAN)",
+      allowLanDesc: "السماح للأجهزة الأخرى على شبكتك المحلية بالاتصال عبر منفذ الوكيل",
+      systemProxyTitle: "وكيل النظام",
+      systemProxyDesc: "تهيئة وكيل النظام تلقائياً وتجاوز العناوين المحلية وعناوين LAN"
+    },
+    tun: {
+      title: "وضع TUN",
+      enabledTitle: "تفعيل وضع TUN",
+      enabledDesc: "توجيه جميع حركة شبكة النظام عبر واجهة شبكة افتراضية",
+      stackTitle: "حزمة الشبكة",
+      stackDesc: "وضع معالجة الحزم لواجهة الشبكة الافتراضية",
+      stackAriaLabel: "حزمة شبكة TUN",
+      stacks: {
+        mixed: "Mixed",
+        system: "System",
+        gvisor: "gVisor"
+      },
+      strictRouteTitle: "توجيه صارم",
+      strictRouteDesc: "منع حركة الشبكة من تجاوز واجهة الشبكة الافتراضية",
+      mtuTitle: "MTU",
+      mtuDesc: "أقصى وحدة إرسال لواجهة الشبكة الافتراضية",
+      mtuError: "أدخل قيمة MTU بين 1280 و65535"
+    },
+    updates: {
+      title: "التحديثات",
+      autoCheckTitle: "التحقق التلقائي من التحديثات",
+      autoCheckDesc: "التحقق تلقائياً من الإصدارات الجديدة على GitHub Releases عند البدء وبشكل دوري",
+      autoDownloadTitle: "تنزيل التحديثات تلقائياً",
+      autoDownloadDesc: "تنزيل التحديثات الموثّقة في الخلفية وإشعارك قبل إعادة التشغيل",
+      includePrereleaseTitle: "تضمين الإصدارات التجريبية",
+      includePrereleaseDesc: "استلام الإصدارات التمهيدية والتجريبية المنشورة ضمن GitHub Pre-releases"
+    },
+    notify: {
+      saveFailedTitle: "فشل حفظ الإعدادات",
+      applyFailedTitle: "تم حفظ الإعدادات، لكن فشل تطبيقها",
+      autostartFailedTitle: "فشل تحديث إعداد بدء التشغيل",
+      systemProxyFailedTitle: "فشل تبديل وكيل النظام",
+      updaterFailedTitle: "فشل حفظ إعدادات التحديث"
+    }
+  },
+  endpoints: {
+    title: "نقاط النهاية",
+    subtitle: "نقاط نهاية Tailscale وWireGuard مدمجة في sing-box تعمل بانسجام تام مع توجيه الوكيل.",
+    searchPlaceholder: "ابحث بالوسم أو النظير أو اسم المضيف أو رابط التحكم أو الملاحظة...",
+    tabs: {
+      ariaLabel: "تصفية نقاط النهاية حسب النوع",
+      all: "الكل",
+      tailscale: "Tailscale",
+      wireguard: "WireGuard"
+    },
+    stats: {
+      active: "نقاط النهاية النشطة",
+      tailscale: "Tailscale",
+      wireguard: "WireGuard"
+    },
+    actions: {
+      addTailscale: "إضافة Tailscale",
+      addWireGuard: "إضافة WireGuard",
+      importWgConf: "استيراد .conf",
+      refresh: "تحديث",
+      edit: "تعديل",
+      delete: "حذف",
+      resetState: "إعادة تعيين الدخول",
+      openAuthUrl: "فتح صفحة تسجيل الدخول",
+      copyAuthUrl: "نسخ الرابط",
+      copied: "تم النسخ",
+      applying: "جارٍ التطبيق...",
+      saved: "تم التطبيق",
+      generateKeypair: "توليد زوج مفاتيح",
+      addPeer: "إضافة نظير",
+      removePeer: "إزالة",
+      openProfileEditor: "تعديل في ملف التعريف"
+    },
+    badges: {
+      managed: "مُدار",
+      profile: "من الملف",
+      overridden: "تم تجاوزه",
+      disabled: "معطّل",
+      userspace: "مساحة المستخدم",
+      systemInterface: "واجهة النظام",
+      magicDns: "MagicDNS",
+      acceptRoutes: "قبول المسارات",
+      exitNode: "عقدة خروج",
+      autoRoute: "توجيه تلقائي",
+      needsAuth: "يتطلب تسجيل الدخول",
+      connected: "متصل",
+      error: "خطأ"
+    },
+    card: {
+      controlUrl: "خادم التحكم",
+      hostname: "اسم المضيف",
+      addresses: "العنوان المحلي",
+      peers: "النظراء",
+      peerCountOne: "نظير واحد",
+      peerCountOther: "{{count}} نظراء",
+      routeCidrs: "نطاقات CIDR الموجّهة",
+      detour: "تحويل المسار",
+      mtu: "MTU",
+      authBannerTitle: "مطلوب مصادقة Tailscale",
+      authBannerHint: "افتح رابط التفويض في المتصفح لربط هذا الجهاز بشبكة tailnet الخاصة بك.",
+      overriddenHint: "تم تجاوزه بواسطة نقطة نهاية مُدارة تحمل نفس الوسم."
+    },
+    empty: {
+      title: "لا توجد نقاط نهاية مهيأة",
+      hint: "أضف نقطة نهاية Tailscale أو WireGuard للاتصال بشبكة tailnet أو VPN الخاصة بك جنباً إلى جنب مع قواعد وكيل sing-box.",
+      noMatchTitle: "لا توجد نقاط نهاية مطابقة",
+      noMatchHint: "جرّب مسح عبارة البحث أو تبديل تصفية النوع."
+    },
+    form: {
+      addTitle: "إضافة نقطة نهاية",
+      editTitle: "تعديل نقطة نهاية",
+      subtitle: "تُدرج في بيئة تشغيل sing-box دون تعديل ملف التعريف المخزن على القرص.",
+      typeLabel: "نوع نقطة النهاية",
+      tagLabel: "الوسم",
+      tagPlaceholder: "مثال: ts-home أو wg-office",
+      remarkLabel: "ملاحظة (اختياري)",
+      remarkPlaceholder: "مثال: شبكة المنزل",
+      enabledLabel: "تفعيل نقطة النهاية",
+      detourLabel: "تحويل المسار الصاعد (اختياري)",
+      detourNone: "مباشر (دون تحويل)",
+      detourCustom: "وسم مخصص...",
+      autoRouteLabel: "إدراج قواعد التوجيه تلقائياً",
+      autoRouteDesc: "توجيه نطاقات CIDR المطابقة تلقائياً إلى نقطة النهاية هذه دون تعديل قواعد ملف التعريف.",
+      routeCidrsLabel: "نطاقات CIDR للتوجيه",
+      routeCidrsPlaceholder: "100.64.0.0/10, fd7a:115c:a1e0::/48",
+      routeCidrsTip: "كتل IPv4/IPv6 CIDR مفصولة بفاصلة يتم توجيهها عبر نقطة النهاية هذه.",
+      advancedTitle: "خيارات متقدمة",
+      tailscale: {
+        sectionTitle: "اتصال Tailscale / Headscale",
+        controlUrlLabel: "رابط خادم التحكم",
+        controlUrlPlaceholder: "https://controlplane.tailscale.com",
+        controlUrlTip: "اترك الافتراضي لـ Tailscale الرسمي، أو أدخل رابط خادم Headscale الخاص بك.",
+        authKeyLabel: "مفتاح المصادقة (اختياري)",
+        authKeyPlaceholder: "tskey-auth-...",
+        authKeyTip: "اختياري. اتركه فارغاً للمصادقة التفاعلية عبر رابط تسجيل الدخول الذي يظهر بعد تشغيل sing-box.",
+        hostnameLabel: "اسم مضيف الجهاز (اختياري)",
+        hostnamePlaceholder: "singland-desktop",
+        magicDnsLabel: "تفعيل MagicDNS",
+        magicDnsDesc: "إدراج خادم Tailscale DNS وتوجيه لواحق نطاقات tailnet عبره.",
+        magicDnsDomainsLabel: "لواحق نطاقات MagicDNS",
+        magicDnsDomainsPlaceholder: ".ts.net",
+        acceptRoutesLabel: "قبول مسارات الشبكة الفرعية",
+        acceptRoutesDesc: "قبول مسارات الشبكات الفرعية المعلَنة من عُقد أخرى في tailnet.",
+        exitNodeLabel: "عقدة الخروج (اختياري)",
+        exitNodePlaceholder: "اسم العقدة أو عنوان Tailscale IP",
+        exitNodeAllowLanLabel: "السماح بالوصول إلى LAN مع عقدة الخروج",
+        advertiseRoutesLabel: "الإعلان عن مسارات الشبكة الفرعية (اختياري)",
+        advertiseRoutesPlaceholder: "192.168.1.0/24",
+        advertiseExitNodeLabel: "الإعلان كعقدة خروج",
+        ephemeralLabel: "عقدة مؤقتة",
+        ephemeralDesc: "إزالة هذا الجهاز تلقائياً من tailnet عند انقطاع الاتصال.",
+        systemInterfaceLabel: "استخدام واجهة شبكة النظام",
+        systemInterfaceDesc: "تُنشئ واجهة نظام أصلية (تتطلب صلاحيات المسؤول). اتركها معطّلة لوضع مساحة المستخدم الخالي من التعارض.",
+        systemInterfaceNameLabel: "اسم الواجهة (اختياري)",
+        systemInterfaceMtuLabel: "MTU للواجهة (0 = تلقائي)",
+        acceptDefaultResolversLabel: "قبول محلّلات DNS الافتراضية",
+        udpTimeoutLabel: "مهلة UDP (اختياري)"
+      },
+      wireguard: {
+        sectionTitle: "الواجهة المحلية",
+        importConfTitle: "استيراد ملف WireGuard .conf",
+        importConfHint: "الصق ملف wg-quick .conf قياسي أو حمّله من القرص لملء الواجهة والنظراء تلقائياً.",
+        importConfPlaceholder: "[Interface]\nPrivateKey = ...\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = ...\nEndpoint = 203.0.113.1:51820",
+        importConfFile: "تحميل ملف .conf",
+        importConfApply: "تحليل وملء",
+        addressLabel: "عنوان/عناوين الواجهة المحلية",
+        addressPlaceholder: "10.0.0.2/32, fd00::2/128",
+        privateKeyLabel: "المفتاح الخاص",
+        privateKeyPlaceholder: "مفتاح WireGuard الخاص بتنسيق Base64",
+        generatedPublicKeyLabel: "المفتاح العام المشتق (للمشاركة مع النظير)",
+        mtuLabel: "MTU",
+        listenPortLabel: "منفذ الاستماع (0 = تلقائي)",
+        peersTitle: "النظراء",
+        peerIndex: "نظير #{{index}}",
+        peerAddressLabel: "عنوان الخادم",
+        peerAddressPlaceholder: "203.0.113.1 أو vpn.example.com",
+        peerPortLabel: "المنفذ",
+        peerPublicKeyLabel: "المفتاح العام",
+        peerPublicKeyPlaceholder: "المفتاح العام للنظير بتنسيق Base64",
+        peerPskLabel: "المفتاح المشترك مسبقاً (اختياري)",
+        peerAllowedIpsLabel: "عناوين IP المسموح بها",
+        peerAllowedIpsPlaceholder: "0.0.0.0/0, ::/0",
+        peerKeepaliveLabel: "فترة الإبقاء حياً (ثوانٍ)",
+        peerReservedLabel: "بايتات محجوزة (اختياري، مثل 1, 2, 3)",
+        systemLabel: "استخدام واجهة شبكة النظام",
+        systemDesc: "استخدام واجهة WireGuard الأصلية في النظام (تتطلب صلاحيات المسؤول). اتركها معطّلة لوضع مساحة المستخدم.",
+        interfaceNameLabel: "اسم الواجهة (اختياري)",
+        udpTimeoutLabel: "مهلة UDP (اختياري)"
+      },
+      errors: {
+        tagRequired: "يرجى إدخال وسم فريد لنقطة النهاية دون مسافات",
+        tagDuplicate: "توجد نقطة نهاية بهذا الوسم بالفعل",
+        controlUrlInvalid: "أدخل رابط خادم تحكم صالح يبدأ بـ http:// أو https://",
+        wgAddressRequired: "أدخل عنوان IP/CIDR محلي صالح واحد على الأقل",
+        wgPrivateKeyRequired: "المفتاح الخاص لـ WireGuard مطلوب",
+        wgPeerRequired: "مطلوب نظير واحد على الأقل",
+        wgPeerInvalid: "يتطلب كل نظير عنوان خادم ومنفذاً صالحاً (1-65535) ومفتاحاً عاماً",
+        wgMtuInvalid: "يجب أن تكون قيمة MTU بين 1280 و65535",
+        wgReservedInvalid: "يجب أن يكون الحقل فارغاً أو يحتوي على 3 بايتات مفصولة بفاصلة (0-255)"
+      }
+    },
+    deleteModal: {
+      title: "حذف نقطة النهاية",
+      subtitle: "يؤدي هذا إلى إزالة نقطة النهاية المُدارة من إعدادات Singland.",
+      confirmPrefix: "هل أنت متأكد من حذف نقطة النهاية ",
+      confirmSuffix: "؟"
+    },
+    resetModal: {
+      title: "إعادة تعيين حالة Tailscale",
+      subtitle: "يمسح بيانات اعتماد عقدة Tailscale المخزنة مؤقتاً لإعادة المصادقة أو تبديل الحساب.",
+      confirmPrefix: "هل تريد إعادة تعيين حالة تسجيل الدخول المحفوظة لـ ",
+      confirmSuffix: "؟"
+    },
+    notify: {
+      saveFailedTitle: "فشل حفظ نقاط النهاية",
+      keypairFailedTitle: "فشل توليد زوج مفاتيح WireGuard",
+      importFailedTitle: "فشل تحليل إعداد WireGuard",
+      importSuccessTitle: "تم استيراد إعداد WireGuard",
+      importSuccessBody: "تم ملء حقول الواجهة والنظراء.",
+      resetStateSuccessTitle: "تم مسح حالة Tailscale",
+      resetStateSuccessBody: "أعد المصادقة باستخدام مفتاح المصادقة أو رابط تسجيل الدخول في المتصفح.",
+      resetStateFailedTitle: "فشل مسح حالة Tailscale"
+    }
+  },
+  updater: {
+    badgeTooltip: "التحديث v{{version}} متاح",
+    lastChecked: "آخر فحص {{time}}",
+    status: {
+      upToDate: "محدّث",
+      ready: "جاهز للتثبيت",
+      error: "فشل الفحص"
+    },
+    actions: {
+      checkForUpdates: "التحقق من التحديثات",
+      updateToVersion: "التحديث إلى v{{version}}",
+      restartToVersion: "إعادة التشغيل إلى v{{version}}",
+      downloadingProgress: "جارٍ التنزيل {{percent}}%",
+      downloadAndInstall: "تنزيل وتثبيت",
+      installAndRestart: "تثبيت وإعادة تشغيل",
+      downloading: "جارٍ التنزيل...",
+      installing: "جارٍ التثبيت...",
+      downloadOnGithub: "تنزيل من GitHub",
+      viewOnGithub: "عرض على GitHub",
+      skipVersion: "تخطي هذا الإصدار",
+      later: "لاحقاً",
+      retry: "إعادة المحاولة"
+    },
+    modal: {
+      checkingTitle: "جارٍ التحقق من التحديثات",
+      checkingDesc: "جارٍ الاتصال بـ GitHub Releases للتحقق من أحدث إصدار لـ Singland...",
+      upToDateTitle: "أنت تستخدم أحدث إصدار",
+      upToDateDesc: "Singland v{{version}} هو أحدث إصدار متاح.",
+      availableTitle: "يتوفر تحديث جديد",
+      downloadingTitle: "جارٍ تنزيل التحديث",
+      downloadingDesc: "جارٍ تنزيل حزمة التحديث والتحقق منها من GitHub...",
+      readyTitle: "التحديث جاهز",
+      readyDesc: "تم التحقق من التحديث وهو جاهز. سيوقف Singland خدمة sing-box ويعيد التشغيل لإكمال التثبيت.",
+      installingTitle: "جارٍ تثبيت التحديث",
+      installingDesc: "جارٍ إيقاف sing-box وتطبيق التحديث...",
+      errorTitle: "فشل التحقق من التحديثات",
+      errorFallback: "تعذّر التحقق من التحديثات عبر GitHub. يرجى التحقق من الشبكة والمحاولة مرة أخرى.",
+      manualDownloadHint: "التثبيت التلقائي داخل التطبيق غير متاح لهذا الإصدار أو تنسيق الحزمة. يمكنك تنزيل المثبّت مباشرة من GitHub.",
+      releaseNotes: "ملاحظات الإصدار",
+      noReleaseNotes: "لم يتم توفير ملاحظات إصدار لهذه النسخة."
+    },
+    notify: {
+      availableTitle: "يتوفر تحديث لـ Singland",
+      availableBody: "الإصدار v{{version}} متاح على GitHub.",
+      readyTitle: "تحديث Singland جاهز",
+      readyBody: "تم تنزيل الإصدار v{{version}}. افتح Singland للتثبيت وإعادة التشغيل."
+    }
+  },
+  duration: {
+    justNow: "أقل من دقيقة",
+    minuteOne: "منذ دقيقة واحدة",
+    minuteOther: "منذ {{count}} دقائق",
+    hourOne: "منذ ساعة واحدة",
+    hourOther: "منذ {{count}} ساعات",
+    dayOne: "منذ يوم واحد",
+    dayOther: "منذ {{count}} أيام",
+    monthOne: "منذ شهر واحد",
+    monthOther: "منذ {{count}} أشهر",
+    longAgo: "منذ وقت طويل"
+  }
+};

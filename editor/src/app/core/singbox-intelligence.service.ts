@@ -1,6 +1,6 @@
 import { Injectable, inject } from "@angular/core";
 import * as monaco from "monaco-editor/editor/editor.api";
-import { I18nService } from "./i18n.service";
+import { I18nService, Locale } from "./i18n.service";
 import {
   DocumentTagIndex,
   JsonAstService,
@@ -282,21 +282,88 @@ export class SingboxIntelligenceService {
   }
 
   private formatMissingTagMessage(kind: TagRefKind, tag: string): string {
-    const isZh = this.i18n.locale() === "zh-CN";
-    const kindLabels: Record<TagRefKind, { en: string; zh: string }> = {
-      outbound: { en: "outbound or endpoint", zh: "出站或端点" },
-      inbound: { en: "inbound or endpoint", zh: "入站或端点" },
-      dns_server: { en: "DNS server", zh: "DNS 服务器" },
-      rule_set: { en: "rule-set", zh: "规则集" },
-      endpoint: { en: "endpoint", zh: "端点" },
-      certificate_provider: { en: "certificate provider", zh: "证书提供者" },
-      network_namespace: { en: "network namespace", zh: "网络命名空间" },
-      http_client: { en: "HTTP client", zh: "HTTP 客户端" }
+    const locale = this.i18n.locale();
+    const kindLabels: Record<TagRefKind, Record<Locale, string>> = {
+      outbound: {
+        en: "outbound or endpoint",
+        "zh-CN": "出站或端点",
+        "zh-TW": "出站或端點",
+        hi: "आउटबाउंड या एंडपॉइंट",
+        es: "salida o endpoint",
+        ar: "مخرج أو نقطة نهاية"
+      },
+      inbound: {
+        en: "inbound or endpoint",
+        "zh-CN": "入站或端点",
+        "zh-TW": "入站或端點",
+        hi: "इनबाउंड या एंडपॉइंट",
+        es: "entrada o endpoint",
+        ar: "مدخل أو نقطة نهاية"
+      },
+      dns_server: {
+        en: "DNS server",
+        "zh-CN": "DNS 服务器",
+        "zh-TW": "DNS 伺服器",
+        hi: "DNS सर्वर",
+        es: "servidor DNS",
+        ar: "خادم DNS"
+      },
+      rule_set: {
+        en: "rule-set",
+        "zh-CN": "规则集",
+        "zh-TW": "規則集",
+        hi: "रूल-सेट",
+        es: "conjunto de reglas",
+        ar: "مجموعة قواعد"
+      },
+      endpoint: {
+        en: "endpoint",
+        "zh-CN": "端点",
+        "zh-TW": "端點",
+        hi: "एंडपॉइंट",
+        es: "endpoint",
+        ar: "نقطة نهاية"
+      },
+      certificate_provider: {
+        en: "certificate provider",
+        "zh-CN": "证书提供者",
+        "zh-TW": "憑證提供者",
+        hi: "प्रमाणपत्र प्रदाता",
+        es: "proveedor de certificados",
+        ar: "مزوّد الشهادات"
+      },
+      network_namespace: {
+        en: "network namespace",
+        "zh-CN": "网络命名空间",
+        "zh-TW": "網路命名空間",
+        hi: "नेटवर्क नेमस्पेस",
+        es: "espacio de nombres de red",
+        ar: "نطاق أسماء الشبكة"
+      },
+      http_client: {
+        en: "HTTP client",
+        "zh-CN": "HTTP 客户端",
+        "zh-TW": "HTTP 用戶端",
+        hi: "HTTP क्लाइंट",
+        es: "cliente HTTP",
+        ar: "عميل HTTP"
+      }
     };
-    const label = isZh ? kindLabels[kind].zh : kindLabels[kind].en;
-    return isZh
-      ? `未找到引用的${label}标签 "${tag}"`
-      : `Referenced ${label} tag "${tag}" is not defined in this profile`;
+    const label = kindLabels[kind][locale];
+    switch (locale) {
+      case "zh-CN":
+        return `未找到引用的${label}标签 "${tag}"`;
+      case "zh-TW":
+        return `找不到引用的${label}標籤 "${tag}"`;
+      case "hi":
+        return `संदर्भित ${label} टैग "${tag}" इस प्रोफ़ाइल में परिभाषित नहीं है`;
+      case "es":
+        return `La etiqueta de ${label} referenciada "${tag}" no está definida en este perfil`;
+      case "ar":
+        return `وسم ${label} المشار إليه "${tag}" غير معرّف في ملف التعريف هذا`;
+      default:
+        return `Referenced ${label} tag "${tag}" is not defined in this profile`;
+    }
   }
 
   dispose(): void {

@@ -1,6 +1,6 @@
 import { Injectable, inject } from "@angular/core";
 import * as monaco from "monaco-editor/editor/editor.api";
-import { I18nService } from "./i18n.service";
+import { I18nService, Locale } from "./i18n.service";
 import { JsonAstService, JsonNode, getProp, getStringProp } from "./json-ast.service";
 
 export type MigrationCode =
@@ -241,7 +241,8 @@ export class SingboxMigrationService {
       return [];
     }
 
-    const isZh = this.i18n.locale() === "zh-CN";
+    const locale = this.i18n.locale();
+    const pick = (texts: Record<Locale, string>): string => texts[locale];
     const issues: MigrationIssue[] = [];
     let seq = 1;
 
@@ -264,12 +265,22 @@ export class SingboxMigrationService {
           code: "legacy-inbound-sniff",
           severity: "error",
           range,
-          message: isZh
-            ? `入站 inbounds[${idx}] 使用了 sing-box 1.13 已移除的旧字段（${fieldNames}），应迁移到 route.rules 动作`
-            : `Legacy inbound field(s) (${fieldNames}) in inbounds[${idx}] were removed in sing-box 1.13; migrate to route rule actions`,
-          fixTitle: isZh
-            ? `迁移 inbounds[${idx}] 旧嗅探字段为 route.rules 的 sniff 动作`
-            : `Migrate legacy inbound fields in inbounds[${idx}] to route sniff action`,
+          message: pick({
+            en: `Legacy inbound field(s) (${fieldNames}) in inbounds[${idx}] were removed in sing-box 1.13; migrate to route rule actions`,
+            "zh-CN": `入站 inbounds[${idx}] 使用了 sing-box 1.13 已移除的旧字段（${fieldNames}），应迁移到 route.rules 动作`,
+            "zh-TW": `入站 inbounds[${idx}] 使用了 sing-box 1.13 已移除的舊欄位（${fieldNames}），應遷移至 route.rules 動作`,
+            hi: `inbounds[${idx}] में पुराने इनबाउंड फ़ील्ड (${fieldNames}) sing-box 1.13 में हटा दिए गए हैं; कृपया route.rules क्रियाओं में माइग्रेट करें`,
+            es: `Los campos de entrada heredados (${fieldNames}) en inbounds[${idx}] se eliminaron en sing-box 1.13; migra a acciones de route.rules`,
+            ar: `تمت إزالة حقول المدخل القديمة (${fieldNames}) في inbounds[${idx}] في sing-box 1.13؛ يرجى الترحيل إلى إجراءات route.rules`
+          }),
+          fixTitle: pick({
+            en: `Migrate legacy inbound fields in inbounds[${idx}] to route sniff action`,
+            "zh-CN": `迁移 inbounds[${idx}] 旧嗅探字段为 route.rules 的 sniff 动作`,
+            "zh-TW": `遷移 inbounds[${idx}] 舊嗅探欄位為 route.rules 的 sniff 動作`,
+            hi: `inbounds[${idx}] के पुराने स्निफ़ फ़ील्ड को route sniff क्रिया में माइग्रेट करें`,
+            es: `Migrar los campos heredados de inbounds[${idx}] a la acción sniff de route.rules`,
+            ar: `ترحيل حقول inbounds[${idx}] القديمة إلى إجراء sniff في route.rules`
+          }),
           migrationUrl:
             "https://sing-box.sagernet.org/migration/#migrate-legacy-inbound-fields-to-rule-actions",
           autoFixable: true,
@@ -315,12 +326,22 @@ export class SingboxMigrationService {
             code: "legacy-dns-outbound",
             severity: "error",
             range,
-            message: isZh
-              ? `旧版 "dns" 类型出站已在 sing-box 1.13 移除，应改用 route.rules 的 "hijack-dns" 动作`
-              : `Legacy "dns" outbound was removed in sing-box 1.13; replace with "hijack-dns" route rule action`,
-            fixTitle: isZh
-              ? `将 "${obTag || "dns"}" 出站迁移为 hijack-dns 路由动作`
-              : `Migrate "${obTag || "dns"}" outbound to hijack-dns route action`,
+            message: pick({
+              en: `Legacy "dns" outbound was removed in sing-box 1.13; replace with "hijack-dns" route rule action`,
+              "zh-CN": `旧版 "dns" 类型出站已在 sing-box 1.13 移除，应改用 route.rules 的 "hijack-dns" 动作`,
+              "zh-TW": `舊版 "dns" 類型出站已在 sing-box 1.13 移除，應改用 route.rules 的 "hijack-dns" 動作`,
+              hi: `पुराना "dns" आउटबाउंड sing-box 1.13 में हटा दिया गया है; इसे route.rules की "hijack-dns" क्रिया से बदलें`,
+              es: `La salida heredada "dns" se eliminó en sing-box 1.13; sustitúyela por la acción "hijack-dns" en route.rules`,
+              ar: `تمت إزالة مخرج "dns" القديم في sing-box 1.13؛ استبدله بإجراء "hijack-dns" في route.rules`
+            }),
+            fixTitle: pick({
+              en: `Migrate "${obTag || "dns"}" outbound to hijack-dns route action`,
+              "zh-CN": `将 "${obTag || "dns"}" 出站迁移为 hijack-dns 路由动作`,
+              "zh-TW": `將 "${obTag || "dns"}" 出站遷移為 hijack-dns 路由動作`,
+              hi: `"${obTag || "dns"}" आउटबाउंड को hijack-dns रूट क्रिया में माइग्रेट करें`,
+              es: `Migrar la salida "${obTag || "dns"}" a la acción de ruta hijack-dns`,
+              ar: `ترحيل مخرج "${obTag || "dns"}" إلى إجراء التوجيه hijack-dns`
+            }),
             migrationUrl:
               "https://sing-box.sagernet.org/migration/#migrate-legacy-special-outbounds-to-rule-actions",
             autoFixable: true,
@@ -348,12 +369,22 @@ export class SingboxMigrationService {
             code: "legacy-block-outbound",
             severity: "error",
             range,
-            message: isZh
-              ? `旧版 "block" 类型出站已在 sing-box 1.13 移除，应改用 route.rules 的 "reject" 动作`
-              : `Legacy "block" outbound was removed in sing-box 1.13; replace with "reject" route rule action`,
-            fixTitle: isZh
-              ? `将 "${obTag || "block"}" 出站迁移为 reject 路由动作`
-              : `Migrate "${obTag || "block"}" outbound to reject route action`,
+            message: pick({
+              en: `Legacy "block" outbound was removed in sing-box 1.13; replace with "reject" route rule action`,
+              "zh-CN": `旧版 "block" 类型出站已在 sing-box 1.13 移除，应改用 route.rules 的 "reject" 动作`,
+              "zh-TW": `舊版 "block" 類型出站已在 sing-box 1.13 移除，應改用 route.rules 的 "reject" 動作`,
+              hi: `पुराना "block" आउटबाउंड sing-box 1.13 में हटा दिया गया है; इसे route.rules की "reject" क्रिया से बदलें`,
+              es: `La salida heredada "block" se eliminó en sing-box 1.13; sustitúyela por la acción "reject" en route.rules`,
+              ar: `تمت إزالة مخرج "block" القديم في sing-box 1.13؛ استبدله بإجراء "reject" في route.rules`
+            }),
+            fixTitle: pick({
+              en: `Migrate "${obTag || "block"}" outbound to reject route action`,
+              "zh-CN": `将 "${obTag || "block"}" 出站迁移为 reject 路由动作`,
+              "zh-TW": `將 "${obTag || "block"}" 出站遷移為 reject 路由動作`,
+              hi: `"${obTag || "block"}" आउटबाउंड को reject रूट क्रिया में माइग्रेट करें`,
+              es: `Migrar la salida "${obTag || "block"}" a la acción de ruta reject`,
+              ar: `ترحيل مخرج "${obTag || "block"}" إلى إجراء التوجيه reject`
+            }),
             migrationUrl:
               "https://sing-box.sagernet.org/migration/#migrate-legacy-special-outbounds-to-rule-actions",
             autoFixable: true,
@@ -381,12 +412,22 @@ export class SingboxMigrationService {
             code: "legacy-wireguard-outbound",
             severity: "error",
             range,
-            message: isZh
-              ? `旧版 WireGuard 出站已废弃并移除，请迁移至顶层 "endpoints"`
-              : `Legacy WireGuard outbound was removed in sing-box 1.13; migrate to top-level "endpoints"`,
-            fixTitle: isZh
-              ? `将 WireGuard 出站 "${obTag || `#${idx}`}" 迁移至 endpoints[]`
-              : `Migrate WireGuard outbound "${obTag || `#${idx}`}" to endpoints[]`,
+            message: pick({
+              en: `Legacy WireGuard outbound was removed in sing-box 1.13; migrate to top-level "endpoints"`,
+              "zh-CN": `旧版 WireGuard 出站已废弃并移除，请迁移至顶层 "endpoints"`,
+              "zh-TW": `舊版 WireGuard 出站已棄用並移除，請遷移至頂層 "endpoints"`,
+              hi: `पुराना WireGuard आउटबाउंड sing-box 1.13 में हटा दिया गया है; शीर्ष-स्तरीय "endpoints" में माइग्रेट करें`,
+              es: `La salida heredada WireGuard se eliminó en sing-box 1.13; migra al nivel superior "endpoints"`,
+              ar: `تمت إزالة مخرج WireGuard القديم في sing-box 1.13؛ يرجى الترحيل إلى المستوى الأعلى "endpoints"`
+            }),
+            fixTitle: pick({
+              en: `Migrate WireGuard outbound "${obTag || `#${idx}`}" to endpoints[]`,
+              "zh-CN": `将 WireGuard 出站 "${obTag || `#${idx}`}" 迁移至 endpoints[]`,
+              "zh-TW": `將 WireGuard 出站 "${obTag || `#${idx}`}" 遷移至 endpoints[]`,
+              hi: `WireGuard आउटबाउंड "${obTag || `#${idx}`}" को endpoints[] में माइग्रेट करें`,
+              es: `Migrar la salida WireGuard "${obTag || `#${idx}`}" a endpoints[]`,
+              ar: `ترحيل مخرج WireGuard "${obTag || `#${idx}`}" إلى endpoints[]`
+            }),
             migrationUrl:
               "https://sing-box.sagernet.org/migration/#migrate-wireguard-outbound-to-endpoint",
             autoFixable: true,
@@ -460,13 +501,23 @@ export class SingboxMigrationService {
           code: "legacy-dns-server-address",
           severity: "error",
           range,
-          message: isZh
-            ? `dns.servers[${idx}] 使用了 sing-box 1.14 已移除的旧版 address 格式（"${addrVal}"），需改为新版 type + server 格式`
-            : `Legacy DNS server format ("address": "${addrVal}") in dns.servers[${idx}] was removed in sing-box 1.14`,
+          message: pick({
+            en: `Legacy DNS server format ("address": "${addrVal}") in dns.servers[${idx}] was removed in sing-box 1.14`,
+            "zh-CN": `dns.servers[${idx}] 使用了 sing-box 1.14 已移除的旧版 address 格式（"${addrVal}"），需改为新版 type + server 格式`,
+            "zh-TW": `dns.servers[${idx}] 使用了 sing-box 1.14 已移除的舊版 address 格式（"${addrVal}"），需改為新版 type + server 格式`,
+            hi: `dns.servers[${idx}] में पुराना DNS सर्वर प्रारूप ("address": "${addrVal}") sing-box 1.14 में हटा दिया गया है; नए type + server प्रारूप का उपयोग करें`,
+            es: `El formato heredado de servidor DNS ("address": "${addrVal}") en dns.servers[${idx}] se eliminó en sing-box 1.14`,
+            ar: `تمت إزالة صيغة خادم DNS القديمة ("address": "${addrVal}") في dns.servers[${idx}] في sing-box 1.14`
+          }),
           fixTitle: canConvert
-            ? isZh
-              ? `自动迁移 dns.servers[${idx}] 为 sing-box 1.12+ 类型化 DNS 格式`
-              : `Migrate dns.servers[${idx}] to typed sing-box 1.12+ DNS format`
+            ? pick({
+                en: `Migrate dns.servers[${idx}] to typed sing-box 1.12+ DNS format`,
+                "zh-CN": `自动迁移 dns.servers[${idx}] 为 sing-box 1.12+ 类型化 DNS 格式`,
+                "zh-TW": `自動遷移 dns.servers[${idx}] 為 sing-box 1.12+ 類型化 DNS 格式`,
+                hi: `dns.servers[${idx}] को टाइप किए गए sing-box 1.12+ DNS प्रारूप में माइग्रेट करें`,
+                es: `Migrar dns.servers[${idx}] al formato DNS tipado de sing-box 1.12+`,
+                ar: `ترحيل dns.servers[${idx}] إلى صيغة DNS المصنّفة في sing-box 1.12+`
+              })
             : undefined,
           migrationUrl:
             "https://sing-box.sagernet.org/migration/#migrate-to-new-dns-server-formats",
@@ -503,12 +554,22 @@ export class SingboxMigrationService {
         code: "missing-domain-resolver",
         severity: "warning",
         range,
-        message: isZh
-          ? `未设置 route.default_domain_resolver：sing-box 1.14 要求为出站/端点域名拨号提供默认 DNS 解析器`
-          : `Missing route.default_domain_resolver: sing-box 1.14 requires a default DNS resolver for dialing domain addresses`,
-        fixTitle: isZh
-          ? `自动补充 route.default_domain_resolver`
-          : `Add route.default_domain_resolver automatically`,
+        message: pick({
+          en: `Missing route.default_domain_resolver: sing-box 1.14 requires a default DNS resolver for dialing domain addresses`,
+          "zh-CN": `未设置 route.default_domain_resolver：sing-box 1.14 要求为出站/端点域名拨号提供默认 DNS 解析器`,
+          "zh-TW": `未設定 route.default_domain_resolver：sing-box 1.14 要求為出站/端點網域連線提供預設 DNS 解析器`,
+          hi: `route.default_domain_resolver अनुपस्थित है: sing-box 1.14 में डोमेन पतों को डायल करने के लिए डिफ़ॉल्ट DNS रिज़ॉल्वर आवश्यक है`,
+          es: `Falta route.default_domain_resolver: sing-box 1.14 requiere un resolutor DNS predeterminado para conectar por dominio`,
+          ar: `حقل route.default_domain_resolver مفقود: يتطلب sing-box 1.14 محلّل DNS افتراضياً للاتصال بعناوين النطاقات`
+        }),
+        fixTitle: pick({
+          en: `Add route.default_domain_resolver automatically`,
+          "zh-CN": `自动补充 route.default_domain_resolver`,
+          "zh-TW": `自動補充 route.default_domain_resolver`,
+          hi: `route.default_domain_resolver स्वचालित रूप से जोड़ें`,
+          es: `Añadir route.default_domain_resolver automáticamente`,
+          ar: `إضافة route.default_domain_resolver تلقائياً`
+        }),
         migrationUrl:
           "https://sing-box.sagernet.org/migration/#migrate-outbound-dns-rule-items-to-domain-resolver",
         autoFixable: true,
@@ -561,9 +622,14 @@ export class SingboxMigrationService {
               code: "legacy-geoip-geosite",
               severity: "error",
               range: this.astService.offsetsToRange(model, prop.keyStart, prop.value.end),
-              message: isZh
-                ? `${prefix}[${idx}] 使用了已移除的 "${key}" 字段，请改用 "rule_set"（.srs 规则集）`
-                : `Removed field "${key}" in ${prefix}[${idx}]; migrate to modular "rule_set" (.srs)`,
+              message: pick({
+                en: `Removed field "${key}" in ${prefix}[${idx}]; migrate to modular "rule_set" (.srs)`,
+                "zh-CN": `${prefix}[${idx}] 使用了已移除的 "${key}" 字段，请改用 "rule_set"（.srs 规则集）`,
+                "zh-TW": `${prefix}[${idx}] 使用了已移除的 "${key}" 欄位，請改用 "rule_set"（.srs 規則集）`,
+                hi: `${prefix}[${idx}] में हटाया गया फ़ील्ड "${key}" प्रयुक्त है; मॉड्यूलर "rule_set" (.srs) में माइग्रेट करें`,
+                es: `Campo eliminado "${key}" en ${prefix}[${idx}]; migra a "rule_set" modular (.srs)`,
+                ar: `الحقل "${key}" في ${prefix}[${idx}] تمت إزالته؛ يرجى الترحيل إلى "rule_set" المعيارية (.srs)`
+              }),
               migrationUrl: "https://sing-box.sagernet.org/migration/#migrate-geoip-to-rule-sets",
               autoFixable: false
             });

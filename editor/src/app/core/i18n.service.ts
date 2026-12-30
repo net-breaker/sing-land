@@ -2,7 +2,7 @@ import { Injectable, signal } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 
-export type Locale = "zh-CN" | "en";
+export type Locale = "ar" | "en" | "es" | "hi" | "zh-CN" | "zh-TW";
 
 const EN_MESSAGES = {
   title: "Editor",
@@ -114,15 +114,255 @@ const ZH_CN_MESSAGES: Record<EditorTranslationKey, string> = {
   cancelAndFix: "取消并修复"
 };
 
+const ZH_TW_MESSAGES: Record<EditorTranslationKey, string> = {
+  title: "編輯器",
+  saveChangesTitle: "是否儲存所做的變更？",
+  save: "儲存",
+  reload: "重新載入",
+  reloadTooltip: "從磁碟重新載入檔案",
+  unsaved: "有未儲存的變更",
+  dontSave: "不儲存",
+  cancel: "取消",
+  fileReloaded: "已從磁碟重新載入檔案",
+  nothingChanged: "檔案內容未發生變化",
+  fileSaved: "檔案儲存成功",
+  minimize: "最小化",
+  maximize: "最大化",
+  restore: "還原",
+  close: "關閉",
+  // Smart editor toolbar
+  outline: "大綱",
+  outlineTooltip: "展開或收合設定結構大綱",
+  snippets: "範本",
+  snippetsTooltip: "插入 sing-box 1.14 設定片段",
+  format: "格式化",
+  formatTooltip: "使用 sing-box format 格式化（Shift+Alt+F）",
+  formatSuccess: "已使用 sing-box 格式化",
+  formatFailed: "格式化失敗：JSON 語法有誤",
+  check: "驗證",
+  checkTooltip: "執行 sing-box check 驗證設定（Ctrl+Shift+K）",
+  checkPassed: "sing-box check 驗證通過",
+  // Outline panel
+  outlineTitle: "設定大綱",
+  outlineEmpty: "有效的 JSON 設定結構將顯示於此",
+  // Problems panel
+  problemsTitle: "問題面板",
+  problemsEmpty: "目前設定未發現任何問題。",
+  filterAll: "全部",
+  filterErrors: "錯誤",
+  filterWarnings: "警告",
+  fixAction: "一鍵修復",
+  fixAllAction: "套用全部安全遷移",
+  fixesApplied: "已套用遷移修復",
+  migrationDocs: "遷移文件",
+  // Status bar
+  statusChecking: "驗證中...",
+  statusValid: "設定有效",
+  statusErrors: "錯誤",
+  statusWarnings: "警告",
+  schemaReady: "Schema",
+  // Save guard
+  saveGuardTitle: "目前設定存在驗證錯誤",
+  saveGuardText: "sing-box check 偵測到錯誤，儲存無效設定可能導致執行中的代理熱重載失敗。",
+  saveAnyway: "仍要儲存",
+  cancelAndFix: "取消並修復"
+};
+
+const HI_MESSAGES: Record<EditorTranslationKey, string> = {
+  title: "एडिटर",
+  saveChangesTitle: "क्या आप किए गए परिवर्तन सहेजना चाहते हैं?",
+  save: "सहेजें",
+  reload: "पुनः लोड करें",
+  reloadTooltip: "डिस्क से फ़ाइल पुनः लोड करें",
+  unsaved: "असहेजे गए परिवर्तन",
+  dontSave: "सहेजें नहीं",
+  cancel: "रद्द करें",
+  fileReloaded: "डिस्क से फ़ाइल पुनः लोड की गई",
+  nothingChanged: "कुछ भी नहीं बदला है",
+  fileSaved: "फ़ाइल सफलतापूर्वक सहेजी गई",
+  minimize: "छोटा करें",
+  maximize: "बड़ा करें",
+  restore: "पुनर्स्थापित करें",
+  close: "बंद करें",
+  // Smart editor toolbar
+  outline: "रूपरेखा",
+  outlineTooltip: "कॉन्फ़िगरेशन रूपरेखा दिखाएँ या छिपाएँ",
+  snippets: "स्निपेट्स",
+  snippetsTooltip: "sing-box 1.14 कॉन्फ़िगरेशन स्निपेट डालें",
+  format: "फ़ॉर्मेट",
+  formatTooltip: "sing-box format से फ़ॉर्मेट करें (Shift+Alt+F)",
+  formatSuccess: "sing-box से फ़ॉर्मेट किया गया",
+  formatFailed: "फ़ॉर्मेट विफल: अमान्य JSON सिंटैक्स",
+  check: "जाँचें",
+  checkTooltip: "sing-box check चलाएँ (Ctrl+Shift+K)",
+  checkPassed: "sing-box check सफल रहा",
+  // Outline panel
+  outlineTitle: "कॉन्फ़िग रूपरेखा",
+  outlineEmpty: "मान्य JSON संरचना यहाँ दिखाई देगी",
+  // Problems panel
+  problemsTitle: "समस्याएँ",
+  problemsEmpty: "इस कॉन्फ़िगरेशन में कोई समस्या नहीं मिली।",
+  filterAll: "सभी",
+  filterErrors: "त्रुटियाँ",
+  filterWarnings: "चेतावनियाँ",
+  fixAction: "त्वरित सुधार",
+  fixAllAction: "सभी सुरक्षित सुधार लागू करें",
+  fixesApplied: "माइग्रेशन सुधार लागू किए गए",
+  migrationDocs: "माइग्रेशन गाइड",
+  // Status bar
+  statusChecking: "जाँच हो रही है...",
+  statusValid: "मान्य",
+  statusErrors: "त्रुटियाँ",
+  statusWarnings: "चेतावनियाँ",
+  schemaReady: "Schema",
+  // Save guard
+  saveGuardTitle: "कॉन्फ़िगरेशन में सत्यापन त्रुटियाँ हैं",
+  saveGuardText: "sing-box check ने त्रुटियाँ बताई हैं। अमान्य सक्रिय प्रोफ़ाइल सहेजने से हॉट रीलोड विफल हो सकता है।",
+  saveAnyway: "फिर भी सहेजें",
+  cancelAndFix: "रद्द करें और सुधारें"
+};
+
+const ES_MESSAGES: Record<EditorTranslationKey, string> = {
+  title: "Editor",
+  saveChangesTitle: "¿Deseas guardar los cambios?",
+  save: "Guardar",
+  reload: "Recargar",
+  reloadTooltip: "Recargar archivo desde el disco",
+  unsaved: "Cambios sin guardar",
+  dontSave: "No guardar",
+  cancel: "Cancelar",
+  fileReloaded: "Archivo recargado desde el disco",
+  nothingChanged: "No ha cambiado nada",
+  fileSaved: "Archivo guardado correctamente",
+  minimize: "Minimizar",
+  maximize: "Maximizar",
+  restore: "Restaurar",
+  close: "Cerrar",
+  // Smart editor toolbar
+  outline: "Esquema",
+  outlineTooltip: "Alternar esquema de configuración",
+  snippets: "Fragmentos",
+  snippetsTooltip: "Insertar fragmento de configuración de sing-box 1.14",
+  format: "Formatear",
+  formatTooltip: "Formatear con sing-box format (Shift+Alt+F)",
+  formatSuccess: "Formateado con sing-box",
+  formatFailed: "Error al formatear: sintaxis JSON no válida",
+  check: "Comprobar",
+  checkTooltip: "Ejecutar sing-box check (Ctrl+Shift+K)",
+  checkPassed: "sing-box check superado",
+  // Outline panel
+  outlineTitle: "Esquema de configuración",
+  outlineEmpty: "La estructura JSON válida aparecerá aquí",
+  // Problems panel
+  problemsTitle: "Problemas",
+  problemsEmpty: "No se detectaron problemas en esta configuración.",
+  filterAll: "Todos",
+  filterErrors: "Errores",
+  filterWarnings: "Advertencias",
+  fixAction: "Corrección rápida",
+  fixAllAction: "Aplicar todas las correcciones seguras",
+  fixesApplied: "Correcciones de migración aplicadas",
+  migrationDocs: "Guía de migración",
+  // Status bar
+  statusChecking: "Comprobando...",
+  statusValid: "Válido",
+  statusErrors: "Errores",
+  statusWarnings: "Advertencias",
+  schemaReady: "Schema",
+  // Save guard
+  saveGuardTitle: "La configuración contiene errores de validación",
+  saveGuardText: "sing-box check detectó errores. Guardar un perfil activo no válido puede hacer fallar la recarga en caliente.",
+  saveAnyway: "Guardar de todos modos",
+  cancelAndFix: "Cancelar y corregir"
+};
+
+const AR_MESSAGES: Record<EditorTranslationKey, string> = {
+  title: "المحرر",
+  saveChangesTitle: "هل تريد حفظ التغييرات؟",
+  save: "حفظ",
+  reload: "إعادة التحميل",
+  reloadTooltip: "إعادة تحميل الملف من القرص",
+  unsaved: "تغييرات غير محفوظة",
+  dontSave: "عدم الحفظ",
+  cancel: "إلغاء",
+  fileReloaded: "تمت إعادة تحميل الملف من القرص",
+  nothingChanged: "لم يتغير شيء",
+  fileSaved: "تم حفظ الملف بنجاح",
+  minimize: "تصغير",
+  maximize: "تكبير",
+  restore: "استعادة",
+  close: "إغلاق",
+  // Smart editor toolbar
+  outline: "المخطط",
+  outlineTooltip: "إظهار أو إخفاء مخطط الإعدادات",
+  snippets: "المقتطفات",
+  snippetsTooltip: "إدراج مقتطف إعداد لـ sing-box 1.14",
+  format: "تنسيق",
+  formatTooltip: "التنسيق باستخدام sing-box format (Shift+Alt+F)",
+  formatSuccess: "تم التنسيق باستخدام sing-box",
+  formatFailed: "فشل التنسيق: صيغة JSON غير صالحة",
+  check: "فحص",
+  checkTooltip: "تشغيل sing-box check (Ctrl+Shift+K)",
+  checkPassed: "اجتاز فحص sing-box check بنجاح",
+  // Outline panel
+  outlineTitle: "مخطط الإعدادات",
+  outlineEmpty: "ستظهر بنية JSON الصالحة هنا",
+  // Problems panel
+  problemsTitle: "المشكلات",
+  problemsEmpty: "لم يتم اكتشاف أي مشكلات في هذا الإعداد.",
+  filterAll: "الكل",
+  filterErrors: "الأخطاء",
+  filterWarnings: "التحذيرات",
+  fixAction: "إصلاح سريع",
+  fixAllAction: "تطبيق جميع الإصلاحات الآمنة",
+  fixesApplied: "تم تطبيق إصلاحات الترحيل",
+  migrationDocs: "دليل الترحيل",
+  // Status bar
+  statusChecking: "جارٍ الفحص...",
+  statusValid: "صالح",
+  statusErrors: "أخطاء",
+  statusWarnings: "تحذيرات",
+  schemaReady: "Schema",
+  // Save guard
+  saveGuardTitle: "يحتوي الإعداد على أخطاء تحقق",
+  saveGuardText: "أبلغ sing-box check عن أخطاء. قد يؤدي حفظ ملف تعريف نشط غير صالح إلى فشل إعادة التحميل الفوري.",
+  saveAnyway: "الحفظ على أي حال",
+  cancelAndFix: "إلغاء وإصلاح"
+};
+
 const TRANSLATIONS: Record<Locale, Record<EditorTranslationKey, string>> = {
+  ar: AR_MESSAGES,
   en: EN_MESSAGES,
-  "zh-CN": ZH_CN_MESSAGES
+  es: ES_MESSAGES,
+  hi: HI_MESSAGES,
+  "zh-CN": ZH_CN_MESSAGES,
+  "zh-TW": ZH_TW_MESSAGES
 };
 
 function normalizeLocale(input?: string | null): Locale {
   if (!input) return "en";
-  const normalized = input.trim().toLowerCase().replace(/_/g, "-");
-  return normalized.startsWith("zh") ? "zh-CN" : "en";
+  const normalized = input.trim().toLowerCase().split(/[.@]/)[0].replace(/_/g, "-");
+  const parts = normalized.split("-");
+  const primary = parts[0];
+  switch (primary) {
+    case "ar":
+      return "ar";
+    case "es":
+      return "es";
+    case "hi":
+      return "hi";
+    case "zh": {
+      const subtags = parts.slice(1);
+      if (subtags.includes("hant")) return "zh-TW";
+      if (subtags.includes("hans")) return "zh-CN";
+      if (subtags.some((t) => t === "tw" || t === "hk" || t === "mo")) {
+        return "zh-TW";
+      }
+      return "zh-CN";
+    }
+    default:
+      return "en";
+  }
 }
 
 @Injectable({

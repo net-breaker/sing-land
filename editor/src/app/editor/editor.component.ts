@@ -403,11 +403,11 @@ export class EditorComponent implements OnInit, OnDestroy {
   }
 
   snippetLabel(snippet: SingboxSnippet): string {
-    return this.i18n.locale() === "zh-CN" ? snippet.labelZh : snippet.labelEn;
+    return snippet.label[this.i18n.locale()];
   }
 
   snippetHint(snippet: SingboxSnippet): string {
-    return this.i18n.locale() === "zh-CN" ? snippet.hintZh : snippet.hintEn;
+    return snippet.hint[this.i18n.locale()];
   }
 
   async formatDocument(): Promise<void> {
