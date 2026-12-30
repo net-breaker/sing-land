@@ -175,9 +175,9 @@ jobs:
           npm run build:service
           npm run prepare:dist
           if [ -n "${{ matrix.target }}" ]; then
-            npx tauri build --target "${{ matrix.target }}"
+            npx tauri build --config src-tauri/tauri.release.conf.json --target "${{ matrix.target }}"
           else
-            npx tauri build
+            npx tauri build --config src-tauri/tauri.release.conf.json
           fi
 
       - name: Stage release assets and updater metadata
