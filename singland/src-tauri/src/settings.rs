@@ -47,26 +47,39 @@ impl SettingsManager {
 
     pub fn set(&self, key: &str, value: Value) -> Result<(), String> {
         let mut guard = self.data.lock().map_err(|e| e.to_string())?;
+        let mut next = guard.clone();
         if value.is_null() {
-            delete_dot_value(&mut guard, key);
+            delete_dot_value(&mut next, key);
         } else {
-            set_dot_value(&mut guard, key, value);
+            set_dot_value(&mut next, key, value);
         }
-        persist_atomic(&self.file_path, &guard)
+        persist_atomic(&self.file_path, &next)?;
+        *guard = next;
+        Ok(())
     }
 
     pub fn delete(&self, key: &str) -> Result<(), String> {
         let mut guard = self.data.lock().map_err(|e| e.to_string())?;
-        delete_dot_value(&mut guard, key);
-        persist_atomic(&self.file_path, &guard)
+        let mut next = guard.clone();
+        delete_dot_value(&mut next, key);
+        persist_atomic(&self.file_path, &next)?;
+        *guard = next;
+        Ok(())
     }
 }
 
 fn persist_atomic(path: &Path, data: &Value) -> Result<(), String> {
     let serialized = serde_json::to_string_pretty(data).map_err(|e| e.to_string())?;
     let tmp_path = path.with_extension("json.tmp");
-    fs::write(&tmp_path, serialized).map_err(|e| e.to_string())?;
-    fs::rename(&tmp_path, path).map_err(|e| e.to_string())
+    if let Err(e) = fs::write(&tmp_path, serialized) {
+        let _ = fs::remove_file(&tmp_path);
+        return Err(e.to_string());
+    }
+    if let Err(e) = fs::rename(&tmp_path, path) {
+        let _ = fs::remove_file(&tmp_path);
+        return Err(e.to_string());
+    }
+    Ok(())
 }
 
 pub fn get_dot_value<'a>(root: &'a Value, key: &str) -> Option<&'a Value> {
@@ -155,5 +168,24 @@ mod tests {
         delete_dot_value(&mut root, "profile.selected");
         assert_eq!(get_dot_value(&root, "profile.selected"), None);
         assert!(get_dot_value(&root, "profile.all").is_some());
+    }
+
+    #[test]
+    fn set_keeps_memory_unchanged_when_persist_fails() {
+        let dir = std::env::temp_dir().join(format!(
+            "singland-settings-test-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let manager = SettingsManager::new(&dir).unwrap();
+        manager.set("a", json!("initial")).unwrap();
+
+        // Remove the backing directory so persist_atomic fails.
+        fs::remove_dir_all(&dir).unwrap();
+        assert!(manager.set("a", json!("corrupted")).is_err());
+        assert_eq!(manager.get_string("a").as_deref(), Some("initial"));
+        assert!(manager.delete("a").is_err());
+        assert_eq!(manager.get_string("a").as_deref(), Some("initial"));
     }
 }
