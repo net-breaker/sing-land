@@ -437,9 +437,6 @@
           }
         } @else {
           <span>✓ {{ i18n.t("statusValid") }}</span>
-          @if (lastCheckDurationMs() !== null) {
-            <span class="status-muted">· {{ lastCheckDurationMs() }}ms</span>
-          }
         }
       </button>
 

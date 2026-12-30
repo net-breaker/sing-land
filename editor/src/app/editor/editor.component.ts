@@ -118,7 +118,6 @@ export class EditorComponent implements OnInit, OnDestroy {
   readonly outlineItems = signal<OutlineItem[]>([]);
   readonly checking = signal(false);
   readonly formatting = signal(false);
-  readonly lastCheckDurationMs = signal<number | null>(null);
   readonly singboxVersion = signal<string>("");
   readonly cursorLine = signal(1);
   readonly cursorColumn = signal(1);
@@ -557,7 +556,6 @@ export class EditorComponent implements OnInit, OnDestroy {
       if (seq !== this.checkSequence) return null;
 
       this.singboxVersion.set(res.singboxVersion);
-      this.lastCheckDurationMs.set(res.durationMs);
 
       const ast = this.astService.parse(content);
       const markers: monaco.editor.IMarkerData[] = [];
