@@ -107,6 +107,14 @@ export const zhCN: TranslationSchema = {
       default: "默认",
       latency: "延迟"
     },
+    mode: {
+      ariaLabel: "代理模式",
+      rule: "规则",
+      global: "全局",
+      direct: "直连",
+      directNotice: "当前处于直连模式，所有网络流量将绕过代理节点直接连接。",
+      globalBadge: "全局出口"
+    },
     delay: {
       timeout: "超时"
     },
@@ -125,7 +133,8 @@ export const zhCN: TranslationSchema = {
     },
     notify: {
       selectFailed: "切换节点失败",
-      delayFailed: "延迟测试失败"
+      delayFailed: "延迟测试失败",
+      modeSwitchFailed: "切换代理模式失败"
     }
   },
   logs: {
@@ -161,6 +170,14 @@ export const zhCN: TranslationSchema = {
     },
     proxy: {
       title: "代理",
+      modeTitle: "代理模式",
+      modeDesc: "控制流量的路由方式：按规则分流、全部走全局代理或全部直连",
+      modeAriaLabel: "代理模式",
+      modes: {
+        rule: "规则",
+        global: "全局",
+        direct: "直连"
+      },
       portTitle: "本地代理端口",
       portDesc: "用于本地 HTTP 与 SOCKS 代理监听的端口号",
       portError: "请输入 1 至 65535 之间的有效端口号",

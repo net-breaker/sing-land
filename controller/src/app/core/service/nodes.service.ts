@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from "@angular/core";
+import { Injectable, computed, inject, signal } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { distinctUntilChanged, map } from "rxjs";
 import { I18nService } from "../i18n/i18n.service";
@@ -6,6 +6,7 @@ import { getLogger } from "../infrastructure/logger.infrastructure";
 import { SettingManager } from "../manager/setting.manager";
 import { NotificationProvider } from "../provider/notification.provider";
 import { Profile, ProfilesService } from "./profiles.service";
+import { ProxyMode, ProxySettingsService } from "./proxy-settings.service";
 import { SingboxService } from "./singbox.service";
 
 export interface ProxyHistoryItem {
@@ -81,33 +82,46 @@ function resolveLeafNode(
   return current;
 }
 
-export function buildProxyGroups(proxies: Record<string, ProxyNodeDto>): ProxyGroup[] {
+export function buildProxyGroups(
+  proxies: Record<string, ProxyNodeDto>,
+  mode: ProxyMode = "rule"
+): ProxyGroup[] {
   const isGroupEntry = (entry: ProxyNodeDto | undefined): entry is ProxyNodeDto =>
     entry !== undefined && Array.isArray(entry.all) && entry.all.length > 0;
 
   const isHiddenSyntheticGlobal = (name: string, entry: ProxyNodeDto): boolean =>
     name === "GLOBAL" && entry.type.toLowerCase() === "fallback";
 
-  const orderedNames: string[] = [];
+  const otherNames: string[] = [];
   const seen = new Set<string>();
 
   const globalEntry = proxies["GLOBAL"];
+  const hasRealGlobal = isGroupEntry(globalEntry) && !isHiddenSyntheticGlobal("GLOBAL", globalEntry);
+
   if (globalEntry?.all?.length) {
     for (const candidate of globalEntry.all) {
+      if (candidate === "GLOBAL") continue;
       const entry = proxies[candidate];
-      if (isGroupEntry(entry) && !isHiddenSyntheticGlobal(candidate, entry) && !seen.has(candidate)) {
+      if (isGroupEntry(entry) && !seen.has(candidate)) {
         seen.add(candidate);
-        orderedNames.push(candidate);
+        otherNames.push(candidate);
       }
     }
   }
 
   for (const [name, entry] of Object.entries(proxies)) {
-    if (isGroupEntry(entry) && !isHiddenSyntheticGlobal(name, entry) && !seen.has(name)) {
+    if (name === "GLOBAL") continue;
+    if (isGroupEntry(entry) && !seen.has(name)) {
       seen.add(name);
-      orderedNames.push(name);
+      otherNames.push(name);
     }
   }
+
+  const orderedNames: string[] = [];
+  if (hasRealGlobal && (mode === "global" || otherNames.length === 0)) {
+    orderedNames.push("GLOBAL");
+  }
+  orderedNames.push(...otherNames);
 
   return orderedNames.map((groupName) => {
     const groupEntry = proxies[groupName];
@@ -147,12 +161,17 @@ export class NodesService {
   private readonly logger = getLogger("NodesService");
   private readonly singboxService = inject(SingboxService);
   private readonly profilesService = inject(ProfilesService);
+  private readonly proxySettingsService = inject(ProxySettingsService);
   private readonly settingManager = inject(SettingManager);
   private readonly notificationProvider = inject(NotificationProvider);
   private readonly i18n = inject(I18nService);
 
+  private readonly rawProxiesSignal = signal<Record<string, ProxyNodeDto>>({});
+
   readonly connectionState = signal<NodesConnectionState>("stopped");
-  readonly groups = signal<ProxyGroup[]>([]);
+  readonly groups = computed<ProxyGroup[]>(() =>
+    buildProxyGroups(this.rawProxiesSignal(), this.proxySettingsService.mode())
+  );
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly switchingGroup = signal<string | null>(null);
@@ -160,7 +179,6 @@ export class NodesService {
   readonly testingNodes = signal<ReadonlySet<string>>(new Set());
   readonly testingAll = signal(false);
 
-  private rawProxies: Record<string, ProxyNodeDto> = {};
   private cacheFileEnabled = false;
   private effectiveStatus: "running" | "connecting" | "stopped" = "stopped";
   private activeProfile: Profile | undefined;
@@ -214,8 +232,7 @@ export class NodesService {
 
   private resetState(nextState: NodesConnectionState): void {
     this.loadGeneration++;
-    this.rawProxies = {};
-    this.groups.set([]);
+    this.rawProxiesSignal.set({});
     this.error.set(null);
     this.loading.set(false);
     this.switchingGroup.set(null);
@@ -264,9 +281,8 @@ export class NodesService {
         const response = await invoke<ProxiesResponseDto>("get_proxies");
         if (generation !== this.loadGeneration) return;
 
-        this.rawProxies = response.proxies;
+        this.rawProxiesSignal.set(response.proxies);
         this.cacheFileEnabled = response.cacheFileEnabled;
-        this.groups.set(buildProxyGroups(this.rawProxies));
         this.connectionState.set("ready");
         this.error.set(null);
         this.loading.set(false);
@@ -304,15 +320,15 @@ export class NodesService {
       });
       if (generation !== this.loadGeneration) return;
 
-      if (this.rawProxies[groupName]) {
-        this.rawProxies = {
-          ...this.rawProxies,
+      const currentRaw = this.rawProxiesSignal();
+      if (currentRaw[groupName]) {
+        this.rawProxiesSignal.set({
+          ...currentRaw,
           [groupName]: {
-            ...this.rawProxies[groupName],
+            ...currentRaw[groupName],
             now: nodeName
           }
-        };
-        this.groups.set(buildProxyGroups(this.rawProxies));
+        });
       }
 
       this.persistNodeSelection(groupName, nodeName);
@@ -342,11 +358,9 @@ export class NodesService {
       if (generation !== this.loadGeneration) return;
 
       this.updateNodeDelay(nodeName, delay ?? 0);
-      this.groups.set(buildProxyGroups(this.rawProxies));
     } catch (err: any) {
       if (generation !== this.loadGeneration) return;
       this.updateNodeDelay(nodeName, 0);
-      this.groups.set(buildProxyGroups(this.rawProxies));
       this.logger.warn("Test node delay failed:", nodeName, err?.message ?? String(err));
     } finally {
       if (generation === this.loadGeneration) {
@@ -374,7 +388,6 @@ export class NodesService {
         const measured = delays[node.name];
         this.updateNodeDelay(node.name, typeof measured === "number" && measured > 0 ? measured : 0);
       }
-      this.groups.set(buildProxyGroups(this.rawProxies));
 
       // Refresh silently so URLTest groups reflect any updated `now` selection.
       try {
@@ -385,16 +398,16 @@ export class NodesService {
             .filter((node) => !(typeof delays[node.name] === "number" && delays[node.name] > 0))
             .map((node) => node.name)
         );
+        const prevRaw = this.rawProxiesSignal();
         // Preserve freshly measured timeout (0) for nodes whose history didn't record a timeout
         for (const [name, freshEntry] of Object.entries(fresh.proxies)) {
           const freshDelay = getLatestDelay(freshEntry);
-          const prevDelay = getLatestDelay(this.rawProxies[name]);
+          const prevDelay = getLatestDelay(prevRaw[name]);
           if (timedOutInGroup.has(name) || (freshDelay === undefined && prevDelay === 0)) {
             freshEntry.history = [...(freshEntry.history ?? []), { time: new Date().toISOString(), delay: 0 }];
           }
         }
-        this.rawProxies = fresh.proxies;
-        this.groups.set(buildProxyGroups(this.rawProxies));
+        this.rawProxiesSignal.set(fresh.proxies);
       } catch {
         // Keep the already-updated delay map if silent refresh fails.
       }
@@ -429,15 +442,16 @@ export class NodesService {
   }
 
   private updateNodeDelay(nodeName: string, delay: number): void {
-    const existing = this.rawProxies[nodeName];
+    const current = this.rawProxiesSignal();
+    const existing = current[nodeName];
     if (!existing) return;
-    this.rawProxies = {
-      ...this.rawProxies,
+    this.rawProxiesSignal.set({
+      ...current,
       [nodeName]: {
         ...existing,
         history: [...(existing.history ?? []), { time: new Date().toISOString(), delay }]
       }
-    };
+    });
   }
 
   private setTestingGroup(groupName: string, testing: boolean): void {
@@ -481,10 +495,11 @@ export class NodesService {
     const savedForProfile = allSaved?.[profile.id];
     if (!savedForProfile) return;
 
+    const nextRaw = { ...this.rawProxiesSignal() };
     let changed = false;
     for (const [groupName, savedNode] of Object.entries(savedForProfile)) {
       if (generation !== this.loadGeneration) return;
-      const entry = this.rawProxies[groupName];
+      const entry = nextRaw[groupName];
       if (!entry || entry.type.toLowerCase() !== "selector") continue;
       if (!entry.all?.includes(savedNode) || entry.now === savedNode) continue;
 
@@ -493,12 +508,9 @@ export class NodesService {
           group: groupName,
           node: savedNode
         });
-        this.rawProxies = {
-          ...this.rawProxies,
-          [groupName]: {
-            ...this.rawProxies[groupName],
-            now: savedNode
-          }
+        nextRaw[groupName] = {
+          ...entry,
+          now: savedNode
         };
         changed = true;
       } catch (err: any) {
@@ -507,7 +519,7 @@ export class NodesService {
     }
 
     if (changed && generation === this.loadGeneration) {
-      this.groups.set(buildProxyGroups(this.rawProxies));
+      this.rawProxiesSignal.set(nextRaw);
     }
   }
 }

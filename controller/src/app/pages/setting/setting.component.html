@@ -73,6 +73,34 @@
         <div class="settings-card aether-card">
           <div class="setting-row">
             <div class="setting-info">
+              <span class="setting-title">{{ "settings.proxy.modeTitle" | t }}</span>
+              <div class="setting-desc">{{ "settings.proxy.modeDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <div
+                class="seg-bar"
+                role="radiogroup"
+                [attr.aria-label]="'settings.proxy.modeAriaLabel' | t"
+              >
+                @for (item of proxyModes; track item) {
+                  <button
+                    type="button"
+                    class="seg-btn"
+                    role="radio"
+                    [attr.aria-checked]="proxyMode() === item"
+                    [class.active]="proxyMode() === item"
+                    [disabled]="proxySettingsService.switchingMode()"
+                    (click)="onProxyModeSelect(item)"
+                  >
+                    {{ modeLabel(item) }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
               <label class="setting-title" for="setting-proxy-port">
                 {{ "settings.proxy.portTitle" | t }}
               </label>

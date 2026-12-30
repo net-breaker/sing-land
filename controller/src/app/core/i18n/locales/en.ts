@@ -105,6 +105,14 @@ export const en = {
       default: "Default",
       latency: "Latency"
     },
+    mode: {
+      ariaLabel: "Proxy routing mode",
+      rule: "Rule",
+      global: "Global",
+      direct: "Direct",
+      directNotice: "Direct mode is active. All traffic bypasses proxy nodes and connects directly.",
+      globalBadge: "Global"
+    },
     delay: {
       timeout: "Timeout"
     },
@@ -123,7 +131,8 @@ export const en = {
     },
     notify: {
       selectFailed: "Switch node failed",
-      delayFailed: "Latency test failed"
+      delayFailed: "Latency test failed",
+      modeSwitchFailed: "Switch proxy mode failed"
     }
   },
   logs: {
@@ -159,6 +168,14 @@ export const en = {
     },
     proxy: {
       title: "Proxy",
+      modeTitle: "Proxy Mode",
+      modeDesc: "Choose how traffic is routed: by profile rules, through a global proxy, or directly",
+      modeAriaLabel: "Proxy routing mode",
+      modes: {
+        rule: "Rule",
+        global: "Global",
+        direct: "Direct"
+      },
       portTitle: "Local Proxy Port",
       portDesc: "Port used for local HTTP and SOCKS proxy connections",
       portError: "Enter a port number between 1 and 65535",

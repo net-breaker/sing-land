@@ -1,4 +1,5 @@
 use crate::config::AppConfig;
+use crate::nodes;
 use crate::privileged_service::{read_next_daemon_event, PrivilegedServiceClient};
 use crate::proxy_settings::{apply_proxy_settings_to_config, load_proxy_settings, ProxySettings};
 use crate::settings::SettingsManager;
@@ -553,13 +554,20 @@ async fn start_via_privileged_service(
         .await
     {
         Ok(clash_api) => {
+            let endpoint = clash_api.map(ClashApiEndpoint::from);
             {
                 let mut rt = inner.runtime.lock().await;
-                rt.clash_api = clash_api.map(ClashApiEndpoint::from);
+                rt.clash_api = endpoint.clone();
                 rt.status = "running".to_string();
                 rt.active_backend = "service".to_string();
             }
             apply_system_proxy_after_start(&inner, &proxy_settings).await;
+            if let Some(ep) = endpoint {
+                let expected_mode = proxy_settings.mode.clone();
+                tauri::async_runtime::spawn(async move {
+                    nodes::reconcile_clash_mode_after_start(ep, expected_mode).await;
+                });
+            }
             emit_status(&app, "running");
             emit_backend(&app, "service");
             Ok(())
@@ -606,7 +614,7 @@ async fn start_via_direct_process(
         rt.status = "starting".to_string();
         rt.active_backend = "direct".to_string();
         rt.current_profile_path = Some(profile_path.clone());
-        rt.clash_api = clash_api;
+        rt.clash_api = clash_api.clone();
     }
     emit_status(&app, "starting");
     emit_backend(&app, "direct");
@@ -698,6 +706,12 @@ async fn start_via_direct_process(
         rt.active_backend = "direct".to_string();
     }
     apply_system_proxy_after_start(&inner, &proxy_settings).await;
+    if let Some(ep) = clash_api {
+        let expected_mode = proxy_settings.mode.clone();
+        tauri::async_runtime::spawn(async move {
+            nodes::reconcile_clash_mode_after_start(ep, expected_mode).await;
+        });
+    }
     emit_status(&app, "running");
     emit_backend(&app, "direct");
 

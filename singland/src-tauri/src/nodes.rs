@@ -46,11 +46,91 @@ struct ClashProxiesPayload {
     proxies: HashMap<String, ProxyNodeDto>,
 }
 
+#[derive(Debug, Deserialize)]
+struct ClashConfigsPayload {
+    #[serde(default)]
+    mode: String,
+}
+
 async fn resolve_endpoint(manager: &SingboxManager) -> Result<ClashApiEndpoint, String> {
     manager
         .clash_api_endpoint()
         .await
         .ok_or_else(|| "Clash API is not available for the active sing-box instance".to_string())
+}
+
+pub async fn get_clash_mode_for_endpoint(ep: &ClashApiEndpoint) -> Result<String, String> {
+    let client = build_http_client(Duration::from_secs(5))?;
+    let url = build_api_url(&ep.base_url, &["configs"], &[])?;
+
+    let req = apply_auth(client.get(url), ep.secret.as_deref());
+    let response = req.send().await.map_err(|e| e.to_string())?;
+
+    if !response.status().is_success() {
+        return Err(extract_error_message(response).await);
+    }
+
+    let payload: ClashConfigsPayload = response.json().await.map_err(|e| e.to_string())?;
+    Ok(payload.mode.trim().to_ascii_lowercase())
+}
+
+pub async fn set_clash_mode_for_endpoint(ep: &ClashApiEndpoint, mode: &str) -> Result<(), String> {
+    let client = build_http_client(Duration::from_secs(5))?;
+    let url = build_api_url(&ep.base_url, &["configs"], &[])?;
+
+    let req = apply_auth(client.patch(url), ep.secret.as_deref()).json(&json!({ "mode": mode }));
+    let response = req.send().await.map_err(|e| e.to_string())?;
+
+    if !response.status().is_success() {
+        return Err(extract_error_message(response).await);
+    }
+
+    Ok(())
+}
+
+/// Switches the active sing-box Clash mode live via `PATCH /configs` if sing-box is running.
+/// Returns `Ok(true)` if applied to a running instance, `Ok(false)` if sing-box is not running.
+pub async fn set_clash_mode(manager: &SingboxManager, mode: &str) -> Result<bool, String> {
+    let Some(ep) = manager.clash_api_endpoint().await else {
+        return Ok(false);
+    };
+    set_clash_mode_for_endpoint(&ep, mode).await?;
+    Ok(true)
+}
+
+/// Reconciles the running sing-box Clash mode with the user's persisted mode right after
+/// startup. This ensures profiles with `experimental.cache_file.enabled = true` (which may
+/// restore an older mode from `cache.db`) still honor Singland's configured mode.
+pub async fn reconcile_clash_mode_after_start(ep: ClashApiEndpoint, expected_mode: String) {
+    const RETRY_DELAYS_MS: &[u64] = &[150, 300, 500, 800, 1200];
+
+    for delay_ms in RETRY_DELAYS_MS {
+        tokio::time::sleep(Duration::from_millis(*delay_ms)).await;
+        match get_clash_mode_for_endpoint(&ep).await {
+            Ok(current_mode) => {
+                if current_mode != expected_mode {
+                    if let Err(err) = set_clash_mode_for_endpoint(&ep, &expected_mode).await {
+                        tracing::warn!(
+                            category = "ProxyMode",
+                            "Failed to reconcile Clash mode '{}' -> '{}': {}",
+                            current_mode,
+                            expected_mode,
+                            err
+                        );
+                    } else {
+                        tracing::info!(
+                            category = "ProxyMode",
+                            "Reconciled Clash mode from '{}' to '{}'",
+                            current_mode,
+                            expected_mode
+                        );
+                    }
+                }
+                return;
+            }
+            Err(_) => continue,
+        }
+    }
 }
 
 fn build_http_client(timeout: Duration) -> Result<reqwest::Client, String> {

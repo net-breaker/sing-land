@@ -1,12 +1,16 @@
-import { Injectable, inject, signal } from "@angular/core";
+import { Injectable, computed, inject, signal } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { I18nService } from "../i18n/i18n.service";
 import { getLogger } from "../infrastructure/logger.infrastructure";
 import { NotificationProvider } from "../provider/notification.provider";
 import { ProfilesService } from "./profiles.service";
 import { SingboxService } from "./singbox.service";
 
+export type ProxyMode = "rule" | "global" | "direct";
 export type TunStack = "mixed" | "system" | "gvisor";
+
+export const PROXY_MODES: readonly ProxyMode[] = ["rule", "global", "direct"];
 
 export interface TunSettings {
   enabled: boolean;
@@ -16,6 +20,7 @@ export interface TunSettings {
 }
 
 export interface ProxySettings {
+  mode: ProxyMode;
   port: number;
   allowLan: boolean;
   systemProxy: boolean;
@@ -28,6 +33,7 @@ interface SaveProxySettingsResult {
 }
 
 export const DEFAULT_PROXY_SETTINGS: ProxySettings = {
+  mode: "rule",
   port: 7890,
   allowLan: false,
   systemProxy: false,
@@ -39,8 +45,19 @@ export const DEFAULT_PROXY_SETTINGS: ProxySettings = {
   }
 };
 
+function normalizeProxyMode(value: unknown): ProxyMode {
+  if (typeof value === "string") {
+    const lower = value.trim().toLowerCase();
+    if (lower === "rule" || lower === "global" || lower === "direct") {
+      return lower;
+    }
+  }
+  return DEFAULT_PROXY_SETTINGS.mode;
+}
+
 export function cloneProxySettings(source: ProxySettings): ProxySettings {
   return {
+    mode: normalizeProxyMode(source.mode),
     port: source.port,
     allowLan: source.allowLan,
     systemProxy: source.systemProxy,
@@ -55,6 +72,7 @@ export function cloneProxySettings(source: ProxySettings): ProxySettings {
 
 export function areProxySettingsEqual(a: ProxySettings, b: ProxySettings): boolean {
   return (
+    a.mode === b.mode &&
     a.port === b.port &&
     a.allowLan === b.allowLan &&
     a.systemProxy === b.systemProxy &&
@@ -76,14 +94,21 @@ export class ProxySettingsService {
   private readonly i18n = inject(I18nService);
 
   readonly settings = signal<ProxySettings>(cloneProxySettings(DEFAULT_PROXY_SETTINGS));
+  readonly mode = computed<ProxyMode>(() => this.settings().mode);
   readonly loaded = signal(false);
   readonly applying = signal(false);
+  readonly switchingMode = signal(false);
   readonly savedFeedback = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
   private pendingSettings: ProxySettings | null = null;
   private debounceTimer?: ReturnType<typeof setTimeout>;
   private savedTimer?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    void this.load();
+    void this.listenSettingsChanged();
+  }
 
   async load(): Promise<ProxySettings> {
     try {
@@ -95,6 +120,52 @@ export class ProxySettingsService {
     } catch (err) {
       this.logger.error("Failed to load proxy settings:", err);
       return this.settings();
+    }
+  }
+
+  async setMode(mode: ProxyMode, options?: { showFeedback?: boolean }): Promise<void> {
+    if (this.switchingMode() || this.settings().mode === mode) {
+      return;
+    }
+
+    this.switchingMode.set(true);
+    try {
+      const updated = await invoke<ProxySettings>("set_proxy_mode", { mode });
+      const normalized = cloneProxySettings(updated);
+      this.settings.set(normalized);
+      this.loaded.set(true);
+      if (this.pendingSettings) {
+        this.pendingSettings = {
+          ...this.pendingSettings,
+          mode: normalized.mode
+        };
+      }
+      if (options?.showFeedback) {
+        this.errorMessage.set(null);
+        this.showSavedFeedback();
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error("Failed to switch proxy mode:", mode, message);
+      await this.notification.notification(
+        this.i18n.t("nodes.notify.modeSwitchFailed"),
+        message
+      );
+    } finally {
+      this.switchingMode.set(false);
+    }
+  }
+
+  private async listenSettingsChanged(): Promise<void> {
+    try {
+      await listen<ProxySettings>("proxy://settings-changed", (event) => {
+        if (event.payload) {
+          this.settings.set(cloneProxySettings(event.payload));
+          this.loaded.set(true);
+        }
+      });
+    } catch {
+      // Ignore outside Tauri runtime
     }
   }
 

@@ -75,6 +75,7 @@ pub fn run() {
             settings::delete_setting,
             proxy_settings::get_proxy_settings,
             proxy_settings::save_proxy_settings,
+            proxy_settings::set_proxy_mode,
             i18n::get_language,
             i18n::set_language,
             logger::log_message,

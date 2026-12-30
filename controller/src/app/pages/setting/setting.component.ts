@@ -4,6 +4,8 @@ import { LanguagePreference } from "src/app/core/i18n/i18n.types";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import {
   DEFAULT_PROXY_SETTINGS,
+  PROXY_MODES,
+  ProxyMode,
   ProxySettings,
   ProxySettingsService,
   TunStack,
@@ -38,8 +40,10 @@ export class SettingComponent implements OnInit {
   readonly i18n = inject(I18nService);
   readonly proxySettingsService = inject(ProxySettingsService);
 
+  readonly proxyModes = PROXY_MODES;
   readonly tunStacks = TUN_STACKS;
 
+  readonly proxyMode = this.proxySettingsService.mode;
   readonly portInput = signal<string>(String(DEFAULT_PROXY_SETTINGS.port));
   readonly allowLan = signal<boolean>(DEFAULT_PROXY_SETTINGS.allowLan);
   readonly systemProxy = signal<boolean>(DEFAULT_PROXY_SETTINGS.systemProxy);
@@ -70,6 +74,7 @@ export class SettingComponent implements OnInit {
       return null;
     }
     return {
+      mode: this.proxyMode(),
       port,
       allowLan: this.allowLan(),
       systemProxy: this.systemProxy(),
@@ -99,6 +104,14 @@ export class SettingComponent implements OnInit {
     const select = event.target as HTMLSelectElement | null;
     if (!select) return;
     this.i18n.setPreference(select.value as LanguagePreference);
+  }
+
+  onProxyModeSelect(mode: ProxyMode): void {
+    void this.proxySettingsService.setMode(mode, { showFeedback: true });
+  }
+
+  modeLabel(mode: ProxyMode): string {
+    return this.i18n.t(`settings.proxy.modes.${mode}`);
   }
 
   onPortInput(event: Event): void {

@@ -32,6 +32,9 @@ impl Locale {
             Self::En => BackendStrings {
                 tray_open: "Open",
                 tray_quit: "Quit",
+                tray_mode_rule: "Rule Mode",
+                tray_mode_global: "Global Mode",
+                tray_mode_direct: "Direct Mode",
                 editor_title_prefix: "Editor",
                 editor_menu_file: "File",
                 editor_menu_save: "Save",
@@ -42,6 +45,9 @@ impl Locale {
             Self::ZhCn => BackendStrings {
                 tray_open: "打开",
                 tray_quit: "退出",
+                tray_mode_rule: "规则模式",
+                tray_mode_global: "全局模式",
+                tray_mode_direct: "直连模式",
                 editor_title_prefix: "编辑器",
                 editor_menu_file: "文件",
                 editor_menu_save: "保存",
@@ -57,6 +63,9 @@ impl Locale {
 pub struct BackendStrings {
     pub tray_open: &'static str,
     pub tray_quit: &'static str,
+    pub tray_mode_rule: &'static str,
+    pub tray_mode_global: &'static str,
+    pub tray_mode_direct: &'static str,
     pub editor_title_prefix: &'static str,
     pub editor_menu_file: &'static str,
     pub editor_menu_save: &'static str,

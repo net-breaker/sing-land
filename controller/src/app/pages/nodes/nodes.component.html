@@ -4,6 +4,26 @@
       <h1>{{ "nodes.title" | t }}</h1>
     </div>
     <div class="page-actions">
+      <div
+        class="seg-bar mode-seg-bar"
+        role="radiogroup"
+        [attr.aria-label]="'nodes.mode.ariaLabel' | t"
+      >
+        @for (item of proxyModes; track item) {
+          <button
+            type="button"
+            class="seg-btn"
+            role="radio"
+            [attr.aria-checked]="proxySettingsService.mode() === item"
+            [class.active]="proxySettingsService.mode() === item"
+            [disabled]="proxySettingsService.switchingMode()"
+            (click)="setProxyMode(item)"
+          >
+            {{ modeLabel(item) }}
+          </button>
+        }
+      </div>
+
       <button
         type="button"
         class="btn btn-sm"
@@ -129,9 +149,20 @@
           </div>
         } @else {
           <div class="groups-stack">
+            @if (proxySettingsService.mode() === "direct") {
+              <div class="mode-notice-banner" role="status">
+                <app-icon name="about" [size]="15" />
+                <span>{{ "nodes.mode.directNotice" | t }}</span>
+              </div>
+            }
+
             @for (group of displayGroups(); track group.name) {
               @if (!searchQuery() || group.filteredNodes.length > 0) {
-                <section class="group-card aether-card" [class.collapsed]="group.collapsed">
+                <section
+                  class="group-card aether-card"
+                  [class.collapsed]="group.collapsed"
+                  [class.group-card-global]="isGlobalActiveGroup(group.name)"
+                >
                   <div
                     class="group-header"
                     role="button"
@@ -146,6 +177,9 @@
                         <app-icon name="chevron-down" [size]="15" />
                       </span>
                       <span class="group-name" [title]="group.name">{{ group.name }}</span>
+                      @if (isGlobalActiveGroup(group.name)) {
+                        <span class="status-pill good">{{ "nodes.mode.globalBadge" | t }}</span>
+                      }
                       <span class="status-pill" [class]="groupTypeTone(group.type)">{{ group.type }}</span>
                       @if (group.now) {
                         <span class="group-current" [title]="group.resolvedNow ? group.now + ' → ' + group.resolvedNow : group.now">

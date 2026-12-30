@@ -1,7 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
+import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { NodesService, ProxyGroup, ProxyNode } from "src/app/core/service/nodes.service";
+import {
+  PROXY_MODES,
+  ProxyMode,
+  ProxySettingsService
+} from "src/app/core/service/proxy-settings.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { NodeTileComponent } from "./node-tile/node-tile.component";
 
@@ -29,8 +35,11 @@ function compareNodeByLatency(a: ProxyNode, b: ProxyNode): number {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class NodesComponent {
+  private readonly i18n = inject(I18nService);
   readonly nodesService = inject(NodesService);
+  readonly proxySettingsService = inject(ProxySettingsService);
 
+  readonly proxyModes = PROXY_MODES;
   readonly searchQuery = signal("");
   readonly sortMode = signal<NodeSortMode>("default");
   readonly collapsedGroups = signal<ReadonlySet<string>>(new Set());
@@ -73,6 +82,18 @@ export class NodesComponent {
 
   clearSearch(): void {
     this.searchQuery.set("");
+  }
+
+  setProxyMode(mode: ProxyMode): void {
+    void this.proxySettingsService.setMode(mode);
+  }
+
+  modeLabel(mode: ProxyMode): string {
+    return this.i18n.t(`nodes.mode.${mode}`);
+  }
+
+  isGlobalActiveGroup(groupName: string): boolean {
+    return this.proxySettingsService.mode() === "global" && groupName === "GLOBAL";
   }
 
   setSortMode(mode: NodeSortMode): void {
