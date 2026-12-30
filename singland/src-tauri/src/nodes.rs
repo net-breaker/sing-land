@@ -1,13 +1,37 @@
 use crate::singbox::{ClashApiEndpoint, SingboxManager};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
+use tokio::sync::Semaphore;
+use tokio::task::JoinSet;
 use url::Url;
 
 const DEFAULT_DELAY_TEST_URL: &str = "https://www.gstatic.com/generate_204";
-const DEFAULT_DELAY_TIMEOUT_MS: u64 = 5000;
+/// Per-node delay timeout in milliseconds. sing-box 1.14 performs a warm-up + measured HTTPS
+/// probe for QUIC/Hysteria2/multiplex outbounds within a single timeout context, so 5s often
+/// times out healthy nodes. Keep <= 30_000ms because sing-box's `/proxies/{name}/delay` parses
+/// `timeout` as a signed 16-bit integer (max 32767).
+const DEFAULT_DELAY_TIMEOUT_MS: u64 = 10_000;
+const MIN_DELAY_TIMEOUT_MS: u64 = 1_000;
+const MAX_DELAY_TIMEOUT_MS: u64 = 30_000;
+/// Bounded concurrency for batch/group node probes so simultaneous QUIC/TLS handshakes do not
+/// saturate the uplink or trigger remote server session limits.
+const BATCH_DELAY_CONCURRENCY: usize = 6;
+const NODE_DELAY_RESULT_EVENT: &str = "nodes://delay-result";
+
+static SHARED_CLASH_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NodeDelayResultEvent {
+    pub test_id: Option<String>,
+    pub name: String,
+    pub delay: Option<u64>,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProxyHistoryItem {
@@ -188,15 +212,122 @@ pub(crate) async fn extract_error_message(response: reqwest::Response) -> String
     format!("HTTP {}", status.as_u16())
 }
 
-#[tauri::command]
-pub async fn get_proxies(
-    manager: State<'_, SingboxManager>,
-) -> Result<ProxiesResponseDto, String> {
-    let ep = resolve_endpoint(&manager).await?;
-    let client = build_http_client(Duration::from_secs(5))?;
+fn shared_clash_client() -> Result<&'static reqwest::Client, String> {
+    if let Some(client) = SHARED_CLASH_CLIENT.get() {
+        return Ok(client);
+    }
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .pool_max_idle_per_host(16)
+        .build()
+        .map_err(|e| e.to_string())?;
+    let _ = SHARED_CLASH_CLIENT.set(client);
+    Ok(SHARED_CLASH_CLIENT
+        .get()
+        .expect("SHARED_CLASH_CLIENT initialized"))
+}
+
+fn normalize_delay_timeout(timeout_ms: Option<u64>) -> u64 {
+    timeout_ms
+        .unwrap_or(DEFAULT_DELAY_TIMEOUT_MS)
+        .clamp(MIN_DELAY_TIMEOUT_MS, MAX_DELAY_TIMEOUT_MS)
+}
+
+fn normalize_delay_url(url: Option<String>) -> String {
+    url.map(|u| u.trim().to_string())
+        .filter(|u| !u.is_empty())
+        .unwrap_or_else(|| DEFAULT_DELAY_TEST_URL.to_string())
+}
+
+fn is_non_testable_proxy_type(proxy_type: &str) -> bool {
+    matches!(
+        proxy_type.trim().to_ascii_lowercase().as_str(),
+        "reject" | "block" | "dns" | "compatible" | "pass"
+    )
+}
+
+fn is_group_node(node: &ProxyNodeDto) -> bool {
+    !node.all.is_empty()
+}
+
+/// Recursively collects all unique testable leaf proxy names belonging to `group_name`,
+/// preserving encounter order and guarding against group reference cycles.
+fn collect_group_leaf_nodes(
+    proxies: &HashMap<String, ProxyNodeDto>,
+    group_name: &str,
+) -> Option<Vec<String>> {
+    let root = proxies.get(group_name)?;
+    let mut visited_groups = HashSet::new();
+    let mut seen_leaves = HashSet::new();
+    let mut leaves = Vec::new();
+
+    fn walk(
+        proxies: &HashMap<String, ProxyNodeDto>,
+        current_name: &str,
+        visited_groups: &mut HashSet<String>,
+        seen_leaves: &mut HashSet<String>,
+        leaves: &mut Vec<String>,
+    ) {
+        let Some(entry) = proxies.get(current_name) else {
+            return;
+        };
+        if is_group_node(entry) {
+            if !visited_groups.insert(current_name.to_string()) {
+                return;
+            }
+            for child in &entry.all {
+                walk(proxies, child, visited_groups, seen_leaves, leaves);
+            }
+        } else if !is_non_testable_proxy_type(&entry.proxy_type)
+            && seen_leaves.insert(current_name.to_string())
+        {
+            leaves.push(current_name.to_string());
+        }
+    }
+
+    if is_group_node(root) {
+        walk(
+            proxies,
+            group_name,
+            &mut visited_groups,
+            &mut seen_leaves,
+            &mut leaves,
+        );
+    } else if !is_non_testable_proxy_type(&root.proxy_type) {
+        leaves.push(group_name.to_string());
+    }
+    Some(leaves)
+}
+
+fn resolve_leaf_name<'a>(
+    proxies: &'a HashMap<String, ProxyNodeDto>,
+    start: &'a str,
+) -> &'a str {
+    let mut visited = HashSet::new();
+    let mut current = start;
+    while visited.insert(current) {
+        let Some(entry) = proxies.get(current) else {
+            break;
+        };
+        if !is_group_node(entry) {
+            return current;
+        }
+        let Some(now) = entry.now.as_deref().filter(|s| !s.is_empty()) else {
+            break;
+        };
+        current = now;
+    }
+    current
+}
+
+async fn fetch_proxies_map(ep: &ClashApiEndpoint) -> Result<HashMap<String, ProxyNodeDto>, String> {
+    let client = shared_clash_client()?;
     let url = build_api_url(&ep.base_url, &["proxies"], &[])?;
 
-    let req = apply_auth(client.get(url), ep.secret.as_deref());
+    let req = apply_auth(
+        client.get(url).timeout(Duration::from_secs(5)),
+        ep.secret.as_deref(),
+    );
     let response = req.send().await.map_err(|e| e.to_string())?;
 
     if !response.status().is_success() {
@@ -204,8 +335,201 @@ pub async fn get_proxies(
     }
 
     let payload: ClashProxiesPayload = response.json().await.map_err(|e| e.to_string())?;
+    Ok(payload.proxies)
+}
+
+enum SingleDelayOutcome {
+    Measured(Option<u64>),
+    ConnectionLost(String),
+    Error(String),
+}
+
+async fn probe_single_proxy_delay(
+    client: &reqwest::Client,
+    ep: &ClashApiEndpoint,
+    name: &str,
+    test_url: &str,
+    test_timeout: u64,
+) -> SingleDelayOutcome {
+    let api_url = match build_api_url(
+        &ep.base_url,
+        &["proxies", name, "delay"],
+        &[
+            ("url", test_url.to_string()),
+            ("timeout", test_timeout.to_string()),
+        ],
+    ) {
+        Ok(url) => url,
+        Err(e) => return SingleDelayOutcome::Error(e),
+    };
+
+    let req = apply_auth(
+        client
+            .get(api_url)
+            .timeout(Duration::from_millis(test_timeout + 3_000)),
+        ep.secret.as_deref(),
+    );
+
+    let response = match req.send().await {
+        Ok(resp) => resp,
+        Err(e) if e.is_timeout() => return SingleDelayOutcome::Measured(None),
+        Err(e) if e.is_connect() => return SingleDelayOutcome::ConnectionLost(e.to_string()),
+        Err(e) => return SingleDelayOutcome::Error(e.to_string()),
+    };
+
+    if !response.status().is_success() {
+        // Clash API returns 503/504/408 when the node fails or times out the delay test.
+        let status = response.status().as_u16();
+        if status == 503 || status == 504 || status == 408 {
+            return SingleDelayOutcome::Measured(None);
+        }
+        return SingleDelayOutcome::Error(extract_error_message(response).await);
+    }
+
+    let payload: Value = match response.json().await {
+        Ok(val) => val,
+        Err(e) => return SingleDelayOutcome::Error(e.to_string()),
+    };
+    let delay = payload
+        .get("delay")
+        .and_then(|v| v.as_u64())
+        .filter(|&d| d > 0);
+    SingleDelayOutcome::Measured(delay)
+}
+
+async fn run_batch_delay_tests(
+    ep: ClashApiEndpoint,
+    names: Vec<String>,
+    test_url: String,
+    test_timeout: u64,
+    test_id: Option<String>,
+    app: Option<AppHandle>,
+) -> Result<HashMap<String, u64>, String> {
+    let mut unique_names = Vec::with_capacity(names.len());
+    let mut seen = HashSet::with_capacity(names.len());
+    for raw in names {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() && seen.insert(trimmed.to_string()) {
+            unique_names.push(trimmed.to_string());
+        }
+    }
+
+    if unique_names.is_empty() {
+        return Ok(HashMap::new());
+    }
+
+    let client = shared_clash_client()?.clone();
+    let semaphore = Arc::new(Semaphore::new(BATCH_DELAY_CONCURRENCY));
+    let aborted = Arc::new(AtomicBool::new(false));
+    let mut join_set = JoinSet::new();
+
+    for name in unique_names {
+        let permit_sem = Arc::clone(&semaphore);
+        let client_clone = client.clone();
+        let ep_clone = ep.clone();
+        let url_clone = test_url.clone();
+        let aborted_clone = Arc::clone(&aborted);
+        let app_clone = app.clone();
+        let test_id_clone = test_id.clone();
+
+        join_set.spawn(async move {
+            let Ok(_permit) = permit_sem.acquire_owned().await else {
+                return (name, SingleDelayOutcome::Measured(None));
+            };
+            if aborted_clone.load(Ordering::Relaxed) {
+                return (
+                    name,
+                    SingleDelayOutcome::ConnectionLost("aborted".to_string()),
+                );
+            }
+
+            let outcome = probe_single_proxy_delay(
+                &client_clone,
+                &ep_clone,
+                &name,
+                &url_clone,
+                test_timeout,
+            )
+            .await;
+
+            match &outcome {
+                SingleDelayOutcome::Measured(delay) => {
+                    if let Some(app_handle) = &app_clone {
+                        let _ = app_handle.emit(
+                            NODE_DELAY_RESULT_EVENT,
+                            NodeDelayResultEvent {
+                                test_id: test_id_clone,
+                                name: name.clone(),
+                                delay: *delay,
+                            },
+                        );
+                    }
+                }
+                SingleDelayOutcome::ConnectionLost(_) => {
+                    aborted_clone.store(true, Ordering::Relaxed);
+                }
+                SingleDelayOutcome::Error(err) => {
+                    tracing::debug!(
+                        category = "Nodes",
+                        "Delay test for '{}' failed: {}",
+                        name,
+                        err
+                    );
+                    if let Some(app_handle) = &app_clone {
+                        let _ = app_handle.emit(
+                            NODE_DELAY_RESULT_EVENT,
+                            NodeDelayResultEvent {
+                                test_id: test_id_clone,
+                                name: name.clone(),
+                                delay: None,
+                            },
+                        );
+                    }
+                }
+            }
+
+            (name, outcome)
+        });
+    }
+
+    let mut delays = HashMap::new();
+    let mut connection_lost_err: Option<String> = None;
+
+    while let Some(joined) = join_set.join_next().await {
+        let Ok((name, outcome)) = joined else {
+            continue;
+        };
+        match outcome {
+            SingleDelayOutcome::Measured(Some(delay)) => {
+                delays.insert(name, delay);
+            }
+            SingleDelayOutcome::Measured(None) | SingleDelayOutcome::Error(_) => {}
+            SingleDelayOutcome::ConnectionLost(err) => {
+                if connection_lost_err.is_none() && err != "aborted" {
+                    connection_lost_err = Some(err);
+                }
+                join_set.abort_all();
+            }
+        }
+    }
+
+    if let Some(err) = connection_lost_err {
+        if delays.is_empty() {
+            return Err(err);
+        }
+    }
+
+    Ok(delays)
+}
+
+#[tauri::command]
+pub async fn get_proxies(
+    manager: State<'_, SingboxManager>,
+) -> Result<ProxiesResponseDto, String> {
+    let ep = resolve_endpoint(&manager).await?;
+    let proxies = fetch_proxies_map(&ep).await?;
     Ok(ProxiesResponseDto {
-        proxies: payload.proxies,
+        proxies,
         cache_file_enabled: ep.cache_file_enabled,
     })
 }
@@ -217,10 +541,14 @@ pub async fn select_proxy(
     manager: State<'_, SingboxManager>,
 ) -> Result<(), String> {
     let ep = resolve_endpoint(&manager).await?;
-    let client = build_http_client(Duration::from_secs(5))?;
+    let client = shared_clash_client()?;
     let url = build_api_url(&ep.base_url, &["proxies", &group], &[])?;
 
-    let req = apply_auth(client.put(url), ep.secret.as_deref()).json(&json!({ "name": node }));
+    let req = apply_auth(
+        client.put(url).timeout(Duration::from_secs(5)),
+        ep.secret.as_deref(),
+    )
+    .json(&json!({ "name": node }));
     let response = req.send().await.map_err(|e| e.to_string())?;
 
     if !response.status().is_success() {
@@ -238,78 +566,75 @@ pub async fn test_proxy_delay(
     manager: State<'_, SingboxManager>,
 ) -> Result<Option<u64>, String> {
     let ep = resolve_endpoint(&manager).await?;
-    let test_timeout = timeout_ms.unwrap_or(DEFAULT_DELAY_TIMEOUT_MS);
-    let test_url = url
-        .filter(|u| !u.trim().is_empty())
-        .unwrap_or_else(|| DEFAULT_DELAY_TEST_URL.to_string());
+    let test_timeout = normalize_delay_timeout(timeout_ms);
+    let test_url = normalize_delay_url(url);
+    let client = shared_clash_client()?;
 
-    let client = build_http_client(Duration::from_millis(test_timeout + 3000))?;
-    let api_url = build_api_url(
-        &ep.base_url,
-        &["proxies", &name, "delay"],
-        &[("url", test_url), ("timeout", test_timeout.to_string())],
-    )?;
-
-    let req = apply_auth(client.get(api_url), ep.secret.as_deref());
-    let response = match req.send().await {
-        Ok(resp) => resp,
-        Err(e) if e.is_timeout() => return Ok(None),
-        Err(e) => return Err(e.to_string()),
-    };
-
-    if !response.status().is_success() {
-        // Clash API returns 503/504 when the node fails or times out the delay test.
-        let status = response.status().as_u16();
-        if status == 503 || status == 504 || status == 408 {
-            return Ok(None);
-        }
-        return Err(extract_error_message(response).await);
+    match probe_single_proxy_delay(client, &ep, &name, &test_url, test_timeout).await {
+        SingleDelayOutcome::Measured(delay) => Ok(delay),
+        SingleDelayOutcome::ConnectionLost(err) | SingleDelayOutcome::Error(err) => Err(err),
     }
-
-    let payload: Value = response.json().await.map_err(|e| e.to_string())?;
-    let delay = payload
-        .get("delay")
-        .and_then(|v| v.as_u64())
-        .filter(|&d| d > 0);
-    Ok(delay)
 }
 
+/// Tests a deduplicated batch of proxy nodes concurrently, giving each node its own independent
+/// timeout and emitting progressive `nodes://delay-result` events as each probe finishes.
+#[tauri::command]
+pub async fn test_nodes_delay(
+    names: Vec<String>,
+    url: Option<String>,
+    timeout_ms: Option<u64>,
+    test_id: Option<String>,
+    app: AppHandle,
+    manager: State<'_, SingboxManager>,
+) -> Result<HashMap<String, u64>, String> {
+    let ep = resolve_endpoint(&manager).await?;
+    let test_timeout = normalize_delay_timeout(timeout_ms);
+    let test_url = normalize_delay_url(url);
+
+    run_batch_delay_tests(ep, names, test_url, test_timeout, test_id, Some(app)).await
+}
+
+/// Tests all unique testable leaf nodes reachable from `group` concurrently via per-node
+/// `/proxies/{name}/delay` requests.
+///
+/// Using per-node probes instead of sing-box's `/group/{group}/delay` avoids:
+/// 1. sing-box applying a single shared timeout across all waves of 10 nodes (which cancels
+///    later waves in medium/large profiles before they finish), and
+/// 2. `URLTestGroup.checking` mutex collisions returning `{}` when overlapping groups or
+///    sing-box's own startup check run concurrently.
 #[tauri::command]
 pub async fn test_group_delay(
     group: String,
     url: Option<String>,
     timeout_ms: Option<u64>,
+    test_id: Option<String>,
+    app: AppHandle,
     manager: State<'_, SingboxManager>,
 ) -> Result<HashMap<String, u64>, String> {
     let ep = resolve_endpoint(&manager).await?;
-    let test_timeout = timeout_ms.unwrap_or(DEFAULT_DELAY_TIMEOUT_MS);
-    let test_url = url
-        .filter(|u| !u.trim().is_empty())
-        .unwrap_or_else(|| DEFAULT_DELAY_TEST_URL.to_string());
+    let test_timeout = normalize_delay_timeout(timeout_ms);
+    let test_url = normalize_delay_url(url);
 
-    let client = build_http_client(Duration::from_millis(test_timeout + 5000))?;
-    let api_url = build_api_url(
-        &ep.base_url,
-        &["group", &group, "delay"],
-        &[("url", test_url), ("timeout", test_timeout.to_string())],
-    )?;
-
-    let req = apply_auth(client.get(api_url), ep.secret.as_deref());
-    let response = match req.send().await {
-        Ok(resp) => resp,
-        Err(e) if e.is_timeout() => return Ok(HashMap::new()),
-        Err(e) => return Err(e.to_string()),
+    let proxies = fetch_proxies_map(&ep).await?;
+    let Some(leaf_nodes) = collect_group_leaf_nodes(&proxies, &group) else {
+        return Err(format!("Proxy group '{group}' not found"));
     };
 
-    if !response.status().is_success() {
-        let status = response.status().as_u16();
-        if status == 503 || status == 504 || status == 408 {
-            return Ok(HashMap::new());
+    let mut delays =
+        run_batch_delay_tests(ep, leaf_nodes, test_url, test_timeout, test_id, Some(app)).await?;
+
+    if let Some(group_entry) = proxies.get(&group) {
+        for member in &group_entry.all {
+            if delays.contains_key(member) {
+                continue;
+            }
+            let resolved = resolve_leaf_name(&proxies, member);
+            if let Some(&leaf_delay) = delays.get(resolved) {
+                delays.insert(member.clone(), leaf_delay);
+            }
         }
-        return Err(extract_error_message(response).await);
     }
 
-    let delays: HashMap<String, u64> = response.json().await.map_err(|e| e.to_string())?;
     Ok(delays)
 }
 
@@ -373,5 +698,99 @@ mod tests {
         assert_eq!(proxy.all, vec!["Node A", "Node B"]);
         assert_eq!(proxy.history.len(), 1);
         assert_eq!(proxy.history[0].delay, 120);
+    }
+
+    #[test]
+    fn normalizes_delay_timeout_within_singbox_int16_bounds() {
+        assert_eq!(normalize_delay_timeout(None), DEFAULT_DELAY_TIMEOUT_MS);
+        assert_eq!(normalize_delay_timeout(Some(100)), MIN_DELAY_TIMEOUT_MS);
+        assert_eq!(normalize_delay_timeout(Some(8_000)), 8_000);
+        assert_eq!(normalize_delay_timeout(Some(60_000)), MAX_DELAY_TIMEOUT_MS);
+        assert!(MAX_DELAY_TIMEOUT_MS <= i16::MAX as u64);
+    }
+
+    #[test]
+    fn collects_unique_testable_leaf_nodes_with_cycle_guard() {
+        let mut proxies = HashMap::new();
+        proxies.insert(
+            "Proxy".to_string(),
+            ProxyNodeDto {
+                name: "Proxy".to_string(),
+                proxy_type: "Selector".to_string(),
+                now: Some("Auto".to_string()),
+                all: vec![
+                    "Auto".to_string(),
+                    "Node A".to_string(),
+                    "Reject".to_string(),
+                    "Direct".to_string(),
+                ],
+                history: vec![],
+                udp: true,
+            },
+        );
+        proxies.insert(
+            "Auto".to_string(),
+            ProxyNodeDto {
+                name: "Auto".to_string(),
+                proxy_type: "URLTest".to_string(),
+                now: Some("Node B".to_string()),
+                all: vec![
+                    "Node A".to_string(),
+                    "Node B".to_string(),
+                    "Proxy".to_string(), // cycle back to parent
+                ],
+                history: vec![],
+                udp: true,
+            },
+        );
+        proxies.insert(
+            "Node A".to_string(),
+            ProxyNodeDto {
+                name: "Node A".to_string(),
+                proxy_type: "Hysteria2".to_string(),
+                now: None,
+                all: vec![],
+                history: vec![],
+                udp: true,
+            },
+        );
+        proxies.insert(
+            "Node B".to_string(),
+            ProxyNodeDto {
+                name: "Node B".to_string(),
+                proxy_type: "VLESS".to_string(),
+                now: None,
+                all: vec![],
+                history: vec![],
+                udp: true,
+            },
+        );
+        proxies.insert(
+            "Reject".to_string(),
+            ProxyNodeDto {
+                name: "Reject".to_string(),
+                proxy_type: "Reject".to_string(),
+                now: None,
+                all: vec![],
+                history: vec![],
+                udp: false,
+            },
+        );
+        proxies.insert(
+            "Direct".to_string(),
+            ProxyNodeDto {
+                name: "Direct".to_string(),
+                proxy_type: "Direct".to_string(),
+                now: None,
+                all: vec![],
+                history: vec![],
+                udp: true,
+            },
+        );
+
+        let leaves = collect_group_leaf_nodes(&proxies, "Proxy").unwrap();
+        assert_eq!(leaves, vec!["Node A", "Node B", "Direct"]);
+        assert_eq!(resolve_leaf_name(&proxies, "Proxy"), "Node B");
+        assert!(collect_group_leaf_nodes(&proxies, "Missing").is_none());
     }
 }

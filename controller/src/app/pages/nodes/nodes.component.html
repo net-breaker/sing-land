@@ -204,7 +204,7 @@
                         type="button"
                         class="btn btn-sm btn-ghost group-test-btn"
                         [appTooltip]="'nodes.actions.testGroup' | t"
-                        [disabled]="nodesService.testingGroups().has(group.name)"
+                        [disabled]="nodesService.testingGroups().has(group.name) || nodesService.testingAll()"
                         (click)="testGroupDelay($event, group.name)"
                       >
                         @if (nodesService.testingGroups().has(group.name)) {

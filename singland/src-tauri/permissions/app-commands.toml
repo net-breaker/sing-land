@@ -40,6 +40,7 @@ commands.allow = [
   "get_proxies",
   "select_proxy",
   "test_proxy_delay",
+  "test_nodes_delay",
   "test_group_delay",
   "get_connections",
   "close_connection",

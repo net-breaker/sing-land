@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { distinctUntilChanged, map } from "rxjs";
 import { I18nService } from "../i18n/i18n.service";
 import { getLogger } from "../infrastructure/logger.infrastructure";
@@ -51,11 +52,53 @@ export type NodesConnectionState = "stopped" | "connecting" | "ready" | "error";
 
 type SavedNodeSelections = Record<string, Record<string, string>>;
 
+interface NodeDelayResultEvent {
+  testId?: string | null;
+  name: string;
+  delay?: number | null;
+}
+
 const SAVED_SELECTIONS_KEY = "profile.selectedNodes";
 const STARTUP_RETRY_DELAYS_MS = [250, 400, 600, 900, 1200];
+const NON_TESTABLE_PROXY_TYPES = new Set(["reject", "block", "dns", "compatible", "pass"]);
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isNonTestableProxyType(type: string | undefined): boolean {
+  return NON_TESTABLE_PROXY_TYPES.has((type ?? "").trim().toLowerCase());
+}
+
+function collectUniqueLeafNodes(
+  proxies: Record<string, ProxyNodeDto>,
+  rootNames: readonly string[]
+): string[] {
+  const visitedGroups = new Set<string>();
+  const seenLeaves = new Set<string>();
+  const leaves: string[] = [];
+
+  const walk = (name: string): void => {
+    const entry = proxies[name];
+    if (!entry) return;
+    if (Array.isArray(entry.all) && entry.all.length > 0) {
+      if (visitedGroups.has(name)) return;
+      visitedGroups.add(name);
+      for (const child of entry.all) {
+        walk(child);
+      }
+      return;
+    }
+    if (!isNonTestableProxyType(entry.type) && !seenLeaves.has(name)) {
+      seenLeaves.add(name);
+      leaves.push(name);
+    }
+  };
+
+  for (const root of rootNames) {
+    walk(root);
+  }
+  return leaves;
 }
 
 function getLatestDelay(item: ProxyNodeDto | undefined): number | undefined {
@@ -184,8 +227,13 @@ export class NodesService {
   private activeProfile: Profile | undefined;
   private pendingAutoDelayTest = false;
   private loadGeneration = 0;
+  private batchTestSeq = 0;
+  private readonly activeBatchTests = new Map<string, { generation: number; pending: Set<string> }>();
+  private readonly nodeTestRefCounts = new Map<string, number>();
 
   constructor() {
+    this.initDelayResultListener();
+
     this.profilesService.profileSelectedChanged$.subscribe((profile) => {
       this.activeProfile = profile;
       this.pendingAutoDelayTest = Boolean(profile);
@@ -230,8 +278,30 @@ export class NodesService {
       });
   }
 
+  private initDelayResultListener(): void {
+    try {
+      void listen<NodeDelayResultEvent>("nodes://delay-result", (event) => {
+        const payload = event.payload;
+        if (!payload?.name || !payload.testId || !this.isConnectedStatus()) return;
+        const batch = this.activeBatchTests.get(payload.testId);
+        if (!batch || batch.generation !== this.loadGeneration) return;
+
+        if (batch.pending.delete(payload.name)) {
+          this.releaseTestingNodes([payload.name]);
+        }
+        this.updateNodeDelay(payload.name, typeof payload.delay === "number" && payload.delay > 0 ? payload.delay : 0);
+      }).catch(() => {
+        // Ignore outside Tauri runtime
+      });
+    } catch {
+      // Ignore outside Tauri runtime
+    }
+  }
+
   private resetState(nextState: NodesConnectionState): void {
     this.loadGeneration++;
+    this.activeBatchTests.clear();
+    this.nodeTestRefCounts.clear();
     this.rawProxiesSignal.set({});
     this.error.set(null);
     this.loading.set(false);
@@ -253,6 +323,8 @@ export class NodesService {
     }
 
     const generation = ++this.loadGeneration;
+    this.activeBatchTests.clear();
+    this.nodeTestRefCounts.clear();
     const retryOnStartup = options?.retryOnStartup ?? false;
     const restoreSavedSelections = options?.restoreSavedSelections ?? false;
     const autoTestDelays = options?.autoTestDelays ?? false;
@@ -348,7 +420,7 @@ export class NodesService {
     if (!this.isConnectedStatus() || this.testingNodes().has(nodeName)) return;
 
     const generation = this.loadGeneration;
-    this.setTestingNode(nodeName, true);
+    this.acquireTestingNodes([nodeName]);
     try {
       const delay = await invoke<number | null>("test_proxy_delay", {
         name: nodeName,
@@ -364,60 +436,26 @@ export class NodesService {
       this.logger.warn("Test node delay failed:", nodeName, err?.message ?? String(err));
     } finally {
       if (generation === this.loadGeneration) {
-        this.setTestingNode(nodeName, false);
+        this.releaseTestingNodes([nodeName]);
       }
     }
   }
 
   async testGroupDelay(groupName: string, options?: { silent?: boolean }): Promise<void> {
-    if (!this.isConnectedStatus() || this.testingGroups().has(groupName)) return;
+    if (!this.isConnectedStatus() || this.testingAll() || this.testingGroups().has(groupName)) return;
     const targetGroup = this.groups().find((g) => g.name === groupName);
     if (!targetGroup) return;
+
+    const leafNodes = collectUniqueLeafNodes(this.rawProxiesSignal(), [groupName]);
+    if (leafNodes.length === 0) return;
 
     const generation = this.loadGeneration;
     this.setTestingGroup(groupName, true);
     try {
-      const delays = await invoke<Record<string, number>>("test_group_delay", {
-        group: groupName,
-        url: null,
-        timeoutMs: null
+      await this.runLeafBatchDelayTest(leafNodes, generation, {
+        silent: options?.silent,
+        label: groupName
       });
-      if (generation !== this.loadGeneration) return;
-
-      for (const node of targetGroup.nodes) {
-        const measured = delays[node.name];
-        this.updateNodeDelay(node.name, typeof measured === "number" && measured > 0 ? measured : 0);
-      }
-
-      // Refresh silently so URLTest groups reflect any updated `now` selection.
-      try {
-        const fresh = await invoke<ProxiesResponseDto>("get_proxies");
-        if (generation !== this.loadGeneration) return;
-        const timedOutInGroup = new Set(
-          targetGroup.nodes
-            .filter((node) => !(typeof delays[node.name] === "number" && delays[node.name] > 0))
-            .map((node) => node.name)
-        );
-        const prevRaw = this.rawProxiesSignal();
-        // Preserve freshly measured timeout (0) for nodes whose history didn't record a timeout
-        for (const [name, freshEntry] of Object.entries(fresh.proxies)) {
-          const freshDelay = getLatestDelay(freshEntry);
-          const prevDelay = getLatestDelay(prevRaw[name]);
-          if (timedOutInGroup.has(name) || (freshDelay === undefined && prevDelay === 0)) {
-            freshEntry.history = [...(freshEntry.history ?? []), { time: new Date().toISOString(), delay: 0 }];
-          }
-        }
-        this.rawProxiesSignal.set(fresh.proxies);
-      } catch {
-        // Keep the already-updated delay map if silent refresh fails.
-      }
-    } catch (err: any) {
-      if (generation !== this.loadGeneration) return;
-      const message = err?.message ?? String(err);
-      this.logger.warn("Test group delay failed:", groupName, message);
-      if (!options?.silent) {
-        await this.notificationProvider.notification(this.i18n.t("nodes.notify.delayFailed"), message);
-      }
     } finally {
       if (generation === this.loadGeneration) {
         this.setTestingGroup(groupName, false);
@@ -430,13 +468,87 @@ export class NodesService {
     const currentGroups = this.groups();
     if (currentGroups.length === 0) return;
 
+    const leafNodes = collectUniqueLeafNodes(
+      this.rawProxiesSignal(),
+      currentGroups.map((group) => group.name)
+    );
+    if (leafNodes.length === 0) return;
+
     const generation = this.loadGeneration;
     this.testingAll.set(true);
     try {
-      await Promise.all(currentGroups.map((group) => this.testGroupDelay(group.name, options)));
+      await this.runLeafBatchDelayTest(leafNodes, generation, {
+        silent: options?.silent,
+        label: "all"
+      });
     } finally {
       if (generation === this.loadGeneration) {
         this.testingAll.set(false);
+      }
+    }
+  }
+
+  private async runLeafBatchDelayTest(
+    leafNodes: string[],
+    generation: number,
+    options?: { silent?: boolean; label?: string }
+  ): Promise<void> {
+    const testId = `${generation}-${++this.batchTestSeq}`;
+    const pending = new Set(leafNodes);
+    this.activeBatchTests.set(testId, { generation, pending });
+    this.acquireTestingNodes(leafNodes);
+
+    try {
+      const delays = await invoke<Record<string, number>>("test_nodes_delay", {
+        names: leafNodes,
+        url: null,
+        timeoutMs: null,
+        testId
+      });
+      if (generation !== this.loadGeneration) return;
+
+      for (const nodeName of leafNodes) {
+        const measured = delays[nodeName];
+        this.updateNodeDelay(nodeName, typeof measured === "number" && measured > 0 ? measured : 0);
+      }
+
+      // Refresh silently once so URLTest groups reflect updated `now` selections and group delays.
+      try {
+        const fresh = await invoke<ProxiesResponseDto>("get_proxies");
+        if (generation !== this.loadGeneration) return;
+        const testedSet = new Set(leafNodes);
+        const prevRaw = this.rawProxiesSignal();
+        const nowIso = new Date().toISOString();
+
+        for (const [name, freshEntry] of Object.entries(fresh.proxies)) {
+          const freshDelay = getLatestDelay(freshEntry);
+          if (freshDelay !== undefined && freshDelay > 0) {
+            continue;
+          }
+          const measured = delays[name];
+          const prevDelay = getLatestDelay(prevRaw[name]);
+          if (typeof measured === "number" && measured > 0) {
+            freshEntry.history = [...(freshEntry.history ?? []), { time: nowIso, delay: measured }];
+          } else if (testedSet.has(name) || prevDelay === 0) {
+            freshEntry.history = [...(freshEntry.history ?? []), { time: nowIso, delay: 0 }];
+          }
+        }
+        this.rawProxiesSignal.set(fresh.proxies);
+      } catch {
+        // Keep the already-updated delay map if silent refresh fails.
+      }
+    } catch (err: any) {
+      if (generation !== this.loadGeneration) return;
+      const message = err?.message ?? String(err);
+      this.logger.warn("Test group delay failed:", options?.label ?? "batch", message);
+      if (!options?.silent) {
+        await this.notificationProvider.notification(this.i18n.t("nodes.notify.delayFailed"), message);
+      }
+    } finally {
+      const batch = this.activeBatchTests.get(testId);
+      this.activeBatchTests.delete(testId);
+      if (batch && generation === this.loadGeneration && batch.pending.size > 0) {
+        this.releaseTestingNodes([...batch.pending]);
       }
     }
   }
@@ -464,12 +576,28 @@ export class NodesService {
     this.testingGroups.set(next);
   }
 
-  private setTestingNode(nodeName: string, testing: boolean): void {
+  private acquireTestingNodes(names: readonly string[]): void {
+    if (names.length === 0) return;
     const next = new Set(this.testingNodes());
-    if (testing) {
-      next.add(nodeName);
-    } else {
-      next.delete(nodeName);
+    for (const name of names) {
+      const count = (this.nodeTestRefCounts.get(name) ?? 0) + 1;
+      this.nodeTestRefCounts.set(name, count);
+      next.add(name);
+    }
+    this.testingNodes.set(next);
+  }
+
+  private releaseTestingNodes(names: readonly string[]): void {
+    if (names.length === 0) return;
+    const next = new Set(this.testingNodes());
+    for (const name of names) {
+      const currentCount = this.nodeTestRefCounts.get(name) ?? 0;
+      if (currentCount <= 1) {
+        this.nodeTestRefCounts.delete(name);
+        next.delete(name);
+      } else {
+        this.nodeTestRefCounts.set(name, currentCount - 1);
+      }
     }
     this.testingNodes.set(next);
   }

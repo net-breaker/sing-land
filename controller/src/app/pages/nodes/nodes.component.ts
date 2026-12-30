@@ -125,8 +125,8 @@ export class NodesComponent {
     void this.nodesService.testNodeDelay(nodeName);
   }
 
-  isNodeTesting(groupName: string, nodeName: string): boolean {
-    return this.nodesService.testingNodes().has(nodeName) || this.nodesService.testingGroups().has(groupName);
+  isNodeTesting(_groupName: string, nodeName: string): boolean {
+    return this.nodesService.testingNodes().has(nodeName);
   }
 
   groupTypeTone(type: string): "info" | "muted" {

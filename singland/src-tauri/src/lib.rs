@@ -102,6 +102,7 @@ pub fn run() {
             nodes::get_proxies,
             nodes::select_proxy,
             nodes::test_proxy_delay,
+            nodes::test_nodes_delay,
             nodes::test_group_delay,
             connections::get_connections,
             connections::close_connection,
