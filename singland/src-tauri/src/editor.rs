@@ -133,7 +133,7 @@ pub async fn open_editor(
     #[allow(unused_mut)]
     let mut builder = WebviewWindowBuilder::new(&app, &label, url)
         .title(&title)
-        .inner_size(850.0, 600.0)
+        .inner_size(1000.0, 650.0)
         .min_inner_size(850.0, 600.0)
         .background_color(tauri::window::Color(30, 30, 30, 255))
         .menu(menu);

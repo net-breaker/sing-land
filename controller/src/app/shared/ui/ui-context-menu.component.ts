@@ -31,8 +31,8 @@ export class UiContextMenuComponent {
     const itemCount = this.items().length;
     const menuHeight = Math.max(44, itemCount * 36 + 18);
     const pad = 10;
-    const vw = typeof window !== "undefined" ? window.innerWidth : 850;
-    const vh = typeof window !== "undefined" ? window.innerHeight : 600;
+    const vw = typeof window !== "undefined" ? window.innerWidth : 1000;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 650;
     const left = Math.min(Math.max(this.x(), pad), Math.max(pad, vw - menuWidth - pad));
     const top = Math.min(Math.max(this.y(), pad), Math.max(pad, vh - menuHeight - pad));
     return { left, top };
