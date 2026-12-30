@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { BehaviorSubject } from "rxjs";
+import { I18nService } from "../../i18n/i18n.service";
 import { NotificationProvider } from "../../provider/notification.provider";
 import { getLogger } from "../logger.infrastructure";
 import { Log, SingboxInfrastructure, SingboxStatus } from "../singbox.infrastructure";
@@ -17,7 +18,10 @@ export class SingboxInfrastructureImpl implements SingboxInfrastructure {
   currentStatus: SingboxStatus = "stopped";
   private unlistenFns: UnlistenFn[] = [];
 
-  constructor(private notificationProvider: NotificationProvider) {}
+  constructor(
+    private notificationProvider: NotificationProvider,
+    private i18n: I18nService
+  ) {}
 
   async init(): Promise<void> {
     const initialStatus = await invoke<SingboxStatus>("get_singbox_status");
@@ -33,7 +37,7 @@ export class SingboxInfrastructureImpl implements SingboxInfrastructure {
       const log = event.payload;
       this.singboxLogsBehaviorSubject.next(log);
       if (log.level === "FATAL") {
-        this.notificationProvider.notification("Error", log.message);
+        this.notificationProvider.notification(this.i18n.t("common.error"), log.message);
       }
     });
 

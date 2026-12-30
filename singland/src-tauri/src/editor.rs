@@ -1,11 +1,12 @@
+use crate::i18n::{I18nState, Locale};
 use notify::{RecommendedWatcher, RecursiveMode};
 use notify_debouncer_mini::{new_debouncer, DebounceEventResult, Debouncer};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
-use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
-use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
 
 #[derive(Default)]
 pub struct EditorManager {
@@ -35,11 +36,70 @@ fn editor_window_url() -> Result<WebviewUrl, String> {
     }
 }
 
+fn format_editor_title(file_path: &str, locale: Locale) -> String {
+    let prefix = locale.strings().editor_title_prefix;
+    Path::new(file_path)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .map(|name| format!("{prefix} - {name}"))
+        .unwrap_or_else(|| prefix.to_string())
+}
+
+fn build_editor_menu(app: &AppHandle, locale: Locale) -> Result<Menu<Wry>, String> {
+    let strings = locale.strings();
+    let save_item = MenuItemBuilder::with_id("save", strings.editor_menu_save)
+        .accelerator("CmdOrCtrl+S")
+        .build(app)
+        .map_err(|e| e.to_string())?;
+    let reload_item = MenuItemBuilder::with_id("reload", strings.editor_menu_reload)
+        .build(app)
+        .map_err(|e| e.to_string())?;
+    let file_submenu = SubmenuBuilder::new(app, strings.editor_menu_file)
+        .item(&save_item)
+        .item(&reload_item)
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let devtools_item = MenuItemBuilder::with_id("toggle-devtools", strings.editor_menu_devtools)
+        .build(app)
+        .map_err(|e| e.to_string())?;
+    let view_submenu = SubmenuBuilder::new(app, strings.editor_menu_view)
+        .item(&devtools_item)
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    MenuBuilder::new(app)
+        .item(&file_submenu)
+        .item(&view_submenu)
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+pub fn update_open_editors_locale(app: &AppHandle, locale: Locale) {
+    let Some(manager) = app.try_state::<EditorManager>() else {
+        return;
+    };
+    let entries: Vec<(String, String)> = match manager.label_to_path.lock() {
+        Ok(map) => map.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+        Err(_) => return,
+    };
+
+    for (label, file_path) in entries {
+        if let Some(win) = app.get_webview_window(&label) {
+            let _ = win.set_title(&format_editor_title(&file_path, locale));
+            if let Ok(menu) = build_editor_menu(app, locale) {
+                let _ = win.set_menu(menu);
+            }
+        }
+    }
+}
+
 #[tauri::command]
 pub async fn open_editor(
     file_path: String,
     app: AppHandle,
     manager: State<'_, EditorManager>,
+    i18n: State<'_, I18nState>,
 ) -> Result<(), String> {
     let existing_label = manager
         .path_to_label
@@ -57,39 +117,10 @@ pub async fn open_editor(
         }
     }
 
+    let locale = i18n.current();
     let label = editor_label_for_path(&file_path);
-    let title = Path::new(&file_path)
-        .file_name()
-        .and_then(|s| s.to_str())
-        .map(|name| format!("Editor - {name}"))
-        .unwrap_or_else(|| "Editor".to_string());
-
-    let save_item = MenuItemBuilder::with_id("save", "Save")
-        .accelerator("CmdOrCtrl+S")
-        .build(&app)
-        .map_err(|e| e.to_string())?;
-    let reload_item = MenuItemBuilder::with_id("reload", "Reload file from disk")
-        .build(&app)
-        .map_err(|e| e.to_string())?;
-    let file_submenu = SubmenuBuilder::new(&app, "File")
-        .item(&save_item)
-        .item(&reload_item)
-        .build()
-        .map_err(|e| e.to_string())?;
-
-    let devtools_item = MenuItemBuilder::with_id("toggle-devtools", "Toggle developer tools")
-        .build(&app)
-        .map_err(|e| e.to_string())?;
-    let view_submenu = SubmenuBuilder::new(&app, "View")
-        .item(&devtools_item)
-        .build()
-        .map_err(|e| e.to_string())?;
-
-    let menu = MenuBuilder::new(&app)
-        .item(&file_submenu)
-        .item(&view_submenu)
-        .build()
-        .map_err(|e| e.to_string())?;
+    let title = format_editor_title(&file_path, locale);
+    let menu = build_editor_menu(&app, locale)?;
 
     {
         let mut p2l = manager.path_to_label.lock().map_err(|e| e.to_string())?;

@@ -1,5 +1,6 @@
 mod config;
 mod editor;
+mod i18n;
 mod logger;
 mod profiles;
 mod settings;
@@ -9,6 +10,7 @@ mod window;
 
 use config::AppConfig;
 use editor::EditorManager;
+use i18n::I18nState;
 use profiles::ProfileWatcherState;
 use settings::SettingsManager;
 use singbox::SingboxManager;
@@ -32,6 +34,7 @@ pub fn run() {
             app.manage(log_guard);
 
             let settings_manager = SettingsManager::new(&app_config.setting_directory)?;
+            let i18n_state = I18nState::new(&settings_manager);
             let singbox_manager = SingboxManager::new(app_config.clone());
             let editor_manager = EditorManager::default();
             let profile_watcher = profiles::start_profiles_watcher(
@@ -41,6 +44,7 @@ pub fn run() {
 
             app.manage(app_config);
             app.manage(settings_manager);
+            app.manage(i18n_state);
             app.manage(singbox_manager);
             app.manage(editor_manager);
             app.manage(ProfileWatcherState(std::sync::Mutex::new(Some(
@@ -57,6 +61,8 @@ pub fn run() {
             settings::get_all_settings,
             settings::set_setting,
             settings::delete_setting,
+            i18n::get_language,
+            i18n::set_language,
             logger::log_message,
             singbox::start_singbox,
             singbox::stop_singbox,

@@ -13,17 +13,17 @@
       </div>
       <div class="tile-right">
         @if (loadding()) {
-          <span class="tile-spinner" aria-label="Loading"></span>
+          <span class="tile-spinner" [attr.aria-label]="'common.loading' | t"></span>
         } @else if (selected()) {
           <span class="tile-active-pill">
             <app-icon name="check" [size]="12" />
-            <span>Active</span>
+            <span>{{ "profiles.item.active" | t }}</span>
           </span>
         }
         <button
           type="button"
           class="tile-menu-btn"
-          aria-label="Profile options"
+          [attr.aria-label]="'profiles.item.options' | t"
           (click)="onMenuTrigger($event)"
         >
           <app-icon name="more" [size]="15" />

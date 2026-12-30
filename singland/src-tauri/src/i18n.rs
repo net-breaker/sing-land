@@ -1,0 +1,145 @@
+use crate::editor;
+use crate::settings::SettingsManager;
+use crate::tray;
+use std::sync::Mutex;
+use tauri::{AppHandle, Emitter, State};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Locale {
+    En,
+    ZhCn,
+}
+
+impl Locale {
+    pub fn from_code(code: &str) -> Self {
+        let normalized = code.trim().to_ascii_lowercase().replace('_', "-");
+        if normalized.starts_with("zh") {
+            Self::ZhCn
+        } else {
+            Self::En
+        }
+    }
+
+    pub fn as_code(self) -> &'static str {
+        match self {
+            Self::En => "en",
+            Self::ZhCn => "zh-CN",
+        }
+    }
+
+    pub fn strings(self) -> BackendStrings {
+        match self {
+            Self::En => BackendStrings {
+                tray_open: "Open",
+                tray_quit: "Quit",
+                editor_title_prefix: "Editor",
+                editor_menu_file: "File",
+                editor_menu_save: "Save",
+                editor_menu_reload: "Reload file from disk",
+                editor_menu_view: "View",
+                editor_menu_devtools: "Toggle developer tools",
+            },
+            Self::ZhCn => BackendStrings {
+                tray_open: "打开",
+                tray_quit: "退出",
+                editor_title_prefix: "编辑器",
+                editor_menu_file: "文件",
+                editor_menu_save: "保存",
+                editor_menu_reload: "从磁盘重新加载",
+                editor_menu_view: "视图",
+                editor_menu_devtools: "切换开发者工具",
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct BackendStrings {
+    pub tray_open: &'static str,
+    pub tray_quit: &'static str,
+    pub editor_title_prefix: &'static str,
+    pub editor_menu_file: &'static str,
+    pub editor_menu_save: &'static str,
+    pub editor_menu_reload: &'static str,
+    pub editor_menu_view: &'static str,
+    pub editor_menu_devtools: &'static str,
+}
+
+pub struct I18nState {
+    locale: Mutex<Locale>,
+}
+
+impl I18nState {
+    pub fn new(settings: &SettingsManager) -> Self {
+        let locale = settings
+            .get_string("language")
+            .map(|code| Locale::from_code(&code))
+            .unwrap_or_else(detect_env_locale);
+        Self {
+            locale: Mutex::new(locale),
+        }
+    }
+
+    pub fn current(&self) -> Locale {
+        self.locale.lock().map(|g| *g).unwrap_or(Locale::En)
+    }
+
+    pub fn set(&self, locale: Locale) -> Locale {
+        if let Ok(mut guard) = self.locale.lock() {
+            *guard = locale;
+        }
+        locale
+    }
+}
+
+fn detect_env_locale() -> Locale {
+    for key in ["LC_ALL", "LC_MESSAGES", "LANG"] {
+        if let Ok(val) = std::env::var(key) {
+            if !val.trim().is_empty() {
+                return Locale::from_code(&val);
+            }
+        }
+    }
+    Locale::En
+}
+
+#[tauri::command]
+pub fn get_language(i18n: State<'_, I18nState>) -> String {
+    i18n.current().as_code().to_string()
+}
+
+#[tauri::command]
+pub fn set_language(
+    language: String,
+    app: AppHandle,
+    i18n: State<'_, I18nState>,
+) -> Result<String, String> {
+    let locale = i18n.set(Locale::from_code(&language));
+    tray::update_tray_menu(&app, locale).map_err(|e| e.to_string())?;
+    editor::update_open_editors_locale(&app, locale);
+    let _ = app.emit("app://language-changed", locale.as_code());
+    Ok(locale.as_code().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolves_supported_locales() {
+        assert_eq!(Locale::from_code("zh-CN"), Locale::ZhCn);
+        assert_eq!(Locale::from_code("zh_cn"), Locale::ZhCn);
+        assert_eq!(Locale::from_code("zh-Hans"), Locale::ZhCn);
+        assert_eq!(Locale::from_code("en"), Locale::En);
+        assert_eq!(Locale::from_code("en-US"), Locale::En);
+        assert_eq!(Locale::from_code("fr-FR"), Locale::En);
+    }
+
+    #[test]
+    fn returns_localized_strings() {
+        assert_eq!(Locale::En.strings().tray_open, "Open");
+        assert_eq!(Locale::ZhCn.strings().tray_open, "打开");
+        assert_eq!(Locale::En.strings().editor_menu_save, "Save");
+        assert_eq!(Locale::ZhCn.strings().editor_menu_save, "保存");
+    }
+}

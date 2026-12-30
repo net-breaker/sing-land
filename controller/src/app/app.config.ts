@@ -2,6 +2,7 @@ import { provideHttpClient } from "@angular/common/http";
 import { ApplicationConfig, inject, provideAppInitializer, provideZonelessChangeDetection } from "@angular/core";
 import { provideRouter, withHashLocation } from "@angular/router";
 import { routes } from "./app.routes";
+import { I18nService } from "./core/i18n/i18n.service";
 import { ConfigInfrastructure } from "./core/infrastructure/config.infrastructure";
 import { ConfigInfrastructureImpl } from "./core/infrastructure/impl/config.infrastructure.impl";
 import { LoggerInfrastructureImpl } from "./core/infrastructure/impl/logger.infrastructure.impl";
@@ -36,8 +37,9 @@ export const appConfig: ApplicationConfig = {
     },
     {
       provide: SingboxInfrastructure,
-      useFactory: (notificationProvider: NotificationProvider) => new SingboxInfrastructureImpl(notificationProvider),
-      deps: [NotificationProvider]
+      useFactory: (notificationProvider: NotificationProvider, i18n: I18nService) =>
+        new SingboxInfrastructureImpl(notificationProvider, i18n),
+      deps: [NotificationProvider, I18nService]
     },
     {
       provide: SingboxManager,
@@ -57,12 +59,14 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(async () => {
       const configInfrastructure = inject(ConfigInfrastructure);
       const settingInfrastructure = inject(SettingInfrastructure);
+      const i18nService = inject(I18nService);
       const singboxInfrastructure = inject(SingboxInfrastructure);
       const profilesService = inject(ProfilesService);
       const logMonitorService = inject(LogMonitorService);
 
       await configInfrastructure.init();
       await settingInfrastructure.init();
+      await i18nService.init();
       await singboxInfrastructure.init();
       await profilesService.init();
       logMonitorService.init();

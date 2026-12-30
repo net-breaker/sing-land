@@ -19,7 +19,7 @@
           class="btn btn-ghost btn-icon modal-close"
           [disabled]="okLoading()"
           (click)="onCancel()"
-          aria-label="Close"
+          [attr.aria-label]="'common.close' | t"
         >
           <app-icon name="close" [size]="16" />
         </button>
@@ -31,7 +31,7 @@
 
       <div class="modal-foot">
         <button type="button" class="btn" [disabled]="okLoading()" (click)="onCancel()">
-          {{ cancelText() }}
+          {{ resolvedCancelText() }}
         </button>
         <button
           type="button"
@@ -42,7 +42,7 @@
           [disabled]="okLoading()"
           (click)="onConfirm()"
         >
-          <span class="btn-label">{{ okText() }}</span>
+          <span class="btn-label">{{ resolvedOkText() }}</span>
         </button>
       </div>
     </div>

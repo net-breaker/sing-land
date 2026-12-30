@@ -5,6 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import * as monaco from "monaco-editor/editor/editor.api";
 import { SweetAlertResult } from "sweetalert2";
 import { AlertService } from "../core/alert.service";
+import { I18nService } from "../core/i18n.service";
 import { UtilsService } from "../core/utils.service";
 
 function getBaseName(filePath: string): string {
@@ -29,7 +30,11 @@ export class EditorComponent implements OnInit, OnDestroy {
   private isPromptingClose = false;
   private unlistenFns: UnlistenFn[] = [];
 
-  constructor(private utilsService: UtilsService, private alertService: AlertService) {}
+  constructor(
+    private utilsService: UtilsService,
+    private alertService: AlertService,
+    private i18n: I18nService
+  ) {}
 
   async ngOnInit(): Promise<void> {
     this.filePath = await this.utilsService.resolveFilePath();
@@ -121,7 +126,7 @@ export class EditorComponent implements OnInit, OnDestroy {
     if (!force && fileContentOnDisk === fileContentOnEditor) return;
     this.editorInstance.setValue(fileContentOnDisk);
     this.fileContentChanged = false;
-    if (notify) this.alertService.info("File reloaded from disk");
+    if (notify) this.alertService.info(this.i18n.t("fileReloaded"));
   }
 
   async saveFileToDisk(): Promise<void> {
@@ -129,11 +134,11 @@ export class EditorComponent implements OnInit, OnDestroy {
     const fileContentOnDisk = await invoke<string>("read_text_file", { path: this.filePath });
     const fileContentOnEditor = this.editorInstance.getValue();
     if (fileContentOnDisk === fileContentOnEditor) {
-      this.alertService.info("Nothing has been changed");
+      this.alertService.info(this.i18n.t("nothingChanged"));
     } else {
       await invoke<void>("write_text_file", { path: this.filePath, content: fileContentOnEditor });
       this.fileContentChanged = false;
-      this.alertService.success("File saved successfully");
+      this.alertService.success(this.i18n.t("fileSaved"));
     }
   }
 

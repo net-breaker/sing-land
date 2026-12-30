@@ -1,17 +1,37 @@
+use crate::i18n::{I18nState, Locale};
 use crate::singbox::SingboxManager;
 use tauri::image::Image;
-use tauri::menu::{MenuBuilder, MenuItemBuilder};
+use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Wry};
 
-pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
-    let open_item = MenuItemBuilder::with_id("open", "Open").build(app)?;
-    let quit_item = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
+fn build_tray_menu(app: &AppHandle, locale: Locale) -> Result<Menu<Wry>, Box<dyn std::error::Error>> {
+    let strings = locale.strings();
+    let open_item = MenuItemBuilder::with_id("open", strings.tray_open).build(app)?;
+    let quit_item = MenuItemBuilder::with_id("quit", strings.tray_quit).build(app)?;
 
     let menu = MenuBuilder::new(app)
         .item(&open_item)
         .item(&quit_item)
         .build()?;
+
+    Ok(menu)
+}
+
+pub fn update_tray_menu(app: &AppHandle, locale: Locale) -> Result<(), Box<dyn std::error::Error>> {
+    if let Some(tray) = app.tray_by_id("main-tray") {
+        let menu = build_tray_menu(app, locale)?;
+        tray.set_menu(Some(menu))?;
+    }
+    Ok(())
+}
+
+pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    let locale = app
+        .try_state::<I18nState>()
+        .map(|s| s.current())
+        .unwrap_or(Locale::En);
+    let menu = build_tray_menu(app, locale)?;
 
     let icon = Image::from_bytes(include_bytes!("../../icons/logo-32.png"))?;
 

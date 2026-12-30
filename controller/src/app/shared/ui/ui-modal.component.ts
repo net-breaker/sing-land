@@ -1,23 +1,30 @@
-import { ChangeDetectionStrategy, Component, HostListener, input, output } from "@angular/core";
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject, input, output } from "@angular/core";
+import { I18nService } from "src/app/core/i18n/i18n.service";
+import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { UiIconComponent } from "./ui-icon.component";
 
 @Component({
   selector: "app-modal",
   standalone: true,
-  imports: [UiIconComponent],
+  imports: [UiIconComponent, TranslatePipe],
   templateUrl: "./ui-modal.component.html",
   styleUrls: ["./ui-modal.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class UiModalComponent {
+  private readonly i18n = inject(I18nService);
+
   readonly open = input<boolean>(false);
   readonly title = input<string>("");
   readonly subtitle = input<string>("");
-  readonly okText = input<string>("Confirm");
-  readonly cancelText = input<string>("Cancel");
+  readonly okText = input<string | undefined>(undefined);
+  readonly cancelText = input<string | undefined>(undefined);
   readonly okLoading = input<boolean>(false);
   readonly okDanger = input<boolean>(false);
   readonly width = input<string>("440px");
+
+  readonly resolvedOkText = computed(() => this.okText() ?? this.i18n.t("common.confirm"));
+  readonly resolvedCancelText = computed(() => this.cancelText() ?? this.i18n.t("common.cancel"));
 
   readonly confirmed = output<void>();
   readonly cancelled = output<void>();

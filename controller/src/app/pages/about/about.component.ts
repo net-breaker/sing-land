@@ -1,17 +1,19 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { TranslationKey } from "src/app/core/i18n/i18n.types";
+import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { ConfigManager } from "src/app/core/manager/config.manager";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 
 interface OpenSourceCredit {
   name: string;
-  description: string;
+  descriptionKey: TranslationKey;
   url: string;
 }
 
 @Component({
   selector: "app-about",
-  imports: [UiIconComponent],
+  imports: [UiIconComponent, TranslatePipe],
   templateUrl: "./about.component.html",
   styleUrls: ["./about.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -22,11 +24,11 @@ export class AboutComponent {
   readonly arch: string;
 
   readonly credits: OpenSourceCredit[] = [
-    { name: "sing-box", description: "Universal proxy platform core", url: "https://github.com/SagerNet/sing-box/" },
-    { name: "Tauri", description: "Lightweight native desktop runtime", url: "https://github.com/tauri-apps/tauri/" },
-    { name: "Angular", description: "Frontend application framework", url: "https://github.com/angular/angular/" },
-    { name: "Monaco Editor", description: "Built-in JSON configuration editor", url: "https://github.com/microsoft/monaco-editor/" },
-    { name: "Wireit", description: "Task runner and build orchestration", url: "https://github.com/google/wireit/" }
+    { name: "sing-box", descriptionKey: "about.credits.singbox", url: "https://github.com/SagerNet/sing-box/" },
+    { name: "Tauri", descriptionKey: "about.credits.tauri", url: "https://github.com/tauri-apps/tauri/" },
+    { name: "Angular", descriptionKey: "about.credits.angular", url: "https://github.com/angular/angular/" },
+    { name: "Monaco Editor", descriptionKey: "about.credits.monaco", url: "https://github.com/microsoft/monaco-editor/" },
+    { name: "Wireit", descriptionKey: "about.credits.wireit", url: "https://github.com/google/wireit/" }
   ];
 
   constructor(configManager: ConfigManager) {

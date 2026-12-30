@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, output, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { invoke } from "@tauri-apps/api/core";
+import { I18nService } from "src/app/core/i18n/i18n.service";
+import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
 import { FileProfile, Profile, ProfilesService } from "src/app/core/service/profiles.service";
 import { ContextMenuItem, UiContextMenuComponent } from "src/app/shared/ui/ui-context-menu.component";
@@ -11,12 +13,14 @@ import { ProfilesItemComponent } from "../profiles-item/profiles-item.component"
 
 @Component({
   selector: "app-profiles-list",
-  imports: [ProfilesItemComponent, UiContextMenuComponent, UiModalComponent, UiIconComponent],
+  imports: [ProfilesItemComponent, UiContextMenuComponent, UiModalComponent, UiIconComponent, TranslatePipe],
   templateUrl: "./profiles-list.component.html",
   styleUrls: ["./profiles-list.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfilesListComponent {
+  private readonly i18n = inject(I18nService);
+
   readonly addLocal = output<void>();
   readonly addRemote = output<void>();
 
@@ -32,15 +36,15 @@ export class ProfilesListComponent {
     const profile = this.contextProfile();
     if (!profile) return [];
 
-    const items: ContextMenuItem[] = [{ key: "edit", label: "Edit", icon: "edit" }];
+    const items: ContextMenuItem[] = [{ key: "edit", label: this.i18n.t("profiles.menu.edit"), icon: "edit" }];
     if (profile.type === "file") {
       const file = profile as FileProfile;
-      items.push({ key: "coder", label: "Open in Editor", icon: "code" });
+      items.push({ key: "coder", label: this.i18n.t("profiles.menu.openInEditor"), icon: "code" });
       if (file.subscribeUrl) {
-        items.push({ key: "sync", label: "Sync", icon: "sync" });
+        items.push({ key: "sync", label: this.i18n.t("profiles.menu.sync"), icon: "sync" });
       }
     }
-    items.push({ key: "delete", label: "Delete", icon: "trash", danger: true, dividerBefore: true });
+    items.push({ key: "delete", label: this.i18n.t("profiles.menu.delete"), icon: "trash", danger: true, dividerBefore: true });
     return items;
   });
 
@@ -86,7 +90,7 @@ export class ProfilesListComponent {
       case "coder": {
         const file = profile as FileProfile;
         invoke<void>("open_editor", { filePath: file.path }).catch((err) => {
-          this.notificationProvider.notification("Open editor failed", err?.message ?? String(err));
+          this.notificationProvider.notification(this.i18n.t("profiles.notify.openEditorFailed"), err?.message ?? String(err));
         });
         break;
       }
@@ -94,10 +98,13 @@ export class ProfilesListComponent {
         this.profilesService
           .syncProfileByName(profile.name)
           .then(() => {
-            this.notificationProvider.notification("Sync profile success", "success");
+            this.notificationProvider.notification(
+              this.i18n.t("profiles.notify.syncSuccessTitle"),
+              this.i18n.t("profiles.notify.syncSuccessBody")
+            );
           })
           .catch((err) => {
-            this.notificationProvider.notification("Sync profile failed", err?.message ?? String(err));
+            this.notificationProvider.notification(this.i18n.t("profiles.notify.syncFailed"), err?.message ?? String(err));
           });
         break;
       case "delete":
@@ -120,7 +127,7 @@ export class ProfilesListComponent {
       await this.profilesService.deleteProfileByName(target.name);
       this.deleteTarget.set(null);
     } catch (err: any) {
-      this.notificationProvider.notification("Delete profile failed", err?.message ?? String(err));
+      this.notificationProvider.notification(this.i18n.t("profiles.notify.deleteFailed"), err?.message ?? String(err));
     } finally {
       this.deleting.set(false);
     }

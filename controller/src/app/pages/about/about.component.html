@@ -1,8 +1,8 @@
 <section class="page-shell">
   <header class="page-head">
     <div class="page-title-group">
-      <h1>About</h1>
-      <p class="page-subtitle">Application details and open source acknowledgements</p>
+      <h1>{{ "about.title" | t }}</h1>
+      <p class="page-subtitle">{{ "about.subtitle" | t }}</p>
     </div>
   </header>
 
@@ -21,19 +21,19 @@
             }
           </div>
           <p class="hero-desc">
-            A lightweight desktop GUI for sing-box, built to keep profile switching, editing, and log monitoring fast and effortless.
+            {{ "about.description" | t }}
           </p>
         </div>
       </div>
 
       <div class="section-group">
-        <div class="section-label">Open Source Acknowledgements</div>
+        <div class="section-label">{{ "about.creditsTitle" | t }}</div>
         <div class="credits-card aether-card">
           @for (item of credits; track item.name) {
             <button type="button" class="credit-row" (click)="openExternalLink(item.url)">
               <div class="credit-text">
                 <div class="credit-name">{{ item.name }}</div>
-                <div class="credit-desc">{{ item.description }}</div>
+                <div class="credit-desc">{{ item.descriptionKey | t }}</div>
               </div>
               <span class="credit-arrow">
                 <app-icon name="external" [size]="15" />

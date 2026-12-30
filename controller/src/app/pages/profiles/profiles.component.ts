@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, ViewChild, signal } from "@angular/core";
 import { UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { ProfilesAddComponent } from "./profiles-add/profiles-add.component";
 import { ProfilesAddProvider } from "./profiles-add/profiles-add.provider";
@@ -8,7 +9,7 @@ import { ProfilesListComponent } from "./profiles-list/profiles-list.component";
 
 @Component({
   selector: "app-profiles",
-  imports: [ProfilesListComponent, ProfilesAddComponent, UiIconComponent],
+  imports: [ProfilesListComponent, ProfilesAddComponent, UiIconComponent, TranslatePipe],
   templateUrl: "./profiles.component.html",
   styleUrls: ["./profiles.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush

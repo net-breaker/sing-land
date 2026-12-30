@@ -11,33 +11,49 @@
           @if (status() === "running") {
             <span class="connected-badge">
               <span class="connected-dot"></span>
-              Connected
+              {{ "nav.connected" | t }}
             </span>
           }
         </div>
       </div>
     </div>
 
-    <nav class="nav-list" aria-label="Main navigation">
+    <nav class="nav-list" [attr.aria-label]="'nav.ariaLabel' | t">
       <a class="nav-item" routerLink="/profiles" routerLinkActive="active">
         <span class="nav-badge nav-badge-blue">
           <app-icon name="profiles" [size]="15" />
         </span>
-        <span class="nav-label">Profiles</span>
+        <span class="nav-label">{{ "nav.profiles" | t }}</span>
       </a>
       <a class="nav-item" routerLink="/logs" routerLinkActive="active">
         <span class="nav-badge nav-badge-amber">
           <app-icon name="logs" [size]="15" />
         </span>
-        <span class="nav-label">Logs</span>
+        <span class="nav-label">{{ "nav.logs" | t }}</span>
       </a>
       <a class="nav-item" routerLink="/about" routerLinkActive="active">
         <span class="nav-badge nav-badge-violet">
           <app-icon name="about" [size]="15" />
         </span>
-        <span class="nav-label">About</span>
+        <span class="nav-label">{{ "nav.about" | t }}</span>
       </a>
     </nav>
+
+    <div class="sidebar-footer">
+      <div class="lang-switch seg-bar" role="group" [attr.aria-label]="'common.language' | t">
+        @for (item of i18n.locales; track item.code) {
+          <button
+            type="button"
+            class="seg-btn lang-btn"
+            [class.active]="i18n.locale() === item.code"
+            [attr.aria-pressed]="i18n.locale() === item.code"
+            (click)="setLocale(item.code)"
+          >
+            {{ item.label }}
+          </button>
+        }
+      </div>
+    </div>
   </aside>
 
   <main class="stage">

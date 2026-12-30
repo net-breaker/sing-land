@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { firstValueFrom, timer } from "rxjs";
+import { I18nService } from "src/app/core/i18n/i18n.service";
+import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
 import { FileProfile, Profile, ProfilesService, RemoteProfile } from "src/app/core/service/profiles.service";
 import { DurationTimePipe } from "src/app/pipe/duration-time.pipe";
@@ -8,7 +10,7 @@ import { UiIconComponent, UiIconName } from "src/app/shared/ui/ui-icon.component
 
 @Component({
   selector: "app-profiles-item",
-  imports: [DurationTimePipe, UiIconComponent],
+  imports: [DurationTimePipe, UiIconComponent, TranslatePipe],
   templateUrl: "./profiles-item.component.html",
   styleUrls: ["./profiles-item.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -16,6 +18,7 @@ import { UiIconComponent, UiIconName } from "src/app/shared/ui/ui-icon.component
 export class ProfilesItemComponent {
   private readonly profilesService = inject(ProfilesService);
   private readonly notificationProvider = inject(NotificationProvider);
+  private readonly i18n = inject(I18nService);
 
   readonly profile = input<Profile>();
   readonly openMenu = output<MouseEvent>();
@@ -50,12 +53,14 @@ export class ProfilesItemComponent {
   readonly typeLabel = computed<string>(() => {
     const file = this.fileProfile();
     if (file) {
-      return file.subscribeUrl === undefined ? "Local file" : "Remote file";
+      return file.subscribeUrl === undefined
+        ? this.i18n.t("profiles.item.typeLocalFile")
+        : this.i18n.t("profiles.item.typeRemoteFile");
     }
     if (this.remoteProfile()) {
-      return "Remote connection";
+      return this.i18n.t("profiles.item.typeRemoteConnection");
     }
-    return "Unknown";
+    return this.i18n.t("common.unknown");
   });
 
   readonly iconName = computed<UiIconName>(() => {
@@ -86,7 +91,7 @@ export class ProfilesItemComponent {
       await firstValueFrom(timer(1000));
       await this.profilesService.selectProfile(current.id);
     } catch (e: any) {
-      this.notificationProvider.notification("Change profile failed", e?.message ?? String(e));
+      this.notificationProvider.notification(this.i18n.t("profiles.notify.changeFailed"), e?.message ?? String(e));
     } finally {
       this.selecting.set(false);
     }

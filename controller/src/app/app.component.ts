@@ -1,19 +1,23 @@
-import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { debounceTime } from "rxjs";
+import { I18nService } from "./core/i18n/i18n.service";
+import { Locale } from "./core/i18n/i18n.types";
+import { TranslatePipe } from "./core/i18n/translate.pipe";
 import { ConfigManager } from "./core/manager/config.manager";
 import { SingboxService } from "./core/service/singbox.service";
 import { UiIconComponent } from "./shared/ui/ui-icon.component";
 
 @Component({
   selector: "app-root",
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, UiIconComponent],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, UiIconComponent, TranslatePipe],
   templateUrl: "./app.component.html",
   styleUrls: ["./app.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AppComponent {
+  readonly i18n = inject(I18nService);
   readonly platform: string;
   readonly version: string;
   readonly status = signal<"running" | "stopped">("stopped");
@@ -42,5 +46,9 @@ export class AppComponent {
           }
         }
       });
+  }
+
+  setLocale(locale: Locale): void {
+    this.i18n.setLocale(locale);
   }
 }

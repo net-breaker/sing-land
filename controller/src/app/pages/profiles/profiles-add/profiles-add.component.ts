@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, Validators } from "@angular/forms";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { Observable, Observer, timer } from "rxjs";
+import { I18nService } from "src/app/core/i18n/i18n.service";
+import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
 import {
   FileProfile,
@@ -25,12 +27,14 @@ function getBaseName(filePath: string): string {
 
 @Component({
   selector: "app-profiles-add",
-  imports: [ReactiveFormsModule, UiModalComponent],
+  imports: [ReactiveFormsModule, UiModalComponent, TranslatePipe],
   templateUrl: "./profiles-add.component.html",
   styleUrls: ["./profiles-add.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfilesAddComponent {
+  private readonly i18n = inject(I18nService);
+
   uuidJoiner = /-/g;
   urlRegex = "^((https|http)?:\\/\\/)[^\\s]+";
 
@@ -125,8 +129,8 @@ export class ProfilesAddComponent {
   getNameError(form: UntypedFormGroup): string {
     const ctrl = form.controls["name"];
     if (!ctrl) return "";
-    if (ctrl.hasError("duplicated")) return "Name already exists";
-    return "Please enter a profile name";
+    if (ctrl.hasError("duplicated")) return this.i18n.t("profiles.form.errorNameExists");
+    return this.i18n.t("profiles.form.errorNameRequired");
   }
 
   async selectLocalFiles(): Promise<void> {
@@ -149,9 +153,7 @@ export class ProfilesAddComponent {
         if (this.isEditing() && this.editingProfile!.name === name) {
           observer.next(null);
         } else if (this.profilesService.existsName(name)) {
-          observer.next({
-            duplicated: { "zh-cn": `名称已存在`, en: `Name already exists` }
-          });
+          observer.next({ duplicated: true });
         } else {
           observer.next(null);
         }
@@ -201,7 +203,10 @@ export class ProfilesAddComponent {
     const profilePath = this.isEditing() ? (this.editingProfile! as FileProfile).path : this.localFileProfileForm.value.path;
     const exists = await invoke<boolean>("file_exists", { path: profilePath });
     if (!exists) {
-      this.notificationProvider.notification("File not exists", "Can not find file: " + this.localFileProfileForm.value.path);
+      this.notificationProvider.notification(
+        this.i18n.t("profiles.notify.fileNotExistsTitle"),
+        this.i18n.t("profiles.notify.fileNotExistsBody", { path: this.localFileProfileForm.value.path })
+      );
       this.isLocalFileModalOKLoadding.set(false);
       return;
     }
@@ -210,7 +215,7 @@ export class ProfilesAddComponent {
       if (!this.isEditing()) await this.addLocalFileProfile();
       else this.updateLocalFileProfile();
     } catch (err: any) {
-      this.notificationProvider.notification("Add profile failed", err?.message ?? String(err));
+      this.notificationProvider.notification(this.i18n.t("profiles.notify.addProfileFailed"), err?.message ?? String(err));
     } finally {
       this.isLocalFileModalOKLoadding.set(false);
     }
@@ -254,7 +259,9 @@ export class ProfilesAddComponent {
       if (!this.isEditing()) await this.addRemoteFileProfile();
       else await this.updateRemoteFileProfile();
     } catch (e: any) {
-      const title = this.isEditing() ? "Update remote profile failed" : "Add remote profile failed";
+      const title = this.isEditing()
+        ? this.i18n.t("profiles.notify.updateRemoteFailed")
+        : this.i18n.t("profiles.notify.addRemoteFailed");
       this.notificationProvider.notification(title, e?.message ?? String(e));
     } finally {
       this.isRemoteFileModalOKLoadding.set(false);
@@ -320,7 +327,9 @@ export class ProfilesAddComponent {
       if (!this.isEditing()) await this.addRemoteConnectionProfile();
       else await this.updateRemoteConnectionProfile();
     } catch (e: any) {
-      const title = this.isEditing() ? "Edit remote connection failed" : "Update remote connection failed";
+      const title = this.isEditing()
+        ? this.i18n.t("profiles.notify.updateConnectionFailed")
+        : this.i18n.t("profiles.notify.addConnectionFailed");
       this.notificationProvider.notification(title, e?.message ?? String(e));
     } finally {
       this.isRemoteConnectionModalOKLoadding.set(false);

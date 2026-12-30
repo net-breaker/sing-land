@@ -1,20 +1,22 @@
 <section class="page-shell">
   <header class="page-head">
     <div class="page-title-group">
-      <h1>Logs</h1>
-      <p class="page-subtitle">Real-time sing-box runtime output</p>
+      <h1>{{ "logs.title" | t }}</h1>
+      <p class="page-subtitle">{{ "logs.subtitle" | t }}</p>
     </div>
     <div class="page-actions">
-      <span class="status-pill muted">{{ viewLogs().length }} entries</span>
+      <span class="status-pill muted">
+        {{ (viewLogs().length === 1 ? "logs.entryCountOne" : "logs.entryCountOther") | t: { count: viewLogs().length } }}
+      </span>
       <button type="button" class="btn btn-sm" [disabled]="totalCount() === 0" (click)="clear()">
         <app-icon name="clear" [size]="14" />
-        <span>Clear</span>
+        <span>{{ "common.clear" | t }}</span>
       </button>
     </div>
   </header>
 
   <div class="logs-toolbar">
-    <div class="seg-bar" role="tablist" aria-label="Log level filter">
+    <div class="seg-bar" role="tablist" [attr.aria-label]="'logs.filterAriaLabel' | t">
       @for (item of levels; track item) {
         <button
           type="button"
@@ -24,7 +26,7 @@
           [class.active]="level() === item"
           (click)="onLevelChange(item)"
         >
-          {{ item }}
+          {{ levelLabel(item) }}
         </button>
       }
     </div>
@@ -38,10 +40,14 @@
             <app-icon name="logs" [size]="20" />
           </div>
           <div class="logs-empty-title">
-            {{ totalCount() === 0 ? "No logs yet" : "No matching " + level() + " logs" }}
+            @if (totalCount() === 0) {
+              {{ "logs.emptyTitle" | t }}
+            } @else {
+              {{ "logs.emptyFilteredTitle" | t: { level: levelLabel(level()) } }}
+            }
           </div>
           <div class="logs-empty-hint">
-            {{ totalCount() === 0 ? "Start or switch a profile to stream runtime logs here." : "Try selecting another level filter above." }}
+            {{ (totalCount() === 0 ? "logs.emptyHint" : "logs.emptyFilteredHint") | t }}
           </div>
         </div>
       } @else {

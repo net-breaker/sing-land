@@ -4,16 +4,16 @@
       <div class="empty-badge">
         <app-icon name="upload" [size]="20" />
       </div>
-      <div class="empty-title">No profiles yet</div>
-      <div class="empty-hint">Drop sing-box JSON files anywhere here, or choose an option below to get started.</div>
+      <div class="empty-title">{{ "profiles.empty.title" | t }}</div>
+      <div class="empty-hint">{{ "profiles.empty.hint" | t }}</div>
       <div class="empty-actions">
         <button type="button" class="btn" (click)="addLocal.emit()">
           <app-icon name="file" [size]="15" />
-          <span>Choose local file</span>
+          <span>{{ "profiles.empty.chooseLocal" | t }}</span>
         </button>
         <button type="button" class="btn btn-primary" (click)="addRemote.emit()">
           <app-icon name="globe" [size]="15" />
-          <span>Add remote subscription</span>
+          <span>{{ "profiles.empty.addRemote" | t }}</span>
         </button>
       </div>
     </div>
@@ -41,10 +41,10 @@
 
 <app-modal
   [open]="deleteTarget() !== null"
-  title="Delete profile"
-  subtitle="This action removes the profile and its stored local file."
-  okText="Delete"
-  cancelText="Cancel"
+  [title]="'profiles.deleteModal.title' | t"
+  [subtitle]="'profiles.deleteModal.subtitle' | t"
+  [okText]="'common.delete' | t"
+  [cancelText]="'common.cancel' | t"
   [okDanger]="true"
   [okLoading]="deleting()"
   width="400px"
@@ -52,6 +52,6 @@
   (cancelled)="cancelDelete()"
 >
   <p class="delete-copy">
-    Are you sure you want to delete <strong>{{ deleteTarget()?.name }}</strong>?
+    {{ "profiles.deleteModal.confirmPrefix" | t }}<strong>{{ deleteTarget()?.name }}</strong>{{ "profiles.deleteModal.confirmSuffix" | t }}
   </p>
 </app-modal>

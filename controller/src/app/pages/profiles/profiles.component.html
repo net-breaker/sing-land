@@ -1,17 +1,17 @@
 <section class="page-shell">
   <header class="page-head" [class.blur]="dragging()">
     <div class="page-title-group">
-      <h1>Profiles</h1>
-      <p class="page-subtitle">Manage local JSON configs and remote subscriptions</p>
+      <h1>{{ "profiles.title" | t }}</h1>
+      <p class="page-subtitle">{{ "profiles.subtitle" | t }}</p>
     </div>
     <div class="page-actions">
       <button type="button" class="btn" (click)="profilesAdd.selectLocalFiles()">
         <app-icon name="file" [size]="15" />
-        <span>Local file</span>
+        <span>{{ "profiles.actions.localFile" | t }}</span>
       </button>
       <button type="button" class="btn btn-primary" (click)="profilesAdd.showAddRemoteFileProfileModal()">
         <app-icon name="plus" [size]="15" />
-        <span>Remote</span>
+        <span>{{ "profiles.actions.remote" | t }}</span>
       </button>
     </div>
   </header>
@@ -31,8 +31,8 @@
         <div class="drop-icon">
           <app-icon name="upload" [size]="24" />
         </div>
-        <div class="drop-title">Drop JSON profiles here</div>
-        <div class="drop-hint">Release to import local sing-box configuration files</div>
+        <div class="drop-title">{{ "profiles.drop.title" | t }}</div>
+        <div class="drop-hint">{{ "profiles.drop.hint" | t }}</div>
       </div>
     </div>
   }

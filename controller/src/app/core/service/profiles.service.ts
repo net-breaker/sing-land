@@ -2,6 +2,7 @@ import { Injectable } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { BehaviorSubject, interval } from "rxjs";
+import { I18nService } from "../i18n/i18n.service";
 import { getLogger } from "../infrastructure/logger.infrastructure";
 import { ConfigManager } from "../manager/config.manager";
 import { SettingManager } from "../manager/setting.manager";
@@ -90,7 +91,8 @@ export class ProfilesService {
   constructor(
     private notificationProvider: NotificationProvider,
     private settingManager: SettingManager,
-    private configManager: ConfigManager
+    private configManager: ConfigManager,
+    private i18n: I18nService
   ) {}
 
   async init(): Promise<void> {
@@ -118,7 +120,7 @@ export class ProfilesService {
         await this.selectProfile(fileProfile.id);
       } catch (err: any) {
         this.logger.error("File profile hot reload failed", err?.message ?? String(err));
-        this.notificationProvider.notification("File profile hot reload failed", err?.message ?? String(err));
+        this.notificationProvider.notification(this.i18n.t("profiles.notify.hotReloadFailed"), err?.message ?? String(err));
       }
     });
   }
@@ -134,7 +136,7 @@ export class ProfilesService {
 
   async selectProfile(id: string): Promise<void> {
     const profile = this.getProfiles().find((p) => p.id === id);
-    if (profile === undefined) throw new Error("Profile not found");
+    if (profile === undefined) throw new Error(this.i18n.t("profiles.error.profileNotFound"));
     await this.verifyProfile(profile);
     this.settingManager.set("profile.selected", id);
     this.profileSelectedChangedBehaviorSubject.next(profile);
@@ -145,7 +147,7 @@ export class ProfilesService {
       const fileProfile = profile as FileProfile;
       const exists = await invoke<boolean>("file_exists", { path: fileProfile.path });
       if (!exists) {
-        throw new Error("File not found");
+        throw new Error(this.i18n.t("profiles.error.fileNotFound"));
       }
       const content = await invoke<string>("read_text_file", { path: fileProfile.path });
       try {

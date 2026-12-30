@@ -1,44 +1,44 @@
 <!-- Add / Update Local File Profile -->
 <app-modal
   [open]="isLocalFileModalVisible()"
-  [title]="(isEditing() ? 'Update' : 'Add') + ' local profile'"
-  subtitle="Import a local sing-box JSON configuration file"
-  [okText]="isEditing() ? 'Update' : 'Add'"
-  cancelText="Cancel"
+  [title]="(isEditing() ? 'profiles.modal.localUpdateTitle' : 'profiles.modal.localAddTitle') | t"
+  [subtitle]="'profiles.modal.localSubtitle' | t"
+  [okText]="(isEditing() ? 'common.update' : 'common.add') | t"
+  [cancelText]="'common.cancel' | t"
   [okLoading]="isLocalFileModalOKLoadding()"
   (confirmed)="submitLocalFileProfile()"
   (cancelled)="cancelLocalFileProfile()"
 >
   <form class="aether-form" [formGroup]="localFileProfileForm" (ngSubmit)="submitLocalFileProfile()">
     <div class="form-field">
-      <label class="form-label" for="local-name">Name<span class="req">*</span></label>
+      <label class="form-label" for="local-name">{{ "profiles.form.name" | t }}<span class="req">*</span></label>
       <input
         id="local-name"
         type="text"
         class="field-input"
         [class.invalid]="isFieldInvalid(localFileProfileForm, 'name')"
         formControlName="name"
-        placeholder="My profile"
+        [placeholder]="'profiles.form.localNamePlaceholder' | t"
       />
       @if (isFieldPending(localFileProfileForm, "name")) {
-        <div class="field-tip">Validating...</div>
+        <div class="field-tip">{{ "profiles.form.validating" | t }}</div>
       } @else if (isFieldInvalid(localFileProfileForm, "name")) {
         <div class="field-tip error">{{ getNameError(localFileProfileForm) }}</div>
       }
     </div>
 
     <div class="form-field">
-      <label class="form-label" for="local-path">Path<span class="req">*</span></label>
+      <label class="form-label" for="local-path">{{ "profiles.form.path" | t }}<span class="req">*</span></label>
       <input
         id="local-path"
         type="text"
         class="field-input"
         [class.invalid]="isFieldInvalid(localFileProfileForm, 'path')"
         formControlName="path"
-        placeholder="/path/to/config.json"
+        [placeholder]="'profiles.form.pathPlaceholder' | t"
       />
       @if (isFieldInvalid(localFileProfileForm, "path")) {
-        <div class="field-tip error">Please provide a valid file path</div>
+        <div class="field-tip error">{{ "profiles.form.errorPathRequired" | t }}</div>
       }
     </div>
   </form>
@@ -47,69 +47,87 @@
 <!-- Add / Update Remote File Profile -->
 <app-modal
   [open]="isRemoteFileModalVisible()"
-  [title]="(isEditing() ? 'Update' : 'Add') + ' remote profile'"
-  subtitle="Download and sync a sing-box configuration from a URL"
-  [okText]="isEditing() ? 'Update' : 'Add'"
-  cancelText="Cancel"
+  [title]="(isEditing() ? 'profiles.modal.remoteUpdateTitle' : 'profiles.modal.remoteAddTitle') | t"
+  [subtitle]="'profiles.modal.remoteSubtitle' | t"
+  [okText]="(isEditing() ? 'common.update' : 'common.add') | t"
+  [cancelText]="'common.cancel' | t"
   [okLoading]="isRemoteFileModalOKLoadding()"
   (confirmed)="submitRemoteFileProfile()"
   (cancelled)="isRemoteFileModalVisible.set(false)"
 >
   <form class="aether-form" [formGroup]="remoteFileProfileForm" (ngSubmit)="submitRemoteFileProfile()">
     <div class="form-field">
-      <label class="form-label" for="remote-name">Name<span class="req">*</span></label>
+      <label class="form-label" for="remote-name">{{ "profiles.form.name" | t }}<span class="req">*</span></label>
       <input
         id="remote-name"
         type="text"
         class="field-input"
         [class.invalid]="isFieldInvalid(remoteFileProfileForm, 'name')"
         formControlName="name"
-        placeholder="Subscription name"
+        [placeholder]="'profiles.form.remoteNamePlaceholder' | t"
       />
       @if (isFieldPending(remoteFileProfileForm, "name")) {
-        <div class="field-tip">Validating...</div>
+        <div class="field-tip">{{ "profiles.form.validating" | t }}</div>
       } @else if (isFieldInvalid(remoteFileProfileForm, "name")) {
         <div class="field-tip error">{{ getNameError(remoteFileProfileForm) }}</div>
       }
     </div>
 
     <div class="form-field">
-      <label class="form-label" for="remote-url">URL<span class="req">*</span></label>
+      <label class="form-label" for="remote-url">{{ "profiles.form.url" | t }}<span class="req">*</span></label>
       <input
         id="remote-url"
         type="url"
         class="field-input"
         [class.invalid]="isFieldInvalid(remoteFileProfileForm, 'url')"
         formControlName="url"
-        placeholder="https://example.com/config.json"
+        [placeholder]="'profiles.form.urlPlaceholder' | t"
       />
       @if (isFieldInvalid(remoteFileProfileForm, "url")) {
-        <div class="field-tip error">Please enter a valid http(s) URL</div>
+        <div class="field-tip error">{{ "profiles.form.errorUrlInvalid" | t }}</div>
       }
     </div>
 
     <div class="form-field">
-      <label class="form-label" for="remote-auth">Authorization<span class="req">*</span></label>
+      <label class="form-label" for="remote-auth">{{ "profiles.form.authorization" | t }}<span class="req">*</span></label>
       <select id="remote-auth" class="field-select" formControlName="authorization">
-        <option value="none">None</option>
-        <option value="basic">Basic</option>
-        <option value="bearer">Bearer</option>
+        <option value="none">{{ "profiles.form.authNone" | t }}</option>
+        <option value="basic">{{ "profiles.form.authBasic" | t }}</option>
+        <option value="bearer">{{ "profiles.form.authBearer" | t }}</option>
       </select>
     </div>
 
     <div class="form-field" [class.hidden]="remoteAuthorization() !== 'basic'">
-      <label class="form-label" for="remote-username">Username</label>
-      <input id="remote-username" type="text" class="field-input" formControlName="username" placeholder="Username" />
+      <label class="form-label" for="remote-username">{{ "profiles.form.username" | t }}</label>
+      <input
+        id="remote-username"
+        type="text"
+        class="field-input"
+        formControlName="username"
+        [placeholder]="'profiles.form.username' | t"
+      />
     </div>
 
     <div class="form-field" [class.hidden]="remoteAuthorization() !== 'basic'">
-      <label class="form-label" for="remote-password">Password</label>
-      <input id="remote-password" type="password" class="field-input" formControlName="password" placeholder="Password" />
+      <label class="form-label" for="remote-password">{{ "profiles.form.password" | t }}</label>
+      <input
+        id="remote-password"
+        type="password"
+        class="field-input"
+        formControlName="password"
+        [placeholder]="'profiles.form.password' | t"
+      />
     </div>
 
     <div class="form-field" [class.hidden]="remoteAuthorization() !== 'bearer'">
-      <label class="form-label" for="remote-token">Token</label>
-      <input id="remote-token" type="text" class="field-input" formControlName="token" placeholder="Bearer token" />
+      <label class="form-label" for="remote-token">{{ "profiles.form.token" | t }}</label>
+      <input
+        id="remote-token"
+        type="text"
+        class="field-input"
+        formControlName="token"
+        [placeholder]="'profiles.form.tokenPlaceholder' | t"
+      />
     </div>
   </form>
 </app-modal>
@@ -117,36 +135,36 @@
 <!-- Add / Update Remote Connection Profile -->
 <app-modal
   [open]="isRemoteConnectionModalVisible()"
-  [title]="(isEditing() ? 'Update' : 'Add') + ' remote connection'"
-  subtitle="Connect to a remote sing-box API instance"
-  [okText]="isEditing() ? 'Update' : 'Add'"
-  cancelText="Cancel"
+  [title]="(isEditing() ? 'profiles.modal.connectionUpdateTitle' : 'profiles.modal.connectionAddTitle') | t"
+  [subtitle]="'profiles.modal.connectionSubtitle' | t"
+  [okText]="(isEditing() ? 'common.update' : 'common.add') | t"
+  [cancelText]="'common.cancel' | t"
   [okLoading]="isRemoteConnectionModalOKLoadding()"
   (confirmed)="submitRemoteConnectionProfile()"
   (cancelled)="isRemoteConnectionModalVisible.set(false)"
 >
   <form class="aether-form" [formGroup]="remoteConnectionProfileForm" (ngSubmit)="submitRemoteConnectionProfile()">
     <div class="form-field">
-      <label class="form-label" for="conn-name">Name<span class="req">*</span></label>
+      <label class="form-label" for="conn-name">{{ "profiles.form.name" | t }}<span class="req">*</span></label>
       <input
         id="conn-name"
         type="text"
         class="field-input"
         [class.invalid]="isFieldInvalid(remoteConnectionProfileForm, 'name')"
         formControlName="name"
-        placeholder="Remote node"
+        [placeholder]="'profiles.form.connectionNamePlaceholder' | t"
       />
       @if (isFieldPending(remoteConnectionProfileForm, "name")) {
-        <div class="field-tip">Validating...</div>
+        <div class="field-tip">{{ "profiles.form.validating" | t }}</div>
       } @else if (isFieldInvalid(remoteConnectionProfileForm, "name")) {
         <div class="field-tip error">{{ getNameError(remoteConnectionProfileForm) }}</div>
       }
     </div>
 
     <div class="form-field">
-      <label class="form-label" for="conn-host">Host<span class="req">*</span></label>
+      <label class="form-label" for="conn-host">{{ "profiles.form.host" | t }}<span class="req">*</span></label>
       <div class="input-group">
-        <select class="field-select" formControlName="schema" aria-label="Protocol">
+        <select class="field-select" formControlName="schema" [attr.aria-label]="'profiles.form.protocol' | t">
           <option value="http://">http://</option>
           <option value="https://">https://</option>
         </select>
@@ -160,12 +178,12 @@
         />
       </div>
       @if (isFieldInvalid(remoteConnectionProfileForm, "host")) {
-        <div class="field-tip error">Please enter a host address</div>
+        <div class="field-tip error">{{ "profiles.form.errorHostRequired" | t }}</div>
       }
     </div>
 
     <div class="form-field">
-      <label class="form-label" for="conn-port">Port<span class="req">*</span></label>
+      <label class="form-label" for="conn-port">{{ "profiles.form.port" | t }}<span class="req">*</span></label>
       <input
         id="conn-port"
         type="number"
@@ -178,22 +196,22 @@
         placeholder="9090"
       />
       @if (isFieldInvalid(remoteConnectionProfileForm, "port")) {
-        <div class="field-tip error">Please enter a port between 1 and 65535</div>
+        <div class="field-tip error">{{ "profiles.form.errorPortRange" | t }}</div>
       }
     </div>
 
     <div class="form-field">
-      <label class="form-label" for="conn-auth">Authorization<span class="req">*</span></label>
+      <label class="form-label" for="conn-auth">{{ "profiles.form.authorization" | t }}<span class="req">*</span></label>
       <input
         id="conn-auth"
         type="text"
         class="field-input"
         [class.invalid]="isFieldInvalid(remoteConnectionProfileForm, 'authorization')"
         formControlName="authorization"
-        placeholder="Secret token"
+        [placeholder]="'profiles.form.secretTokenPlaceholder' | t"
       />
       @if (isFieldInvalid(remoteConnectionProfileForm, "authorization")) {
-        <div class="field-tip error">Please enter an authorization token</div>
+        <div class="field-tip error">{{ "profiles.form.errorAuthRequired" | t }}</div>
       }
     </div>
   </form>
