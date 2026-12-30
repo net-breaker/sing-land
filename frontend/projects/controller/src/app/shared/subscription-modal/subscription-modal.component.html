@@ -1,0 +1,117 @@
+<app-modal
+  [open]="open()"
+  [title]="modalTitle()"
+  [subtitle]="subtitle()"
+  [okText]="okText()"
+  [cancelText]="'common.cancel' | t"
+  [okLoading]="submitting()"
+  width="460px"
+  (confirmed)="onConfirm()"
+  (cancelled)="onCancel()"
+>
+  <form class="aether-form sub-form" (submit)="onFormSubmit($event)">
+    @if (submitError(); as err) {
+      <div class="sub-error-banner" role="alert">{{ err }}</div>
+    }
+
+    <div class="form-field">
+      <label class="form-label" for="sub-url-input">
+        {{ "profiles.subscription.urlLabel" | t }}<span class="req">*</span>
+      </label>
+      <input
+        #urlInput
+        id="sub-url-input"
+        type="url"
+        class="field-input"
+        [class.invalid]="touched() && urlError() !== null"
+        [value]="urlValue()"
+        [disabled]="submitting()"
+        [placeholder]="'profiles.subscription.urlPlaceholder' | t"
+        (input)="onUrlInput($event)"
+      />
+      @if (touched() && urlError(); as err) {
+        <div class="field-tip error">{{ err }}</div>
+      }
+    </div>
+
+    <div class="form-field">
+      <label class="form-label" for="sub-name-input">
+        {{ "profiles.form.name" | t }}
+        @if (mode() === "edit") {
+          <span class="req">*</span>
+        }
+      </label>
+      <input
+        id="sub-name-input"
+        type="text"
+        class="field-input"
+        [class.invalid]="touched() && nameError() !== null"
+        [value]="nameValue()"
+        [disabled]="submitting()"
+        [placeholder]="(mode() === 'edit' ? 'profiles.form.namePlaceholder' : 'profiles.subscription.namePlaceholderOptional') | t"
+        (input)="onNameInput($event)"
+      />
+      @if (touched() && nameError(); as err) {
+        <div class="field-tip error">{{ err }}</div>
+      }
+    </div>
+
+    <div class="sub-toggle-row">
+      <div class="sub-toggle-info">
+        <label class="form-label" for="sub-auto-update">
+          {{ "profiles.subscription.autoUpdateLabel" | t }}
+        </label>
+        <span class="sub-toggle-hint">{{ "profiles.subscription.autoUpdateHint" | t }}</span>
+      </div>
+      <label class="toggle-switch">
+        <input
+          id="sub-auto-update"
+          type="checkbox"
+          [checked]="autoUpdateValue()"
+          [disabled]="submitting()"
+          (change)="onAutoUpdateChange($event)"
+        />
+        <span class="toggle-track"></span>
+      </label>
+    </div>
+
+    @if (autoUpdateValue()) {
+      <div class="form-field">
+        <label class="form-label" for="sub-interval-input">
+          {{ "profiles.subscription.intervalLabel" | t }}
+        </label>
+        <div class="interval-row">
+          <div class="interval-presets">
+            @for (hours of intervalPresets; track hours) {
+              <button
+                type="button"
+                class="preset-chip"
+                [class.active]="parsedIntervalHours() === hours"
+                [disabled]="submitting()"
+                (click)="selectPreset(hours)"
+              >
+                {{ hours }}h
+              </button>
+            }
+          </div>
+          <div class="interval-custom">
+            <input
+              id="sub-interval-input"
+              type="text"
+              inputmode="numeric"
+              class="field-input interval-input"
+              [class.invalid]="touched() && intervalError() !== null"
+              [value]="intervalHoursValue()"
+              [disabled]="submitting()"
+              (input)="onIntervalInput($event)"
+            />
+            <span class="interval-unit">{{ "profiles.subscription.hoursUnit" | t }}</span>
+          </div>
+        </div>
+        @if (touched() && intervalError(); as err) {
+          <div class="field-tip error">{{ err }}</div>
+        }
+      </div>
+    }
+  </form>
+</app-modal>

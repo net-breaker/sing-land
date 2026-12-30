@@ -18,11 +18,23 @@ import { Profile, ProfilesService } from "src/app/core/service/profiles.service"
 import { DurationTimePipe } from "src/app/pipe/duration-time.pipe";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
+import {
+  SubscriptionModalComponent,
+  SubscriptionModalResult
+} from "src/app/shared/subscription-modal/subscription-modal.component";
+import { formatTrafficBytes } from "src/app/shared/utils/traffic-format.util";
 import { UiTooltipDirective } from "@singland/shared";
 
 @Component({
   selector: "app-home-profiles-card",
-  imports: [DurationTimePipe, UiIconComponent, UiModalComponent, UiTooltipDirective, TranslatePipe],
+  imports: [
+    DurationTimePipe,
+    UiIconComponent,
+    UiModalComponent,
+    SubscriptionModalComponent,
+    UiTooltipDirective,
+    TranslatePipe
+  ],
   templateUrl: "./home-profiles-card.component.html",
   styleUrls: ["./home-profiles-card.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -66,6 +78,12 @@ export class HomeProfilesCardComponent {
   readonly deleteTarget = signal<Profile | null>(null);
   readonly deleting = signal(false);
 
+  readonly subscriptionModalOpen = signal(false);
+  readonly subscriptionModalMode = signal<"create" | "edit">("create");
+  readonly subscriptionEditTarget = signal<Profile | null>(null);
+  readonly subscriptionSubmitting = signal(false);
+  readonly subscriptionError = signal<string | null>(null);
+
   constructor() {
     effect(() => {
       const target = this.renameTarget();
@@ -86,7 +104,108 @@ export class HomeProfilesCardComponent {
   }
 
   profileTimestamp(profile: Profile): number {
-    return profile.updateTimestamp ? profile.updateTimestamp : profile.createTimestamp;
+    return profile.lastUpdatedAt ?? profile.updateTimestamp ?? profile.createTimestamp;
+  }
+
+  isUpdating(profile: Profile): boolean {
+    return this.profilesService.isUpdating(profile.id);
+  }
+
+  formatTrafficUsage(profile: Profile): string | null {
+    const info = profile.subscriptionUserinfo;
+    if (!info) return null;
+    const used = (info.upload ?? 0) + (info.download ?? 0);
+    if (info.total && info.total > 0) {
+      return `${formatTrafficBytes(used)} / ${formatTrafficBytes(info.total)}`;
+    }
+    if (used > 0) {
+      return formatTrafficBytes(used);
+    }
+    return null;
+  }
+
+  formatExpireDate(profile: Profile): string | null {
+    const expire = profile.subscriptionUserinfo?.expire;
+    if (!expire || expire <= 0) return null;
+    const ms = expire < 1e12 ? expire * 1000 : expire;
+    const date = new Date(ms);
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toISOString().slice(0, 10);
+  }
+
+  openAddSubscription(): void {
+    this.subscriptionEditTarget.set(null);
+    this.subscriptionModalMode.set("create");
+    this.subscriptionError.set(null);
+    this.subscriptionModalOpen.set(true);
+  }
+
+  onOpenEditSubscription(event: MouseEvent, profile: Profile): void {
+    event.stopPropagation();
+    this.subscriptionEditTarget.set(profile);
+    this.subscriptionModalMode.set("edit");
+    this.subscriptionError.set(null);
+    this.subscriptionModalOpen.set(true);
+  }
+
+  cancelSubscriptionModal(): void {
+    if (!this.subscriptionSubmitting()) {
+      this.subscriptionModalOpen.set(false);
+      this.subscriptionError.set(null);
+    }
+  }
+
+  async onSubscriptionSubmitted(result: SubscriptionModalResult): Promise<void> {
+    if (this.subscriptionModalMode() === "edit") {
+      const target = this.subscriptionEditTarget();
+      if (!target) return;
+      this.profilesService.editRemoteProfileSettings(target.id, {
+        name: result.name,
+        url: result.url,
+        autoUpdate: result.autoUpdate,
+        updateIntervalHours: result.updateIntervalHours
+      });
+      this.subscriptionModalOpen.set(false);
+      return;
+    }
+
+    this.subscriptionSubmitting.set(true);
+    this.subscriptionError.set(null);
+    try {
+      const created = await this.profilesService.addRemoteProfile({
+        url: result.url,
+        name: result.name || undefined,
+        autoUpdate: result.autoUpdate,
+        updateIntervalHours: result.updateIntervalHours
+      });
+      this.subscriptionModalOpen.set(false);
+      await this.notificationProvider.notification(
+        this.i18n.t("profiles.subscription.importSuccessTitle"),
+        created.name
+      );
+    } catch (err: unknown) {
+      this.subscriptionError.set(err instanceof Error ? err.message : String(err));
+    } finally {
+      this.subscriptionSubmitting.set(false);
+    }
+  }
+
+  async onRefreshSubscription(event: MouseEvent, profile: Profile): Promise<void> {
+    event.stopPropagation();
+    if (this.isUpdating(profile)) return;
+    try {
+      await this.profilesService.updateRemoteProfile(profile.id);
+      await this.notificationProvider.notification(
+        this.i18n.t("profiles.subscription.updateSuccessTitle"),
+        profile.name
+      );
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      await this.notificationProvider.notification(
+        this.i18n.t("profiles.subscription.updateFailedTitle"),
+        message
+      );
+    }
   }
 
   async selectProfile(profile: Profile): Promise<void> {

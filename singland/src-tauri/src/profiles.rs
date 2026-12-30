@@ -43,7 +43,7 @@ fn canonicalize_allowed_dir(allowed_dir: &Path) -> Result<PathBuf, String> {
 /// Validates that `raw_path` resolves strictly inside `allowed_dir` (preventing path traversal and
 /// symlink escape). When `allow_nonexistent` is true, the parent directory must exist inside
 /// `allowed_dir` and the final path component must be a normal file name.
-fn resolve_profile_path(
+pub(crate) fn resolve_profile_path(
     raw_path: &str,
     allowed_dir: &Path,
     allow_nonexistent: bool,
@@ -85,7 +85,7 @@ fn resolve_profile_path(
     Ok(canonical_parent.join(file_name))
 }
 
-fn write_file_atomic(target: &Path, content: &str) -> Result<(), String> {
+pub(crate) fn write_file_atomic(target: &Path, content: &str) -> Result<(), String> {
     let parent = target
         .parent()
         .ok_or_else(|| "Target path has no parent directory".to_string())?;

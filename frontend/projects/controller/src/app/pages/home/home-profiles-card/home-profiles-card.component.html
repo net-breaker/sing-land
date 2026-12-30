@@ -5,10 +5,16 @@
       <span class="status-pill muted count-pill">{{ profiles().length }}</span>
     </div>
 
-    <button type="button" class="btn btn-sm btn-primary" (click)="addProfile.emit()">
-      <app-icon name="plus" [size]="14" />
-      <span>{{ "profiles.actions.add" | t }}</span>
-    </button>
+    <div class="section-actions">
+      <button type="button" class="btn btn-sm btn-ghost" (click)="openAddSubscription()">
+        <app-icon name="download" [size]="14" />
+        <span>{{ "profiles.subscription.addAction" | t }}</span>
+      </button>
+      <button type="button" class="btn btn-sm btn-primary" (click)="addProfile.emit()">
+        <app-icon name="plus" [size]="14" />
+        <span>{{ "profiles.actions.add" | t }}</span>
+      </button>
+    </div>
   </div>
 
   <div class="profiles-card aether-card">
@@ -19,10 +25,16 @@
         </div>
         <div class="empty-title">{{ "profiles.empty.title" | t }}</div>
         <div class="empty-hint">{{ "profiles.empty.hint" | t }}</div>
-        <button type="button" class="btn btn-sm btn-primary empty-btn" (click)="addProfile.emit()">
-          <app-icon name="plus" [size]="14" />
-          <span>{{ "profiles.empty.add" | t }}</span>
-        </button>
+        <div class="empty-actions">
+          <button type="button" class="btn btn-sm btn-primary empty-btn" (click)="addProfile.emit()">
+            <app-icon name="plus" [size]="14" />
+            <span>{{ "profiles.empty.add" | t }}</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-ghost empty-btn" (click)="openAddSubscription()">
+            <app-icon name="download" [size]="14" />
+            <span>{{ "profiles.subscription.addAction" | t }}</span>
+          </button>
+        </div>
       </div>
     } @else {
       <div class="profiles-list" role="listbox" [attr.aria-label]="'home.profiles.title' | t">
@@ -59,14 +71,62 @@
                 >
                   {{ profile.name }}
                 </span>
+                @if (profile.type === "remote") {
+                  <span
+                    class="status-pill info remote-pill"
+                    [appTooltip]="profile.url ?? ''"
+                  >
+                    {{ "profiles.subscription.badge" | t }}
+                  </span>
+                }
+                @if (profile.lastUpdateError) {
+                  <span
+                    class="row-error-icon"
+                    [appTooltip]="profile.lastUpdateError"
+                  >
+                    <app-icon name="warning" [size]="13" />
+                  </span>
+                }
                 @if (isSelected(profile)) {
                   <span class="status-pill good active-pill">{{ "profiles.item.active" | t }}</span>
                 }
               </div>
-              <div class="row-meta">{{ profileTimestamp(profile) | durationTime }}</div>
+              <div class="row-meta">
+                <span>{{ profileTimestamp(profile) | durationTime }}</span>
+                @if (formatTrafficUsage(profile); as traffic) {
+                  <span class="meta-sep">·</span>
+                  <span>{{ traffic }}</span>
+                }
+                @if (formatExpireDate(profile); as expireDate) {
+                  <span class="meta-sep">·</span>
+                  <span>{{ "profiles.subscription.expireLabel" | t: { date: expireDate } }}</span>
+                }
+              </div>
             </div>
 
             <div class="row-actions">
+              @if (profile.type === "remote") {
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-icon row-action-btn"
+                  [class.is-spinning]="isUpdating(profile)"
+                  [disabled]="isUpdating(profile)"
+                  [appTooltip]="'profiles.subscription.updateNow' | t"
+                  [attr.aria-label]="'profiles.subscription.updateNow' | t"
+                  (click)="onRefreshSubscription($event, profile)"
+                >
+                  <app-icon name="refresh" [size]="14" />
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-icon row-action-btn"
+                  [appTooltip]="'profiles.subscription.editSettings' | t"
+                  [attr.aria-label]="'profiles.subscription.editSettings' | t"
+                  (click)="onOpenEditSubscription($event, profile)"
+                >
+                  <app-icon name="sliders" [size]="14" />
+                </button>
+              }
               <button
                 type="button"
                 class="btn btn-ghost btn-icon row-action-btn"
@@ -76,15 +136,17 @@
               >
                 <app-icon name="code" [size]="14" />
               </button>
-              <button
-                type="button"
-                class="btn btn-ghost btn-icon row-action-btn"
-                [appTooltip]="'profiles.menu.rename' | t"
-                [attr.aria-label]="'profiles.menu.rename' | t"
-                (click)="onOpenRename($event, profile)"
-              >
-                <app-icon name="edit" [size]="14" />
-              </button>
+              @if (profile.type !== "remote") {
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-icon row-action-btn"
+                  [appTooltip]="'profiles.menu.rename' | t"
+                  [attr.aria-label]="'profiles.menu.rename' | t"
+                  (click)="onOpenRename($event, profile)"
+                >
+                  <app-icon name="edit" [size]="14" />
+                </button>
+              }
               <button
                 type="button"
                 class="btn btn-ghost btn-icon row-action-btn row-action-danger"
@@ -150,3 +212,17 @@
     {{ "profiles.deleteModal.confirmPrefix" | t }}<strong>{{ deleteTarget()?.name }}</strong>{{ "profiles.deleteModal.confirmSuffix" | t }}
   </p>
 </app-modal>
+
+<app-subscription-modal
+  [open]="subscriptionModalOpen()"
+  [mode]="subscriptionModalMode()"
+  [initialUrl]="subscriptionEditTarget()?.url ?? ''"
+  [initialName]="subscriptionEditTarget()?.name ?? ''"
+  [initialAutoUpdate]="subscriptionEditTarget()?.autoUpdate ?? true"
+  [initialIntervalHours]="subscriptionEditTarget()?.updateIntervalHours ?? 24"
+  [profileId]="subscriptionEditTarget()?.id ?? null"
+  [submitting]="subscriptionSubmitting()"
+  [submitError]="subscriptionError()"
+  (submitted)="onSubscriptionSubmitted($event)"
+  (cancelled)="cancelSubscriptionModal()"
+/>

@@ -1,6 +1,7 @@
 mod autostart;
 mod config;
 mod connections;
+mod deep_link;
 mod editor;
 mod endpoints;
 mod i18n;
@@ -12,6 +13,7 @@ mod proxy_settings;
 mod rules;
 mod settings;
 mod singbox;
+mod subscriptions;
 mod system_proxy;
 mod tray;
 mod updater;
@@ -30,6 +32,19 @@ use updater::UpdaterManager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            let urls: Vec<String> = argv
+                .into_iter()
+                .skip(1)
+                .filter(|arg| arg.starts_with("singland://"))
+                .collect();
+            if urls.is_empty() {
+                deep_link::focus_main_window(app);
+            } else {
+                deep_link::handle_urls(app, urls);
+            }
+        }))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_filter(|label| label == "main")
@@ -73,9 +88,11 @@ pub fn run() {
             app.manage(ProfileWatcherState(std::sync::Mutex::new(Some(
                 profile_watcher,
             ))));
+            app.manage(deep_link::PendingDeepLinkState::default());
 
             window::setup_main_window(app.handle())?;
             tray::setup_tray(app.handle())?;
+            deep_link::setup_deep_link(app);
             updater::spawn_background_checker(app.handle().clone());
 
             Ok(())
@@ -124,6 +141,8 @@ pub fn run() {
             profiles::write_text_file,
             profiles::delete_file,
             profiles::copy_profile_file,
+            subscriptions::fetch_remote_profile,
+            deep_link::take_pending_deep_links,
             editor::open_editor,
             editor::get_editor_file_path,
             editor::watch_editor_file,

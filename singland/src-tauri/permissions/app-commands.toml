@@ -61,6 +61,8 @@ commands.allow = [
   "write_text_file",
   "delete_file",
   "copy_profile_file",
+  "fetch_remote_profile",
+  "take_pending_deep_links",
   "open_editor",
   "get_editor_file_path",
   "watch_editor_file",

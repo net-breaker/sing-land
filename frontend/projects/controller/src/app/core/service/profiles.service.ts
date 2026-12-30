@@ -1,12 +1,41 @@
-import { Injectable, OnDestroy } from "@angular/core";
+import { Injectable, OnDestroy, signal } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
-import { BehaviorSubject, Subject, Subscription, interval } from "rxjs";
+import { BehaviorSubject, Subject, Subscription, interval, timer } from "rxjs";
 import { I18nService } from "../i18n/i18n.service";
 import { getLogger } from "../infrastructure/logger.infrastructure";
 import { ConfigManager } from "../manager/config.manager";
 import { SettingManager } from "../manager/setting.manager";
 import { NotificationProvider } from "../provider/notification.provider";
+
+export interface SubscriptionUserinfo {
+  upload?: number;
+  download?: number;
+  total?: number;
+  expire?: number;
+}
+
+export interface RemoteProfileFetchResult {
+  path: string;
+  suggestedName?: string | null;
+  updateIntervalHours?: number | null;
+  userinfo?: SubscriptionUserinfo | null;
+  updatedAt: number;
+}
+
+export interface AddRemoteProfileInput {
+  url: string;
+  name?: string;
+  autoUpdate: boolean;
+  updateIntervalHours: number;
+}
+
+export interface EditRemoteProfileInput {
+  name: string;
+  url: string;
+  autoUpdate: boolean;
+  updateIntervalHours: number;
+}
 
 export interface Profile {
   /**
@@ -18,10 +47,32 @@ export interface Profile {
    * unique
    */
   name: string;
-  type: "file";
+  type: "file" | "remote";
   path: string;
+  url?: string;
+  autoUpdate?: boolean;
+  updateIntervalHours?: number;
+  lastUpdatedAt?: number;
+  lastUpdateError?: string | null;
+  subscriptionUserinfo?: SubscriptionUserinfo;
   createTimestamp: number;
   updateTimestamp?: number;
+}
+
+function deriveNameFromUrl(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    if (segments.length > 0) {
+      const last = decodeURIComponent(segments[segments.length - 1]);
+      const stripped = stripFileExtension(last);
+      if (stripped) return stripped;
+    }
+    if (parsed.hostname) return parsed.hostname;
+  } catch {
+    // fallback below
+  }
+  return "subscription";
 }
 
 function getBaseName(filePath: string): string {
@@ -55,6 +106,9 @@ export class ProfilesService implements OnDestroy {
   private destroyed = false;
   private unlistenFileChanged?: UnlistenFn;
   private refreshSub?: Subscription;
+  private autoUpdateSub?: Subscription;
+
+  readonly updatingIds = signal<ReadonlySet<string>>(new Set());
 
   constructor(
     private notificationProvider: NotificationProvider,
@@ -67,6 +121,8 @@ export class ProfilesService implements OnDestroy {
     this.destroyed = true;
     this.refreshSub?.unsubscribe();
     this.refreshSub = undefined;
+    this.autoUpdateSub?.unsubscribe();
+    this.autoUpdateSub = undefined;
     this.unlistenFileChanged?.();
     this.unlistenFileChanged = undefined;
   }
@@ -84,6 +140,45 @@ export class ProfilesService implements OnDestroy {
       // repeat every 1 minute
       this.profilesBehaviorSubject.next(this.getProfiles());
     });
+    this.autoUpdateSub = timer(10000, 5 * 60 * 1000).subscribe(() => {
+      void this.checkDueRemoteProfiles();
+    });
+  }
+
+  isUpdating(id: string): boolean {
+    return this.updatingIds().has(id);
+  }
+
+  private setUpdating(id: string, active: boolean): void {
+    const next = new Set(this.updatingIds());
+    if (active) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+    this.updatingIds.set(next);
+  }
+
+  private async checkDueRemoteProfiles(): Promise<void> {
+    if (this.destroyed) return;
+    const now = Date.now();
+    const due = this.getProfiles().filter((profile) => {
+      if (profile.type !== "remote" || !profile.autoUpdate || !profile.url) return false;
+      if (this.isUpdating(profile.id)) return false;
+      const intervalMs = Math.max(1, profile.updateIntervalHours ?? 24) * 3600 * 1000;
+      const last = profile.lastUpdatedAt ?? profile.createTimestamp;
+      return now - last >= intervalMs;
+    });
+
+    for (const profile of due) {
+      if (this.destroyed) return;
+      try {
+        await this.updateRemoteProfile(profile.id);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        this.logger.warn("Auto update remote profile failed", profile.name, message);
+      }
+    }
   }
 
   private async hotReloadFileProfileWhenChanged(): Promise<void> {
@@ -193,6 +288,105 @@ export class ProfilesService implements OnDestroy {
   addProfile(profile: Profile): void {
     const profiles = this.getProfiles();
     profiles.push(profile);
+    this.settingManager.set("profile.all", profiles);
+    this.profilesBehaviorSubject.next(profiles);
+  }
+
+  async addRemoteProfile(input: AddRemoteProfileInput): Promise<Profile> {
+    const trimmedUrl = input.url.trim();
+    const result = await invoke<RemoteProfileFetchResult>("fetch_remote_profile", {
+      url: trimmedUrl,
+      existingPath: null
+    });
+
+    const rawName =
+      input.name?.trim() ||
+      result.suggestedName?.trim() ||
+      deriveNameFromUrl(trimmedUrl);
+    const intervalHours = Math.min(
+      720,
+      Math.max(1, Math.round(input.updateIntervalHours || result.updateIntervalHours || 24))
+    );
+
+    const profile: Profile = {
+      id: crypto.randomUUID().replace(/-/g, ""),
+      type: "remote",
+      name: this.buildUniqueProfileName(rawName),
+      path: result.path,
+      url: trimmedUrl,
+      autoUpdate: input.autoUpdate,
+      updateIntervalHours: intervalHours,
+      lastUpdatedAt: result.updatedAt,
+      lastUpdateError: null,
+      subscriptionUserinfo: result.userinfo ?? undefined,
+      createTimestamp: result.updatedAt,
+      updateTimestamp: result.updatedAt
+    };
+
+    this.addProfile(profile);
+    return profile;
+  }
+
+  async updateRemoteProfile(id: string): Promise<Profile> {
+    const profile = this.getProfiles().find((p) => p.id === id);
+    if (!profile) {
+      throw new Error(this.i18n.t("profiles.error.profileNotFound"));
+    }
+    if (profile.type !== "remote" || !profile.url) {
+      throw new Error(this.i18n.t("profiles.subscription.errorInvalidUrl"));
+    }
+    if (this.isUpdating(id)) {
+      return profile;
+    }
+
+    this.setUpdating(id, true);
+    try {
+      const result = await invoke<RemoteProfileFetchResult>("fetch_remote_profile", {
+        url: profile.url,
+        existingPath: profile.path
+      });
+      const current = this.getProfiles().find((p) => p.id === id) ?? profile;
+      const updated: Profile = {
+        ...current,
+        path: result.path,
+        lastUpdatedAt: result.updatedAt,
+        updateTimestamp: result.updatedAt,
+        lastUpdateError: null,
+        subscriptionUserinfo: result.userinfo ?? current.subscriptionUserinfo
+      };
+      this.updateProfile(updated);
+      return updated;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      const current = this.getProfiles().find((p) => p.id === id);
+      if (current) {
+        this.updateProfile({
+          ...current,
+          lastUpdateError: message
+        });
+      }
+      throw new Error(message);
+    } finally {
+      this.setUpdating(id, false);
+    }
+  }
+
+  editRemoteProfileSettings(id: string, patch: EditRemoteProfileInput): void {
+    const profiles = this.getProfiles();
+    const index = profiles.findIndex((p) => p.id === id);
+    if (index === -1) return;
+    const trimmedName = patch.name.trim();
+    const trimmedUrl = patch.url.trim();
+    if (!trimmedName || !trimmedUrl) return;
+    const intervalHours = Math.min(720, Math.max(1, Math.round(patch.updateIntervalHours || 24)));
+    profiles[index] = {
+      ...profiles[index],
+      name: trimmedName,
+      url: trimmedUrl,
+      autoUpdate: patch.autoUpdate,
+      updateIntervalHours: intervalHours,
+      updateTimestamp: Date.now()
+    };
     this.settingManager.set("profile.all", profiles);
     this.profilesBehaviorSubject.next(profiles);
   }

@@ -27,6 +27,7 @@
     "notification:default",
     "os:default",
     "window-state:default",
+    "deep-link:default",
     "allow-controller-commands"
   ]
 }

@@ -166,4 +166,18 @@
   </div>
 
   <app-update-modal />
+
+  <app-subscription-modal
+    [open]="currentDeepLink() !== null"
+    mode="create"
+    [subtitle]="'profiles.subscription.deepLinkSubtitle' | t"
+    [initialUrl]="currentDeepLink()?.url ?? ''"
+    [initialName]="currentDeepLink()?.name ?? ''"
+    [initialAutoUpdate]="true"
+    [initialIntervalHours]="24"
+    [submitting]="deepLinkSubmitting()"
+    [submitError]="deepLinkError()"
+    (submitted)="onDeepLinkSubmitted($event)"
+    (cancelled)="onDeepLinkCancelled()"
+  />
 </div>

@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { I18nService } from "./core/i18n/i18n.service";
 import { TranslatePipe } from "./core/i18n/translate.pipe";
@@ -14,6 +16,16 @@ import { UpdaterService } from "./core/service/updater.service";
 import { UiIconComponent } from "./shared/ui/ui-icon.component";
 import { UiTooltipDirective } from "@singland/shared";
 import { UpdateModalComponent } from "./shared/update-modal/update-modal.component";
+import {
+  SubscriptionModalComponent,
+  SubscriptionModalResult
+} from "./shared/subscription-modal/subscription-modal.component";
+
+interface DeepLinkImportPayload {
+  url: string;
+  name?: string | null;
+  rawUri: string;
+}
 
 @Component({
   selector: "app-root",
@@ -24,6 +36,7 @@ import { UpdateModalComponent } from "./shared/update-modal/update-modal.compone
     UiIconComponent,
     UiTooltipDirective,
     UpdateModalComponent,
+    SubscriptionModalComponent,
     TranslatePipe
   ],
   templateUrl: "./app.component.html",
@@ -42,6 +55,13 @@ export class AppComponent {
   readonly version: string;
   readonly status = signal<SingboxStatus>("stopped");
   readonly maximized = signal(false);
+
+  private readonly deepLinkQueue = signal<DeepLinkImportPayload[]>([]);
+  readonly currentDeepLink = computed<DeepLinkImportPayload | null>(
+    () => this.deepLinkQueue()[0] ?? null
+  );
+  readonly deepLinkSubmitting = signal(false);
+  readonly deepLinkError = signal<string | null>(null);
 
   private readonly toggling = signal(false);
   private readonly pendingTarget = signal<boolean | null>(null);
@@ -88,6 +108,7 @@ export class AppComponent {
       });
 
     void this.initWindowState();
+    void this.initDeepLinks();
   }
 
   async onToggleSingbox(event: Event): Promise<void> {
@@ -149,6 +170,60 @@ export class AppComponent {
       await getCurrentWindow().close();
     } catch {
       // Ignore outside Tauri runtime
+    }
+  }
+
+  private async initDeepLinks(): Promise<void> {
+    try {
+      const unlisten = await listen<DeepLinkImportPayload>(
+        "deep-link://import-subscription",
+        (event) => {
+          this.enqueueDeepLink(event.payload);
+        }
+      );
+      this.destroyRef.onDestroy(() => {
+        unlisten();
+      });
+
+      const pending = await invoke<DeepLinkImportPayload[]>("take_pending_deep_links");
+      for (const item of pending) {
+        this.enqueueDeepLink(item);
+      }
+    } catch {
+      // Ignore outside Tauri runtime
+    }
+  }
+
+  private enqueueDeepLink(payload: DeepLinkImportPayload): void {
+    if (!payload?.url) return;
+    this.deepLinkQueue.update((queue) => [...queue, payload]);
+  }
+
+  onDeepLinkCancelled(): void {
+    if (this.deepLinkSubmitting()) return;
+    this.deepLinkError.set(null);
+    this.deepLinkQueue.update((queue) => queue.slice(1));
+  }
+
+  async onDeepLinkSubmitted(result: SubscriptionModalResult): Promise<void> {
+    this.deepLinkSubmitting.set(true);
+    this.deepLinkError.set(null);
+    try {
+      const created = await this.profilesService.addRemoteProfile({
+        url: result.url,
+        name: result.name || undefined,
+        autoUpdate: result.autoUpdate,
+        updateIntervalHours: result.updateIntervalHours
+      });
+      this.deepLinkQueue.update((queue) => queue.slice(1));
+      await this.notificationProvider.notification(
+        this.i18n.t("profiles.subscription.importSuccessTitle"),
+        created.name
+      );
+    } catch (err: unknown) {
+      this.deepLinkError.set(err instanceof Error ? err.message : String(err));
+    } finally {
+      this.deepLinkSubmitting.set(false);
     }
   }
 
