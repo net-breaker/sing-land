@@ -32,7 +32,6 @@
     "@tauri-apps/plugin-opener": "^2.2.0",
     "@tauri-apps/plugin-os": "^2.2.0",
     "dayjs": "^1.11.23",
-    "ng-zorro-antd": "^22.2.1",
     "rxjs": "~7.8.2",
     "tslib": "^2.9.1"
   },

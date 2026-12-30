@@ -1,15 +1,47 @@
-<div class="item">
-  <div>Thanks</div>
-  <div>
-    <div>
-      Singland is made possible by the following open source project and another open source project.
+<section class="page-shell">
+  <header class="page-head">
+    <div class="page-title-group">
+      <h1>About</h1>
+      <p class="page-subtitle">Application details and open source acknowledgements</p>
     </div>
-    <ul>
-      <li (click)="openExternalLink('https://github.com/SagerNet/sing-box/')">sing-box </li>
-      <li (click)="openExternalLink('https://github.com/tauri-apps/tauri/')">tauri</li>
-      <li (click)="openExternalLink('https://github.com/angular/angular/')">angular</li>
-      <li (click)="openExternalLink('https://github.com/microsoft/monaco-editor/')">monaco-editor</li>
-      <li (click)="openExternalLink('https://github.com/google/wireit/')">wireit</li>
-    </ul>
+  </header>
+
+  <div class="page-body">
+    <div class="about-stack">
+      <div class="hero-card aether-card">
+        <div class="hero-icon">
+          <img src="assets/logo.svg" alt="Singland" />
+        </div>
+        <div class="hero-info">
+          <div class="hero-title-row">
+            <h2>Singland</h2>
+            <span class="status-pill info">v{{ version }}</span>
+            @if (platform) {
+              <span class="status-pill muted">{{ platform }}{{ arch ? " · " + arch : "" }}</span>
+            }
+          </div>
+          <p class="hero-desc">
+            A lightweight desktop GUI for sing-box, built to keep profile switching, editing, and log monitoring fast and effortless.
+          </p>
+        </div>
+      </div>
+
+      <div class="section-group">
+        <div class="section-label">Open Source Acknowledgements</div>
+        <div class="credits-card aether-card">
+          @for (item of credits; track item.name) {
+            <button type="button" class="credit-row" (click)="openExternalLink(item.url)">
+              <div class="credit-text">
+                <div class="credit-name">{{ item.name }}</div>
+                <div class="credit-desc">{{ item.description }}</div>
+              </div>
+              <span class="credit-arrow">
+                <app-icon name="external" [size]="15" />
+              </span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
   </div>
-</div>
+</section>

@@ -1,141 +1,200 @@
-<!-- add profiles -->
-<button nz-button nz-popover nzType="primary" nzShape="circle" nzSize="large" class="btn-add" [nzPopoverContent]="addProfile" nzPopoverPlacement="top">
-  <span nz-icon nzType="plus" nzTheme="outline"></span>
-</button>
-<ng-template #addProfile>
-  <span class="add-types">
-    <button nz-button nzType="primary" (click)="selectLocalFiles()">local file</button>
-    <button nz-button nzType="primary" (click)="showAddRemoteFileProfileModal()">remote file</button>
-    <!-- <button nz-button nzType="primary" (click)="showAddRemoteConnectionProfileModal()">remote connection</button> -->
-  </span>
-</ng-template>
-<!-- add/update - local file -->
-<nz-modal
-  [nzVisible]="isLocalFileModalVisible()"
-  (nzVisibleChange)="isLocalFileModalVisible.set($event)"
-  [nzOkLoading]="isLocalFileModalOKLoadding()"
-  nzTitle="{{ isEditing() ? 'Update' : 'Add' }} local profile"
-  nzOkText="{{ isEditing() ? 'Update' : 'Add' }}"
-  nzCancelText="Cancel"
-  (nzOnOk)="submitLocalFileProfile()"
-  (nzOnCancel)="cancelLocalFileProfile()"
+<!-- Add / Update Local File Profile -->
+<app-modal
+  [open]="isLocalFileModalVisible()"
+  [title]="(isEditing() ? 'Update' : 'Add') + ' local profile'"
+  subtitle="Import a local sing-box JSON configuration file"
+  [okText]="isEditing() ? 'Update' : 'Add'"
+  cancelText="Cancel"
+  [okLoading]="isLocalFileModalOKLoadding()"
+  (confirmed)="submitLocalFileProfile()"
+  (cancelled)="cancelLocalFileProfile()"
 >
-  <ng-container *nzModalContent>
-    <form nz-form [formGroup]="localFileProfileForm">
-      <nz-form-item>
-        <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="name">Name</nz-form-label>
-        <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="Please input profile's name!" nzValidatingTip="Validating...">
-          <input nz-input formControlName="name" id="name" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="path">Path</nz-form-label>
-        <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="The input is not valid path!">
-          <input nz-input formControlName="path" id="path" />
-        </nz-form-control>
-      </nz-form-item>
-    </form>
-  </ng-container>
-</nz-modal>
-<!-- add/update - remote file -->
-<nz-modal
-  [nzVisible]="isRemoteFileModalVisible()"
-  (nzVisibleChange)="isRemoteFileModalVisible.set($event)"
-  [nzOkLoading]="isRemoteFileModalOKLoadding()"
-  nzTitle="{{ isEditing() ? 'Update' : 'Add' }} remote profile"
-  nzOkText="{{ isEditing() ? 'Update' : 'Add' }}"
-  nzCancelText="Cancel"
-  (nzOnOk)="submitRemoteFileProfile()"
-  (nzOnCancel)="isRemoteFileModalVisible.set(false)"
+  <form class="aether-form" [formGroup]="localFileProfileForm" (ngSubmit)="submitLocalFileProfile()">
+    <div class="form-field">
+      <label class="form-label" for="local-name">Name<span class="req">*</span></label>
+      <input
+        id="local-name"
+        type="text"
+        class="field-input"
+        [class.invalid]="isFieldInvalid(localFileProfileForm, 'name')"
+        formControlName="name"
+        placeholder="My profile"
+      />
+      @if (isFieldPending(localFileProfileForm, "name")) {
+        <div class="field-tip">Validating...</div>
+      } @else if (isFieldInvalid(localFileProfileForm, "name")) {
+        <div class="field-tip error">{{ getNameError(localFileProfileForm) }}</div>
+      }
+    </div>
+
+    <div class="form-field">
+      <label class="form-label" for="local-path">Path<span class="req">*</span></label>
+      <input
+        id="local-path"
+        type="text"
+        class="field-input"
+        [class.invalid]="isFieldInvalid(localFileProfileForm, 'path')"
+        formControlName="path"
+        placeholder="/path/to/config.json"
+      />
+      @if (isFieldInvalid(localFileProfileForm, "path")) {
+        <div class="field-tip error">Please provide a valid file path</div>
+      }
+    </div>
+  </form>
+</app-modal>
+
+<!-- Add / Update Remote File Profile -->
+<app-modal
+  [open]="isRemoteFileModalVisible()"
+  [title]="(isEditing() ? 'Update' : 'Add') + ' remote profile'"
+  subtitle="Download and sync a sing-box configuration from a URL"
+  [okText]="isEditing() ? 'Update' : 'Add'"
+  cancelText="Cancel"
+  [okLoading]="isRemoteFileModalOKLoadding()"
+  (confirmed)="submitRemoteFileProfile()"
+  (cancelled)="isRemoteFileModalVisible.set(false)"
 >
-  <ng-container *nzModalContent>
-    <form nz-form [formGroup]="remoteFileProfileForm">
-      <nz-form-item>
-        <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="name">Name</nz-form-label>
-        <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="Please input profile's name!">
-          <input nz-input formControlName="name" id="name" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="url">URL</nz-form-label>
-        <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="The input is not valid URL!">
-          <input nz-input formControlName="url" id="url" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="authorization">Authorization</nz-form-label>
-        <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="The input is not valid Authorization!">
-          <nz-select formControlName="authorization" id="authorization">
-            <nz-option nzValue="none" nzLabel="none"></nz-option>
-            <nz-option nzValue="basic" nzLabel="basic"></nz-option>
-            <nz-option nzValue="bearer" nzLabel="bearer"></nz-option>
-          </nz-select>
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item [hidden]="remoteAuthorization() !== 'basic'">
-        <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="username">Username</nz-form-label>
-        <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="The input is not valid Username!">
-          <input nz-input formControlName="username" id="username" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item [hidden]="remoteAuthorization() !== 'basic'">
-        <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="password">Password</nz-form-label>
-        <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="The input is not valid Password!">
-          <input nz-input formControlName="password" id="password" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item [hidden]="remoteAuthorization() !== 'bearer'">
-        <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="token">Token</nz-form-label>
-        <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="The input is not valid Token!">
-          <input nz-input formControlName="token" id="token" />
-        </nz-form-control>
-      </nz-form-item>
-    </form>
-  </ng-container>
-</nz-modal>
-<!-- add/update - remote connection -->
-<nz-modal
-  [nzVisible]="isRemoteConnectionModalVisible()"
-  (nzVisibleChange)="isRemoteConnectionModalVisible.set($event)"
-  [nzOkLoading]="isRemoteConnectionModalOKLoadding()"
-  nzTitle="{{ isEditing() ? 'Update' : 'Add' }} remote connection"
-  nzOkText="{{ isEditing() ? 'Update' : 'Add' }}"
-  nzCancelText="Cancel"
-  (nzOnOk)="submitRemoteConnectionProfile()"
-  (nzOnCancel)="isRemoteConnectionModalVisible.set(false)"
+  <form class="aether-form" [formGroup]="remoteFileProfileForm" (ngSubmit)="submitRemoteFileProfile()">
+    <div class="form-field">
+      <label class="form-label" for="remote-name">Name<span class="req">*</span></label>
+      <input
+        id="remote-name"
+        type="text"
+        class="field-input"
+        [class.invalid]="isFieldInvalid(remoteFileProfileForm, 'name')"
+        formControlName="name"
+        placeholder="Subscription name"
+      />
+      @if (isFieldPending(remoteFileProfileForm, "name")) {
+        <div class="field-tip">Validating...</div>
+      } @else if (isFieldInvalid(remoteFileProfileForm, "name")) {
+        <div class="field-tip error">{{ getNameError(remoteFileProfileForm) }}</div>
+      }
+    </div>
+
+    <div class="form-field">
+      <label class="form-label" for="remote-url">URL<span class="req">*</span></label>
+      <input
+        id="remote-url"
+        type="url"
+        class="field-input"
+        [class.invalid]="isFieldInvalid(remoteFileProfileForm, 'url')"
+        formControlName="url"
+        placeholder="https://example.com/config.json"
+      />
+      @if (isFieldInvalid(remoteFileProfileForm, "url")) {
+        <div class="field-tip error">Please enter a valid http(s) URL</div>
+      }
+    </div>
+
+    <div class="form-field">
+      <label class="form-label" for="remote-auth">Authorization<span class="req">*</span></label>
+      <select id="remote-auth" class="field-select" formControlName="authorization">
+        <option value="none">None</option>
+        <option value="basic">Basic</option>
+        <option value="bearer">Bearer</option>
+      </select>
+    </div>
+
+    <div class="form-field" [class.hidden]="remoteAuthorization() !== 'basic'">
+      <label class="form-label" for="remote-username">Username</label>
+      <input id="remote-username" type="text" class="field-input" formControlName="username" placeholder="Username" />
+    </div>
+
+    <div class="form-field" [class.hidden]="remoteAuthorization() !== 'basic'">
+      <label class="form-label" for="remote-password">Password</label>
+      <input id="remote-password" type="password" class="field-input" formControlName="password" placeholder="Password" />
+    </div>
+
+    <div class="form-field" [class.hidden]="remoteAuthorization() !== 'bearer'">
+      <label class="form-label" for="remote-token">Token</label>
+      <input id="remote-token" type="text" class="field-input" formControlName="token" placeholder="Bearer token" />
+    </div>
+  </form>
+</app-modal>
+
+<!-- Add / Update Remote Connection Profile -->
+<app-modal
+  [open]="isRemoteConnectionModalVisible()"
+  [title]="(isEditing() ? 'Update' : 'Add') + ' remote connection'"
+  subtitle="Connect to a remote sing-box API instance"
+  [okText]="isEditing() ? 'Update' : 'Add'"
+  cancelText="Cancel"
+  [okLoading]="isRemoteConnectionModalOKLoadding()"
+  (confirmed)="submitRemoteConnectionProfile()"
+  (cancelled)="isRemoteConnectionModalVisible.set(false)"
 >
-  <ng-container *nzModalContent>
-    <form nz-form [formGroup]="remoteConnectionProfileForm">
-      <nz-form-item>
-        <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="name">Name</nz-form-label>
-        <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="Please input remote connection's name!">
-          <input nz-input formControlName="name" id="name" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="host">Host</nz-form-label>
-        <nz-form-control [nzSm]="14" [nzXs]="24" [nzValidateStatus]="remoteConnectionProfileForm.controls['host']" nzErrorTip="Please input remote connection's host!">
-          <nz-input-wrapper>
-            <nz-select nzInputAddonBefore formControlName="schema" class="schema-select">
-              <nz-option nzLabel="http" nzValue="http://"></nz-option>
-              <nz-option nzLabel="https" nzValue="https://"></nz-option>
-            </nz-select>
-            <input nz-input formControlName="host" id="host" placeholder="127.0.0.1" />
-          </nz-input-wrapper>
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="port">Port</nz-form-label>
-        <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="Please input remote connection's port!">
-          <nz-input-number [nzMin]="1" [nzMax]="65535" [nzStep]="1" formControlName="port" id="port"></nz-input-number>
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="authorization">Authorization</nz-form-label>
-        <nz-form-control [nzSm]="14" [nzXs]="24" nzErrorTip="Please input remote connection's authorization!">
-          <input nz-input formControlName="authorization" id="authorization" />
-        </nz-form-control>
-      </nz-form-item>
-    </form>
-  </ng-container>
-</nz-modal>
+  <form class="aether-form" [formGroup]="remoteConnectionProfileForm" (ngSubmit)="submitRemoteConnectionProfile()">
+    <div class="form-field">
+      <label class="form-label" for="conn-name">Name<span class="req">*</span></label>
+      <input
+        id="conn-name"
+        type="text"
+        class="field-input"
+        [class.invalid]="isFieldInvalid(remoteConnectionProfileForm, 'name')"
+        formControlName="name"
+        placeholder="Remote node"
+      />
+      @if (isFieldPending(remoteConnectionProfileForm, "name")) {
+        <div class="field-tip">Validating...</div>
+      } @else if (isFieldInvalid(remoteConnectionProfileForm, "name")) {
+        <div class="field-tip error">{{ getNameError(remoteConnectionProfileForm) }}</div>
+      }
+    </div>
+
+    <div class="form-field">
+      <label class="form-label" for="conn-host">Host<span class="req">*</span></label>
+      <div class="input-group">
+        <select class="field-select" formControlName="schema" aria-label="Protocol">
+          <option value="http://">http://</option>
+          <option value="https://">https://</option>
+        </select>
+        <input
+          id="conn-host"
+          type="text"
+          class="field-input"
+          [class.invalid]="isFieldInvalid(remoteConnectionProfileForm, 'host')"
+          formControlName="host"
+          placeholder="127.0.0.1"
+        />
+      </div>
+      @if (isFieldInvalid(remoteConnectionProfileForm, "host")) {
+        <div class="field-tip error">Please enter a host address</div>
+      }
+    </div>
+
+    <div class="form-field">
+      <label class="form-label" for="conn-port">Port<span class="req">*</span></label>
+      <input
+        id="conn-port"
+        type="number"
+        min="1"
+        max="65535"
+        step="1"
+        class="field-input"
+        [class.invalid]="isFieldInvalid(remoteConnectionProfileForm, 'port')"
+        formControlName="port"
+        placeholder="9090"
+      />
+      @if (isFieldInvalid(remoteConnectionProfileForm, "port")) {
+        <div class="field-tip error">Please enter a port between 1 and 65535</div>
+      }
+    </div>
+
+    <div class="form-field">
+      <label class="form-label" for="conn-auth">Authorization<span class="req">*</span></label>
+      <input
+        id="conn-auth"
+        type="text"
+        class="field-input"
+        [class.invalid]="isFieldInvalid(remoteConnectionProfileForm, 'authorization')"
+        formControlName="authorization"
+        placeholder="Secret token"
+      />
+      @if (isFieldInvalid(remoteConnectionProfileForm, "authorization")) {
+        <div class="field-tip error">Please enter an authorization token</div>
+      }
+    </div>
+  </form>
+</app-modal>

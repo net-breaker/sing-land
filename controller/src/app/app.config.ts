@@ -1,21 +1,6 @@
-import { registerLocaleData } from "@angular/common";
 import { provideHttpClient } from "@angular/common/http";
-import en from "@angular/common/locales/en";
 import { ApplicationConfig, inject, provideAppInitializer, provideZonelessChangeDetection } from "@angular/core";
 import { provideRouter, withHashLocation } from "@angular/router";
-import {
-  ClearOutline,
-  DashboardOutline,
-  FormOutline,
-  GroupOutline,
-  HistoryOutline,
-  InfoCircleOutline,
-  MenuFoldOutline,
-  MenuUnfoldOutline,
-  PlusOutline
-} from "@ant-design/icons-angular/icons";
-import { en_US, provideNzI18n } from "ng-zorro-antd/i18n";
-import { provideNzIcons } from "ng-zorro-antd/icon";
 import { routes } from "./app.routes";
 import { ConfigInfrastructure } from "./core/infrastructure/config.infrastructure";
 import { ConfigInfrastructureImpl } from "./core/infrastructure/impl/config.infrastructure.impl";
@@ -32,27 +17,11 @@ import { NotificationProvider } from "./core/provider/notification.provider";
 import { LogMonitorService } from "./core/service/monitor-log.service";
 import { ProfilesService } from "./core/service/profiles.service";
 
-registerLocaleData(en);
-
-const icons = [
-  MenuFoldOutline,
-  MenuUnfoldOutline,
-  DashboardOutline,
-  FormOutline,
-  GroupOutline,
-  HistoryOutline,
-  InfoCircleOutline,
-  ClearOutline,
-  PlusOutline
-];
-
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
     provideRouter(routes, withHashLocation()),
     provideHttpClient(),
-    provideNzI18n(en_US),
-    provideNzIcons(icons),
     {
       provide: ConfigInfrastructure,
       useFactory: () => new ConfigInfrastructureImpl()

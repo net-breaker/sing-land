@@ -1,20 +1,57 @@
-<div nz-row>
-  @for (profile of profilesObservable | async; track profile.id) {
-    <div nz-col nzMd="12" nzLg="8" nzXl="6">
-      <app-profiles-item [profile]="profile" (contextmenu)="contextMenu($event, menu, profile)"></app-profiles-item>
+@if (profiles().length === 0) {
+  <div class="empty-card aether-card">
+    <div class="empty-dropzone">
+      <div class="empty-badge">
+        <app-icon name="upload" [size]="20" />
+      </div>
+      <div class="empty-title">No profiles yet</div>
+      <div class="empty-hint">Drop sing-box JSON files anywhere here, or choose an option below to get started.</div>
+      <div class="empty-actions">
+        <button type="button" class="btn" (click)="addLocal.emit()">
+          <app-icon name="file" [size]="15" />
+          <span>Choose local file</span>
+        </button>
+        <button type="button" class="btn btn-primary" (click)="addRemote.emit()">
+          <app-icon name="globe" [size]="15" />
+          <span>Add remote subscription</span>
+        </button>
+      </div>
     </div>
-  }
-</div>
+  </div>
+} @else {
+  <div class="profiles-grid">
+    @for (profile of profiles(); track profile.id) {
+      <app-profiles-item
+        [profile]="profile"
+        (contextmenu)="openContextMenu($event, profile)"
+        (openMenu)="openContextMenu($event, profile)"
+      ></app-profiles-item>
+    }
+  </div>
+}
 
-<nz-dropdown-menu #menu="nzDropdownMenu">
-  <ul nz-menu>
-    <li nz-menu-item (click)="contextMenuClick('edit')">edit</li>
-    @if (contextFileProfile() !== null) {
-      <li nz-menu-item (click)="contextMenuClick('coder')">coder</li>
-    }
-    @if (contextFileProfile()?.subscribeUrl) {
-      <li nz-menu-item (click)="contextMenuClick('sync')">sync</li>
-    }
-    <li nz-menu-item (click)="contextMenuClick('delete')">delete</li>
-  </ul>
-</nz-dropdown-menu>
+<app-context-menu
+  [open]="menuOpen()"
+  [x]="menuPos().x"
+  [y]="menuPos().y"
+  [items]="menuItems()"
+  (selected)="contextMenuClick($event)"
+  (closed)="closeContextMenu()"
+></app-context-menu>
+
+<app-modal
+  [open]="deleteTarget() !== null"
+  title="Delete profile"
+  subtitle="This action removes the profile and its stored local file."
+  okText="Delete"
+  cancelText="Cancel"
+  [okDanger]="true"
+  [okLoading]="deleting()"
+  width="400px"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+>
+  <p class="delete-copy">
+    Are you sure you want to delete <strong>{{ deleteTarget()?.name }}</strong>?
+  </p>
+</app-modal>

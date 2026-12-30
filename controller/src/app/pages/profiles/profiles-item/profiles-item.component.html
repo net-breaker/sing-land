@@ -1,29 +1,41 @@
-@if (fileProfile(); as file) {
-  <div class="profile {{ loadding() ? 'loadding' : '' }} {{ selected() ? 'active' : '' }}" draggable="true" (click)="selectProfile()">
-    <div class="title">
-      {{ file.name }}
-    </div>
-    <div class="sub">
-      <div class="type">
-        @if (file.subscribeUrl === undefined) {
-          local file
-        } @else {
-          remote file
-        }
+@if (profile(); as current) {
+  <div
+    class="profile-tile"
+    [class.active]="selected()"
+    [class.loading]="loadding()"
+    [title]="current.name + '\n' + typeLabel()"
+    draggable="true"
+    (click)="selectProfile()"
+  >
+    <div class="tile-top">
+      <div class="tile-icon">
+        <app-icon [name]="iconName()" [size]="18" />
       </div>
-      <div class="duration">{{ (file.updateTimestamp ? file.updateTimestamp : file.createTimestamp) | durationTime }}</div>
+      <div class="tile-right">
+        @if (loadding()) {
+          <span class="tile-spinner" aria-label="Loading"></span>
+        } @else if (selected()) {
+          <span class="tile-active-pill">
+            <app-icon name="check" [size]="12" />
+            <span>Active</span>
+          </span>
+        }
+        <button
+          type="button"
+          class="tile-menu-btn"
+          aria-label="Profile options"
+          (click)="onMenuTrigger($event)"
+        >
+          <app-icon name="more" [size]="15" />
+        </button>
+      </div>
     </div>
-  </div>
-}
 
-@if (remoteProfile(); as remote) {
-  <div class="profile {{ loadding() ? 'loadding' : '' }} {{ selected() ? 'active' : '' }}" title="{{ remote.name }}&#10;{{ type() }}" draggable="true" (click)="selectProfile()">
-    <div class="title">
-      {{ remote.name }}
-    </div>
-    <div class="sub">
-      <div class="type">remote connection</div>
-      <div class="duration">{{ (remote.updateTimestamp ? remote.updateTimestamp : remote.createTimestamp) | durationTime }}</div>
+    <div class="tile-name">{{ current.name }}</div>
+
+    <div class="tile-meta">
+      <span class="tile-type">{{ typeLabel() }}</span>
+      <span class="tile-time">{{ timestamp() | durationTime }}</span>
     </div>
   </div>
 }

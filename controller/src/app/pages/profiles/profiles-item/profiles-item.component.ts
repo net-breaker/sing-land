@@ -1,13 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { firstValueFrom, timer } from "rxjs";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
 import { FileProfile, Profile, ProfilesService, RemoteProfile } from "src/app/core/service/profiles.service";
 import { DurationTimePipe } from "src/app/pipe/duration-time.pipe";
+import { UiIconComponent, UiIconName } from "src/app/shared/ui/ui-icon.component";
 
 @Component({
   selector: "app-profiles-item",
-  imports: [DurationTimePipe],
+  imports: [DurationTimePipe, UiIconComponent],
   templateUrl: "./profiles-item.component.html",
   styleUrls: ["./profiles-item.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -17,6 +18,8 @@ export class ProfilesItemComponent {
   private readonly notificationProvider = inject(NotificationProvider);
 
   readonly profile = input<Profile>();
+  readonly openMenu = output<MouseEvent>();
+
   private readonly selectedProfile = toSignal(this.profilesService.profileSelectedChanged$);
   private readonly syncStatus = toSignal(this.profilesService.profileSyncStatus$);
   private readonly selecting = signal(false);
@@ -44,16 +47,35 @@ export class ProfilesItemComponent {
     return current?.type === "remote" ? (current as RemoteProfile) : undefined;
   });
 
-  readonly type = computed<string>(() => {
+  readonly typeLabel = computed<string>(() => {
     const file = this.fileProfile();
     if (file) {
-      return file.subscribeUrl === undefined ? "local file" : "remote file";
+      return file.subscribeUrl === undefined ? "Local file" : "Remote file";
     }
     if (this.remoteProfile()) {
-      return "remote connection";
+      return "Remote connection";
     }
-    return "unknown";
+    return "Unknown";
   });
+
+  readonly iconName = computed<UiIconName>(() => {
+    const file = this.fileProfile();
+    if (file) {
+      return file.subscribeUrl === undefined ? "file" : "globe";
+    }
+    return "server";
+  });
+
+  readonly timestamp = computed<number>(() => {
+    const current = this.profile();
+    if (!current) return 0;
+    return current.updateTimestamp ? current.updateTimestamp : current.createTimestamp;
+  });
+
+  onMenuTrigger(event: MouseEvent): void {
+    event.stopPropagation();
+    this.openMenu.emit(event);
+  }
 
   async selectProfile(): Promise<void> {
     const current = this.profile();

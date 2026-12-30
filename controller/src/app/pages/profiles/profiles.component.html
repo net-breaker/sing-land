@@ -1,13 +1,39 @@
-<!-- profiles list -->
-<div #list class="profiles {{ dragging() ? 'blur' : '' }}">
-  <app-profiles-list></app-profiles-list>
-</div>
+<section class="page-shell">
+  <header class="page-head" [class.blur]="dragging()">
+    <div class="page-title-group">
+      <h1>Profiles</h1>
+      <p class="page-subtitle">Manage local JSON configs and remote subscriptions</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn" (click)="profilesAdd.selectLocalFiles()">
+        <app-icon name="file" [size]="15" />
+        <span>Local file</span>
+      </button>
+      <button type="button" class="btn btn-primary" (click)="profilesAdd.showAddRemoteFileProfileModal()">
+        <app-icon name="plus" [size]="15" />
+        <span>Remote</span>
+      </button>
+    </div>
+  </header>
 
-<app-profiles-add class="{{ dragging() ? 'blur' : '' }}"></app-profiles-add>
-
-<div #drag class="drag {{ dragging() ? '' : 'hide' }}">
-  <div>
-    <div>Drop Files here</div>
-    <div>to add local profiles</div>
+  <div #list class="page-body" [class.blur]="dragging()">
+    <app-profiles-list
+      (addLocal)="profilesAdd.selectLocalFiles()"
+      (addRemote)="profilesAdd.showAddRemoteFileProfileModal()"
+    ></app-profiles-list>
   </div>
-</div>
+
+  <app-profiles-add #profilesAdd></app-profiles-add>
+
+  @if (dragging()) {
+    <div class="drop-overlay">
+      <div class="drop-box aether-card">
+        <div class="drop-icon">
+          <app-icon name="upload" [size]="24" />
+        </div>
+        <div class="drop-title">Drop JSON profiles here</div>
+        <div class="drop-hint">Release to import local sing-box configuration files</div>
+      </div>
+    </div>
+  }
+</section>

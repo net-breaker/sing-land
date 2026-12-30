@@ -1,0 +1,306 @@
+/* TwinDesk Aether — Pill Controls, Inputs, Segmented Bars, Status Pills & Forms */
+
+/* Pill Buttons */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--pane);
+  box-shadow: var(--control-shadow);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transition: background-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--pane-hover);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    box-shadow: var(--control-shadow), 0 0 0 3px var(--accent-soft);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &.btn-sm {
+    height: 30px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+
+  &.btn-primary {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+    font-weight: 600;
+    box-shadow: none;
+
+    &:hover:not(:disabled) {
+      background: var(--btn-primary-hover);
+    }
+  }
+
+  &.btn-danger {
+    background: var(--bad-solid);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: none;
+
+    &:hover:not(:disabled) {
+      background: var(--bad-solid-hover);
+    }
+  }
+
+  &.btn-ghost {
+    background: transparent;
+    box-shadow: none;
+    color: var(--muted);
+
+    &:hover:not(:disabled) {
+      background: var(--fill);
+      color: var(--text);
+    }
+  }
+
+  &.btn-icon {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+  }
+
+  &.btn-loading {
+    pointer-events: none;
+
+    .btn-label {
+      opacity: 0;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      animation: aether-spin 0.65s linear infinite;
+    }
+  }
+}
+
+/* Segmented Pill Control */
+.seg-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--pane);
+  box-shadow: var(--control-shadow);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+  outline: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &.active {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+}
+
+/* Status Pills */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  white-space: nowrap;
+
+  &.good {
+    color: var(--good);
+    background: var(--good-bg);
+  }
+
+  &.warn {
+    color: var(--warn);
+    background: var(--warn-bg);
+  }
+
+  &.bad {
+    color: var(--bad);
+    background: var(--bad-bg);
+  }
+
+  &.info {
+    color: var(--info);
+    background: var(--info-bg);
+  }
+
+  &.muted {
+    color: var(--muted);
+    background: var(--fill);
+  }
+}
+
+/* Pill Form Controls */
+.aether-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &.hidden {
+    display: none;
+  }
+}
+
+.form-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+
+  .req {
+    color: var(--bad);
+    margin-left: 3px;
+  }
+}
+
+.field-input,
+.field-select {
+  width: 100%;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover:not(:focus, :disabled) {
+    background: var(--fill-on);
+  }
+
+  &:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &.invalid {
+    border-color: var(--bad);
+    box-shadow: 0 0 0 3px var(--bad-bg);
+  }
+
+  &::placeholder {
+    color: var(--muted);
+    opacity: 0.7;
+  }
+}
+
+.field-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 32px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238e8e93' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 15px;
+
+  option {
+    background: var(--sheet-bg);
+    color: var(--text);
+  }
+}
+
+.input-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .field-select {
+    flex: none;
+    width: 102px;
+  }
+
+  .field-input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.field-tip {
+  font-size: 11.5px;
+  padding-left: 12px;
+  color: var(--muted);
+
+  &.error {
+    color: var(--bad);
+  }
+}

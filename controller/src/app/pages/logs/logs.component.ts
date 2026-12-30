@@ -1,24 +1,22 @@
 import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { FormsModule } from "@angular/forms";
-import { NzEmptyModule } from "ng-zorro-antd/empty";
-import { NzIconModule } from "ng-zorro-antd/icon";
-import { NzListModule } from "ng-zorro-antd/list";
-import { NzRadioModule } from "ng-zorro-antd/radio";
 import { timer } from "rxjs";
 import { Log } from "src/app/core/infrastructure/singbox.infrastructure";
 import { LogMonitorService } from "src/app/core/service/monitor-log.service";
+import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 
 @Component({
   selector: "app-logs",
-  imports: [FormsModule, NzEmptyModule, NzIconModule, NzListModule, NzRadioModule],
+  imports: [UiIconComponent],
   templateUrl: "./logs.component.html",
   styleUrls: ["./logs.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class LogsComponent {
+  readonly levels = ["ALL", "INFO", "WARN", "ERROR", "DEBUG", "TRACE", "FATAL"] as const;
   readonly level = signal("ALL");
   readonly viewLogs = signal<Log[]>([]);
+  readonly totalCount = signal(0);
 
   private allLogs: Log[] = [];
   private dirty = false;
@@ -26,6 +24,7 @@ export class LogsComponent {
   constructor(private logMonitorService: LogMonitorService) {
     this.logMonitorService.logs$.pipe(takeUntilDestroyed()).subscribe((logs) => {
       this.allLogs = logs;
+      this.totalCount.set(logs.length);
       this.dirty = true;
     });
 
@@ -47,6 +46,20 @@ export class LogsComponent {
 
   clear(): void {
     this.logMonitorService.clearLogs();
+  }
+
+  levelTone(level: string): string {
+    switch (level?.toUpperCase()) {
+      case "INFO":
+        return "info";
+      case "WARN":
+        return "warn";
+      case "ERROR":
+      case "FATAL":
+        return "bad";
+      default:
+        return "muted";
+    }
   }
 
   private refreshViewLogs(): void {

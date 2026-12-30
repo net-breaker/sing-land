@@ -1,35 +1,60 @@
-<div class="tools">
-  <nz-radio-group nzSize="small" [ngModel]="level()" (ngModelChange)="onLevelChange($event)">
-    <label nz-radio-button nzValue="ALL"><span>ALL</span></label>
-    <label nz-radio-button nzValue="INFO"><span>INFO</span></label>
-    <label nz-radio-button nzValue="WARN"><span>WARN</span></label>
-    <label nz-radio-button nzValue="ERROR"><span>ERROR</span></label>
-    <label nz-radio-button nzValue="DEBUG"><span>DEBUG</span></label>
-    <label nz-radio-button nzValue="TRACE"><span>TRACE</span></label>
-    <label nz-radio-button nzValue="FATAL"><span>FATAL</span></label>
-  </nz-radio-group>
-  <i nz-icon nzType="clear" nzTheme="outline" (click)="clear()"></i>
-</div>
-@if (viewLogs().length === 0) {
-  <nz-empty nzNotFoundContent="Nothing"></nz-empty>
-} @else {
-  <nz-list nzItemLayout="horizontal">
-    @for (log of viewLogs(); track $index) {
-      <nz-list-item>
-        <nz-list-item-meta>
-          <nz-list-item-meta-title>
-            {{ log.message }}
-          </nz-list-item-meta-title>
-        </nz-list-item-meta>
-        <nz-list-item-extra>
-          <div class="matched">
-            {{ log.level }}
+<section class="page-shell">
+  <header class="page-head">
+    <div class="page-title-group">
+      <h1>Logs</h1>
+      <p class="page-subtitle">Real-time sing-box runtime output</p>
+    </div>
+    <div class="page-actions">
+      <span class="status-pill muted">{{ viewLogs().length }} entries</span>
+      <button type="button" class="btn btn-sm" [disabled]="totalCount() === 0" (click)="clear()">
+        <app-icon name="clear" [size]="14" />
+        <span>Clear</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="logs-toolbar">
+    <div class="seg-bar" role="tablist" aria-label="Log level filter">
+      @for (item of levels; track item) {
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          [attr.aria-selected]="level() === item"
+          [class.active]="level() === item"
+          (click)="onLevelChange(item)"
+        >
+          {{ item }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="page-body">
+    <div class="logs-card aether-card">
+      @if (viewLogs().length === 0) {
+        <div class="logs-empty">
+          <div class="logs-empty-icon">
+            <app-icon name="logs" [size]="20" />
           </div>
-          <div class="time">
-            {{ log.time }}
+          <div class="logs-empty-title">
+            {{ totalCount() === 0 ? "No logs yet" : "No matching " + level() + " logs" }}
           </div>
-        </nz-list-item-extra>
-      </nz-list-item>
-    }
-  </nz-list>
-}
+          <div class="logs-empty-hint">
+            {{ totalCount() === 0 ? "Start or switch a profile to stream runtime logs here." : "Try selecting another level filter above." }}
+          </div>
+        </div>
+      } @else {
+        <div class="logs-list">
+          @for (log of viewLogs(); track $index) {
+            <div class="log-row">
+              <span class="status-pill log-level" [class]="levelTone(log.level)">{{ log.level }}</span>
+              <span class="log-message">{{ log.message }}</span>
+              <span class="log-time">{{ log.time }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</section>

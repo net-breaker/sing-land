@@ -1,0 +1,50 @@
+@if (open()) {
+  <div class="modal-backdrop" (click)="onBackdropClick()">
+    <div
+      class="modal-sheet"
+      role="dialog"
+      aria-modal="true"
+      [style.width]="'min(' + width() + ', calc(100vw - 32px))'"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-head">
+        <div class="modal-head-text">
+          <h2>{{ title() }}</h2>
+          @if (subtitle()) {
+            <p class="modal-subtitle">{{ subtitle() }}</p>
+          }
+        </div>
+        <button
+          type="button"
+          class="btn btn-ghost btn-icon modal-close"
+          [disabled]="okLoading()"
+          (click)="onCancel()"
+          aria-label="Close"
+        >
+          <app-icon name="close" [size]="16" />
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <ng-content></ng-content>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn" [disabled]="okLoading()" (click)="onCancel()">
+          {{ cancelText() }}
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [class.btn-primary]="!okDanger()"
+          [class.btn-danger]="okDanger()"
+          [class.btn-loading]="okLoading()"
+          [disabled]="okLoading()"
+          (click)="onConfirm()"
+        >
+          <span class="btn-label">{{ okText() }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+}

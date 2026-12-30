@@ -3,14 +3,6 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, Validators } from "@angular/forms";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
-import { NzButtonModule } from "ng-zorro-antd/button";
-import { NzFormModule } from "ng-zorro-antd/form";
-import { NzIconModule } from "ng-zorro-antd/icon";
-import { NzInputModule } from "ng-zorro-antd/input";
-import { NzInputNumberModule } from "ng-zorro-antd/input-number";
-import { NzModalModule } from "ng-zorro-antd/modal";
-import { NzPopoverModule } from "ng-zorro-antd/popover";
-import { NzSelectModule } from "ng-zorro-antd/select";
 import { Observable, Observer, timer } from "rxjs";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
 import {
@@ -22,6 +14,7 @@ import {
   SubscribeBasicAuthorization,
   SubscribeBearerAuthorization
 } from "src/app/core/service/profiles.service";
+import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { ProfilesAddProvider } from "./profiles-add.provider";
 
 function getBaseName(filePath: string): string {
@@ -32,17 +25,7 @@ function getBaseName(filePath: string): string {
 
 @Component({
   selector: "app-profiles-add",
-  imports: [
-    ReactiveFormsModule,
-    NzPopoverModule,
-    NzSelectModule,
-    NzFormModule,
-    NzModalModule,
-    NzInputModule,
-    NzInputNumberModule,
-    NzIconModule,
-    NzButtonModule
-  ],
+  imports: [ReactiveFormsModule, UiModalComponent],
   templateUrl: "./profiles-add.component.html",
   styleUrls: ["./profiles-add.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -108,7 +91,7 @@ export class ProfilesAddComponent {
       name: [null, [Validators.required], [this.nameExistedRequired]],
       schema: ["http://"],
       host: [null, [Validators.required]],
-      port: [null, [Validators.required]],
+      port: [null, [Validators.required, Validators.min(1), Validators.max(65535)]],
       authorization: [null, [Validators.required]]
     });
 
@@ -127,6 +110,23 @@ export class ProfilesAddComponent {
         await this.pushLocalFileToAddQueue(filePaths);
         this.fetchFromLocalFileQueueThenShowModal();
       });
+  }
+
+  isFieldInvalid(form: UntypedFormGroup, controlName: string): boolean {
+    const ctrl = form.controls[controlName];
+    return !!ctrl && ctrl.invalid && (ctrl.dirty || ctrl.touched);
+  }
+
+  isFieldPending(form: UntypedFormGroup, controlName: string): boolean {
+    const ctrl = form.controls[controlName];
+    return !!ctrl && ctrl.pending;
+  }
+
+  getNameError(form: UntypedFormGroup): string {
+    const ctrl = form.controls["name"];
+    if (!ctrl) return "";
+    if (ctrl.hasError("duplicated")) return "Name already exists";
+    return "Please enter a profile name";
   }
 
   async selectLocalFiles(): Promise<void> {
@@ -171,6 +171,7 @@ export class ProfilesAddComponent {
     if (this.addLocalFileQueue.length > 0) {
       const profilePath = this.addLocalFileQueue.shift()!;
       const fileName = getBaseName(profilePath);
+      this.localFileProfileForm.reset();
       this.localFileProfileForm.patchValue({
         name: fileName,
         path: profilePath
@@ -190,6 +191,7 @@ export class ProfilesAddComponent {
   async submitLocalFileProfile(): Promise<void> {
     for (const i in this.localFileProfileForm.controls) {
       this.localFileProfileForm.controls[i].markAsDirty();
+      this.localFileProfileForm.controls[i].markAsTouched();
       this.localFileProfileForm.controls[i].updateValueAndValidity();
     }
     if (!this.localFileProfileForm.valid) return;
@@ -243,6 +245,7 @@ export class ProfilesAddComponent {
   async submitRemoteFileProfile(): Promise<void> {
     for (const i in this.remoteFileProfileForm.controls) {
       this.remoteFileProfileForm.controls[i].markAsDirty();
+      this.remoteFileProfileForm.controls[i].markAsTouched();
       this.remoteFileProfileForm.controls[i].updateValueAndValidity();
     }
     if (!this.remoteFileProfileForm.valid) return;
@@ -308,6 +311,7 @@ export class ProfilesAddComponent {
   async submitRemoteConnectionProfile(): Promise<void> {
     for (const i in this.remoteConnectionProfileForm.controls) {
       this.remoteConnectionProfileForm.controls[i].markAsDirty();
+      this.remoteConnectionProfileForm.controls[i].markAsTouched();
       this.remoteConnectionProfileForm.controls[i].updateValueAndValidity();
     }
     if (!this.remoteConnectionProfileForm.valid) return;
@@ -337,7 +341,7 @@ export class ProfilesAddComponent {
       name: this.remoteConnectionProfileForm.value.name.trim(),
       schema: this.remoteConnectionProfileForm.value.schema,
       host: this.remoteConnectionProfileForm.value.host,
-      port: this.remoteConnectionProfileForm.value.port,
+      port: Number(this.remoteConnectionProfileForm.value.port),
       authorization: this.remoteConnectionProfileForm.value.authorization,
       version: version
     };
@@ -350,6 +354,7 @@ export class ProfilesAddComponent {
     if (this.editingProfile!.type === "file") {
       const fileProfile = this.editingProfile as FileProfile;
       if (fileProfile.subscribeUrl === undefined) {
+        this.localFileProfileForm.reset();
         this.localFileProfileForm.patchValue({
           name: fileProfile.name,
           path: fileProfile.path
@@ -358,16 +363,23 @@ export class ProfilesAddComponent {
         this.isLocalFileModalVisible.set(true);
       } else {
         const authType = fileProfile.subscribeAuthorization?.type ?? "none";
+        const basic = authType === "basic" ? (fileProfile.subscribeAuthorization as SubscribeBasicAuthorization) : undefined;
+        const bearer = authType === "bearer" ? (fileProfile.subscribeAuthorization as SubscribeBearerAuthorization) : undefined;
+        this.remoteFileProfileForm.reset();
         this.remoteFileProfileForm.patchValue({
           name: fileProfile.name,
           url: fileProfile.subscribeUrl,
-          authorization: authType
+          authorization: authType,
+          username: basic?.username ?? null,
+          password: basic?.password ?? null,
+          token: bearer?.token ?? null
         });
         this.remoteAuthorization.set(authType);
         this.isRemoteFileModalVisible.set(true);
       }
     } else {
       const remoteProfile = this.editingProfile as RemoteProfile;
+      this.remoteConnectionProfileForm.reset();
       this.remoteConnectionProfileForm.patchValue({
         name: remoteProfile.name,
         schema: remoteProfile.schema,
@@ -445,7 +457,7 @@ export class ProfilesAddComponent {
       name: this.remoteConnectionProfileForm.value.name.trim(),
       schema: this.remoteConnectionProfileForm.value.schema,
       host: this.remoteConnectionProfileForm.value.host,
-      port: this.remoteConnectionProfileForm.value.port,
+      port: Number(this.remoteConnectionProfileForm.value.port),
       authorization: this.remoteConnectionProfileForm.value.authorization,
       version: version
     };

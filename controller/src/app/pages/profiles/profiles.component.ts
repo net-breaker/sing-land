@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, ViewChild, signal } from "@angular/core";
 import { UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { ProfilesAddComponent } from "./profiles-add/profiles-add.component";
 import { ProfilesAddProvider } from "./profiles-add/profiles-add.provider";
 import { ProfilesListComponent } from "./profiles-list/profiles-list.component";
 
 @Component({
   selector: "app-profiles",
-  imports: [ProfilesListComponent, ProfilesAddComponent],
+  imports: [ProfilesListComponent, ProfilesAddComponent, UiIconComponent],
   templateUrl: "./profiles.component.html",
   styleUrls: ["./profiles.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -15,8 +16,6 @@ import { ProfilesListComponent } from "./profiles-list/profiles-list.component";
 export class ProfilesComponent implements OnInit, OnDestroy {
   @ViewChild("list", { static: true })
   listElement!: ElementRef<HTMLElement>;
-  @ViewChild("drag", { static: true })
-  dragElement!: ElementRef<HTMLElement>;
 
   readonly dragging = signal(false);
   private draggingForOrder = false;

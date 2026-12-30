@@ -1,0 +1,200 @@
+/* TwinDesk Aether Liquid Glass — Design Tokens (Light & Dark) */
+:root {
+  color-scheme: light dark;
+
+  /* Core accent & text */
+  --accent: #3b82f6;
+  --accent-text: #1d4ed8;
+  --accent-soft: rgba(59, 130, 246, 0.18);
+  --accent-soft-hover: rgba(59, 130, 246, 0.26);
+
+  --base: #f2f2f5;
+  --text: #1c1c1f;
+  --muted: #676b78;
+  --line: rgba(28, 32, 56, 0.09);
+  --line-subtle: rgba(28, 32, 56, 0.06);
+
+  /* Ambient dual-radial window backdrop (multi-stop smooth curve) */
+  --backdrop:
+    radial-gradient(
+      130% 95% at 0% 0%,
+      rgba(59, 130, 246, 0.26) 0%,
+      rgba(59, 130, 246, 0.22) 15%,
+      rgba(59, 130, 246, 0.16) 31%,
+      rgba(59, 130, 246, 0.09) 46%,
+      rgba(59, 130, 246, 0.04) 61%,
+      rgba(59, 130, 246, 0.01) 74%,
+      rgba(59, 130, 246, 0) 85%
+    ),
+    radial-gradient(
+      120% 95% at 100% 100%,
+      rgba(99, 102, 241, 0.19) 0%,
+      rgba(99, 102, 241, 0.16) 16%,
+      rgba(99, 102, 241, 0.11) 32%,
+      rgba(99, 102, 241, 0.06) 48%,
+      rgba(99, 102, 241, 0.025) 63%,
+      rgba(99, 102, 241, 0.006) 77%,
+      rgba(99, 102, 241, 0) 88%
+    ),
+    var(--base);
+
+  /* Frosted sidebar & liquid glass surfaces */
+  --frost: rgba(255, 255, 255, 0.34);
+  --frost-lit: rgba(255, 255, 255, 0.85);
+  --card-bg: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.68),
+    rgba(255, 255, 255, 0.30) 36%,
+    rgba(255, 255, 255, 0.18) 72%,
+    rgba(255, 255, 255, 0.38)
+  );
+  --card-hover-bg: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.82),
+    rgba(255, 255, 255, 0.44) 38%,
+    rgba(255, 255, 255, 0.30) 74%,
+    rgba(255, 255, 255, 0.50)
+  );
+  --edge:
+    0 0 0 0.5px rgba(28, 32, 56, 0.09),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.58),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.65);
+  --card-shadow: var(--edge), 0 1px 2px rgba(28, 32, 56, 0.05), 0 8px 24px rgba(28, 32, 56, 0.07);
+  --card-hover-shadow: var(--edge), 0 4px 12px rgba(28, 32, 56, 0.08), 0 12px 28px rgba(28, 32, 56, 0.09);
+
+  /* Elevated overlays (modals, menus, popovers) */
+  --overlay-scrim: rgba(24, 28, 44, 0.28);
+  --sheet-bg: rgba(248, 249, 253, 0.96);
+  --menu-bg: rgba(252, 252, 255, 0.96);
+  --menu-shadow: 0 0 0 0.5px rgba(28, 32, 56, 0.12), 0 14px 40px rgba(20, 24, 42, 0.18);
+  --sheet-shadow: 0 0 0 0.5px rgba(28, 32, 56, 0.1), 0 24px 70px rgba(20, 24, 42, 0.24);
+
+  /* Interactive controls */
+  --pane: rgba(255, 255, 255, 0.68);
+  --pane-hover: rgba(255, 255, 255, 0.86);
+  --control-shadow: var(--edge), 0 1px 3px rgba(60, 70, 130, 0.08);
+  --fill: rgba(28, 32, 56, 0.065);
+  --fill-on: rgba(28, 32, 56, 0.12);
+  --btn-primary-bg: rgba(59, 130, 246, 0.24);
+  --btn-primary-hover: rgba(59, 130, 246, 0.34);
+  --btn-primary-text: #1844b8;
+
+  /* Active profile tile (pastel accent gradient + crisp dark ink) */
+  --acc-fill: linear-gradient(160deg, #b8d5ff 0%, #9ac2fb 100%);
+  --acc-edge: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 20px rgba(59, 130, 246, 0.20);
+  --on-acc: #101114;
+  --on-acc-muted: rgba(16, 17, 20, 0.68);
+  --on-acc-badge: rgba(255, 255, 255, 0.36);
+
+  /* Semantic calm tones */
+  --good: #1f8a4c;
+  --good-bg: rgba(34, 197, 94, 0.16);
+  --good-dot: #22c55e;
+  --warn: #b45309;
+  --warn-bg: rgba(245, 158, 11, 0.18);
+  --bad: #dc2626;
+  --bad-bg: rgba(239, 68, 68, 0.14);
+  --bad-solid: #e5484d;
+  --bad-solid-hover: #d13438;
+  --info: #1d4ed8;
+  --info-bg: rgba(59, 130, 246, 0.16);
+
+  /* Geometry & typography */
+  --radius-sheet: 22px;
+  --radius-card: 20px;
+  --radius-tile: 16px;
+  --radius-item: 14px;
+  --radius-menu: 14px;
+  --radius-pill: 999px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+
+  /* Scrollbar */
+  --scroll-thumb: rgba(28, 32, 56, 0.22);
+  --scroll-thumb-hover: rgba(28, 32, 56, 0.36);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #60a5fa;
+    --accent-text: #93c5fd;
+    --accent-soft: rgba(96, 165, 250, 0.20);
+    --accent-soft-hover: rgba(96, 165, 250, 0.30);
+
+    --base: #151518;
+    --text: #f3f4f7;
+    --muted: #989ba8;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-subtle: rgba(255, 255, 255, 0.055);
+
+    --backdrop:
+      radial-gradient(
+        130% 95% at 0% 0%,
+        rgba(59, 130, 246, 0.13) 0%,
+        rgba(59, 130, 246, 0.105) 16%,
+        rgba(59, 130, 246, 0.075) 32%,
+        rgba(59, 130, 246, 0.044) 49%,
+        rgba(59, 130, 246, 0.018) 65%,
+        rgba(59, 130, 246, 0.004) 78%,
+        rgba(59, 130, 246, 0) 90%
+      ),
+      radial-gradient(
+        120% 95% at 100% 100%,
+        rgba(124, 92, 255, 0.095) 0%,
+        rgba(124, 92, 255, 0.08) 17%,
+        rgba(124, 92, 255, 0.058) 33%,
+        rgba(124, 92, 255, 0.034) 50%,
+        rgba(124, 92, 255, 0.014) 66%,
+        rgba(124, 92, 255, 0.003) 80%,
+        rgba(124, 92, 255, 0) 92%
+      ),
+      var(--base);
+
+    --frost: rgba(255, 255, 255, 0.018);
+    --frost-lit: rgba(255, 255, 255, 0.07);
+    --card-bg: rgba(218, 228, 255, 0.062);
+    --card-hover-bg: rgba(218, 228, 255, 0.095);
+    --edge:
+      inset 1px 1px 0 rgba(255, 255, 255, 0.11),
+      inset -1px -1px 0 rgba(255, 255, 255, 0.03);
+    --card-shadow: var(--edge), 0 6px 20px rgba(0, 0, 0, 0.22);
+    --card-hover-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.16), inset -1px -1px 0 rgba(255, 255, 255, 0.04), 0 10px 26px rgba(0, 0, 0, 0.30);
+
+    --overlay-scrim: rgba(0, 0, 0, 0.54);
+    --sheet-bg: #1e2026;
+    --menu-bg: #23252c;
+    --menu-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 16px 44px rgba(0, 0, 0, 0.52);
+    --sheet-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 24px 70px rgba(0, 0, 0, 0.58);
+
+    --pane: rgba(255, 255, 255, 0.085);
+    --pane-hover: rgba(255, 255, 255, 0.145);
+    --control-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.10);
+    --fill: rgba(255, 255, 255, 0.085);
+    --fill-on: rgba(255, 255, 255, 0.15);
+    --btn-primary-bg: #a3c6fa;
+    --btn-primary-hover: #bad5fc;
+    --btn-primary-text: #101114;
+
+    --acc-fill: linear-gradient(160deg, #b6d2fa 0%, #94bcf7 100%);
+    --acc-edge: inset 0 0.5px 0 rgba(255, 255, 255, 0.45), 0 8px 24px rgba(59, 130, 246, 0.24);
+    --on-acc: #101114;
+    --on-acc-muted: rgba(16, 17, 20, 0.72);
+    --on-acc-badge: rgba(255, 255, 255, 0.28);
+
+    --good: #6ee7a0;
+    --good-bg: rgba(74, 222, 128, 0.15);
+    --good-dot: #34d399;
+    --warn: #fcd34d;
+    --warn-bg: rgba(251, 191, 36, 0.15);
+    --bad: #fca5a5;
+    --bad-bg: rgba(248, 113, 113, 0.16);
+    --bad-solid: #ef4444;
+    --bad-solid-hover: #f87171;
+    --info: #93c5fd;
+    --info-bg: rgba(96, 165, 250, 0.16);
+
+    --scroll-thumb: rgba(255, 255, 255, 0.20);
+    --scroll-thumb-hover: rgba(255, 255, 255, 0.34);
+  }
+}

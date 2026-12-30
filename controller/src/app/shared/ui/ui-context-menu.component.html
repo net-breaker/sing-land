@@ -1,0 +1,27 @@
+@if (open()) {
+  <div class="menu-dismiss-layer" (click)="closed.emit()" (contextmenu)="$event.preventDefault(); closed.emit()">
+    <div
+      class="aether-menu"
+      role="menu"
+      [style.left.px]="clampedPosition().left"
+      [style.top.px]="clampedPosition().top"
+      (click)="$event.stopPropagation()"
+    >
+      @for (item of items(); track item.key) {
+        @if (item.dividerBefore) {
+          <div class="menu-divider"></div>
+        }
+        <button
+          type="button"
+          class="menu-item"
+          [class.danger]="item.danger"
+          role="menuitem"
+          (click)="onSelect(item.key)"
+        >
+          <app-icon [name]="item.icon" [size]="15" />
+          <span>{{ item.label }}</span>
+        </button>
+      }
+    </div>
+  </div>
+}

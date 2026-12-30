@@ -1,49 +1,46 @@
-<nz-layout class="app-layout platform-{{ platform }}">
-  <nz-sider class="menu-sidebar" nzWidth="180px" nzBreakpoint="md" [nzTrigger]="null">
-    <div class="sidebar-logo">
-      <img src="assets/logo.svg" alt="logo" />
-      <div class="version">Singland: {{ version }}</div>
-    </div>
-    <ul nz-menu nzMode="inline">
-      <li nz-menu-item nzMatchRouter>
-        <i nz-icon nzType="group" nzTheme="outline"></i>
-        <span>
-          <a routerLink="/profiles">Profiles</a>
-        </span>
-      </li>
-      <li nz-menu-item nzMatchRouter>
-        <i nz-icon nzType="history" nzTheme="outline"></i>
-        <span>
-          <a routerLink="/logs">Logs</a>
-        </span>
-      </li>
-      <!-- <li nz-menu-item nzMatchRouter>
-        <i nz-icon nzType="setting" nzTheme="outline"></i>
-        <span>
-          <a routerLink="/setting">Setting</a>
-        </span>
-      </li> -->
-      <li nz-menu-item nzMatchRouter>
-        <i nz-icon nzType="info-circle" nzTheme="outline"></i>
-        <span>
-          <a routerLink="/about">About</a>
-        </span>
-      </li>
-    </ul>
-    <div class="traffic {{ status() === 'stopped' ? 'hide' : '' }}">
-      <div style="
-      text-align: center;
-      font-size: 14px;
-      font-weight: bold;">
-        connected
+<div class="app-shell platform-{{ platform }}">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">
+        <img src="assets/logo.svg" alt="Singland" />
+      </div>
+      <div class="brand-meta">
+        <div class="brand-name">Singland</div>
+        <div class="brand-sub">
+          <span>v{{ version }}</span>
+          @if (status() === "running") {
+            <span class="connected-badge">
+              <span class="connected-dot"></span>
+              Connected
+            </span>
+          }
+        </div>
       </div>
     </div>
-  </nz-sider>
-  <nz-layout>
-    <nz-content>
-      <div class="inner-content">
-        <router-outlet></router-outlet>
-      </div>
-    </nz-content>
-  </nz-layout>
-</nz-layout>
+
+    <nav class="nav-list" aria-label="Main navigation">
+      <a class="nav-item" routerLink="/profiles" routerLinkActive="active">
+        <span class="nav-badge nav-badge-blue">
+          <app-icon name="profiles" [size]="15" />
+        </span>
+        <span class="nav-label">Profiles</span>
+      </a>
+      <a class="nav-item" routerLink="/logs" routerLinkActive="active">
+        <span class="nav-badge nav-badge-amber">
+          <app-icon name="logs" [size]="15" />
+        </span>
+        <span class="nav-label">Logs</span>
+      </a>
+      <a class="nav-item" routerLink="/about" routerLinkActive="active">
+        <span class="nav-badge nav-badge-violet">
+          <app-icon name="about" [size]="15" />
+        </span>
+        <span class="nav-label">About</span>
+      </a>
+    </nav>
+  </aside>
+
+  <main class="stage">
+    <router-outlet></router-outlet>
+  </main>
+</div>

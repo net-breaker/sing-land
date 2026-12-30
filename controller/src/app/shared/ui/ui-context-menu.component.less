@@ -1,0 +1,58 @@
+.menu-dismiss-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+}
+
+.aether-menu {
+  position: fixed;
+  min-width: 176px;
+  padding: 5px;
+  border-radius: var(--radius-menu);
+  background: var(--menu-bg);
+  color: var(--text);
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  animation: aether-fade-up 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.menu-divider {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--line);
+}
+
+.menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 33px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.12s ease, color 0.12s ease;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--fill-on);
+  }
+
+  &.danger {
+    color: var(--bad);
+
+    &:hover,
+    &:focus-visible {
+      background: var(--bad-bg);
+    }
+  }
+}
