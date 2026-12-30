@@ -180,6 +180,7 @@
                   id="setting-system-proxy"
                   type="checkbox"
                   [checked]="systemProxy()"
+                  [disabled]="proxySettingsService.togglingSystemProxy()"
                   (change)="onSystemProxyChange($event)"
                 />
                 <span class="toggle-track"></span>

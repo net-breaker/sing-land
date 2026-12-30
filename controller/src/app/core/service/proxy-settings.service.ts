@@ -95,9 +95,11 @@ export class ProxySettingsService {
 
   readonly settings = signal<ProxySettings>(cloneProxySettings(DEFAULT_PROXY_SETTINGS));
   readonly mode = computed<ProxyMode>(() => this.settings().mode);
+  readonly systemProxy = computed<boolean>(() => this.settings().systemProxy);
   readonly loaded = signal(false);
   readonly applying = signal(false);
   readonly switchingMode = signal(false);
+  readonly togglingSystemProxy = signal(false);
   readonly savedFeedback = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
@@ -153,6 +155,47 @@ export class ProxySettingsService {
       );
     } finally {
       this.switchingMode.set(false);
+    }
+  }
+
+  async setSystemProxy(
+    enabled: boolean,
+    options?: { showFeedback?: boolean }
+  ): Promise<boolean> {
+    if (this.togglingSystemProxy()) {
+      return this.settings().systemProxy;
+    }
+    if (this.settings().systemProxy === enabled) {
+      return enabled;
+    }
+
+    this.togglingSystemProxy.set(true);
+    try {
+      const updated = await invoke<ProxySettings>("set_system_proxy", { enabled });
+      const normalized = cloneProxySettings(updated);
+      this.settings.set(normalized);
+      this.loaded.set(true);
+      if (this.pendingSettings) {
+        this.pendingSettings = {
+          ...this.pendingSettings,
+          systemProxy: normalized.systemProxy
+        };
+      }
+      if (options?.showFeedback) {
+        this.errorMessage.set(null);
+        this.showSavedFeedback();
+      }
+      return normalized.systemProxy;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error("Failed to toggle system proxy:", enabled, message);
+      await this.notification.notification(
+        this.i18n.t("settings.notify.systemProxyFailedTitle"),
+        message
+      );
+      return this.settings().systemProxy;
+    } finally {
+      this.togglingSystemProxy.set(false);
     }
   }
 

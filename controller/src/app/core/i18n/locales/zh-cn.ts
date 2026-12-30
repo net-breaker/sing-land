@@ -291,7 +291,8 @@ export const zhCN: TranslationSchema = {
     notify: {
       saveFailedTitle: "保存设置失败",
       applyFailedTitle: "设置已保存，但应用失败",
-      autostartFailedTitle: "更新开机自启动设置失败"
+      autostartFailedTitle: "更新开机自启动设置失败",
+      systemProxyFailedTitle: "切换系统代理失败"
     }
   },
   about: {

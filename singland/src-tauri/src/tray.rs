@@ -1,5 +1,7 @@
 use crate::i18n::{I18nState, Locale};
-use crate::proxy_settings::{apply_proxy_mode_change, load_proxy_settings, DEFAULT_PROXY_MODE};
+use crate::proxy_settings::{
+    apply_proxy_mode_change, apply_system_proxy_change, load_proxy_settings, ProxySettings,
+};
 use crate::settings::SettingsManager;
 use crate::singbox::SingboxManager;
 use tauri::image::Image;
@@ -7,26 +9,30 @@ use tauri::menu::{CheckMenuItemBuilder, Menu, MenuBuilder, MenuItemBuilder, Subm
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
 
-fn current_proxy_mode(app: &AppHandle) -> String {
+fn current_proxy_settings(app: &AppHandle) -> ProxySettings {
     app.try_state::<SettingsManager>()
-        .map(|s| load_proxy_settings(&s).mode)
-        .unwrap_or_else(|| DEFAULT_PROXY_MODE.to_string())
+        .map(|s| load_proxy_settings(&s))
+        .unwrap_or_default()
 }
 
 fn build_tray_menu(
     app: &AppHandle,
     locale: Locale,
-    mode: &str,
+    proxy: &ProxySettings,
 ) -> Result<Menu<Wry>, Box<dyn std::error::Error>> {
     let strings = locale.strings();
+    let system_proxy_item =
+        CheckMenuItemBuilder::with_id("system-proxy", strings.tray_system_proxy)
+            .checked(proxy.system_proxy)
+            .build(app)?;
     let mode_rule = CheckMenuItemBuilder::with_id("mode-rule", strings.tray_mode_rule)
-        .checked(mode == "rule")
+        .checked(proxy.mode == "rule")
         .build(app)?;
     let mode_global = CheckMenuItemBuilder::with_id("mode-global", strings.tray_mode_global)
-        .checked(mode == "global")
+        .checked(proxy.mode == "global")
         .build(app)?;
     let mode_direct = CheckMenuItemBuilder::with_id("mode-direct", strings.tray_mode_direct)
-        .checked(mode == "direct")
+        .checked(proxy.mode == "direct")
         .build(app)?;
     let mode_submenu = SubmenuBuilder::with_id(app, "mode-submenu", strings.tray_mode_menu)
         .item(&mode_rule)
@@ -37,6 +43,7 @@ fn build_tray_menu(
     let quit_item = MenuItemBuilder::with_id("quit", strings.tray_quit).build(app)?;
 
     let menu = MenuBuilder::new(app)
+        .item(&system_proxy_item)
         .item(&mode_submenu)
         .separator()
         .item(&open_item)
@@ -48,8 +55,8 @@ fn build_tray_menu(
 
 pub fn update_tray_menu(app: &AppHandle, locale: Locale) -> Result<(), Box<dyn std::error::Error>> {
     if let Some(tray) = app.tray_by_id("main-tray") {
-        let mode = current_proxy_mode(app);
-        let menu = build_tray_menu(app, locale, &mode)?;
+        let proxy = current_proxy_settings(app);
+        let menu = build_tray_menu(app, locale, &proxy)?;
         tray.set_menu(Some(menu))?;
     }
     Ok(())
@@ -68,8 +75,8 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         .try_state::<I18nState>()
         .map(|s| s.current())
         .unwrap_or(Locale::En);
-    let mode = current_proxy_mode(app);
-    let menu = build_tray_menu(app, locale, &mode)?;
+    let proxy = current_proxy_settings(app);
+    let menu = build_tray_menu(app, locale, &proxy)?;
 
     let icon = Image::from_bytes(include_bytes!("../../icons/logo-32.png"))?;
 
@@ -79,6 +86,22 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
+            "system-proxy" => {
+                let next_enabled = !current_proxy_settings(app).system_proxy;
+                let app_handle = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(err) = apply_system_proxy_change(&app_handle, next_enabled).await {
+                        tracing::error!(
+                            category = "Tray",
+                            "Failed to set system proxy to {} from tray: {}",
+                            next_enabled,
+                            err
+                        );
+                        // Restore checkmark to actual persisted state on failure.
+                        let _ = update_tray_menu_current(&app_handle);
+                    }
+                });
+            }
             "mode-rule" | "mode-global" | "mode-direct" => {
                 let target_mode = match event.id().as_ref() {
                     "mode-global" => "global",

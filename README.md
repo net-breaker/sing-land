@@ -174,7 +174,7 @@ Built installers are output to `singland/src-tauri/target/release/bundle/`.
 - [x] Built-in Monaco JSON editor window
 - [x] Real-time `sing-box` log viewer with level filtering
 - [x] System tray integration and window state persistence
-- [ ] System proxy toggle
+- [x] System proxy toggle
 - [ ] Launch minimized & launch on system startup
 - [ ] Automatic update checks and in-app updates
 

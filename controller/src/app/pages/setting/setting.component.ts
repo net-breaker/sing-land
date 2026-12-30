@@ -43,7 +43,10 @@ export class SettingComponent implements OnInit {
   readonly proxySettingsService = inject(ProxySettingsService);
 
   readonly applying = computed(
-    () => this.proxySettingsService.applying() || this.autostartService.updating()
+    () =>
+      this.proxySettingsService.applying() ||
+      this.proxySettingsService.togglingSystemProxy() ||
+      this.autostartService.updating()
   );
   readonly savedFeedback = computed(
     () => this.proxySettingsService.savedFeedback() || this.autostartService.savedFeedback()
@@ -58,7 +61,7 @@ export class SettingComponent implements OnInit {
   readonly proxyMode = this.proxySettingsService.mode;
   readonly portInput = signal<string>(String(DEFAULT_PROXY_SETTINGS.port));
   readonly allowLan = signal<boolean>(DEFAULT_PROXY_SETTINGS.allowLan);
-  readonly systemProxy = signal<boolean>(DEFAULT_PROXY_SETTINGS.systemProxy);
+  readonly systemProxy = this.proxySettingsService.systemProxy;
   readonly tunEnabled = signal<boolean>(DEFAULT_PROXY_SETTINGS.tun.enabled);
   readonly tunStack = signal<TunStack>(DEFAULT_PROXY_SETTINGS.tun.stack);
   readonly tunStrictRoute = signal<boolean>(DEFAULT_PROXY_SETTINGS.tun.strictRoute);
@@ -150,12 +153,13 @@ export class SettingComponent implements OnInit {
     this.scheduleAutoApply(TOGGLE_DEBOUNCE_MS);
   }
 
-  onSystemProxyChange(event: Event): void {
+  async onSystemProxyChange(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement | null;
     if (!input) return;
-    this.userEdited = true;
-    this.systemProxy.set(input.checked);
-    this.scheduleAutoApply(TOGGLE_DEBOUNCE_MS);
+    const actual = await this.proxySettingsService.setSystemProxy(input.checked, {
+      showFeedback: true
+    });
+    input.checked = actual;
   }
 
   onTunEnabledChange(event: Event): void {
@@ -228,7 +232,6 @@ export class SettingComponent implements OnInit {
   private syncDraftFromSettings(source: ProxySettings): void {
     this.portInput.set(String(source.port));
     this.allowLan.set(source.allowLan);
-    this.systemProxy.set(source.systemProxy);
     this.tunEnabled.set(source.tun.enabled);
     this.tunStack.set(source.tun.stack);
     this.tunStrictRoute.set(source.tun.strictRoute);

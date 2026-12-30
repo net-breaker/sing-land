@@ -289,7 +289,8 @@ export const en = {
     notify: {
       saveFailedTitle: "Failed to save settings",
       applyFailedTitle: "Settings saved, but failed to apply",
-      autostartFailedTitle: "Failed to update startup setting"
+      autostartFailedTitle: "Failed to update startup setting",
+      systemProxyFailedTitle: "Failed to toggle system proxy"
     }
   },
   about: {

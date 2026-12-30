@@ -82,6 +82,7 @@ pub fn run() {
             proxy_settings::get_proxy_settings,
             proxy_settings::save_proxy_settings,
             proxy_settings::set_proxy_mode,
+            proxy_settings::set_system_proxy,
             i18n::get_language,
             i18n::set_language,
             logger::log_message,
