@@ -1,18 +1,34 @@
 //! Cross-platform OS system proxy management with automatic local/private bypass lists.
 //!
 //! Managing the OS system proxy directly from the desktop user session guarantees that:
-//! 1. Standard bypass / ignore addresses (loopback, RFC1918 LAN, link-local, `.local`) are
-//!    always configured automatically whenever system proxy is enabled.
+//! 1. Local and private-network bypass / ignore addresses (loopback, RFC1918 LAN, link-local,
+//!    IPv6 link-local/ULA, and private-use local domains) are always configured automatically
+//!    whenever system proxy is enabled.
 //! 2. System proxy works reliably even when `sing-box` runs inside the privileged system daemon
 //!    (`LocalSystem` on Windows / `root` on Linux), where `sing-box`'s own `set_system_proxy`
 //!    would otherwise target the wrong user session or lack bypass configuration.
 
 use std::sync::Mutex;
 
-/// Standard Windows `ProxyOverride` entries (WinINet wildcard syntax, semicolon-separated).
+/// Maximum `ProxyOverride` string length enforced by Windows WinINet / Internet Settings.
+#[cfg_attr(not(test), allow(dead_code))]
+pub const WINDOWS_PROXY_OVERRIDE_MAX_LEN: usize = 2064;
+
+/// Standard Windows `ProxyOverride` entries (WinINet / WinHTTP wildcard syntax,
+/// semicolon-separated) covering local and private networks only.
+///
+/// Notes on Windows syntax constraints:
+/// - WinINet/WinHTTP do not accept IPv4/IPv6 CIDR notation (`/xx`) or unbracketed IPv6 literals
+///   (`::1` triggers `ERROR_INVALID_PARAMETER` in `WinHttpOpen`), so private IPv4 ranges use
+///   octet wildcards and IPv6 ranges use bracketed wildcards.
+/// - The joined string must stay below [`WINDOWS_PROXY_OVERRIDE_MAX_LEN`] (2064 chars).
 pub const WINDOWS_BYPASS_ENTRIES: &[&str] = &[
+    // Loopback
     "localhost",
+    "*.localhost",
     "127.*",
+    "[::1]",
+    // RFC 1918 private IPv4 networks
     "10.*",
     "172.16.*",
     "172.17.*",
@@ -31,37 +47,73 @@ pub const WINDOWS_BYPASS_ENTRIES: &[&str] = &[
     "172.30.*",
     "172.31.*",
     "192.168.*",
+    // RFC 3927 IPv4 link-local (APIPA)
     "169.254.*",
+    // IPv6 link-local (fe80::/10) & unique local addresses (fc00::/7)
+    "[fe80::*]",
+    "[fc*]",
+    "[fd*]",
+    // Local & private-use intranet domains
     "*.local",
+    "*.lan",
+    "*.home.arpa",
+    "*.internal",
+    // Single-label intranet hostnames
     "<local>",
 ];
 
-/// Standard macOS `networksetup -setproxybypassdomains` entries.
+/// Standard macOS `networksetup -setproxybypassdomains` entries covering local and private
+/// networks only.
 #[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
 pub const MACOS_BYPASS_ENTRIES: &[&str] = &[
+    // Loopback
     "localhost",
+    "*.localhost",
     "127.0.0.1",
-    "::1",
-    "*.local",
-    "169.254/16",
-    "10.0.0.0/8",
-    "172.16.0.0/12",
-    "192.168.0.0/16",
-    "fe80::/10",
-    "fc00::/7",
-];
-
-/// Standard Linux (GNOME/KDE) bypass / ignore host entries.
-#[cfg_attr(not(any(all(unix, not(target_os = "macos")), test)), allow(dead_code))]
-pub const LINUX_BYPASS_ENTRIES: &[&str] = &[
-    "localhost",
     "127.0.0.0/8",
     "::1",
+    // RFC 1918 private IPv4 networks
     "10.0.0.0/8",
     "172.16.0.0/12",
     "192.168.0.0/16",
-    "169.254.0.0/16",
+    // RFC 3927 link-local & RFC 6598 shared address space / CGNAT
+    "169.254/16",
+    "100.64.0.0/10",
+    // IPv6 link-local & unique local addresses
+    "fe80::/10",
+    "fc00::/7",
+    // Local & private-use intranet domains
     "*.local",
+    "*.lan",
+    "*.home.arpa",
+    "*.internal",
+];
+
+/// Standard Linux (GNOME/KDE) bypass / ignore host entries covering local and private networks
+/// only.
+#[cfg_attr(not(any(all(unix, not(target_os = "macos")), test)), allow(dead_code))]
+pub const LINUX_BYPASS_ENTRIES: &[&str] = &[
+    // Loopback
+    "localhost",
+    "*.localhost",
+    "127.0.0.1",
+    "127.0.0.0/8",
+    "::1",
+    // RFC 1918 private IPv4 networks
+    "10.0.0.0/8",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    // RFC 3927 link-local & RFC 6598 shared address space / CGNAT
+    "169.254.0.0/16",
+    "100.64.0.0/10",
+    // IPv6 link-local & unique local addresses
+    "fe80::/10",
+    "fc00::/7",
+    // Local & private-use intranet domains
+    "*.local",
+    "*.lan",
+    "*.home.arpa",
+    "*.internal",
 ];
 
 #[cfg_attr(not(any(windows, test)), allow(dead_code))]
@@ -533,44 +585,142 @@ fn disable_os_system_proxy() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::HashSet;
+
+    fn assert_unique(entries: &[&str], label: &str) {
+        let mut seen = HashSet::new();
+        for entry in entries {
+            assert!(
+                seen.insert(*entry),
+                "Duplicate {label} bypass entry detected: {entry}"
+            );
+        }
+    }
 
     #[test]
-    fn windows_bypass_contains_standard_local_and_private_ranges() {
+    fn windows_bypass_contains_local_and_private_ranges() {
+        assert_unique(WINDOWS_BYPASS_ENTRIES, "Windows");
         let bypass = windows_bypass_string();
+        assert!(
+            bypass.len() <= WINDOWS_PROXY_OVERRIDE_MAX_LEN,
+            "Windows ProxyOverride length ({}) exceeds WinINet limit ({WINDOWS_PROXY_OVERRIDE_MAX_LEN})",
+            bypass.len()
+        );
+        assert_eq!(
+            WINDOWS_BYPASS_ENTRIES.last().copied(),
+            Some("<local>"),
+            "Windows ProxyOverride should end with <local>"
+        );
+
+        let entries: Vec<&str> = bypass.split(';').collect();
+        for entry in &entries {
+            assert!(
+                !entry.contains('/'),
+                "Windows ProxyOverride must not contain CIDR slash: {entry}"
+            );
+            if entry.contains(':') {
+                assert!(
+                    entry.starts_with('[') && entry.ends_with(']'),
+                    "Windows ProxyOverride IPv6 entry must be bracketed for WinHTTP compatibility: {entry}"
+                );
+            }
+        }
+
         for required in [
             "localhost",
+            "*.localhost",
             "127.*",
+            "[::1]",
             "10.*",
             "172.16.*",
             "172.31.*",
             "192.168.*",
             "169.254.*",
+            "[fe80::*]",
+            "[fc*]",
+            "[fd*]",
             "*.local",
+            "*.lan",
+            "*.home.arpa",
+            "*.internal",
             "<local>",
         ] {
             assert!(
-                bypass.split(';').any(|entry| entry == required),
+                entries.contains(&required),
                 "Missing expected Windows bypass entry: {required}"
+            );
+        }
+
+        for octet in 16..=31 {
+            let expected = format!("172.{octet}.*");
+            assert!(
+                entries.contains(&expected.as_str()),
+                "Missing RFC 1918 entry: {expected}"
             );
         }
     }
 
     #[test]
     fn linux_gnome_ignore_hosts_is_valid_gvariant_array() {
+        assert_unique(LINUX_BYPASS_ENTRIES, "Linux");
         let gvariant = linux_gnome_ignore_hosts_gvariant();
         assert!(gvariant.starts_with('['));
         assert!(gvariant.ends_with(']'));
-        assert!(gvariant.contains("'localhost'"));
-        assert!(gvariant.contains("'127.0.0.0/8'"));
-        assert!(gvariant.contains("'192.168.0.0/16'"));
-        assert!(gvariant.contains("'::1'"));
+
+        for required in [
+            "localhost",
+            "*.localhost",
+            "127.0.0.1",
+            "127.0.0.0/8",
+            "::1",
+            "10.0.0.0/8",
+            "172.16.0.0/12",
+            "192.168.0.0/16",
+            "169.254.0.0/16",
+            "100.64.0.0/10",
+            "fe80::/10",
+            "fc00::/7",
+            "*.local",
+            "*.lan",
+            "*.home.arpa",
+            "*.internal",
+        ] {
+            assert!(
+                LINUX_BYPASS_ENTRIES.contains(&required),
+                "Missing expected Linux bypass entry: {required}"
+            );
+            assert!(
+                gvariant.contains(&format!("'{required}'")),
+                "Missing expected GNOME GVariant entry: {required}"
+            );
+        }
     }
 
     #[test]
-    fn macos_bypass_contains_local_and_rfc1918() {
-        assert!(MACOS_BYPASS_ENTRIES.contains(&"localhost"));
-        assert!(MACOS_BYPASS_ENTRIES.contains(&"127.0.0.1"));
-        assert!(MACOS_BYPASS_ENTRIES.contains(&"192.168.0.0/16"));
-        assert!(MACOS_BYPASS_ENTRIES.contains(&"*.local"));
+    fn macos_bypass_contains_local_and_private_ranges() {
+        assert_unique(MACOS_BYPASS_ENTRIES, "macOS");
+        for required in [
+            "localhost",
+            "*.localhost",
+            "127.0.0.1",
+            "127.0.0.0/8",
+            "::1",
+            "10.0.0.0/8",
+            "172.16.0.0/12",
+            "192.168.0.0/16",
+            "169.254/16",
+            "100.64.0.0/10",
+            "fe80::/10",
+            "fc00::/7",
+            "*.local",
+            "*.lan",
+            "*.home.arpa",
+            "*.internal",
+        ] {
+            assert!(
+                MACOS_BYPASS_ENTRIES.contains(&required),
+                "Missing expected macOS bypass entry: {required}"
+            );
+        }
     }
 }
