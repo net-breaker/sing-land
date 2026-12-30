@@ -7,7 +7,7 @@ import { Observable, Observer, timer } from "rxjs";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
-import { FileProfile, Profile, ProfilesService, RemoteProfile } from "src/app/core/service/profiles.service";
+import { Profile, ProfilesService } from "src/app/core/service/profiles.service";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { ProfilesAddProvider } from "./profiles-add.provider";
 
@@ -34,10 +34,6 @@ export class ProfilesAddComponent {
   fileProfileForm!: UntypedFormGroup;
   addFileQueue: string[] = []; // path
 
-  readonly isRemoteConnectionModalVisible = signal(false);
-  readonly isRemoteConnectionModalOKLoadding = signal(false);
-  remoteConnectionProfileForm!: UntypedFormGroup;
-
   readonly isEditing = signal(false);
   editingProfile: Profile | undefined;
 
@@ -50,14 +46,6 @@ export class ProfilesAddComponent {
     this.fileProfileForm = this.fb.group({
       name: [null, [Validators.required], [this.nameExistedRequired]],
       path: [null, [Validators.required]]
-    });
-
-    this.remoteConnectionProfileForm = this.fb.group({
-      name: [null, [Validators.required], [this.nameExistedRequired]],
-      schema: ["http://"],
-      host: [null, [Validators.required]],
-      port: [null, [Validators.required, Validators.min(1), Validators.max(65535)]],
-      authorization: [null, [Validators.required]]
     });
 
     this.profilesAddProvider.profilesEditObservable
@@ -161,7 +149,7 @@ export class ProfilesAddComponent {
     this.isFileModalOKLoading.set(true);
 
     // check file exists
-    const profilePath = this.isEditing() ? (this.editingProfile! as FileProfile).path : this.fileProfileForm.value.path;
+    const profilePath = this.isEditing() ? this.editingProfile!.path : this.fileProfileForm.value.path;
     const exists = await invoke<boolean>("file_exists", { path: profilePath });
     if (!exists) {
       this.notificationProvider.notification(
@@ -186,7 +174,7 @@ export class ProfilesAddComponent {
     const targetPath = await invoke<string>("copy_profile_file", {
       srcPath: this.fileProfileForm.value.path
     });
-    const profile: FileProfile = {
+    const profile: Profile = {
       id: crypto.randomUUID().replace(this.uuidJoiner, ""),
       type: "file",
       createTimestamp: new Date().getTime(),
@@ -200,109 +188,23 @@ export class ProfilesAddComponent {
     });
   }
 
-  showAddRemoteConnectionProfileModal(): void {
-    this.isEditing.set(false);
-    this.remoteConnectionProfileForm.reset();
-    this.remoteConnectionProfileForm.patchValue({ schema: "http://" });
-    this.isRemoteConnectionModalVisible.set(true);
-  }
-
-  async submitRemoteConnectionProfile(): Promise<void> {
-    for (const i in this.remoteConnectionProfileForm.controls) {
-      this.remoteConnectionProfileForm.controls[i].markAsDirty();
-      this.remoteConnectionProfileForm.controls[i].markAsTouched();
-      this.remoteConnectionProfileForm.controls[i].updateValueAndValidity();
-    }
-    if (!this.remoteConnectionProfileForm.valid) return;
-    this.isRemoteConnectionModalOKLoadding.set(true);
-    try {
-      if (!this.isEditing()) await this.addRemoteConnectionProfile();
-      else await this.updateRemoteConnectionProfile();
-    } catch (e: any) {
-      const title = this.isEditing()
-        ? this.i18n.t("profiles.notify.updateConnectionFailed")
-        : this.i18n.t("profiles.notify.addConnectionFailed");
-      this.notificationProvider.notification(title, e?.message ?? String(e));
-    } finally {
-      this.isRemoteConnectionModalOKLoadding.set(false);
-    }
-  }
-
-  async addRemoteConnectionProfile(): Promise<void> {
-    const version = await this.profilesService.testRemoteConnection(
-      this.remoteConnectionProfileForm.value.schema,
-      this.remoteConnectionProfileForm.value.host,
-      this.remoteConnectionProfileForm.value.port,
-      this.remoteConnectionProfileForm.value.authorization
-    );
-    const profile: RemoteProfile = {
-      id: crypto.randomUUID().replace(this.uuidJoiner, ""),
-      type: "remote",
-      createTimestamp: new Date().getTime(),
-      name: this.remoteConnectionProfileForm.value.name.trim(),
-      schema: this.remoteConnectionProfileForm.value.schema,
-      host: this.remoteConnectionProfileForm.value.host,
-      port: Number(this.remoteConnectionProfileForm.value.port),
-      authorization: this.remoteConnectionProfileForm.value.authorization,
-      version: version
-    };
-    this.profilesService.addProfile(profile);
-    this.isRemoteConnectionModalVisible.set(false);
-  }
-
   showEditProfileModal(): void {
     this.isEditing.set(true);
-    if (this.editingProfile!.type === "file") {
-      const fileProfile = this.editingProfile as FileProfile;
-      this.fileProfileForm.reset();
-      this.fileProfileForm.patchValue({
-        name: fileProfile.name,
-        path: fileProfile.path
-      });
-      this.fileProfileForm.controls["path"].disable();
-      this.isFileModalVisible.set(true);
-    } else {
-      const remoteProfile = this.editingProfile as RemoteProfile;
-      this.remoteConnectionProfileForm.reset();
-      this.remoteConnectionProfileForm.patchValue({
-        name: remoteProfile.name,
-        schema: remoteProfile.schema,
-        host: remoteProfile.host,
-        port: remoteProfile.port,
-        authorization: remoteProfile.authorization
-      });
-      this.isRemoteConnectionModalVisible.set(true);
-    }
+    const profile = this.editingProfile!;
+    this.fileProfileForm.reset();
+    this.fileProfileForm.patchValue({
+      name: profile.name,
+      path: profile.path
+    });
+    this.fileProfileForm.controls["path"].disable();
+    this.isFileModalVisible.set(true);
   }
 
   updateFileProfile(): void {
-    const profile = this.editingProfile as FileProfile;
+    const profile = this.editingProfile!;
     profile.name = this.fileProfileForm.value.name.trim();
     profile.updateTimestamp = new Date().getTime();
     this.profilesService.updateProfile(profile);
     this.isFileModalVisible.set(false);
-  }
-
-  async updateRemoteConnectionProfile(): Promise<void> {
-    const version = await this.profilesService.testRemoteConnection(
-      this.remoteConnectionProfileForm.value.schema,
-      this.remoteConnectionProfileForm.value.host,
-      this.remoteConnectionProfileForm.value.port,
-      this.remoteConnectionProfileForm.value.authorization
-    );
-    const profile: RemoteProfile = {
-      id: this.editingProfile!.id,
-      type: "remote",
-      createTimestamp: this.editingProfile!.createTimestamp,
-      updateTimestamp: new Date().getTime(),
-      name: this.remoteConnectionProfileForm.value.name.trim(),
-      schema: this.remoteConnectionProfileForm.value.schema,
-      host: this.remoteConnectionProfileForm.value.host,
-      port: Number(this.remoteConnectionProfileForm.value.port),
-      authorization: this.remoteConnectionProfileForm.value.authorization,
-      version: version
-    };
-    this.profilesService.updateProfile(profile);
-    this.isRemoteConnectionModalVisible.set(false);
   }
 }

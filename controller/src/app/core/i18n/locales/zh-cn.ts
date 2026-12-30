@@ -42,8 +42,7 @@ export const zhCN: TranslationSchema = {
     },
     item: {
       active: "使用中",
-      options: "配置选项",
-      typeRemoteConnection: "远程连接"
+      options: "配置选项"
     },
     menu: {
       edit: "编辑",
@@ -59,29 +58,17 @@ export const zhCN: TranslationSchema = {
     modal: {
       addTitle: "新增配置",
       updateTitle: "更新配置",
-      subtitle: "导入 sing-box JSON 配置",
-      connectionAddTitle: "添加远程连接",
-      connectionUpdateTitle: "更新远程连接",
-      connectionSubtitle: "连接到远程 sing-box API 实例"
+      subtitle: "导入 sing-box JSON 配置"
     },
     form: {
       name: "名称",
       namePlaceholder: "我的配置",
-      connectionNamePlaceholder: "远程节点",
       path: "路径",
       pathPlaceholder: "/path/to/config.json",
-      authorization: "认证方式",
-      host: "主机",
-      protocol: "协议",
-      port: "端口",
-      secretTokenPlaceholder: "密钥令牌",
       validating: "校验中...",
       errorNameExists: "名称已存在",
       errorNameRequired: "请输入配置名称",
-      errorPathRequired: "请提供有效的文件路径",
-      errorHostRequired: "请输入主机地址",
-      errorPortRange: "请输入 1 到 65535 之间的端口号",
-      errorAuthRequired: "请输入认证令牌"
+      errorPathRequired: "请提供有效的文件路径"
     },
     notify: {
       openEditorFailed: "打开编辑器失败",
@@ -90,9 +77,7 @@ export const zhCN: TranslationSchema = {
       hotReloadFailed: "配置文件热重载失败",
       fileNotExistsTitle: "文件不存在",
       fileNotExistsBody: "找不到文件：{{path}}",
-      addProfileFailed: "新增配置失败",
-      addConnectionFailed: "添加远程连接失败",
-      updateConnectionFailed: "更新远程连接失败"
+      addProfileFailed: "新增配置失败"
     },
     error: {
       profileNotFound: "未找到配置",

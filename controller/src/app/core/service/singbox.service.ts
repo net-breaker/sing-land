@@ -1,8 +1,8 @@
 import { Injectable, inject } from "@angular/core";
+import { delay } from "rxjs";
 import { getLogger } from "../infrastructure/logger.infrastructure";
-import { delay, merge } from "rxjs";
 import { SingboxManager } from "../manager/singbox.manager";
-import { FileProfile, Profile, ProfilesService, RemoteProfile } from "./profiles.service";
+import { Profile, ProfilesService } from "./profiles.service";
 
 @Injectable({
   providedIn: "root"
@@ -13,30 +13,26 @@ export class SingboxService {
   private readonly profilesService = inject(ProfilesService);
   private readonly singboxManager = inject(SingboxManager);
 
-  localSingboxStatusChanged$ = this.singboxManager.localSingboxStatusChanged$;
-  remoteSingboxStatusChanged$ = this.singboxManager.remoteSingboxStatusChanged$;
-  singboxStatusChanged$ = merge(this.localSingboxStatusChanged$, this.remoteSingboxStatusChanged$);
-
-  localSingboxLogs$ = this.singboxManager.localSingboxLogs$;
+  singboxStatusChanged$ = this.singboxManager.singboxStatusChanged$;
+  singboxLogs$ = this.singboxManager.singboxLogs$;
 
   constructor() {
     this.profilesService.profileSelectedChanged$.subscribe((profile) => {
       if (profile === undefined) {
-        this.singboxManager.stopLocalSingboxOrDisconnectRemoteSingbox();
+        this.singboxManager.stopSingbox();
       } else {
-        const type = profile.type === "file" ? "file profile" : "remote profile";
-        this.logger.info(`profile selected changed to ${type}: `, profile?.id);
+        this.logger.info("profile selected changed: ", profile.id);
         this.changeProfile(profile);
       }
     });
   }
 
-  isRunningOrConnected(): Promise<boolean> {
+  isRunning(): Promise<boolean> {
     return new Promise((resolve) => {
       let times = 2;
       const subscription = this.singboxStatusChanged$.pipe(delay(300)).subscribe({
         next: (status) => {
-          if (status === "running" || status === "connected") {
+          if (status === "running") {
             subscription.unsubscribe();
             resolve(true);
           } else if (--times === 0) {
@@ -49,21 +45,6 @@ export class SingboxService {
   }
 
   private async changeProfile(profile: Profile): Promise<void> {
-    if (profile.type === "file") {
-      const fileProfile = profile as FileProfile;
-      await this.singboxManager.startOrConnectSingbox({
-        singboxType: "local",
-        profilePath: fileProfile.path
-      });
-    } else if (profile.type === "remote") {
-      const remoteProfile = profile as RemoteProfile;
-      await this.singboxManager.startOrConnectSingbox({
-        singboxType: "remote",
-        schema: remoteProfile.schema,
-        host: remoteProfile.host,
-        port: remoteProfile.port,
-        authorization: remoteProfile.authorization
-      });
-    }
+    await this.singboxManager.startSingbox(profile.path);
   }
 }

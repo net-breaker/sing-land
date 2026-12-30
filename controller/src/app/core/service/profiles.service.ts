@@ -8,8 +8,6 @@ import { ConfigManager } from "../manager/config.manager";
 import { SettingManager } from "../manager/setting.manager";
 import { NotificationProvider } from "../provider/notification.provider";
 
-export type ProfileType = "file" | "remote";
-
 export interface Profile {
   /**
    * unique
@@ -20,23 +18,10 @@ export interface Profile {
    * unique
    */
   name: string;
-  type: ProfileType;
-  createTimestamp: number;
-  updateTimestamp?: number;
-}
-
-export interface FileProfile extends Profile {
   type: "file";
   path: string;
-}
-
-export interface RemoteProfile extends Profile {
-  type: "remote";
-  schema: string;
-  host: string;
-  port: number;
-  authorization: string;
-  version: string;
+  createTimestamp: number;
+  updateTimestamp?: number;
 }
 
 function getBaseName(filePath: string): string {
@@ -84,13 +69,13 @@ export class ProfilesService {
   private async hotReloadFileProfileWhenChanged(): Promise<void> {
     this.unlistenFileChanged = await listen<string>("profiles://file-changed", async (event) => {
       try {
-        if (this.selectedProfile?.type !== "file") return;
-        const fileProfile = this.selectedProfile as FileProfile;
-        if (getBaseName(fileProfile.path) !== getBaseName(event.payload)) return;
-        this.logger.info("File profile changed, will reload");
-        await this.selectProfile(fileProfile.id);
+        const selected = this.selectedProfile;
+        if (!selected) return;
+        if (getBaseName(selected.path) !== getBaseName(event.payload)) return;
+        this.logger.info("Profile file changed, will reload");
+        await this.selectProfile(selected.id);
       } catch (err: any) {
-        this.logger.error("File profile hot reload failed", err?.message ?? String(err));
+        this.logger.error("Profile hot reload failed", err?.message ?? String(err));
         this.notificationProvider.notification(this.i18n.t("profiles.notify.hotReloadFailed"), err?.message ?? String(err));
       }
     });
@@ -114,22 +99,16 @@ export class ProfilesService {
   }
 
   async verifyProfile(profile: Profile): Promise<void> {
-    if (profile.type === "file") {
-      const fileProfile = profile as FileProfile;
-      const exists = await invoke<boolean>("file_exists", { path: fileProfile.path });
-      if (!exists) {
-        throw new Error(this.i18n.t("profiles.error.fileNotFound"));
-      }
-      const content = await invoke<string>("read_text_file", { path: fileProfile.path });
-      try {
-        JSON.parse(content);
-      } catch (err: any) {
-        const message = (err?.message ?? String(err)).split("\n")[0];
-        throw new Error(message);
-      }
-    } else {
-      const remoteProfile = profile as RemoteProfile;
-      await this.testRemoteConnection(remoteProfile.schema, remoteProfile.host, remoteProfile.port, remoteProfile.authorization);
+    const exists = await invoke<boolean>("file_exists", { path: profile.path });
+    if (!exists) {
+      throw new Error(this.i18n.t("profiles.error.fileNotFound"));
+    }
+    const content = await invoke<string>("read_text_file", { path: profile.path });
+    try {
+      JSON.parse(content);
+    } catch (err: any) {
+      const message = (err?.message ?? String(err)).split("\n")[0];
+      throw new Error(message);
     }
   }
 
@@ -138,7 +117,7 @@ export class ProfilesService {
   }
 
   getProfiles(): Profile[] {
-    return this.settingManager.get<Profile[]>("profile.all", [])!;
+    return this.settingManager.get<Profile[]>("profile.all", [])!.filter((profile) => typeof profile.path === "string");
   }
 
   getProfileByName(name: string): Profile | undefined {
@@ -176,10 +155,7 @@ export class ProfilesService {
     const profiles = this.getProfiles();
     const profile = profiles[index];
     if (profile === undefined) return;
-    if (profile.type === "file") {
-      const fileProfile = profile as FileProfile;
-      await invoke<void>("delete_file", { path: fileProfile.path });
-    }
+    await invoke<void>("delete_file", { path: profile.path });
     profiles.splice(index, 1);
     this.settingManager.set("profile.all", profiles);
     const savedSelections = this.settingManager.get<Record<string, Record<string, string>>>("profile.selectedNodes");
@@ -190,25 +166,8 @@ export class ProfilesService {
     }
     this.profilesBehaviorSubject.next(profiles);
     if (this.selectedProfile === undefined) {
-      this.logger.info("The selected profile has been deleted, will shutdown sing-box process or disconnect remote sing-box");
+      this.logger.info("The selected profile has been deleted, will shutdown sing-box process");
       this.profileSelectedChangedBehaviorSubject.next(undefined);
     }
-  }
-
-  /**
-   *
-   * @param schema http or https
-   * @param host
-   * @param port
-   * @param authorization token
-   * @returns version
-   */
-  async testRemoteConnection(schema: string, host: string, port: number, authorization: string): Promise<string> {
-    return invoke<string>("test_remote_connection", {
-      schema,
-      host,
-      port: Number(port),
-      authorization
-    });
   }
 }

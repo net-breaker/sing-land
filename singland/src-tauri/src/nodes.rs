@@ -1,4 +1,4 @@
-use crate::singbox::SingboxManager;
+use crate::singbox::{ClashApiEndpoint, SingboxManager};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -8,13 +8,6 @@ use url::Url;
 
 const DEFAULT_DELAY_TEST_URL: &str = "https://www.gstatic.com/generate_204";
 const DEFAULT_DELAY_TIMEOUT_MS: u64 = 5000;
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RemoteClashEndpoint {
-    pub base_url: String,
-    pub secret: Option<String>,
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProxyHistoryItem {
@@ -53,58 +46,19 @@ struct ClashProxiesPayload {
     proxies: HashMap<String, ProxyNodeDto>,
 }
 
-struct ResolvedEndpoint {
-    base_url: String,
-    secret: Option<String>,
-    cache_file_enabled: bool,
-    bypass_proxy: bool,
-}
-
-async fn resolve_endpoint(
-    remote: Option<RemoteClashEndpoint>,
-    manager: &SingboxManager,
-) -> Result<ResolvedEndpoint, String> {
-    if let Some(ep) = remote {
-        let base_url = ep.base_url.trim().trim_end_matches('/').to_string();
-        if base_url.is_empty() {
-            return Err("Remote Clash API base URL is empty".to_string());
-        }
-        let bypass_proxy = is_loopback_url(&base_url);
-        let secret = ep.secret.filter(|s| !s.is_empty());
-        return Ok(ResolvedEndpoint {
-            base_url,
-            secret,
-            cache_file_enabled: true,
-            bypass_proxy,
-        });
-    }
-
-    let local = manager
+async fn resolve_endpoint(manager: &SingboxManager) -> Result<ClashApiEndpoint, String> {
+    manager
         .clash_api_endpoint()
         .await
-        .ok_or_else(|| "Clash API is not available for the active sing-box instance".to_string())?;
-
-    Ok(ResolvedEndpoint {
-        base_url: local.base_url,
-        secret: local.secret,
-        cache_file_enabled: local.cache_file_enabled,
-        bypass_proxy: true,
-    })
+        .ok_or_else(|| "Clash API is not available for the active sing-box instance".to_string())
 }
 
-fn is_loopback_url(base_url: &str) -> bool {
-    Url::parse(base_url)
-        .ok()
-        .and_then(|u| u.host_str().map(str::to_lowercase))
-        .is_some_and(|host| host == "127.0.0.1" || host == "localhost" || host == "::1" || host == "[::1]")
-}
-
-fn build_http_client(timeout: Duration, bypass_proxy: bool) -> Result<reqwest::Client, String> {
-    let mut builder = reqwest::Client::builder().timeout(timeout);
-    if bypass_proxy {
-        builder = builder.no_proxy();
-    }
-    builder.build().map_err(|e| e.to_string())
+fn build_http_client(timeout: Duration) -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .timeout(timeout)
+        .no_proxy()
+        .build()
+        .map_err(|e| e.to_string())
 }
 
 fn build_api_url(
@@ -156,11 +110,10 @@ async fn extract_error_message(response: reqwest::Response) -> String {
 
 #[tauri::command]
 pub async fn get_proxies(
-    endpoint: Option<RemoteClashEndpoint>,
     manager: State<'_, SingboxManager>,
 ) -> Result<ProxiesResponseDto, String> {
-    let ep = resolve_endpoint(endpoint, &manager).await?;
-    let client = build_http_client(Duration::from_secs(5), ep.bypass_proxy)?;
+    let ep = resolve_endpoint(&manager).await?;
+    let client = build_http_client(Duration::from_secs(5))?;
     let url = build_api_url(&ep.base_url, &["proxies"], &[])?;
 
     let req = apply_auth(client.get(url), ep.secret.as_deref());
@@ -181,11 +134,10 @@ pub async fn get_proxies(
 pub async fn select_proxy(
     group: String,
     node: String,
-    endpoint: Option<RemoteClashEndpoint>,
     manager: State<'_, SingboxManager>,
 ) -> Result<(), String> {
-    let ep = resolve_endpoint(endpoint, &manager).await?;
-    let client = build_http_client(Duration::from_secs(5), ep.bypass_proxy)?;
+    let ep = resolve_endpoint(&manager).await?;
+    let client = build_http_client(Duration::from_secs(5))?;
     let url = build_api_url(&ep.base_url, &["proxies", &group], &[])?;
 
     let req = apply_auth(client.put(url), ep.secret.as_deref()).json(&json!({ "name": node }));
@@ -203,16 +155,15 @@ pub async fn test_proxy_delay(
     name: String,
     url: Option<String>,
     timeout_ms: Option<u64>,
-    endpoint: Option<RemoteClashEndpoint>,
     manager: State<'_, SingboxManager>,
 ) -> Result<Option<u64>, String> {
-    let ep = resolve_endpoint(endpoint, &manager).await?;
+    let ep = resolve_endpoint(&manager).await?;
     let test_timeout = timeout_ms.unwrap_or(DEFAULT_DELAY_TIMEOUT_MS);
     let test_url = url
         .filter(|u| !u.trim().is_empty())
         .unwrap_or_else(|| DEFAULT_DELAY_TEST_URL.to_string());
 
-    let client = build_http_client(Duration::from_millis(test_timeout + 3000), ep.bypass_proxy)?;
+    let client = build_http_client(Duration::from_millis(test_timeout + 3000))?;
     let api_url = build_api_url(
         &ep.base_url,
         &["proxies", &name, "delay"],
@@ -248,16 +199,15 @@ pub async fn test_group_delay(
     group: String,
     url: Option<String>,
     timeout_ms: Option<u64>,
-    endpoint: Option<RemoteClashEndpoint>,
     manager: State<'_, SingboxManager>,
 ) -> Result<HashMap<String, u64>, String> {
-    let ep = resolve_endpoint(endpoint, &manager).await?;
+    let ep = resolve_endpoint(&manager).await?;
     let test_timeout = timeout_ms.unwrap_or(DEFAULT_DELAY_TIMEOUT_MS);
     let test_url = url
         .filter(|u| !u.trim().is_empty())
         .unwrap_or_else(|| DEFAULT_DELAY_TEST_URL.to_string());
 
-    let client = build_http_client(Duration::from_millis(test_timeout + 5000), ep.bypass_proxy)?;
+    let client = build_http_client(Duration::from_millis(test_timeout + 5000))?;
     let api_url = build_api_url(
         &ep.base_url,
         &["group", &group, "delay"],
@@ -314,14 +264,6 @@ mod tests {
             "/proxies/%E6%97%A5%E6%9C%AC%2F%E4%B8%9C%E4%BA%AC%2001/delay"
         );
         assert!(delay_url.query().unwrap().contains("timeout=5000"));
-    }
-
-    #[test]
-    fn detects_loopback_urls() {
-        assert!(is_loopback_url("http://127.0.0.1:9090"));
-        assert!(is_loopback_url("http://localhost:9090"));
-        assert!(is_loopback_url("http://[::1]:9090"));
-        assert!(!is_loopback_url("https://proxy.example.com:9090"));
     }
 
     #[test]

@@ -171,7 +171,6 @@ Built installers are output to `singland/src-tauri/target/release/bundle/`.
 - [ ] System proxy toggle
 - [ ] Launch minimized & launch on system startup
 - [ ] Automatic update checks and in-app updates
-- [ ] Remote `sing-box` instance connection management
 
 ---
 

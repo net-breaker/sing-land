@@ -26,22 +26,14 @@ export class AppComponent {
 
     singboxService.singboxStatusChanged$
       .pipe(
-        // selected unmatched local profile
+        // selected unmatched profile
         // cause the animation transitions to look unnatural
         debounceTime(300),
         takeUntilDestroyed()
       )
       .subscribe({
         next: (status) => {
-          switch (status) {
-            case "connected":
-            case "running":
-              this.status.set("running");
-              break;
-            default:
-              this.status.set("stopped");
-              break;
-          }
+          this.status.set(status === "running" ? "running" : "stopped");
         }
       });
   }

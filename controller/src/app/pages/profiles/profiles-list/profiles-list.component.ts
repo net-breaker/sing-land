@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
-import { FileProfile, Profile, ProfilesService } from "src/app/core/service/profiles.service";
+import { Profile, ProfilesService } from "src/app/core/service/profiles.service";
 import { ContextMenuItem, UiContextMenuComponent } from "src/app/shared/ui/ui-context-menu.component";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
@@ -35,12 +35,11 @@ export class ProfilesListComponent {
     const profile = this.contextProfile();
     if (!profile) return [];
 
-    const items: ContextMenuItem[] = [{ key: "edit", label: this.i18n.t("profiles.menu.edit"), icon: "edit" }];
-    if (profile.type === "file") {
-      items.push({ key: "coder", label: this.i18n.t("profiles.menu.openInEditor"), icon: "code" });
-    }
-    items.push({ key: "delete", label: this.i18n.t("profiles.menu.delete"), icon: "trash", danger: true, dividerBefore: true });
-    return items;
+    return [
+      { key: "edit", label: this.i18n.t("profiles.menu.edit"), icon: "edit" },
+      { key: "coder", label: this.i18n.t("profiles.menu.openInEditor"), icon: "code" },
+      { key: "delete", label: this.i18n.t("profiles.menu.delete"), icon: "trash", danger: true, dividerBefore: true }
+    ];
   });
 
   constructor(
@@ -82,13 +81,11 @@ export class ProfilesListComponent {
       case "edit":
         this.profilesAddProvider.editProfile(profile);
         break;
-      case "coder": {
-        const file = profile as FileProfile;
-        invoke<void>("open_editor", { filePath: file.path }).catch((err) => {
+      case "coder":
+        invoke<void>("open_editor", { filePath: profile.path }).catch((err) => {
           this.notificationProvider.notification(this.i18n.t("profiles.notify.openEditorFailed"), err?.message ?? String(err));
         });
         break;
-      }
       case "delete":
         this.deleteTarget.set(profile);
         break;

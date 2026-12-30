@@ -40,8 +40,7 @@ export const en = {
     },
     item: {
       active: "Active",
-      options: "Profile options",
-      typeRemoteConnection: "Remote connection"
+      options: "Profile options"
     },
     menu: {
       edit: "Edit",
@@ -57,29 +56,17 @@ export const en = {
     modal: {
       addTitle: "Add profile",
       updateTitle: "Update profile",
-      subtitle: "Import a sing-box JSON profile",
-      connectionAddTitle: "Add remote connection",
-      connectionUpdateTitle: "Update remote connection",
-      connectionSubtitle: "Connect to a remote sing-box API instance"
+      subtitle: "Import a sing-box JSON profile"
     },
     form: {
       name: "Name",
       namePlaceholder: "My profile",
-      connectionNamePlaceholder: "Remote node",
       path: "Path",
       pathPlaceholder: "/path/to/config.json",
-      authorization: "Authorization",
-      host: "Host",
-      protocol: "Protocol",
-      port: "Port",
-      secretTokenPlaceholder: "Secret token",
       validating: "Validating...",
       errorNameExists: "Name already exists",
       errorNameRequired: "Please enter a profile name",
-      errorPathRequired: "Please provide a valid file path",
-      errorHostRequired: "Please enter a host address",
-      errorPortRange: "Please enter a port between 1 and 65535",
-      errorAuthRequired: "Please enter an authorization token"
+      errorPathRequired: "Please provide a valid file path"
     },
     notify: {
       openEditorFailed: "Open editor failed",
@@ -88,9 +75,7 @@ export const en = {
       hotReloadFailed: "Profile hot reload failed",
       fileNotExistsTitle: "File not exists",
       fileNotExistsBody: "Can not find file: {{path}}",
-      addProfileFailed: "Add profile failed",
-      addConnectionFailed: "Add remote connection failed",
-      updateConnectionFailed: "Update remote connection failed"
+      addProfileFailed: "Add profile failed"
     },
     error: {
       profileNotFound: "Profile not found",

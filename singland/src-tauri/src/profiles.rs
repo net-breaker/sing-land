@@ -2,7 +2,6 @@ use crate::config::AppConfig;
 use chrono::Utc;
 use notify::{RecommendedWatcher, RecursiveMode};
 use notify_debouncer_mini::{new_debouncer, DebounceEventResult, Debouncer};
-use serde_json::Value;
 use std::fs;
 use std::path::Path;
 use std::sync::Mutex;
@@ -66,34 +65,4 @@ pub fn copy_profile_file(src_path: String, config: State<'_, AppConfig>) -> Resu
     let target_path = config.profiles_directory.join(filename);
     fs::copy(&src_path, &target_path).map_err(|e| e.to_string())?;
     Ok(target_path.to_string_lossy().to_string())
-}
-
-#[tauri::command]
-pub async fn test_remote_connection(
-    schema: String,
-    host: String,
-    port: u16,
-    authorization: String,
-) -> Result<String, String> {
-    let url = format!("{schema}{host}:{port}/version");
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(10))
-        .build()
-        .map_err(|e| e.to_string())?;
-
-    let response = client
-        .get(&url)
-        .header("Authorization", format!("Bearer {authorization}"))
-        .send()
-        .await
-        .map_err(|e| e.to_string())?
-        .error_for_status()
-        .map_err(|e| e.to_string())?;
-
-    let payload: Value = response.json().await.map_err(|e| e.to_string())?;
-    payload
-        .get("version")
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string())
-        .ok_or_else(|| "Invalid version".to_string())
 }

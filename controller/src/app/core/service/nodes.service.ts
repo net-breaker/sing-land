@@ -1,17 +1,12 @@
 import { Injectable, inject, signal } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
-import { combineLatest, distinctUntilChanged, map } from "rxjs";
+import { distinctUntilChanged, map } from "rxjs";
 import { I18nService } from "../i18n/i18n.service";
 import { getLogger } from "../infrastructure/logger.infrastructure";
 import { SettingManager } from "../manager/setting.manager";
 import { NotificationProvider } from "../provider/notification.provider";
-import { Profile, ProfilesService, RemoteProfile } from "./profiles.service";
+import { Profile, ProfilesService } from "./profiles.service";
 import { SingboxService } from "./singbox.service";
-
-export interface RemoteClashEndpoint {
-  baseUrl: string;
-  secret?: string;
-}
 
 export interface ProxyHistoryItem {
   time: string;
@@ -179,16 +174,13 @@ export class NodesService {
       }
     });
 
-    combineLatest([
-      this.singboxService.localSingboxStatusChanged$,
-      this.singboxService.remoteSingboxStatusChanged$
-    ])
+    this.singboxService.singboxStatusChanged$
       .pipe(
-        map(([localStatus, remoteStatus]): "running" | "connecting" | "stopped" => {
-          if (localStatus === "running" || remoteStatus === "connected") {
+        map((status): "running" | "connecting" | "stopped" => {
+          if (status === "running") {
             return "running";
           }
-          if (localStatus === "starting" || localStatus === "installing") {
+          if (status === "starting" || status === "installing") {
             return "connecting";
           }
           return "stopped";
@@ -224,16 +216,6 @@ export class NodesService {
     this.connectionState.set(nextState);
   }
 
-  private buildRemoteEndpoint(): RemoteClashEndpoint | null {
-    const profile = this.activeProfile ?? this.profilesService.selectedProfile;
-    if (profile?.type !== "remote") return null;
-    const remote = profile as RemoteProfile;
-    return {
-      baseUrl: `${remote.schema}${remote.host}:${remote.port}`,
-      secret: remote.authorization || undefined
-    };
-  }
-
   private isConnectedStatus(): boolean {
     return this.effectiveStatus === "running";
   }
@@ -265,9 +247,7 @@ export class NodesService {
       }
 
       try {
-        const response = await invoke<ProxiesResponseDto>("get_proxies", {
-          endpoint: this.buildRemoteEndpoint()
-        });
+        const response = await invoke<ProxiesResponseDto>("get_proxies");
         if (generation !== this.loadGeneration) return;
 
         this.rawProxies = response.proxies;
@@ -303,8 +283,7 @@ export class NodesService {
     try {
       await invoke<void>("select_proxy", {
         group: groupName,
-        node: nodeName,
-        endpoint: this.buildRemoteEndpoint()
+        node: nodeName
       });
       if (generation !== this.loadGeneration) return;
 
@@ -340,8 +319,7 @@ export class NodesService {
       const delay = await invoke<number | null>("test_proxy_delay", {
         name: nodeName,
         url: null,
-        timeoutMs: null,
-        endpoint: this.buildRemoteEndpoint()
+        timeoutMs: null
       });
       if (generation !== this.loadGeneration) return;
 
@@ -368,8 +346,7 @@ export class NodesService {
       const delays = await invoke<Record<string, number>>("test_group_delay", {
         group: groupName,
         url: null,
-        timeoutMs: null,
-        endpoint: this.buildRemoteEndpoint()
+        timeoutMs: null
       });
       if (generation !== this.loadGeneration) return;
 
@@ -381,9 +358,7 @@ export class NodesService {
 
       // Refresh silently so URLTest groups reflect any updated `now` selection.
       try {
-        const fresh = await invoke<ProxiesResponseDto>("get_proxies", {
-          endpoint: this.buildRemoteEndpoint()
-        });
+        const fresh = await invoke<ProxiesResponseDto>("get_proxies");
         if (generation !== this.loadGeneration) return;
         // Preserve freshly measured timeout (0) for nodes whose history didn't record a timeout
         for (const node of targetGroup.nodes) {
@@ -455,7 +430,7 @@ export class NodesService {
   private persistNodeSelection(groupName: string, nodeName: string): void {
     if (this.cacheFileEnabled) return;
     const profile = this.activeProfile ?? this.profilesService.selectedProfile;
-    if (!profile || profile.type !== "file") return;
+    if (!profile) return;
 
     const allSaved = { ...(this.settingManager.get<SavedNodeSelections>(SAVED_SELECTIONS_KEY, {}) ?? {}) };
     allSaved[profile.id] = {
@@ -467,7 +442,7 @@ export class NodesService {
 
   private async restoreSavedSelections(generation: number): Promise<void> {
     const profile = this.activeProfile ?? this.profilesService.selectedProfile;
-    if (!profile || profile.type !== "file") return;
+    if (!profile) return;
 
     const allSaved = this.settingManager.get<SavedNodeSelections>(SAVED_SELECTIONS_KEY, {});
     const savedForProfile = allSaved?.[profile.id];
@@ -483,8 +458,7 @@ export class NodesService {
       try {
         await invoke<void>("select_proxy", {
           group: groupName,
-          node: savedNode,
-          endpoint: null
+          node: savedNode
         });
         this.rawProxies = {
           ...this.rawProxies,

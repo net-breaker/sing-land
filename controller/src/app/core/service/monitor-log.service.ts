@@ -46,7 +46,7 @@ export class LogMonitorService {
   }
 
   private monitorLogs() {
-    this.singboxManager.localSingboxLogs$.pipe(filter((log) => log !== null)).subscribe((log) => {
+    this.singboxManager.singboxLogs$.pipe(filter((log) => log !== null)).subscribe((log) => {
       this.logs.unshift(log!);
       if (this.logs.length > this.cacheLogCount) this.logs.pop();
       this.logsBehaviorSubject.next(this.logs);

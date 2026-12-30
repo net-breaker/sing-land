@@ -3,7 +3,7 @@
     class="profile-tile"
     [class.active]="selected()"
     [class.loading]="loadding()"
-    [title]="tileTitle()"
+    [title]="current.name"
     draggable="true"
     (click)="selectProfile()"
   >
@@ -27,8 +27,6 @@
           <app-icon name="check" [size]="12" />
           <span>{{ "profiles.item.active" | t }}</span>
         </span>
-      } @else if (typeLabel(); as label) {
-        <span class="tile-type">{{ label }}</span>
       }
       <span class="tile-time">{{ timestamp() | durationTime }}</span>
     </div>
