@@ -24,7 +24,8 @@
 .nodes-search {
   position: relative;
   flex: 1;
-  max-width: 300px;
+  min-width: 0;
+  max-width: clamp(300px, 36%, 440px);
   display: flex;
   align-items: center;
 }
@@ -69,9 +70,11 @@
 }
 
 .nodes-state {
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   padding: 56px 28px;
   text-align: center;
@@ -197,8 +200,9 @@
 }
 
 .group-name {
-  flex: none;
-  max-width: 240px;
+  min-width: 0;
+  flex: 0 1 auto;
+  max-width: clamp(220px, 40%, 460px);
   font-size: 14.5px;
   font-weight: 650;
   letter-spacing: -0.01em;

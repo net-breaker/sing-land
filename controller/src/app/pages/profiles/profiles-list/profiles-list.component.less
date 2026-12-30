@@ -1,3 +1,9 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
 .profiles-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -5,10 +11,14 @@
 }
 
 .empty-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   padding: 18px;
 }
 
 .empty-dropzone {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
