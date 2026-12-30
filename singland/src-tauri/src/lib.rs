@@ -64,6 +64,7 @@ pub fn run() {
             i18n::get_language,
             i18n::set_language,
             logger::log_message,
+            logger::export_logs,
             singbox::start_singbox,
             singbox::stop_singbox,
             singbox::restart_singbox,

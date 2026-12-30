@@ -10,6 +10,7 @@ export const zhCN: TranslationSchema = {
     edit: "编辑",
     delete: "删除",
     sync: "同步",
+    export: "导出",
     clear: "清空",
     loading: "加载中",
     error: "错误",
@@ -131,7 +132,14 @@ export const zhCN: TranslationSchema = {
     emptyTitle: "暂无日志",
     emptyFilteredTitle: "暂无 {{level}} 级别的日志",
     emptyHint: "启动或切换配置后，运行日志将在此实时显示。",
-    emptyFilteredHint: "请尝试在上方选择其他日志级别。"
+    emptyFilteredHint: "请尝试在上方选择其他日志级别。",
+    exportDialogTitle: "导出日志",
+    exportFilterName: "日志文件",
+    notify: {
+      exportSuccessTitle: "导出日志成功",
+      exportSuccessBody: "日志已保存至 {{path}}",
+      exportFailed: "导出日志失败"
+    }
   },
   about: {
     title: "关于",

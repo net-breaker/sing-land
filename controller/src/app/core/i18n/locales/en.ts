@@ -8,6 +8,7 @@ export const en = {
     edit: "Edit",
     delete: "Delete",
     sync: "Sync",
+    export: "Export",
     clear: "Clear",
     loading: "Loading",
     error: "Error",
@@ -129,7 +130,14 @@ export const en = {
     emptyTitle: "No logs yet",
     emptyFilteredTitle: "No matching {{level}} logs",
     emptyHint: "Start or switch a profile to stream runtime logs here.",
-    emptyFilteredHint: "Try selecting another level filter above."
+    emptyFilteredHint: "Try selecting another level filter above.",
+    exportDialogTitle: "Export logs",
+    exportFilterName: "Log file",
+    notify: {
+      exportSuccessTitle: "Export logs success",
+      exportSuccessBody: "Logs saved to {{path}}",
+      exportFailed: "Export logs failed"
+    }
   },
   about: {
     title: "About",

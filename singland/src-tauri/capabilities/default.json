@@ -15,6 +15,7 @@
     "core:window:allow-set-focus",
     "core:event:default",
     "dialog:allow-open",
+    "dialog:allow-save",
     "opener:allow-open-url",
     "notification:default",
     "os:default",

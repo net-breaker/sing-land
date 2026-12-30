@@ -73,3 +73,68 @@ pub fn log_message(level: String, target: String, message: String) {
         _ => tracing::info!(category = %target, "{}", message),
     }
 }
+
+#[tauri::command]
+pub fn export_logs(path: String, content: String) -> Result<(), String> {
+    write_exported_logs(Path::new(&path), &content)
+}
+
+fn write_exported_logs(path: &Path, content: &str) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() && !parent.exists() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+    }
+    fs::write(path, content).map_err(|e| {
+        tracing::error!(
+            category = "Logger",
+            "Failed to export logs to {}: {}",
+            path.display(),
+            e
+        );
+        e.to_string()
+    })?;
+    tracing::info!(category = "Logger", "Exported logs to: {}", path.display());
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::UNIX_EPOCH;
+
+    fn unique_temp_dir(name: &str) -> std::path::PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("system time after epoch")
+            .as_nanos();
+        std::env::temp_dir().join(format!("singland-{name}-{nanos}"))
+    }
+
+    #[test]
+    fn writes_exported_logs_and_creates_parent_dirs() {
+        let base_dir = unique_temp_dir("export-logs");
+        let target_path = base_dir.join("nested").join("sing-box.log");
+        let content = "2026-12-30 17:20:00 INFO sing-box started\n";
+
+        write_exported_logs(&target_path, content).expect("export should succeed");
+        let saved = fs::read_to_string(&target_path).expect("exported file should be readable");
+        assert_eq!(saved, content);
+
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[test]
+    fn overwrites_existing_exported_log_file() {
+        let base_dir = unique_temp_dir("export-logs-overwrite");
+        let target_path = base_dir.join("sing-box.log");
+
+        write_exported_logs(&target_path, "old log\n").expect("first write should succeed");
+        write_exported_logs(&target_path, "new log\n").expect("overwrite should succeed");
+
+        let saved = fs::read_to_string(&target_path).expect("exported file should be readable");
+        assert_eq!(saved, "new log\n");
+
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+}

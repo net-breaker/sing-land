@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { save } from "@tauri-apps/plugin-dialog";
 import { timer } from "rxjs";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { Log } from "src/app/core/infrastructure/singbox.infrastructure";
-import { LogMonitorService } from "src/app/core/service/monitor-log.service";
+import { NotificationProvider } from "src/app/core/provider/notification.provider";
+import { buildExportFileName, LogMonitorService } from "src/app/core/service/monitor-log.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 
 @Component({
@@ -16,11 +18,13 @@ import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 })
 export class LogsComponent {
   private readonly i18n = inject(I18nService);
+  private readonly notificationProvider = inject(NotificationProvider);
 
   readonly levels = ["ALL", "INFO", "WARN", "ERROR", "DEBUG", "TRACE", "FATAL"] as const;
   readonly level = signal("ALL");
   readonly viewLogs = signal<Log[]>([]);
   readonly totalCount = signal(0);
+  readonly exporting = signal(false);
 
   private allLogs: Log[] = [];
   private dirty = false;
@@ -50,6 +54,39 @@ export class LogsComponent {
 
   clear(): void {
     this.logMonitorService.clearLogs();
+  }
+
+  async exportLogs(): Promise<void> {
+    if (this.exporting()) return;
+    if (this.dirty) {
+      this.dirty = false;
+      this.refreshViewLogs();
+    }
+    const logsSnapshot = [...this.viewLogs()];
+    if (logsSnapshot.length === 0) return;
+
+    this.exporting.set(true);
+    try {
+      const targetPath = await save({
+        title: this.i18n.t("logs.exportDialogTitle"),
+        defaultPath: buildExportFileName(this.level()),
+        filters: [{ name: this.i18n.t("logs.exportFilterName"), extensions: ["log", "txt"] }]
+      });
+      if (!targetPath) return;
+
+      await this.logMonitorService.exportLogs(logsSnapshot, targetPath);
+      await this.notificationProvider.notification(
+        this.i18n.t("logs.notify.exportSuccessTitle"),
+        this.i18n.t("logs.notify.exportSuccessBody", { path: targetPath })
+      );
+    } catch (err: any) {
+      await this.notificationProvider.notification(
+        this.i18n.t("logs.notify.exportFailed"),
+        err?.message ?? String(err)
+      );
+    } finally {
+      this.exporting.set(false);
+    }
   }
 
   levelLabel(level: string): string {

@@ -14,6 +14,7 @@ export type UiIconName =
   | "trash"
   | "more"
   | "upload"
+  | "download"
   | "clear"
   | "close"
   | "external"
@@ -89,6 +90,9 @@ export type UiIconName =
         }
         @case ("upload") {
           <path d="M10 13.25V3.75M6.25 7.25 10 3.5l3.75 3.75M3.75 12v3.25a1.5 1.5 0 0 0 1.5 1.5h9.5a1.5 1.5 0 0 0 1.5-1.5V12" />
+        }
+        @case ("download") {
+          <path d="M10 3.75v9.5M6.25 9.5 10 13.25l3.75-3.75M3.75 12v3.25a1.5 1.5 0 0 0 1.5 1.5h9.5a1.5 1.5 0 0 0 1.5-1.5V12" />
         }
         @case ("clear") {
           <path d="M3.75 16.25h12.5M5.5 12.75l7.25-7.25a1.77 1.77 0 0 1 2.5 2.5l-4.75 4.75H5.5Z" />
