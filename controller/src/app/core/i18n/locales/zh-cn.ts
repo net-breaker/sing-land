@@ -44,9 +44,12 @@ export const zhCN: TranslationSchema = {
       options: "配置选项"
     },
     menu: {
-      edit: "编辑",
+      rename: "重命名",
       openInEditor: "在编辑器中打开",
       delete: "删除"
+    },
+    renameModal: {
+      title: "重命名配置"
     },
     deleteModal: {
       title: "删除配置",
@@ -54,28 +57,17 @@ export const zhCN: TranslationSchema = {
       confirmPrefix: "确定要删除 ",
       confirmSuffix: " 吗？"
     },
-    modal: {
-      addTitle: "新增配置",
-      updateTitle: "更新配置",
-      subtitle: "导入 sing-box JSON 配置"
-    },
     form: {
       name: "名称",
       namePlaceholder: "我的配置",
-      path: "路径",
-      pathPlaceholder: "/path/to/config.json",
-      validating: "校验中...",
       errorNameExists: "名称已存在",
-      errorNameRequired: "请输入配置名称",
-      errorPathRequired: "请提供有效的文件路径"
+      errorNameRequired: "请输入配置名称"
     },
     notify: {
       openEditorFailed: "打开编辑器失败",
       deleteFailed: "删除配置失败",
       changeFailed: "切换配置失败",
       hotReloadFailed: "配置文件热重载失败",
-      fileNotExistsTitle: "文件不存在",
-      fileNotExistsBody: "找不到文件：{{path}}",
       addProfileFailed: "新增配置失败",
       privilegeRequiredTitle: "需要管理员权限",
       privilegeRequiredBody:

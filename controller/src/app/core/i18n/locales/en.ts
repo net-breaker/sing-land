@@ -42,9 +42,12 @@ export const en = {
       options: "Profile options"
     },
     menu: {
-      edit: "Edit",
+      rename: "Rename",
       openInEditor: "Open in Editor",
       delete: "Delete"
+    },
+    renameModal: {
+      title: "Rename profile"
     },
     deleteModal: {
       title: "Delete profile",
@@ -52,28 +55,17 @@ export const en = {
       confirmPrefix: "Are you sure you want to delete ",
       confirmSuffix: "?"
     },
-    modal: {
-      addTitle: "Add profile",
-      updateTitle: "Update profile",
-      subtitle: "Import a sing-box JSON profile"
-    },
     form: {
       name: "Name",
       namePlaceholder: "My profile",
-      path: "Path",
-      pathPlaceholder: "/path/to/config.json",
-      validating: "Validating...",
       errorNameExists: "Name already exists",
-      errorNameRequired: "Please enter a profile name",
-      errorPathRequired: "Please provide a valid file path"
+      errorNameRequired: "Please enter a profile name"
     },
     notify: {
       openEditorFailed: "Open editor failed",
       deleteFailed: "Delete profile failed",
       changeFailed: "Change profile failed",
       hotReloadFailed: "Profile hot reload failed",
-      fileNotExistsTitle: "File not exists",
-      fileNotExistsBody: "Can not find file: {{path}}",
       addProfileFailed: "Add profile failed",
       privilegeRequiredTitle: "Administrator permission required",
       privilegeRequiredBody:

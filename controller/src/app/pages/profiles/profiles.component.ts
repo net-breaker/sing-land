@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, ViewChild, signal } from "@angular/core";
 import { UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { open } from "@tauri-apps/plugin-dialog";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
+import { ProfilesService } from "src/app/core/service/profiles.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
-import { ProfilesAddComponent } from "./profiles-add/profiles-add.component";
-import { ProfilesAddProvider } from "./profiles-add/profiles-add.provider";
 import { ProfilesListComponent } from "./profiles-list/profiles-list.component";
 
 @Component({
   selector: "app-profiles",
-  imports: [ProfilesListComponent, ProfilesAddComponent, UiIconComponent, TranslatePipe],
+  imports: [ProfilesListComponent, UiIconComponent, TranslatePipe],
   templateUrl: "./profiles.component.html",
   styleUrls: ["./profiles.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -32,10 +32,20 @@ export class ProfilesComponent implements OnInit, OnDestroy {
     }
   };
 
-  constructor(private profilesAddProvider: ProfilesAddProvider) {}
+  constructor(private profilesService: ProfilesService) {}
 
   ngOnInit(): void {
     this.bindDragEvent();
+  }
+
+  async selectFiles(): Promise<void> {
+    const selected = await open({
+      multiple: true,
+      filters: [{ name: "JSON", extensions: ["json"] }]
+    });
+    if (!selected) return;
+    const paths = Array.isArray(selected) ? selected : [selected];
+    await this.profilesService.addProfileFiles(paths);
   }
 
   /**
@@ -54,7 +64,7 @@ export class ProfilesComponent implements OnInit, OnDestroy {
         } else if (event.payload.type === "drop") {
           this.dragging.set(false);
           if (event.payload.paths.length > 0) {
-            this.profilesAddProvider.addProfiles(event.payload.paths);
+            void this.profilesService.addProfileFiles(event.payload.paths);
           }
         } else {
           this.dragging.set(false);

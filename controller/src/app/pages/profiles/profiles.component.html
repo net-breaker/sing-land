@@ -4,7 +4,7 @@
       <h1>{{ "profiles.title" | t }}</h1>
     </div>
     <div class="page-actions">
-      <button type="button" class="btn btn-primary" (click)="profilesAdd.selectFiles()">
+      <button type="button" class="btn btn-primary" (click)="selectFiles()">
         <app-icon name="plus" [size]="15" />
         <span>{{ "profiles.actions.add" | t }}</span>
       </button>
@@ -12,10 +12,8 @@
   </header>
 
   <div #list class="page-body" [class.blur]="dragging()">
-    <app-profiles-list (addProfile)="profilesAdd.selectFiles()"></app-profiles-list>
+    <app-profiles-list (addProfile)="selectFiles()"></app-profiles-list>
   </div>
-
-  <app-profiles-add #profilesAdd></app-profiles-add>
 
   @if (dragging()) {
     <div class="drop-overlay">

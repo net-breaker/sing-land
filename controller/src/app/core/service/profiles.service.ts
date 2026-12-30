@@ -112,8 +112,29 @@ export class ProfilesService {
     }
   }
 
-  existsName(name: string): boolean {
-    return this.getProfiles().some((profile) => profile.name === name);
+  existsName(name: string, excludeId?: string): boolean {
+    return this.getProfiles().some((profile) => profile.name === name && profile.id !== excludeId);
+  }
+
+  private buildUniqueProfileName(rawName: string): string {
+    const baseName = rawName.trim() || "profile.json";
+    if (!this.existsName(baseName)) {
+      return baseName;
+    }
+
+    const dotIndex = baseName.lastIndexOf(".");
+    const hasExtension = dotIndex > 0;
+    const stem = hasExtension ? baseName.slice(0, dotIndex) : baseName;
+    const ext = hasExtension ? baseName.slice(dotIndex) : "";
+
+    let index = 1;
+    while (true) {
+      const candidate = `${stem} (${index})${ext}`;
+      if (!this.existsName(candidate)) {
+        return candidate;
+      }
+      index += 1;
+    }
   }
 
   getProfiles(): Profile[] {
@@ -124,9 +145,49 @@ export class ProfilesService {
     return this.getProfiles().find((profile) => profile.name === name);
   }
 
+  async addProfileFiles(filePaths: string[]): Promise<void> {
+    for (const filePath of filePaths) {
+      try {
+        const isFile = await invoke<boolean>("is_file", { path: filePath });
+        if (!isFile) continue;
+
+        const targetPath = await invoke<string>("copy_profile_file", { srcPath: filePath });
+        const profile: Profile = {
+          id: crypto.randomUUID().replace(/-/g, ""),
+          type: "file",
+          createTimestamp: Date.now(),
+          name: this.buildUniqueProfileName(getBaseName(filePath)),
+          path: targetPath
+        };
+        this.addProfile(profile);
+      } catch (err: any) {
+        this.notificationProvider.notification(
+          this.i18n.t("profiles.notify.addProfileFailed"),
+          err?.message ?? String(err)
+        );
+      }
+    }
+  }
+
   addProfile(profile: Profile): void {
     const profiles = this.getProfiles();
     profiles.push(profile);
+    this.settingManager.set("profile.all", profiles);
+    this.profilesBehaviorSubject.next(profiles);
+  }
+
+  renameProfile(id: string, name: string): void {
+    const trimmedName = name.trim();
+    if (!trimmedName) return;
+    const profiles = this.getProfiles();
+    const index = profiles.findIndex((p) => p.id === id);
+    if (index === -1) return;
+    if (profiles[index].name === trimmedName) return;
+    profiles[index] = {
+      ...profiles[index],
+      name: trimmedName,
+      updateTimestamp: Date.now()
+    };
     this.settingManager.set("profile.all", profiles);
     this.profilesBehaviorSubject.next(profiles);
   }

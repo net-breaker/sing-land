@@ -3,6 +3,7 @@ use chrono::Utc;
 use notify::{RecommendedWatcher, RecursiveMode};
 use notify_debouncer_mini::{new_debouncer, DebounceEventResult, Debouncer};
 use std::fs;
+use std::io;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -61,8 +62,32 @@ pub fn delete_file(path: String) -> Result<(), String> {
 
 #[tauri::command]
 pub fn copy_profile_file(src_path: String, config: State<'_, AppConfig>) -> Result<String, String> {
-    let filename = format!("{}.json", Utc::now().timestamp_millis());
-    let target_path = config.profiles_directory.join(filename);
-    fs::copy(&src_path, &target_path).map_err(|e| e.to_string())?;
+    let mut src = fs::File::open(&src_path).map_err(|e| e.to_string())?;
+    let base_ts = Utc::now().timestamp_millis();
+    let mut suffix: u64 = 0;
+    let (target_path, mut dst) = loop {
+        let filename = if suffix == 0 {
+            format!("{}.json", base_ts)
+        } else {
+            format!("{}-{}.json", base_ts, suffix)
+        };
+        let candidate = config.profiles_directory.join(filename);
+        match fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&candidate)
+        {
+            Ok(file) => break (candidate, file),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+                suffix += 1;
+                continue;
+            }
+            Err(e) => return Err(e.to_string()),
+        }
+    };
+    if let Err(e) = io::copy(&mut src, &mut dst) {
+        let _ = fs::remove_file(&target_path);
+        return Err(e.to_string());
+    }
     Ok(target_path.to_string_lossy().to_string())
 }
