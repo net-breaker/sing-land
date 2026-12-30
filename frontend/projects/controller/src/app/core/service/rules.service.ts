@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from "@angular/core";
+import { Injectable, OnDestroy, computed, inject, signal } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { distinctUntilChanged, map } from "rxjs";
@@ -193,7 +193,7 @@ function buildFinalRuleItem(finalOutbound: string): ActiveRuleItem {
 @Injectable({
   providedIn: "root"
 })
-export class RulesService {
+export class RulesService implements OnDestroy {
   private readonly logger = getLogger("RulesService");
   private readonly singboxService = inject(SingboxService);
   private readonly profilesService = inject(ProfilesService);
@@ -257,6 +257,7 @@ export class RulesService {
   private rulesLoadGeneration = 0;
   private overviewLoadGeneration = 0;
   private savedFeedbackTimer: ReturnType<typeof setTimeout> | null = null;
+  private destroyed = false;
   private unlistenCustomChanged?: UnlistenFn;
 
   constructor() {
@@ -293,13 +294,28 @@ export class RulesService {
       });
   }
 
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    if (this.savedFeedbackTimer) {
+      clearTimeout(this.savedFeedbackTimer);
+      this.savedFeedbackTimer = null;
+    }
+    this.unlistenCustomChanged?.();
+    this.unlistenCustomChanged = undefined;
+  }
+
   private async listenCustomRulesChanged(): Promise<void> {
     try {
-      this.unlistenCustomChanged = await listen<CustomRule[]>("rules://custom-changed", (event) => {
+      const unlisten = await listen<CustomRule[]>("rules://custom-changed", (event) => {
         if (Array.isArray(event.payload)) {
           this.customRules.set(event.payload);
         }
       });
+      if (this.destroyed) {
+        unlisten();
+        return;
+      }
+      this.unlistenCustomChanged = unlisten;
     } catch (err: any) {
       this.logger.warn("Failed to listen for rules://custom-changed:", err?.message ?? String(err));
     }

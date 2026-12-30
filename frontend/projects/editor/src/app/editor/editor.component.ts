@@ -646,7 +646,10 @@ export class EditorComponent implements OnInit, OnDestroy {
     }
   }
 
+  private destroyed = false;
+
   ngOnDestroy(): void {
+    this.destroyed = true;
     if (this.validateTimer) {
       clearTimeout(this.validateTimer);
     }
@@ -658,6 +661,8 @@ export class EditorComponent implements OnInit, OnDestroy {
       unlisten();
     }
     this.unlistenFns = [];
+    this.migrationService.dispose();
+    this.i18n.dispose();
     invoke<void>("unwatch_editor_file").catch(() => {
       // ignore on window teardown
     });
@@ -822,6 +827,10 @@ export class EditorComponent implements OnInit, OnDestroy {
           // Ignore resize query errors during teardown
         }
       });
+      if (this.destroyed) {
+        unlistenResize();
+        return;
+      }
       this.unlistenFns.push(unlistenResize);
     } catch {
       // Ignore outside Tauri runtime

@@ -1,6 +1,6 @@
-import { Injectable, computed, inject, signal } from "@angular/core";
+import { Injectable, OnDestroy, computed, inject, signal } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { distinctUntilChanged, map } from "rxjs";
 import { I18nService } from "../i18n/i18n.service";
 import { getLogger } from "../infrastructure/logger.infrastructure";
@@ -200,7 +200,7 @@ export function buildProxyGroups(
 @Injectable({
   providedIn: "root"
 })
-export class NodesService {
+export class NodesService implements OnDestroy {
   private readonly logger = getLogger("NodesService");
   private readonly singboxService = inject(SingboxService);
   private readonly profilesService = inject(ProfilesService);
@@ -278,6 +278,15 @@ export class NodesService {
       });
   }
 
+  private destroyed = false;
+  private unlistenDelayResult?: UnlistenFn;
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.unlistenDelayResult?.();
+    this.unlistenDelayResult = undefined;
+  }
+
   private initDelayResultListener(): void {
     try {
       void listen<NodeDelayResultEvent>("nodes://delay-result", (event) => {
@@ -290,9 +299,17 @@ export class NodesService {
           this.releaseTestingNodes([payload.name]);
         }
         this.updateNodeDelay(payload.name, typeof payload.delay === "number" && payload.delay > 0 ? payload.delay : 0);
-      }).catch(() => {
-        // Ignore outside Tauri runtime
-      });
+      })
+        .then((unlisten) => {
+          if (this.destroyed) {
+            unlisten();
+            return;
+          }
+          this.unlistenDelayResult = unlisten;
+        })
+        .catch(() => {
+          // Ignore outside Tauri runtime
+        });
     } catch {
       // Ignore outside Tauri runtime
     }

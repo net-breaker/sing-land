@@ -1,7 +1,7 @@
-import { Injectable } from "@angular/core";
+import { Injectable, OnDestroy } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
-import { BehaviorSubject, Subject, interval } from "rxjs";
+import { BehaviorSubject, Subject, Subscription, interval } from "rxjs";
 import { I18nService } from "../i18n/i18n.service";
 import { getLogger } from "../infrastructure/logger.infrastructure";
 import { ConfigManager } from "../manager/config.manager";
@@ -39,7 +39,7 @@ function stripFileExtension(fileName: string): string {
 @Injectable({
   providedIn: "root"
 })
-export class ProfilesService {
+export class ProfilesService implements OnDestroy {
   private logger = getLogger("ProfilesService");
 
   private profilesBehaviorSubject = new BehaviorSubject<Profile[]>([]);
@@ -52,7 +52,9 @@ export class ProfilesService {
   profileHotReloaded$ = this.profileHotReloadedSubject.asObservable();
 
   private initialized = false;
+  private destroyed = false;
   private unlistenFileChanged?: UnlistenFn;
+  private refreshSub?: Subscription;
 
   constructor(
     private notificationProvider: NotificationProvider,
@@ -60,6 +62,14 @@ export class ProfilesService {
     private configManager: ConfigManager,
     private i18n: I18nService
   ) {}
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.refreshSub?.unsubscribe();
+    this.refreshSub = undefined;
+    this.unlistenFileChanged?.();
+    this.unlistenFileChanged = undefined;
+  }
 
   async init(): Promise<void> {
     if (this.initialized) return;
@@ -69,14 +79,15 @@ export class ProfilesService {
     this.profileSelectedChangedBehaviorSubject.next(this.selectedProfile);
 
     await this.hotReloadFileProfileWhenChanged();
-    interval(60000).subscribe(() => {
+    if (this.destroyed) return;
+    this.refreshSub = interval(60000).subscribe(() => {
       // repeat every 1 minute
       this.profilesBehaviorSubject.next(this.getProfiles());
     });
   }
 
   private async hotReloadFileProfileWhenChanged(): Promise<void> {
-    this.unlistenFileChanged = await listen<string>("profiles://file-changed", async (event) => {
+    const unlisten = await listen<string>("profiles://file-changed", async (event) => {
       try {
         const selected = this.selectedProfile;
         if (!selected) return;
@@ -89,6 +100,11 @@ export class ProfilesService {
         this.notificationProvider.notification(this.i18n.t("profiles.notify.hotReloadFailed"), err?.message ?? String(err));
       }
     });
+    if (this.destroyed) {
+      unlisten();
+      return;
+    }
+    this.unlistenFileChanged = unlisten;
   }
 
   get profilesDirectory(): string {
