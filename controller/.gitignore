@@ -42,5 +42,3 @@ resources/geoip/*.srs
 resources/geoip/*.tmp
 
 .wireit
-main.js
-controller.js
