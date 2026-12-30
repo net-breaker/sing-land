@@ -23,6 +23,11 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
       prerelease: ${{ steps.meta.outputs.prerelease }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
       - name: Resolve tag and version
         id: meta
         shell: bash
@@ -37,6 +42,17 @@ jobs:
             PRERELEASE="true"
           else
             PRERELEASE="false"
+          fi
+          WORKSPACE_VERSION=$(node -e '
+            const fs = require("fs");
+            const text = fs.readFileSync("singland/src-tauri/Cargo.toml", "utf8");
+            const match = text.match(/\[workspace\.package\][\s\S]*?^version\s*=\s*"([^"]+)"/m);
+            if (!match) process.exit(1);
+            process.stdout.write(match[1]);
+          ')
+          if [ "$WORKSPACE_VERSION" != "$VERSION" ]; then
+            echo "Tag version ($VERSION) does not match singland/src-tauri/Cargo.toml [workspace.package].version ($WORKSPACE_VERSION)" >&2
+            exit 1
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"

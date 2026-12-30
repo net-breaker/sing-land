@@ -59,3 +59,8 @@ run = "cargo fmt"
 description = "Run clippy lints on Tauri backend"
 dir = "singland/src-tauri"
 run = "cargo clippy --all-targets"
+
+[tasks.version]
+description = "Bump application version in Cargo workspace and sync Cargo.lock"
+dir = "singland"
+run = "node ./scripts/bump-version.mjs"

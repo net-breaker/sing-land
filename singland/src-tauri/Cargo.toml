@@ -6,13 +6,19 @@ members = [
 ]
 resolver = "2"
 
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["anonysoul <i@anonysoul.com>"]
+
 [package]
 name = "singland"
-version = "0.0.5"
+version.workspace = true
 description = "A GUI for sing-box"
-authors = ["anonysoul <i@anonysoul.com>"]
-license = "MIT"
-edition = "2021"
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
 
 [lib]
 name = "singland_lib"

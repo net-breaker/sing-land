@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Singland",
-  "version": "0.0.5",
   "identifier": "com.anonysoul.singland",
   "build": {
     "frontendDist": "../dist"

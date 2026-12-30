@@ -69,14 +69,7 @@ impl AppConfig {
         )?;
         let service_directory = ensure_dir(&app_home.join("service"))?;
 
-        let package_version = app.package_info().version.to_string();
-        let version = if !package_version.trim().is_empty() {
-            package_version
-        } else {
-            get_dot_str(&raw, "version")
-                .unwrap_or("unknown")
-                .to_string()
-        };
+        let version = app.package_info().version.to_string();
         let singbox_version_in_package = get_dot_str(&raw, "singbox-version")
             .unwrap_or("unknown")
             .to_string();

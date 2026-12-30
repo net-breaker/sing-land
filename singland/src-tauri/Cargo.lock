@@ -3599,7 +3599,7 @@ checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
 name = "singland"
-version = "0.0.5"
+version = "0.1.0"
 dependencies = [
  "chrono",
  "dirs 5.0.1",
@@ -3630,7 +3630,7 @@ dependencies = [
 
 [[package]]
 name = "singland-service"
-version = "0.0.5"
+version = "0.1.0"
 dependencies = [
  "libc",
  "serde",
@@ -3645,7 +3645,7 @@ dependencies = [
 
 [[package]]
 name = "singland-service-protocol"
-version = "0.0.5"
+version = "0.1.0"
 dependencies = [
  "chrono",
  "getrandom 0.3.4",
