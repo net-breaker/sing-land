@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 
 export type UiIconName =
   | "profiles"
+  | "nodes"
   | "logs"
   | "settings"
   | "about"
@@ -12,6 +13,7 @@ export type UiIconName =
   | "edit"
   | "code"
   | "sync"
+  | "refresh"
   | "trash"
   | "more"
   | "upload"
@@ -20,7 +22,10 @@ export type UiIconName =
   | "close"
   | "external"
   | "check"
-  | "warning";
+  | "warning"
+  | "bolt"
+  | "search"
+  | "chevron-down";
 
 @Component({
   selector: "app-icon",
@@ -43,6 +48,12 @@ export type UiIconName =
           <rect x="11" y="2.75" width="6.25" height="6.25" rx="1.75" />
           <rect x="2.75" y="11" width="6.25" height="6.25" rx="1.75" />
           <rect x="11" y="11" width="6.25" height="6.25" rx="1.75" />
+        }
+        @case ("nodes") {
+          <circle cx="5.25" cy="5.5" r="2.25" />
+          <circle cx="14.75" cy="5.5" r="2.25" />
+          <circle cx="10" cy="14.75" r="2.25" />
+          <path d="M7.5 5.5h5M6.35 7.45l2.55 5.35M13.65 7.45l-2.55 5.35" />
         }
         @case ("logs") {
           <rect x="2.75" y="3.5" width="14.5" height="13" rx="2.5" />
@@ -83,6 +94,10 @@ export type UiIconName =
           <path d="M16.25 9.75A6.25 6.25 0 0 0 5.6 5.45L3.75 7.25M3.75 4.25v3h3" />
           <path d="M3.75 10.25a6.25 6.25 0 0 0 10.65 4.3l1.85-1.8M16.25 15.75v-3h-3" />
         }
+        @case ("refresh") {
+          <path d="M16.25 9.75A6.25 6.25 0 0 0 5.6 5.45L3.75 7.25M3.75 4.25v3h3" />
+          <path d="M3.75 10.25a6.25 6.25 0 0 0 10.65 4.3l1.85-1.8M16.25 15.75v-3h-3" />
+        }
         @case ("trash") {
           <path d="M3.75 5.75h12.5M7.5 5.75V4.25a1.25 1.25 0 0 1 1.25-1.25h2.5a1.25 1.25 0 0 1 1.25 1.25v1.5" />
           <path d="M5.5 5.75l.75 10.25a1.5 1.5 0 0 0 1.5 1.5h4.5a1.5 1.5 0 0 0 1.5-1.5l.75-10.25" />
@@ -115,6 +130,16 @@ export type UiIconName =
         @case ("warning") {
           <path d="M10 3.5 17 15.75H3L10 3.5Z" />
           <path d="M10 8.5v3.25M10 13.75h.01" />
+        }
+        @case ("bolt") {
+          <path d="M11 2.75 4.75 11h4.75L8.75 17.25 15.25 9h-4.75L11 2.75Z" />
+        }
+        @case ("search") {
+          <circle cx="9" cy="9" r="5.25" />
+          <path d="m13 13 3.5 3.5" />
+        }
+        @case ("chevron-down") {
+          <path d="m5.5 7.75 4.5 4.5 4.5-4.5" />
         }
       }
     </svg>

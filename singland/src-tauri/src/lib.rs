@@ -2,6 +2,7 @@ mod config;
 mod editor;
 mod i18n;
 mod logger;
+mod nodes;
 mod profiles;
 mod settings;
 mod singbox;
@@ -69,6 +70,10 @@ pub fn run() {
             singbox::stop_singbox,
             singbox::restart_singbox,
             singbox::get_singbox_status,
+            nodes::get_proxies,
+            nodes::select_proxy,
+            nodes::test_proxy_delay,
+            nodes::test_group_delay,
             profiles::file_exists,
             profiles::is_file,
             profiles::read_text_file,

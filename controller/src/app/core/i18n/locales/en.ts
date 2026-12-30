@@ -18,6 +18,7 @@ export const en = {
   nav: {
     ariaLabel: "Main navigation",
     profiles: "Profiles",
+    nodes: "Nodes",
     logs: "Logs",
     settings: "Settings",
     about: "About",
@@ -119,6 +120,47 @@ export const en = {
     error: {
       profileNotFound: "Profile not found",
       fileNotFound: "File not found"
+    }
+  },
+  nodes: {
+    title: "Nodes",
+    subtitle: "Select proxy nodes and test connection latency",
+    searchPlaceholder: "Search nodes...",
+    selected: "Selected",
+    countOne: "{{count}} node",
+    countOther: "{{count}} nodes",
+    actions: {
+      testAll: "Test all",
+      test: "Test",
+      testGroup: "Test group latency",
+      testNode: "Test node latency",
+      refresh: "Refresh",
+      retry: "Retry"
+    },
+    sort: {
+      ariaLabel: "Sort nodes",
+      default: "Default",
+      latency: "Latency"
+    },
+    delay: {
+      timeout: "Timeout"
+    },
+    empty: {
+      stoppedTitle: "Proxy service is not running",
+      stoppedHint: "Select and activate a profile on the Profiles page first.",
+      goProfiles: "Go to Profiles",
+      connectingTitle: "Connecting to sing-box...",
+      connectingHint: "Loading proxy groups and available nodes.",
+      errorTitle: "Unable to load nodes",
+      errorHint: "Could not reach the sing-box Clash API controller.",
+      noGroupsTitle: "No selectable node groups",
+      noGroupsHint: "The active profile does not define any selector or urltest outbound groups.",
+      noSearchResultsTitle: "No matching nodes",
+      noSearchResultsHint: "Try adjusting or clearing your search keyword."
+    },
+    notify: {
+      selectFailed: "Switch node failed",
+      delayFailed: "Latency test failed"
     }
   },
   logs: {

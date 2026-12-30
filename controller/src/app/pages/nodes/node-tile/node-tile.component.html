@@ -1,0 +1,52 @@
+<div
+  class="node-tile"
+  [class.active]="active()"
+  [class.selectable]="selectable()"
+  [class.switching]="switching()"
+  [attr.role]="selectable() ? 'button' : null"
+  [attr.tabindex]="selectable() ? 0 : null"
+  [attr.aria-pressed]="selectable() ? active() : null"
+  (click)="onSelect()"
+  (keydown.enter)="onSelect()"
+  (keydown.space)="$event.preventDefault(); onSelect()"
+>
+  <div class="node-top">
+    <span class="node-name" [title]="node().name">{{ node().name }}</span>
+    @if (active()) {
+      <span class="node-check" [attr.aria-label]="'nodes.selected' | t">
+        <app-icon name="check" [size]="12" />
+      </span>
+    }
+  </div>
+
+  <div class="node-meta">
+    <span
+      class="node-type"
+      [title]="node().isGroup && node().resolvedNow ? node().type + ' · ' + node().resolvedNow : node().type"
+    >
+      {{ node().type }}
+      @if (node().isGroup && node().resolvedNow) {
+        <span>· {{ node().resolvedNow }}</span>
+      }
+    </span>
+
+    <button
+      type="button"
+      class="node-delay"
+      [class]="delayTone()"
+      [title]="'nodes.actions.testNode' | t"
+      [disabled]="testing()"
+      (click)="onTestDelay($event)"
+    >
+      @if (testing()) {
+        <span class="inline-spinner" aria-hidden="true"></span>
+      } @else if (node().delay === undefined) {
+        <span>--</span>
+      } @else if (node().delay! <= 0) {
+        <span>{{ "nodes.delay.timeout" | t }}</span>
+      } @else {
+        <span>{{ node().delay }} ms</span>
+      }
+    </button>
+  </div>
+</div>

@@ -20,6 +20,7 @@ export const zhCN: TranslationSchema = {
   nav: {
     ariaLabel: "主导航",
     profiles: "配置",
+    nodes: "节点",
     logs: "日志",
     settings: "设置",
     about: "关于",
@@ -121,6 +122,47 @@ export const zhCN: TranslationSchema = {
     error: {
       profileNotFound: "未找到配置",
       fileNotFound: "未找到配置文件"
+    }
+  },
+  nodes: {
+    title: "节点",
+    subtitle: "选择代理节点并测试连接延迟",
+    searchPlaceholder: "搜索节点...",
+    selected: "已选中",
+    countOne: "{{count}} 个节点",
+    countOther: "{{count}} 个节点",
+    actions: {
+      testAll: "全部测速",
+      test: "测速",
+      testGroup: "测试分组延迟",
+      testNode: "测试节点延迟",
+      refresh: "刷新",
+      retry: "重试"
+    },
+    sort: {
+      ariaLabel: "节点排序方式",
+      default: "默认",
+      latency: "延迟"
+    },
+    delay: {
+      timeout: "超时"
+    },
+    empty: {
+      stoppedTitle: "代理服务未运行",
+      stoppedHint: "请先在配置页面选择并启用一个配置。",
+      goProfiles: "前往配置",
+      connectingTitle: "正在连接 sing-box...",
+      connectingHint: "正在获取代理分组与可用节点列表。",
+      errorTitle: "无法加载节点列表",
+      errorHint: "无法连接到 sing-box Clash API 控制器。",
+      noGroupsTitle: "暂无可选节点分组",
+      noGroupsHint: "当前启用的配置未定义 selector 或 urltest 节点分组。",
+      noSearchResultsTitle: "未找到匹配的节点",
+      noSearchResultsHint: "请尝试调整或清空搜索关键词。"
+    },
+    notify: {
+      selectFailed: "切换节点失败",
+      delayFailed: "延迟测试失败"
     }
   },
   logs: {

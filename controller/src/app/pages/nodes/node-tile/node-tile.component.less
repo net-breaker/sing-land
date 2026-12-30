@@ -1,0 +1,146 @@
+.node-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 13px;
+  border-radius: var(--radius-item);
+  background: var(--pane);
+  box-shadow: var(--control-shadow);
+  user-select: none;
+  overflow: hidden;
+  outline: none;
+  transition: background 0.16s, box-shadow 0.16s, transform 0.12s;
+
+  &.selectable {
+    cursor: pointer;
+
+    &:hover:not(.active) {
+      background: var(--pane-hover);
+      transform: translateY(-1px);
+    }
+
+    &:active:not(.active) {
+      transform: none;
+    }
+
+    &:focus-visible {
+      box-shadow: var(--control-shadow), 0 0 0 2px var(--accent-soft);
+    }
+  }
+
+  &.active {
+    --muted: var(--on-acc-muted);
+    --fill: var(--on-acc-badge);
+    --fill-on: rgba(255, 255, 255, 0.5);
+    --good: #115e33;
+    --warn: #92400e;
+    --bad: #b91c1c;
+    --good-bg: var(--on-acc-badge);
+    --warn-bg: var(--on-acc-badge);
+    --bad-bg: var(--on-acc-badge);
+    background: var(--acc-fill);
+    box-shadow: var(--acc-edge);
+    color: var(--on-acc);
+    cursor: default;
+  }
+
+  &.switching::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.22) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: aether-shimmer 1.1s ease-in-out infinite;
+    pointer-events: none;
+  }
+}
+
+.node-top,
+.node-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.node-name,
+.node-type {
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.node-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.node-check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--on-acc-badge);
+  color: var(--on-acc);
+}
+
+.node-type {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.node-delay {
+  flex: none;
+  min-width: 48px;
+  height: 22px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fill);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--fill-on);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &.good {
+    color: var(--good);
+    background: var(--good-bg);
+  }
+
+  &.warn {
+    color: var(--warn);
+    background: var(--warn-bg);
+  }
+
+  &.bad {
+    color: var(--bad);
+    background: var(--bad-bg);
+  }
+}
+
+.inline-spinner {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.75px solid currentColor;
+  border-right-color: transparent;
+  animation: aether-spin 0.7s linear infinite;
+}

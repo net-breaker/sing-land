@@ -4,6 +4,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { debounceTime } from "rxjs";
 import { TranslatePipe } from "./core/i18n/translate.pipe";
 import { ConfigManager } from "./core/manager/config.manager";
+import { NodesService } from "./core/service/nodes.service";
 import { SingboxService } from "./core/service/singbox.service";
 import { UiIconComponent } from "./shared/ui/ui-icon.component";
 
@@ -19,7 +20,7 @@ export class AppComponent {
   readonly version: string;
   readonly status = signal<"running" | "stopped">("stopped");
 
-  constructor(configManager: ConfigManager, singboxService: SingboxService) {
+  constructor(configManager: ConfigManager, singboxService: SingboxService, _nodesService: NodesService) {
     this.platform = configManager.platform;
     this.version = configManager.version;
 

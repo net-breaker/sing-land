@@ -1,0 +1,206 @@
+<section class="page-shell">
+  <header class="page-head">
+    <div class="page-title-group">
+      <h1>{{ "nodes.title" | t }}</h1>
+      <p class="page-subtitle">{{ "nodes.subtitle" | t }}</p>
+    </div>
+    <div class="page-actions">
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-loading]="nodesService.testingAll()"
+        [disabled]="nodesService.connectionState() !== 'ready' || nodesService.groups().length === 0 || nodesService.testingAll()"
+        (click)="nodesService.testAllDelays()"
+      >
+        <app-icon class="btn-label" name="bolt" [size]="14" />
+        <span class="btn-label">{{ "nodes.actions.testAll" | t }}</span>
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm"
+        [disabled]="nodesService.connectionState() === 'stopped' || nodesService.loading()"
+        (click)="nodesService.refresh()"
+      >
+        <app-icon name="refresh" [size]="14" [class.spin]="nodesService.loading()" />
+        <span>{{ "nodes.actions.refresh" | t }}</span>
+      </button>
+    </div>
+  </header>
+
+  @if (nodesService.connectionState() === "ready" && nodesService.groups().length > 0) {
+    <div class="nodes-toolbar">
+      <div class="nodes-search">
+        <app-icon class="search-icon" name="search" [size]="14" />
+        <input
+          type="text"
+          class="field-input search-input"
+          [value]="searchQuery()"
+          [placeholder]="'nodes.searchPlaceholder' | t"
+          [attr.aria-label]="'nodes.searchPlaceholder' | t"
+          (input)="onSearchInput($event)"
+        />
+        @if (searchQuery()) {
+          <button
+            type="button"
+            class="search-clear"
+            [attr.aria-label]="'common.clear' | t"
+            (click)="clearSearch()"
+          >
+            <app-icon name="close" [size]="12" />
+          </button>
+        }
+      </div>
+
+      <div class="seg-bar" role="tablist" [attr.aria-label]="'nodes.sort.ariaLabel' | t">
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          [attr.aria-selected]="sortMode() === 'default'"
+          [class.active]="sortMode() === 'default'"
+          (click)="setSortMode('default')"
+        >
+          {{ "nodes.sort.default" | t }}
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          [attr.aria-selected]="sortMode() === 'latency'"
+          [class.active]="sortMode() === 'latency'"
+          (click)="setSortMode('latency')"
+        >
+          {{ "nodes.sort.latency" | t }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <div class="page-body">
+    @switch (nodesService.connectionState()) {
+      @case ("stopped") {
+        <div class="nodes-state aether-card">
+          <div class="state-icon">
+            <app-icon name="nodes" [size]="22" />
+          </div>
+          <div class="state-title">{{ "nodes.empty.stoppedTitle" | t }}</div>
+          <div class="state-hint">{{ "nodes.empty.stoppedHint" | t }}</div>
+          <a class="btn btn-primary" routerLink="/profiles">{{ "nodes.empty.goProfiles" | t }}</a>
+        </div>
+      }
+
+      @case ("connecting") {
+        <div class="nodes-state aether-card">
+          <div class="state-spinner" aria-hidden="true"></div>
+          <div class="state-title">{{ "nodes.empty.connectingTitle" | t }}</div>
+          <div class="state-hint">{{ "nodes.empty.connectingHint" | t }}</div>
+        </div>
+      }
+
+      @case ("error") {
+        <div class="nodes-state aether-card">
+          <div class="state-icon state-icon-warn">
+            <app-icon name="warning" [size]="22" />
+          </div>
+          <div class="state-title">{{ "nodes.empty.errorTitle" | t }}</div>
+          <div class="state-hint">{{ nodesService.error() || ("nodes.empty.errorHint" | t) }}</div>
+          <button type="button" class="btn btn-primary" (click)="nodesService.refresh()">
+            {{ "nodes.actions.retry" | t }}
+          </button>
+        </div>
+      }
+
+      @case ("ready") {
+        @if (nodesService.groups().length === 0) {
+          <div class="nodes-state aether-card">
+            <div class="state-icon">
+              <app-icon name="nodes" [size]="22" />
+            </div>
+            <div class="state-title">{{ "nodes.empty.noGroupsTitle" | t }}</div>
+            <div class="state-hint">{{ "nodes.empty.noGroupsHint" | t }}</div>
+          </div>
+        } @else if (searchQuery() && !hasAnyMatch()) {
+          <div class="nodes-state aether-card">
+            <div class="state-icon">
+              <app-icon name="search" [size]="20" />
+            </div>
+            <div class="state-title">{{ "nodes.empty.noSearchResultsTitle" | t }}</div>
+            <div class="state-hint">{{ "nodes.empty.noSearchResultsHint" | t }}</div>
+            <button type="button" class="btn" (click)="clearSearch()">{{ "common.clear" | t }}</button>
+          </div>
+        } @else {
+          <div class="groups-stack">
+            @for (group of displayGroups(); track group.name) {
+              @if (!searchQuery() || group.filteredNodes.length > 0) {
+                <section class="group-card aether-card" [class.collapsed]="group.collapsed">
+                  <div
+                    class="group-header"
+                    role="button"
+                    tabindex="0"
+                    [attr.aria-expanded]="!group.collapsed"
+                    (click)="toggleGroup(group.name)"
+                    (keydown.enter)="toggleGroup(group.name)"
+                    (keydown.space)="$event.preventDefault(); toggleGroup(group.name)"
+                  >
+                    <div class="group-head-left">
+                      <span class="group-chevron" [class.collapsed]="group.collapsed">
+                        <app-icon name="chevron-down" [size]="15" />
+                      </span>
+                      <span class="group-name" [title]="group.name">{{ group.name }}</span>
+                      <span class="status-pill" [class]="groupTypeTone(group.type)">{{ group.type }}</span>
+                      @if (group.now) {
+                        <span class="group-current" [title]="group.resolvedNow ? group.now + ' → ' + group.resolvedNow : group.now">
+                          {{ group.now }}
+                          @if (group.resolvedNow) {
+                            <span class="group-current-arrow">→</span>
+                            <span class="group-current-leaf">{{ group.resolvedNow }}</span>
+                          }
+                        </span>
+                      }
+                    </div>
+
+                    <div class="group-head-right">
+                      <span class="status-pill muted">
+                        {{ (group.filteredNodes.length === 1 ? "nodes.countOne" : "nodes.countOther") | t: { count: group.filteredNodes.length } }}
+                      </span>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-ghost group-test-btn"
+                        [title]="'nodes.actions.testGroup' | t"
+                        [disabled]="nodesService.testingGroups().has(group.name)"
+                        (click)="testGroupDelay($event, group.name)"
+                      >
+                        @if (nodesService.testingGroups().has(group.name)) {
+                          <span class="inline-spinner" aria-hidden="true"></span>
+                        } @else {
+                          <app-icon name="bolt" [size]="14" />
+                        }
+                        <span>{{ "nodes.actions.test" | t }}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  @if (!group.collapsed) {
+                    <div class="nodes-grid">
+                      @for (node of group.filteredNodes; track node.name) {
+                        <app-node-tile
+                          [node]="node"
+                          [active]="group.now === node.name"
+                          [selectable]="group.selectable"
+                          [switching]="nodesService.switchingGroup() === group.name"
+                          [testing]="isNodeTesting(group.name, node.name)"
+                          (selectNode)="selectNode(group, node)"
+                          (testDelay)="testNodeDelay(node.name)"
+                        />
+                      }
+                    </div>
+                  }
+                </section>
+              }
+            }
+          </div>
+        }
+      }
+    }
+  </div>
+</section>
