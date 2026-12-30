@@ -164,11 +164,13 @@ export class NodesService {
   private cacheFileEnabled = false;
   private effectiveStatus: "running" | "connecting" | "stopped" = "stopped";
   private activeProfile: Profile | undefined;
+  private pendingAutoDelayTest = false;
   private loadGeneration = 0;
 
   constructor() {
     this.profilesService.profileSelectedChanged$.subscribe((profile) => {
       this.activeProfile = profile;
+      this.pendingAutoDelayTest = Boolean(profile);
       if (!profile) {
         this.resetState("stopped");
       }
@@ -190,9 +192,16 @@ export class NodesService {
       .subscribe((status) => {
         this.effectiveStatus = status;
         switch (status) {
-          case "running":
-            void this.refresh({ retryOnStartup: true, restoreSavedSelections: true });
+          case "running": {
+            const autoTestDelays = this.pendingAutoDelayTest;
+            this.pendingAutoDelayTest = false;
+            void this.refresh({
+              retryOnStartup: true,
+              restoreSavedSelections: true,
+              autoTestDelays
+            });
             break;
+          }
           case "connecting":
             this.resetState("connecting");
             break;
@@ -220,7 +229,7 @@ export class NodesService {
     return this.effectiveStatus === "running";
   }
 
-  async refresh(options?: { retryOnStartup?: boolean; restoreSavedSelections?: boolean }): Promise<void> {
+  async refresh(options?: { retryOnStartup?: boolean; restoreSavedSelections?: boolean; autoTestDelays?: boolean }): Promise<void> {
     if (!this.isConnectedStatus()) {
       this.resetState("stopped");
       return;
@@ -229,9 +238,14 @@ export class NodesService {
     const generation = ++this.loadGeneration;
     const retryOnStartup = options?.retryOnStartup ?? false;
     const restoreSavedSelections = options?.restoreSavedSelections ?? false;
+    const autoTestDelays = options?.autoTestDelays ?? false;
     const maxAttempts = retryOnStartup ? STARTUP_RETRY_DELAYS_MS.length + 1 : 1;
 
     this.loading.set(true);
+    this.switchingGroup.set(null);
+    this.testingGroups.set(new Set());
+    this.testingNodes.set(new Set());
+    this.testingAll.set(false);
     if (this.connectionState() === "stopped" || this.connectionState() === "connecting") {
       this.connectionState.set("connecting");
     }
@@ -259,6 +273,9 @@ export class NodesService {
 
         if (restoreSavedSelections && !this.cacheFileEnabled) {
           await this.restoreSavedSelections(generation);
+        }
+        if (autoTestDelays && generation === this.loadGeneration && this.groups().length > 0) {
+          void this.testAllDelays({ silent: true });
         }
         return;
       } catch (err: any) {
@@ -300,11 +317,12 @@ export class NodesService {
 
       this.persistNodeSelection(groupName, nodeName);
     } catch (err: any) {
+      if (generation !== this.loadGeneration) return;
       const message = err?.message ?? String(err);
       this.logger.error("Failed to select node:", groupName, nodeName, message);
       await this.notificationProvider.notification(this.i18n.t("nodes.notify.selectFailed"), message);
     } finally {
-      if (this.switchingGroup() === groupName) {
+      if (generation === this.loadGeneration && this.switchingGroup() === groupName) {
         this.switchingGroup.set(null);
       }
     }
@@ -331,11 +349,13 @@ export class NodesService {
       this.groups.set(buildProxyGroups(this.rawProxies));
       this.logger.warn("Test node delay failed:", nodeName, err?.message ?? String(err));
     } finally {
-      this.setTestingNode(nodeName, false);
+      if (generation === this.loadGeneration) {
+        this.setTestingNode(nodeName, false);
+      }
     }
   }
 
-  async testGroupDelay(groupName: string): Promise<void> {
+  async testGroupDelay(groupName: string, options?: { silent?: boolean }): Promise<void> {
     if (!this.isConnectedStatus() || this.testingGroups().has(groupName)) return;
     const targetGroup = this.groups().find((g) => g.name === groupName);
     if (!targetGroup) return;
@@ -360,11 +380,16 @@ export class NodesService {
       try {
         const fresh = await invoke<ProxiesResponseDto>("get_proxies");
         if (generation !== this.loadGeneration) return;
+        const timedOutInGroup = new Set(
+          targetGroup.nodes
+            .filter((node) => !(typeof delays[node.name] === "number" && delays[node.name] > 0))
+            .map((node) => node.name)
+        );
         // Preserve freshly measured timeout (0) for nodes whose history didn't record a timeout
-        for (const node of targetGroup.nodes) {
-          const measured = delays[node.name];
-          const freshEntry = fresh.proxies[node.name];
-          if (freshEntry && !(typeof measured === "number" && measured > 0)) {
+        for (const [name, freshEntry] of Object.entries(fresh.proxies)) {
+          const freshDelay = getLatestDelay(freshEntry);
+          const prevDelay = getLatestDelay(this.rawProxies[name]);
+          if (timedOutInGroup.has(name) || (freshDelay === undefined && prevDelay === 0)) {
             freshEntry.history = [...(freshEntry.history ?? []), { time: new Date().toISOString(), delay: 0 }];
           }
         }
@@ -374,24 +399,32 @@ export class NodesService {
         // Keep the already-updated delay map if silent refresh fails.
       }
     } catch (err: any) {
+      if (generation !== this.loadGeneration) return;
       const message = err?.message ?? String(err);
       this.logger.warn("Test group delay failed:", groupName, message);
-      await this.notificationProvider.notification(this.i18n.t("nodes.notify.delayFailed"), message);
+      if (!options?.silent) {
+        await this.notificationProvider.notification(this.i18n.t("nodes.notify.delayFailed"), message);
+      }
     } finally {
-      this.setTestingGroup(groupName, false);
+      if (generation === this.loadGeneration) {
+        this.setTestingGroup(groupName, false);
+      }
     }
   }
 
-  async testAllDelays(): Promise<void> {
+  async testAllDelays(options?: { silent?: boolean }): Promise<void> {
     if (!this.isConnectedStatus() || this.testingAll()) return;
     const currentGroups = this.groups();
     if (currentGroups.length === 0) return;
 
+    const generation = this.loadGeneration;
     this.testingAll.set(true);
     try {
-      await Promise.all(currentGroups.map((group) => this.testGroupDelay(group.name)));
+      await Promise.all(currentGroups.map((group) => this.testGroupDelay(group.name, options)));
     } finally {
-      this.testingAll.set(false);
+      if (generation === this.loadGeneration) {
+        this.testingAll.set(false);
+      }
     }
   }
 
