@@ -80,9 +80,9 @@ jobs:
         id: singbox
         shell: bash
         run: |
-          VERSION=$(node -e "process.stdout.write(require('./controller/resources/config/default.json')['singbox-version'])")
+          VERSION=$(node -e "process.stdout.write(require('./singland/resources/config/default.json')['singbox-version'])")
           if [ -z "$VERSION" ]; then
-            echo "Failed to resolve singbox-version from controller/resources/config/default.json" >&2
+            echo "Failed to resolve singbox-version from singland/resources/config/default.json" >&2
             exit 1
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -92,10 +92,10 @@ jobs:
         shell: bash
         run: |
           SB_VER="${{ steps.singbox.outputs.version }}"
-          mkdir -p artifacts/sing-box controller/resources/sing-box
+          mkdir -p artifacts/sing-box singland/resources/sing-box
           curl -fsSL -o ./sing-box.tar.gz "https://github.com/SagerNet/sing-box/releases/download/v${SB_VER}/sing-box-${SB_VER}-${{ matrix.singbox_os }}-${{ matrix.singbox_arch }}.tar.gz"
           tar -xvzf ./sing-box.tar.gz -C ./artifacts/sing-box
-          mv artifacts/sing-box/*/sing-box controller/resources/sing-box/
+          mv artifacts/sing-box/*/sing-box singland/resources/sing-box/
 
       - name: Download sing-box (Windows)
         if: startsWith(matrix.os, 'windows')
@@ -103,18 +103,14 @@ jobs:
         run: |
           $sbVer = "${{ steps.singbox.outputs.version }}"
           $sbArch = "${{ matrix.singbox_arch }}"
-          New-Item -ItemType Directory -Force -Path artifacts/sing-box, controller/resources/sing-box | Out-Null
+          New-Item -ItemType Directory -Force -Path artifacts/sing-box, singland/resources/sing-box | Out-Null
           Invoke-RestMethod -Uri "https://github.com/SagerNet/sing-box/releases/download/v$sbVer/sing-box-$sbVer-windows-$sbArch.zip" -OutFile sing-box.zip
           Expand-Archive .\sing-box.zip -DestinationPath .\artifacts\sing-box -Force
-          Move-Item -Path .\artifacts\sing-box\*\sing-box.exe -Destination .\controller\resources\sing-box\ -Force
+          Move-Item -Path .\artifacts\sing-box\*\sing-box.exe -Destination .\singland\resources\sing-box\ -Force
 
-      - name: Install dependencies for controller
+      - name: Install dependencies for frontend
         run: npm ci
-        working-directory: ./controller
-
-      - name: Install dependencies for editor
-        run: npm ci
-        working-directory: ./editor
+        working-directory: ./frontend
 
       - name: Install dependencies for singland
         run: npm ci

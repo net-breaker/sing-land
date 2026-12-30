@@ -1,0 +1,195 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "cli": {
+    "analytics": "5bc077ac-6c82-4efe-8f7c-cc72a7fab62d"
+  },
+  "version": 1,
+  "newProjectRoot": "projects",
+  "projects": {
+    "controller": {
+      "projectType": "application",
+      "schematics": {
+        "@schematics/angular:component": {
+          "style": "less",
+          "changeDetection": "OnPush"
+        }
+      },
+      "root": "projects/controller",
+      "sourceRoot": "projects/controller/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": {
+              "base": "dist/controller",
+              "browser": ""
+            },
+            "index": "projects/controller/src/index.html",
+            "browser": "projects/controller/src/main.ts",
+            "polyfills": [],
+            "tsConfig": "projects/controller/tsconfig.app.json",
+            "inlineStyleLanguage": "less",
+            "assets": [
+              "projects/controller/src/favicon.ico",
+              "projects/controller/src/assets"
+            ],
+            "styles": ["projects/controller/src/styles.less"],
+            "scripts": []
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kb",
+                  "maximumError": "5mb"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kb",
+                  "maximumError": "8kb"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "controller:build:production"
+            },
+            "development": {
+              "buildTarget": "controller:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "extract-i18n": {
+          "builder": "@angular/build:extract-i18n"
+        }
+      }
+    },
+    "editor": {
+      "projectType": "application",
+      "schematics": {
+        "@schematics/angular:component": {
+          "style": "less",
+          "changeDetection": "OnPush"
+        }
+      },
+      "root": "projects/editor",
+      "sourceRoot": "projects/editor/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular-builders/custom-webpack:browser",
+          "options": {
+            "outputPath": "dist/editor",
+            "index": "projects/editor/src/index.html",
+            "main": "projects/editor/src/main.ts",
+            "polyfills": [],
+            "tsConfig": "projects/editor/tsconfig.app.json",
+            "inlineStyleLanguage": "less",
+            "assets": [
+              "projects/editor/src/favicon.ico",
+              "projects/editor/src/assets"
+            ],
+            "styles": [
+              "node_modules/monaco-editor/min/vs/editor/editor.main.css",
+              "projects/editor/src/styles.less"
+            ],
+            "scripts": [],
+            "customWebpackConfig": {
+              "path": "./projects/editor/angular.webpack.js",
+              "mergeStrategies": {
+                "module.rules": "append",
+                "module.externals": "prepend",
+                "module.plugins": "prepend"
+              },
+              "replaceDuplicatePlugins": true
+            }
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "6mb",
+                  "maximumError": "8mb"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "2kb",
+                  "maximumError": "4kb"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "buildOptimizer": false,
+              "optimization": false,
+              "vendorChunk": true,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "namedChunks": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular-builders/custom-webpack:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "editor:build:production"
+            },
+            "development": {
+              "buildTarget": "editor:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "extract-i18n": {
+          "builder": "@angular-builders/custom-webpack:extract-i18n",
+          "options": {
+            "buildTarget": "editor:build"
+          }
+        },
+        "test": {
+          "builder": "@angular-builders/custom-webpack:karma",
+          "options": {
+            "polyfills": [],
+            "tsConfig": "projects/editor/tsconfig.spec.json",
+            "inlineStyleLanguage": "less",
+            "assets": [
+              "projects/editor/src/favicon.ico",
+              "projects/editor/src/assets"
+            ],
+            "styles": [
+              "node_modules/monaco-editor/min/vs/editor/editor.main.css",
+              "projects/editor/src/styles.less"
+            ],
+            "scripts": [],
+            "customWebpackConfig": {
+              "path": "./projects/editor/angular.webpack.js",
+              "mergeStrategies": {
+                "module.rules": "append",
+                "module.externals": "prepend",
+                "module.plugins": "prepend"
+              },
+              "replaceDuplicatePlugins": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

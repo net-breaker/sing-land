@@ -1333,8 +1333,8 @@ mod tests {
             "sing-box"
         };
         let candidates = [
-            std::path::PathBuf::from(format!("../../controller/resources/sing-box/{bin_name}")),
-            std::path::PathBuf::from(format!("../controller/resources/sing-box/{bin_name}")),
+            std::path::PathBuf::from(format!("../resources/sing-box/{bin_name}")),
+            std::path::PathBuf::from(format!("resources/sing-box/{bin_name}")),
         ];
         let Some(singbox_bin) = candidates.into_iter().find(|p| p.is_file()) else {
             return;

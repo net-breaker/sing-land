@@ -159,8 +159,8 @@ fn resolve_default_config_path(app: &AppHandle) -> Result<PathBuf, Box<dyn std::
     }
 
     let dev_candidates = [
-        PathBuf::from("../../controller/resources/config/default.json"),
-        PathBuf::from("../controller/resources/config/default.json"),
+        PathBuf::from("../resources/config/default.json"),
+        PathBuf::from("resources/config/default.json"),
         PathBuf::from("resources/config/default.json"),
     ];
     for candidate in dev_candidates {
@@ -183,8 +183,8 @@ fn resolve_resource_singbox_path(app: &AppHandle, bin_name: &str) -> PathBuf {
     }
 
     let dev_candidates = [
-        PathBuf::from(format!("../../controller/resources/sing-box/{bin_name}")),
-        PathBuf::from(format!("../controller/resources/sing-box/{bin_name}")),
+        PathBuf::from(format!("../resources/sing-box/{bin_name}")),
+        PathBuf::from(format!("resources/sing-box/{bin_name}")),
         PathBuf::from(format!("resources/sing-box/{bin_name}")),
     ];
     for candidate in dev_candidates {
@@ -193,7 +193,7 @@ fn resolve_resource_singbox_path(app: &AppHandle, bin_name: &str) -> PathBuf {
         }
     }
 
-    PathBuf::from(format!("../../controller/resources/sing-box/{bin_name}"))
+    PathBuf::from(format!("../resources/sing-box/{bin_name}"))
 }
 
 fn resolve_resource_geoip_dir(app: &AppHandle) -> PathBuf {
@@ -205,8 +205,8 @@ fn resolve_resource_geoip_dir(app: &AppHandle) -> PathBuf {
     }
 
     let dev_candidates = [
-        PathBuf::from(format!("../../controller/resources/{dir_name}")),
-        PathBuf::from(format!("../controller/resources/{dir_name}")),
+        PathBuf::from(format!("../resources/{dir_name}")),
+        PathBuf::from(format!("resources/{dir_name}")),
         PathBuf::from(format!("resources/{dir_name}")),
     ];
     for candidate in dev_candidates {
@@ -215,7 +215,7 @@ fn resolve_resource_geoip_dir(app: &AppHandle) -> PathBuf {
         }
     }
 
-    PathBuf::from(format!("../../controller/resources/{dir_name}"))
+    PathBuf::from(format!("../resources/{dir_name}"))
 }
 
 fn resolve_resource_service_path(app: &AppHandle, bin_name: &str) -> PathBuf {

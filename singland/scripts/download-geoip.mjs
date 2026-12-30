@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..", "..");
-const targetDir = path.join(repoRoot, "controller", "resources", "geoip");
+const targetDir = path.join(repoRoot, "singland", "resources", "geoip");
 const archiveUrl =
   process.env.SING_GEOIP_ARCHIVE_URL ||
   "https://github.com/SagerNet/sing-geoip/archive/refs/heads/rule-set.tar.gz";

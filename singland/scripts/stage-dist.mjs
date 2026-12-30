@@ -9,12 +9,12 @@ const distDir = path.join(singlandDir, "dist");
 const sources = [
   {
     name: "controller",
-    src: path.resolve(singlandDir, "..", "controller", "dist", "controller"),
+    src: path.resolve(singlandDir, "..", "frontend", "dist", "controller"),
     dest: path.join(distDir, "controller")
   },
   {
     name: "editor",
-    src: path.resolve(singlandDir, "..", "editor", "dist", "editor"),
+    src: path.resolve(singlandDir, "..", "frontend", "dist", "editor"),
     dest: path.join(distDir, "editor")
   }
 ];

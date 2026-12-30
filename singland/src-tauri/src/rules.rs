@@ -944,14 +944,14 @@ mod tests {
     #[test]
     fn custom_rules_config_passes_bundled_singbox_check_if_available() {
         let singbox_bin = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../controller/resources/sing-box")
+            .join("../resources/sing-box")
             .join(if cfg!(windows) { "sing-box.exe" } else { "sing-box" });
         if !singbox_bin.is_file() {
             return;
         }
 
         let geoip_cn = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../controller/resources/geoip/geoip-cn.srs");
+            .join("../resources/geoip/geoip-cn.srs");
         let has_geoip = geoip_cn.is_file();
 
         let mut route_obj = json!({

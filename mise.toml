@@ -5,8 +5,7 @@ rust = "stable"
 [tasks.install]
 description = "Install npm dependencies for all packages"
 run = [
-  "npm --prefix controller ci",
-  "npm --prefix editor ci",
+  "npm --prefix frontend ci",
   "npm --prefix singland ci",
 ]
 
@@ -22,13 +21,13 @@ run = "npm run dev:frontend"
 
 [tasks."build:controller"]
 description = "Build controller Angular app"
-dir = "controller"
-run = "npm run build:ng"
+dir = "frontend"
+run = "npm run build:controller"
 
 [tasks."build:editor"]
 description = "Build editor Angular app"
-dir = "editor"
-run = "npm run build:ng"
+dir = "frontend"
+run = "npm run build:editor"
 
 [tasks."build:frontend"]
 description = "Build and stage controller and editor frontends"

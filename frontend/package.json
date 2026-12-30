@@ -1,0 +1,48 @@
+{
+  "name": "frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start:controller": "ng serve controller --port 8000",
+    "start:editor": "ng serve editor --port 8020",
+    "build:controller": "ng build controller --base-href ./",
+    "build:editor": "ng build editor --base-href ./",
+    "build": "npm run build:controller && npm run build:editor",
+    "test:editor": "ng test editor"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/forms": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@angular/router": "^22.3.4",
+    "@tauri-apps/api": "^2.5.0",
+    "@tauri-apps/plugin-dialog": "^2.2.0",
+    "@tauri-apps/plugin-notification": "^2.2.0",
+    "@tauri-apps/plugin-opener": "^2.2.0",
+    "@tauri-apps/plugin-os": "^2.2.0",
+    "dayjs": "^1.11.23",
+    "monaco-editor": "^0.58.0",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.9.1"
+  },
+  "devDependencies": {
+    "@angular-builders/custom-webpack": "^22.0.1",
+    "@angular-devkit/build-angular": "~22.3.2",
+    "@angular/build": "~22.3.2",
+    "@angular/cli": "~22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
+    "@types/jasmine": "~5.1.0",
+    "@types/node": "^24.0.0",
+    "jasmine-core": "~5.13.0",
+    "karma": "~6.4.4",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.1",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.3.0",
+    "less": "^4.9.1",
+    "monaco-editor-webpack-plugin": "^7.1.1",
+    "typescript": "~6.0.3"
+  }
+}

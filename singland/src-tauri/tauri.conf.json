@@ -39,9 +39,9 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "../../controller/resources/config/default.json": "config/default.json",
-      "../../controller/resources/sing-box": "sing-box",
-      "../../controller/resources/geoip": "geoip",
+      "../resources/config/default.json": "config/default.json",
+      "../resources/sing-box": "sing-box",
+      "../resources/geoip": "geoip",
       "resources/service": "service",
       "../icons/logo-32.png": "icons/logo-32.png"
     },
