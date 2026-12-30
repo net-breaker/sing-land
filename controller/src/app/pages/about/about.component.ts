@@ -27,11 +27,11 @@ export class AboutComponent {
   readonly arch: string;
 
   readonly credits: OpenSourceCredit[] = [
-    { name: "sing-box", descriptionKey: "about.credits.singbox", url: "https://github.com/SagerNet/sing-box/" },
-    { name: "Tauri", descriptionKey: "about.credits.tauri", url: "https://github.com/tauri-apps/tauri/" },
-    { name: "Angular", descriptionKey: "about.credits.angular", url: "https://github.com/angular/angular/" },
-    { name: "Monaco Editor", descriptionKey: "about.credits.monaco", url: "https://github.com/microsoft/monaco-editor/" },
-    { name: "Wireit", descriptionKey: "about.credits.wireit", url: "https://github.com/google/wireit/" }
+    { name: "sing-box", descriptionKey: "about.credits.singbox", url: "https://github.com/SagerNet/sing-box" },
+    { name: "sing-geoip", descriptionKey: "about.credits.singGeoip", url: "https://github.com/SagerNet/sing-geoip" },
+    { name: "Tauri", descriptionKey: "about.credits.tauri", url: "https://github.com/tauri-apps/tauri" },
+    { name: "Angular", descriptionKey: "about.credits.angular", url: "https://github.com/angular/angular" },
+    { name: "Monaco Editor", descriptionKey: "about.credits.monaco", url: "https://github.com/microsoft/monaco-editor" }
   ];
 
   constructor(configManager: ConfigManager) {

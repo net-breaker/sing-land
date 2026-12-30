@@ -639,10 +639,10 @@ export const en = {
     creditsTitle: "Open Source Acknowledgements",
     credits: {
       singbox: "Universal proxy platform core",
-      tauri: "Lightweight native desktop runtime",
+      singGeoip: "Official GeoIP rule-sets (.srs) bundled with Singland",
+      tauri: "Cross-platform desktop application framework",
       angular: "Frontend application framework",
-      monaco: "Built-in JSON configuration editor",
-      wireit: "Task runner and build orchestration"
+      monaco: "Built-in JSON configuration editor"
     }
   },
   updater: {

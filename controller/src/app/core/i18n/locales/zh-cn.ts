@@ -640,10 +640,10 @@ export const zhCN: TranslationSchema = {
     creditsTitle: "开源致谢",
     credits: {
       singbox: "通用代理平台核心",
-      tauri: "轻量级原生桌面运行时",
+      singGeoip: "内置分发的官方 GeoIP 规则集（.srs）",
+      tauri: "跨平台轻量级桌面应用框架",
       angular: "前端应用框架",
-      monaco: "内置 JSON 配置编辑器",
-      wireit: "任务运行与构建编排工具"
+      monaco: "内置 JSON 配置编辑器"
     }
   },
   updater: {
