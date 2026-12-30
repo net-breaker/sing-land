@@ -1,0 +1,254 @@
+<section class="page-shell">
+  <header class="page-head">
+    <div class="page-title-group">
+      <h1>{{ "connections.title" | t }}</h1>
+    </div>
+    <div class="page-actions">
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-paused]="connectionsService.paused()"
+        [disabled]="connectionsService.connectionState() !== 'ready'"
+        (click)="connectionsService.togglePause()"
+      >
+        <app-icon [name]="connectionsService.paused() ? 'play' : 'pause'" [size]="13" />
+        <span>{{ (connectionsService.paused() ? "connections.actions.resume" : "connections.actions.pause") | t }}</span>
+      </button>
+
+      @if (activeTab() === "active") {
+        <button
+          type="button"
+          class="btn btn-sm btn-close-all"
+          [class.btn-loading]="connectionsService.closingAll()"
+          [disabled]="
+            connectionsService.connectionState() !== 'ready' ||
+            connectionsService.activeConnections().length === 0 ||
+            connectionsService.closingAll()
+          "
+          (click)="connectionsService.closeAllConnections()"
+        >
+          <app-icon class="btn-label" name="close" [size]="13" />
+          <span class="btn-label">{{ "connections.actions.closeAll" | t }}</span>
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="btn btn-sm"
+          [disabled]="connectionsService.closedConnections().length === 0"
+          (click)="connectionsService.clearClosed()"
+        >
+          <app-icon name="clear" [size]="14" />
+          <span>{{ "connections.actions.clearClosed" | t }}</span>
+        </button>
+      }
+
+      <button
+        type="button"
+        class="btn btn-sm"
+        [disabled]="connectionsService.connectionState() === 'stopped' || connectionsService.loading()"
+        (click)="connectionsService.refresh()"
+      >
+        <app-icon name="refresh" [size]="14" [class.spin]="connectionsService.loading()" />
+        <span>{{ "connections.actions.refresh" | t }}</span>
+      </button>
+    </div>
+  </header>
+
+  @if (connectionsService.connectionState() === "ready") {
+    <div class="connections-stats">
+      <div class="stat-tile aether-card">
+        <div class="stat-label">
+          <span>{{ "connections.stats.active" | t }}</span>
+          @if (connectionsService.paused()) {
+            <span class="status-pill warn">{{ "connections.stats.paused" | t }}</span>
+          }
+        </div>
+        <div class="stat-value">{{ connectionsService.activeConnections().length }}</div>
+      </div>
+
+      <div class="stat-tile aether-card">
+        <div class="stat-label">{{ "connections.stats.download" | t }}</div>
+        <div class="stat-value-row">
+          <span class="stat-value">{{ formatBytes(connectionsService.downloadTotal()) }}</span>
+          <span class="stat-speed stat-speed-down">↓ {{ formatSpeed(connectionsService.downloadSpeed()) }}</span>
+        </div>
+      </div>
+
+      <div class="stat-tile aether-card">
+        <div class="stat-label">{{ "connections.stats.upload" | t }}</div>
+        <div class="stat-value-row">
+          <span class="stat-value">{{ formatBytes(connectionsService.uploadTotal()) }}</span>
+          <span class="stat-speed stat-speed-up">↑ {{ formatSpeed(connectionsService.uploadSpeed()) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connections-toolbar">
+      <div class="seg-bar" role="tablist" [attr.aria-label]="'connections.tabs.ariaLabel' | t">
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          [attr.aria-selected]="activeTab() === 'active'"
+          [class.active]="activeTab() === 'active'"
+          (click)="setTab('active')"
+        >
+          <span>{{ "connections.tabs.active" | t }}</span>
+          <span class="seg-count">{{ connectionsService.activeConnections().length }}</span>
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          [attr.aria-selected]="activeTab() === 'closed'"
+          [class.active]="activeTab() === 'closed'"
+          (click)="setTab('closed')"
+        >
+          <span>{{ "connections.tabs.closed" | t }}</span>
+          <span class="seg-count">{{ connectionsService.closedConnections().length }}</span>
+        </button>
+      </div>
+
+      <div class="connections-search">
+        <app-icon class="search-icon" name="search" [size]="14" />
+        <input
+          type="text"
+          class="field-input search-input"
+          [value]="searchQuery()"
+          [placeholder]="'connections.searchPlaceholder' | t"
+          [attr.aria-label]="'connections.searchPlaceholder' | t"
+          (input)="onSearchInput($event)"
+        />
+        @if (searchQuery()) {
+          <button
+            type="button"
+            class="search-clear"
+            [attr.aria-label]="'common.clear' | t"
+            (click)="clearSearch()"
+          >
+            <app-icon name="close" [size]="12" />
+          </button>
+        }
+      </div>
+
+      <div class="toolbar-right">
+        <div class="seg-bar" role="tablist" [attr.aria-label]="'connections.network.ariaLabel' | t">
+          @for (item of networkFilters; track item) {
+            <button
+              type="button"
+              class="seg-btn"
+              role="tab"
+              [attr.aria-selected]="networkFilter() === item"
+              [class.active]="networkFilter() === item"
+              (click)="setNetworkFilter(item)"
+            >
+              {{ networkFilterLabel(item) }}
+            </button>
+          }
+        </div>
+
+        <select
+          class="field-select sort-select"
+          [value]="sortMode()"
+          [attr.aria-label]="'connections.sort.ariaLabel' | t"
+          (change)="onSortChange($event)"
+        >
+          @for (option of sortOptions; track option) {
+            <option [value]="option">{{ sortLabel(option) }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  }
+
+  <div class="page-body">
+    @switch (connectionsService.connectionState()) {
+      @case ("stopped") {
+        <div class="connections-state aether-card">
+          <div class="state-icon">
+            <app-icon name="connections" [size]="22" />
+          </div>
+          <div class="state-title">{{ "connections.empty.stoppedTitle" | t }}</div>
+          <div class="state-hint">{{ "connections.empty.stoppedHint" | t }}</div>
+          <a class="btn btn-primary" routerLink="/profiles">{{ "connections.empty.goProfiles" | t }}</a>
+        </div>
+      }
+
+      @case ("connecting") {
+        <div class="connections-state aether-card">
+          <div class="state-spinner" aria-hidden="true"></div>
+          <div class="state-title">{{ "connections.empty.connectingTitle" | t }}</div>
+          <div class="state-hint">{{ "connections.empty.connectingHint" | t }}</div>
+        </div>
+      }
+
+      @case ("error") {
+        <div class="connections-state aether-card">
+          <div class="state-icon state-icon-warn">
+            <app-icon name="warning" [size]="22" />
+          </div>
+          <div class="state-title">{{ "connections.empty.errorTitle" | t }}</div>
+          <div class="state-hint">{{ connectionsService.error() || ("connections.empty.errorHint" | t) }}</div>
+          <button type="button" class="btn btn-primary" (click)="connectionsService.refresh()">
+            {{ "connections.actions.retry" | t }}
+          </button>
+        </div>
+      }
+
+      @case ("ready") {
+        <div class="connections-card aether-card">
+          @if (filteredConnections().length === 0) {
+            <div class="connections-empty">
+              <div class="state-icon">
+                <app-icon [name]="hasActiveFilter() ? 'search' : 'connections'" [size]="20" />
+              </div>
+              <div class="state-title">
+                @if (hasActiveFilter()) {
+                  {{ "connections.empty.noSearchResultsTitle" | t }}
+                } @else if (activeTab() === "active") {
+                  {{ "connections.empty.noActiveTitle" | t }}
+                } @else {
+                  {{ "connections.empty.noClosedTitle" | t }}
+                }
+              </div>
+              <div class="state-hint">
+                @if (hasActiveFilter()) {
+                  {{ "connections.empty.noSearchResultsHint" | t }}
+                } @else if (activeTab() === "active") {
+                  {{ "connections.empty.noActiveHint" | t }}
+                } @else {
+                  {{ "connections.empty.noClosedHint" | t }}
+                }
+              </div>
+              @if (hasActiveFilter()) {
+                <button type="button" class="btn btn-sm" (click)="clearFilters()">
+                  {{ "common.clear" | t }}
+                </button>
+              }
+            </div>
+          } @else {
+            <div class="connections-list">
+              @for (conn of filteredConnections(); track conn.id) {
+                <app-connection-item
+                  [connection]="conn"
+                  [nowMs]="connectionsService.nowMs()"
+                  [closing]="isClosing(conn.id)"
+                  (inspect)="openDetail($event)"
+                  (closeOne)="closeConnection($event)"
+                />
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+</section>
+
+<app-connection-detail-modal
+  [connection]="selectedConnection()"
+  [nowMs]="connectionsService.nowMs()"
+  [closing]="selectedConnectionClosing()"
+  (dismissed)="closeDetail()"
+  (closeRequested)="closeSelectedConnection($event)"
+/>

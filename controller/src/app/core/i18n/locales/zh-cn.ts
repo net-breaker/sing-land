@@ -20,6 +20,7 @@ export const zhCN: TranslationSchema = {
     ariaLabel: "主导航",
     profiles: "配置",
     nodes: "节点",
+    connections: "连接",
     logs: "日志",
     settings: "设置",
     about: "关于",
@@ -135,6 +136,87 @@ export const zhCN: TranslationSchema = {
       selectFailed: "切换节点失败",
       delayFailed: "延迟测试失败",
       modeSwitchFailed: "切换代理模式失败"
+    }
+  },
+  connections: {
+    title: "连接",
+    searchPlaceholder: "搜索域名、IP、规则、链路或进程...",
+    tabs: {
+      ariaLabel: "连接状态筛选",
+      active: "活跃",
+      closed: "已关闭"
+    },
+    network: {
+      ariaLabel: "网络协议筛选",
+      all: "全部",
+      tcp: "TCP",
+      udp: "UDP"
+    },
+    sort: {
+      ariaLabel: "连接排序方式",
+      latest: "最新",
+      download: "下载量",
+      upload: "上传量",
+      speed: "当前速率",
+      host: "主机"
+    },
+    stats: {
+      active: "活跃连接",
+      upload: "上传",
+      download: "下载",
+      paused: "已暂停"
+    },
+    actions: {
+      pause: "暂停",
+      resume: "继续",
+      closeAll: "全部断开",
+      closeOne: "断开连接",
+      clearClosed: "清空",
+      refresh: "刷新",
+      retry: "重试",
+      copy: "复制",
+      copied: "已复制"
+    },
+    status: {
+      active: "活跃",
+      closed: "已关闭"
+    },
+    detail: {
+      title: "连接详情",
+      id: "连接 ID",
+      status: "状态",
+      host: "目标主机",
+      destination: "目标地址",
+      source: "来源地址",
+      network: "网络协议",
+      inboundType: "入站类型",
+      dnsMode: "DNS 模式",
+      process: "进程路径",
+      rule: "命中规则",
+      chain: "代理链路",
+      upload: "上传流量",
+      download: "下载流量",
+      startTime: "开始时间",
+      duration: "持续时间"
+    },
+    empty: {
+      stoppedTitle: "代理服务未运行",
+      stoppedHint: "请先在配置页面选择并启用一个配置。",
+      goProfiles: "前往配置",
+      connectingTitle: "正在连接 sing-box...",
+      connectingHint: "正在获取实时网络连接列表。",
+      errorTitle: "无法加载连接列表",
+      errorHint: "无法连接到 sing-box Clash API 控制器。",
+      noActiveTitle: "暂无活跃连接",
+      noActiveHint: "经过 sing-box 路由的实时网络连接将在此自动显示。",
+      noClosedTitle: "暂无已关闭连接",
+      noClosedHint: "在此页面打开期间结束的连接将会记录在这里。",
+      noSearchResultsTitle: "未找到匹配的连接",
+      noSearchResultsHint: "请尝试调整筛选条件或清空搜索关键词。"
+    },
+    notify: {
+      closeFailed: "断开连接失败",
+      closeAllFailed: "断开全部连接失败"
     }
   },
   logs: {

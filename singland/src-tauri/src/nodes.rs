@@ -52,7 +52,7 @@ struct ClashConfigsPayload {
     mode: String,
 }
 
-async fn resolve_endpoint(manager: &SingboxManager) -> Result<ClashApiEndpoint, String> {
+pub(crate) async fn resolve_endpoint(manager: &SingboxManager) -> Result<ClashApiEndpoint, String> {
     manager
         .clash_api_endpoint()
         .await
@@ -133,7 +133,7 @@ pub async fn reconcile_clash_mode_after_start(ep: ClashApiEndpoint, expected_mod
     }
 }
 
-fn build_http_client(timeout: Duration) -> Result<reqwest::Client, String> {
+pub(crate) fn build_http_client(timeout: Duration) -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .timeout(timeout)
         .no_proxy()
@@ -141,7 +141,7 @@ fn build_http_client(timeout: Duration) -> Result<reqwest::Client, String> {
         .map_err(|e| e.to_string())
 }
 
-fn build_api_url(
+pub(crate) fn build_api_url(
     base_url: &str,
     segments: &[&str],
     query: &[(&str, String)],
@@ -165,14 +165,14 @@ fn build_api_url(
     Ok(url)
 }
 
-fn apply_auth(req: reqwest::RequestBuilder, secret: Option<&str>) -> reqwest::RequestBuilder {
+pub(crate) fn apply_auth(req: reqwest::RequestBuilder, secret: Option<&str>) -> reqwest::RequestBuilder {
     match secret {
         Some(token) if !token.is_empty() => req.header("Authorization", format!("Bearer {token}")),
         _ => req,
     }
 }
 
-async fn extract_error_message(response: reqwest::Response) -> String {
+pub(crate) async fn extract_error_message(response: reqwest::Response) -> String {
     let status = response.status();
     if let Ok(text) = response.text().await {
         if let Ok(json_val) = serde_json::from_str::<Value>(&text) {

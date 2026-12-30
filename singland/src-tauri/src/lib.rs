@@ -1,5 +1,6 @@
 mod autostart;
 mod config;
+mod connections;
 mod editor;
 mod i18n;
 mod logger;
@@ -93,6 +94,9 @@ pub fn run() {
             nodes::select_proxy,
             nodes::test_proxy_delay,
             nodes::test_group_delay,
+            connections::get_connections,
+            connections::close_connection,
+            connections::close_all_connections,
             profiles::file_exists,
             profiles::is_file,
             profiles::read_text_file,

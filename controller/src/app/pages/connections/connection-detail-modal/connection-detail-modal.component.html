@@ -1,0 +1,136 @@
+<app-modal
+  [open]="connection() !== null"
+  [title]="'connections.detail.title' | t"
+  [subtitle]="connection()?.hostDisplay ?? ''"
+  [cancelText]="'common.close' | t"
+  [okText]="'connections.actions.closeOne' | t"
+  [okDanger]="true"
+  [okLoading]="closing()"
+  [showConfirm]="connection()?.active ?? false"
+  width="540px"
+  (cancelled)="onCancel()"
+  (confirmed)="onConfirm()"
+>
+  @if (connection(); as conn) {
+    <dl class="detail-grid">
+      <div class="detail-row">
+        <dt>{{ "connections.detail.status" | t }}</dt>
+        <dd>
+          <span class="status-pill" [class]="conn.active ? 'good' : 'muted'">
+            {{ (conn.active ? "connections.status.active" : "connections.status.closed") | t }}
+          </span>
+        </dd>
+      </div>
+
+      <div class="detail-row">
+        <dt>{{ "connections.detail.host" | t }}</dt>
+        <dd class="detail-copyable">
+          <span class="detail-mono">{{ conn.hostDisplay }}</span>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm detail-copy-btn"
+            (click)="copyText('host', conn.hostDisplay)"
+          >
+            <app-icon [name]="copiedField() === 'host' ? 'check' : 'copy'" [size]="13" />
+            <span>{{ (copiedField() === "host" ? "connections.actions.copied" : "connections.actions.copy") | t }}</span>
+          </button>
+        </dd>
+      </div>
+
+      @if (conn.destinationDisplay) {
+        <div class="detail-row">
+          <dt>{{ "connections.detail.destination" | t }}</dt>
+          <dd class="detail-mono">{{ conn.destinationDisplay }}</dd>
+        </div>
+      }
+
+      @if (conn.sourceDisplay) {
+        <div class="detail-row">
+          <dt>{{ "connections.detail.source" | t }}</dt>
+          <dd class="detail-mono">{{ conn.sourceDisplay }}</dd>
+        </div>
+      }
+
+      <div class="detail-row">
+        <dt>{{ "connections.detail.network" | t }}</dt>
+        <dd class="detail-pills">
+          @if (conn.network) {
+            <span class="status-pill" [class]="networkTone(conn.network)">{{ conn.network }}</span>
+          }
+          @if (conn.inboundType) {
+            <span class="status-pill muted">{{ conn.inboundType }}</span>
+          }
+          @if (conn.metadata.dnsMode) {
+            <span class="status-pill muted">{{ conn.metadata.dnsMode }}</span>
+          }
+        </dd>
+      </div>
+
+      @if (conn.chainText) {
+        <div class="detail-row">
+          <dt>{{ "connections.detail.chain" | t }}</dt>
+          <dd class="detail-mono">{{ conn.chainText }}</dd>
+        </div>
+      }
+
+      @if (conn.ruleText) {
+        <div class="detail-row">
+          <dt>{{ "connections.detail.rule" | t }}</dt>
+          <dd class="detail-mono">{{ conn.ruleText }}</dd>
+        </div>
+      }
+
+      @if (conn.metadata.processPath) {
+        <div class="detail-row">
+          <dt>{{ "connections.detail.process" | t }}</dt>
+          <dd class="detail-mono">{{ conn.metadata.processPath }}</dd>
+        </div>
+      }
+
+      <div class="detail-row">
+        <dt>{{ "connections.detail.download" | t }}</dt>
+        <dd class="detail-mono">
+          {{ formatBytes(conn.download) }}
+          @if (conn.downloadSpeed > 0) {
+            <span class="detail-sub">({{ formatSpeed(conn.downloadSpeed) }})</span>
+          }
+        </dd>
+      </div>
+
+      <div class="detail-row">
+        <dt>{{ "connections.detail.upload" | t }}</dt>
+        <dd class="detail-mono">
+          {{ formatBytes(conn.upload) }}
+          @if (conn.uploadSpeed > 0) {
+            <span class="detail-sub">({{ formatSpeed(conn.uploadSpeed) }})</span>
+          }
+        </dd>
+      </div>
+
+      <div class="detail-row">
+        <dt>{{ "connections.detail.startTime" | t }}</dt>
+        <dd class="detail-mono">{{ formatStartTime(conn.start) }}</dd>
+      </div>
+
+      <div class="detail-row">
+        <dt>{{ "connections.detail.duration" | t }}</dt>
+        <dd class="detail-mono">{{ elapsed(conn) }}</dd>
+      </div>
+
+      <div class="detail-row">
+        <dt>{{ "connections.detail.id" | t }}</dt>
+        <dd class="detail-copyable">
+          <span class="detail-mono detail-id">{{ conn.id }}</span>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm detail-copy-btn"
+            (click)="copyText('id', conn.id)"
+          >
+            <app-icon [name]="copiedField() === 'id' ? 'check' : 'copy'" [size]="13" />
+            <span>{{ (copiedField() === "id" ? "connections.actions.copied" : "connections.actions.copy") | t }}</span>
+          </button>
+        </dd>
+      </div>
+    </dl>
+  }
+</app-modal>

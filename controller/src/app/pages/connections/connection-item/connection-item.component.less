@@ -1,0 +1,162 @@
+:host {
+  display: block;
+}
+
+.conn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--fill);
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background: var(--fill-on);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  &.conn-row-closed {
+    opacity: 0.82;
+  }
+}
+
+.conn-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.conn-head,
+.conn-meta,
+.conn-right,
+.traffic-line {
+  display: flex;
+  align-items: center;
+}
+
+.conn-head {
+  gap: 6px;
+  min-width: 0;
+}
+
+.conn-host,
+.meta-chip,
+.meta-item {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conn-host {
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.conn-meta {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.meta-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 240px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.meta-item {
+  max-width: 220px;
+}
+
+.meta-process,
+.meta-duration,
+.conn-traffic {
+  font-family: var(--font-mono);
+}
+
+.meta-duration,
+.conn-traffic {
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-duration {
+  opacity: 0.85;
+}
+
+.conn-right {
+  flex: none;
+  gap: 10px;
+}
+
+.conn-traffic {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 116px;
+  font-size: 11.5px;
+}
+
+.traffic-line {
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.traffic-arrow {
+  font-weight: 700;
+}
+
+.traffic-down {
+  color: var(--good);
+}
+
+.traffic-up {
+  color: var(--info);
+}
+
+.traffic-bytes {
+  font-weight: 550;
+}
+
+.traffic-speed {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.conn-close-btn {
+  width: 28px;
+  height: 28px;
+  flex: none;
+
+  &:hover:not(:disabled) {
+    background: var(--bad-bg);
+    color: var(--bad);
+  }
+}
+
+.inline-spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.75px solid currentColor;
+  border-right-color: transparent;
+  animation: aether-spin 0.7s linear infinite;
+}

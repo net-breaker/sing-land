@@ -18,6 +18,7 @@ export const en = {
     ariaLabel: "Main navigation",
     profiles: "Profiles",
     nodes: "Nodes",
+    connections: "Connections",
     logs: "Logs",
     settings: "Settings",
     about: "About",
@@ -133,6 +134,87 @@ export const en = {
       selectFailed: "Switch node failed",
       delayFailed: "Latency test failed",
       modeSwitchFailed: "Switch proxy mode failed"
+    }
+  },
+  connections: {
+    title: "Connections",
+    searchPlaceholder: "Search host, IP, rule, chain, or process...",
+    tabs: {
+      ariaLabel: "Connection status filter",
+      active: "Active",
+      closed: "Closed"
+    },
+    network: {
+      ariaLabel: "Network protocol filter",
+      all: "ALL",
+      tcp: "TCP",
+      udp: "UDP"
+    },
+    sort: {
+      ariaLabel: "Sort connections",
+      latest: "Latest",
+      download: "Download",
+      upload: "Upload",
+      speed: "Speed",
+      host: "Host"
+    },
+    stats: {
+      active: "Active",
+      upload: "Upload",
+      download: "Download",
+      paused: "Paused"
+    },
+    actions: {
+      pause: "Pause",
+      resume: "Resume",
+      closeAll: "Close all",
+      closeOne: "Close connection",
+      clearClosed: "Clear",
+      refresh: "Refresh",
+      retry: "Retry",
+      copy: "Copy",
+      copied: "Copied"
+    },
+    status: {
+      active: "Active",
+      closed: "Closed"
+    },
+    detail: {
+      title: "Connection details",
+      id: "ID",
+      status: "Status",
+      host: "Host",
+      destination: "Destination",
+      source: "Source",
+      network: "Network",
+      inboundType: "Inbound",
+      dnsMode: "DNS Mode",
+      process: "Process",
+      rule: "Rule",
+      chain: "Proxy Chain",
+      upload: "Upload",
+      download: "Download",
+      startTime: "Started",
+      duration: "Duration"
+    },
+    empty: {
+      stoppedTitle: "Proxy service is not running",
+      stoppedHint: "Select and activate a profile on the Profiles page first.",
+      goProfiles: "Go to Profiles",
+      connectingTitle: "Connecting to sing-box...",
+      connectingHint: "Loading live network connections.",
+      errorTitle: "Unable to load connections",
+      errorHint: "Could not reach the sing-box Clash API controller.",
+      noActiveTitle: "No active connections",
+      noActiveHint: "Live traffic routed through sing-box will appear here automatically.",
+      noClosedTitle: "No closed connections",
+      noClosedHint: "Connections that finish while this page is open are recorded here.",
+      noSearchResultsTitle: "No matching connections",
+      noSearchResultsHint: "Try adjusting or clearing your filter or search keyword."
+    },
+    notify: {
+      closeFailed: "Close connection failed",
+      closeAllFailed: "Close all connections failed"
     }
   },
   logs: {

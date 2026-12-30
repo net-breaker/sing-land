@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 export type UiIconName =
   | "profiles"
   | "nodes"
+  | "connections"
   | "logs"
   | "settings"
   | "about"
@@ -22,6 +23,9 @@ export type UiIconName =
   | "bolt"
   | "search"
   | "chevron-down"
+  | "pause"
+  | "play"
+  | "copy"
   | "win-minimize"
   | "win-maximize"
   | "win-restore"
@@ -54,6 +58,10 @@ export type UiIconName =
           <circle cx="14.75" cy="5.5" r="2.25" />
           <circle cx="10" cy="14.75" r="2.25" />
           <path d="M7.5 5.5h5M6.35 7.45l2.55 5.35M13.65 7.45l-2.55 5.35" />
+        }
+        @case ("connections") {
+          <path d="M4.25 7h11.5M12.5 3.75 15.75 7 12.5 10.25" />
+          <path d="M15.75 13H4.25M7.5 9.75 4.25 13 7.5 16.25" />
         }
         @case ("logs") {
           <rect x="2.75" y="3.5" width="14.5" height="13" rx="2.5" />
@@ -122,6 +130,17 @@ export type UiIconName =
         }
         @case ("chevron-down") {
           <path d="m5.5 7.75 4.5 4.5 4.5-4.5" />
+        }
+        @case ("pause") {
+          <rect x="5" y="4.25" width="3.5" height="11.5" rx="1" />
+          <rect x="11.5" y="4.25" width="3.5" height="11.5" rx="1" />
+        }
+        @case ("play") {
+          <path d="M6.25 4.5 15.5 10l-9.25 5.5V4.5Z" />
+        }
+        @case ("copy") {
+          <rect x="7" y="7" width="9.25" height="9.25" rx="1.75" />
+          <path d="M13 7V5.25a1.5 1.5 0 0 0-1.5-1.5H5.25a1.5 1.5 0 0 0-1.5 1.5v6.25a1.5 1.5 0 0 0 1.5 1.5H7" />
         }
         @case ("win-minimize") {
           <path d="M4.5 10h11" />

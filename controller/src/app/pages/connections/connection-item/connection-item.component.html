@@ -1,0 +1,71 @@
+@let conn = connection();
+<div
+  class="conn-row"
+  [class.conn-row-closed]="!conn.active"
+  role="button"
+  tabindex="0"
+  (click)="onInspect()"
+  (keydown.enter)="onInspect()"
+  (keydown.space)="$event.preventDefault(); onInspect()"
+>
+  <div class="conn-main">
+    <div class="conn-head">
+      <span class="conn-host" [title]="conn.hostDisplay">{{ conn.hostDisplay }}</span>
+      @if (conn.network) {
+        <span class="status-pill" [class]="networkTone(conn.network)">{{ conn.network }}</span>
+      }
+      @if (conn.inboundType) {
+        <span class="status-pill muted">{{ conn.inboundType }}</span>
+      }
+    </div>
+
+    <div class="conn-meta">
+      @if (conn.chainText) {
+        <span class="meta-chip" [title]="conn.chainText">{{ conn.chainText }}</span>
+      }
+      @if (conn.ruleText) {
+        <span class="meta-item" [title]="conn.ruleText">{{ conn.ruleText }}</span>
+      }
+      @if (conn.processName) {
+        <span class="meta-item meta-process" [title]="conn.metadata.processPath">{{ conn.processName }}</span>
+      }
+      <span class="meta-item meta-duration">{{ elapsed() }}</span>
+    </div>
+  </div>
+
+  <div class="conn-right">
+    <div class="conn-traffic">
+      <div class="traffic-line">
+        <span class="traffic-arrow traffic-down">↓</span>
+        <span class="traffic-bytes">{{ formatBytes(conn.download) }}</span>
+        @if (conn.downloadSpeed > 0) {
+          <span class="traffic-speed">{{ formatSpeed(conn.downloadSpeed) }}</span>
+        }
+      </div>
+      <div class="traffic-line">
+        <span class="traffic-arrow traffic-up">↑</span>
+        <span class="traffic-bytes">{{ formatBytes(conn.upload) }}</span>
+        @if (conn.uploadSpeed > 0) {
+          <span class="traffic-speed">{{ formatSpeed(conn.uploadSpeed) }}</span>
+        }
+      </div>
+    </div>
+
+    @if (conn.active) {
+      <button
+        type="button"
+        class="btn btn-ghost btn-icon conn-close-btn"
+        [title]="'connections.actions.closeOne' | t"
+        [attr.aria-label]="'connections.actions.closeOne' | t"
+        [disabled]="closing()"
+        (click)="onClose($event)"
+      >
+        @if (closing()) {
+          <span class="inline-spinner" aria-hidden="true"></span>
+        } @else {
+          <app-icon name="close" [size]="14" />
+        }
+      </button>
+    }
+  </div>
+</div>
