@@ -1,20 +1,22 @@
 use crate::config::AppConfig;
 use crate::privileged_service::{read_next_daemon_event, PrivilegedServiceClient};
+use crate::proxy_settings::{apply_proxy_settings_to_config, load_proxy_settings, ProxySettings};
 use crate::settings::SettingsManager;
+use crate::system_proxy::SystemProxyGuard;
 use serde::Serialize;
-use serde_json::{Map, Value};
+use serde_json::Value;
 use singland_service_protocol::protocol::{
     parse_singbox_log_line as proto_parse_singbox_log_line, ClashApiInfo, DaemonEvent,
     SingboxLogEntry,
 };
+#[cfg(test)]
+use singland_service_protocol::security::parse_external_controller as proto_parse_external_controller;
 use singland_service_protocol::security::{
-    generate_secure_secret, inspect_config_privileges,
-    parse_external_controller as proto_parse_external_controller,
+    inspect_config_privileges, prepare_runtime_config_json,
 };
 use std::fs;
 use std::future::Future;
-use std::net::TcpListener;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::pin::Pin;
 use std::process::Stdio;
 use std::sync::Arc;
@@ -77,6 +79,7 @@ pub struct SingboxManager {
 struct SingboxInner {
     config: AppConfig,
     service_client: PrivilegedServiceClient,
+    system_proxy: SystemProxyGuard,
     runtime: Mutex<SingboxRuntime>,
 }
 
@@ -86,6 +89,7 @@ impl SingboxManager {
             inner: Arc::new(SingboxInner {
                 config,
                 service_client,
+                system_proxy: SystemProxyGuard::default(),
                 runtime: Mutex::new(SingboxRuntime {
                     status: "stopped".to_string(),
                     active_backend: "none".to_string(),
@@ -102,6 +106,23 @@ impl SingboxManager {
 
     pub async fn status(&self) -> String {
         self.inner.runtime.lock().await.status.clone()
+    }
+
+    pub async fn sync_system_proxy(
+        &self,
+        settings: &ProxySettings,
+        force_disable: bool,
+    ) -> Result<(), String> {
+        let is_running = self.status().await == "running";
+        if is_running && settings.system_proxy {
+            self.inner.system_proxy.enable(settings.port)
+        } else {
+            self.inner.system_proxy.disable(force_disable)
+        }
+    }
+
+    pub fn disable_system_proxy(&self, force: bool) -> Result<(), String> {
+        self.inner.system_proxy.disable(force)
     }
 
     pub async fn clash_api_endpoint(&self) -> Option<ClashApiEndpoint> {
@@ -128,6 +149,8 @@ impl SingboxManager {
 
     /// Always stops the proxy core when the application exits (both service and direct modes).
     pub async fn shutdown(&self) {
+        let _ = self.inner.system_proxy.disable(false);
+
         let (backend, stop_tx, notify, sub_cancel) = {
             let mut rt = self.inner.runtime.lock().await;
             rt.shutting_down = true;
@@ -297,6 +320,7 @@ async fn spawn_service_event_listener(
                                 }
                             };
                             if was_service {
+                                let _ = inner.system_proxy.disable(false);
                                 emit_status(&app, "stopped");
                                 emit_backend(&app, "none");
                             }
@@ -334,6 +358,9 @@ async fn apply_service_status_update(
     };
 
     if changed {
+        if new_state == "stopped" {
+            let _ = inner.system_proxy.disable(false);
+        }
         emit_status(app, new_state);
         if new_state == "stopped" {
             emit_backend(app, "none");
@@ -342,6 +369,8 @@ async fn apply_service_status_update(
 }
 
 async fn stop_singbox_internal(inner: &Arc<SingboxInner>, app: &AppHandle) -> Result<(), String> {
+    let _ = inner.system_proxy.disable(false);
+
     let (backend, stop_tx, notify, sub_cancel) = {
         let mut rt = inner.runtime.lock().await;
         if rt.status != "running" && rt.status != "starting" {
@@ -399,8 +428,10 @@ fn start_singbox_internal(
             }
         }
 
-        let config_content = fs::read_to_string(&profile_path)
+        let raw_config_content = fs::read_to_string(&profile_path)
             .map_err(|e| format!("Failed to read profile {profile_path}: {e}"))?;
+        let proxy_settings = load_proxy_settings(&app.state::<SettingsManager>());
+        let config_content = apply_proxy_settings_to_config(&raw_config_content, &proxy_settings)?;
         let priv_req = inspect_config_privileges(&config_content);
 
         // Transparently ensure the privileged daemon and its sing-box binary are installed and
@@ -415,7 +446,14 @@ fn start_singbox_internal(
         };
 
         if service_ready {
-            return start_via_privileged_service(inner, app, profile_path, config_content).await;
+            return start_via_privileged_service(
+                inner,
+                app,
+                profile_path,
+                config_content,
+                proxy_settings,
+            )
+            .await;
         }
 
         // If the profile requires elevated privileges (e.g. TUN/redirect/tproxy) and the
@@ -431,8 +469,23 @@ fn start_singbox_internal(
             return Err(format!("PRIVILEGE_REQUIRED:{reasons}"));
         }
 
-        start_via_direct_process(inner, app, profile_path).await
+        start_via_direct_process(inner, app, profile_path, config_content, proxy_settings).await
     })
+}
+
+async fn apply_system_proxy_after_start(inner: &Arc<SingboxInner>, proxy_settings: &ProxySettings) {
+    let res = if proxy_settings.system_proxy {
+        inner.system_proxy.enable(proxy_settings.port)
+    } else {
+        inner.system_proxy.disable(false)
+    };
+    if let Err(err) = res {
+        tracing::warn!(
+            category = "SystemProxy",
+            "Failed to sync OS system proxy state: {}",
+            err
+        );
+    }
 }
 
 async fn start_via_privileged_service(
@@ -440,6 +493,7 @@ async fn start_via_privileged_service(
     app: AppHandle,
     profile_path: String,
     config_content: String,
+    proxy_settings: ProxySettings,
 ) -> Result<(), String> {
     {
         let mut rt = inner.runtime.lock().await;
@@ -466,6 +520,7 @@ async fn start_via_privileged_service(
                 rt.status = "running".to_string();
                 rt.active_backend = "service".to_string();
             }
+            apply_system_proxy_after_start(&inner, &proxy_settings).await;
             emit_status(&app, "running");
             emit_backend(&app, "service");
             Ok(())
@@ -497,10 +552,15 @@ async fn start_via_direct_process(
     inner: Arc<SingboxInner>,
     app: AppHandle,
     profile_path: String,
+    config_content: String,
+    proxy_settings: ProxySettings,
 ) -> Result<(), String> {
     let singbox_path = ensure_singbox_installed(&app, &inner.config)?;
     let singbox_dir = inner.config.singbox_directory.clone();
-    let (effective_config_path, clash_api) = prepare_runtime_config(&profile_path, &singbox_dir)?;
+    let (runtime_config_path, clash_api_info) =
+        prepare_runtime_config_json(&config_content, &singbox_dir)?;
+    let effective_config_path = runtime_config_path.to_string_lossy().to_string();
+    let clash_api = clash_api_info.map(ClashApiEndpoint::from);
 
     {
         let mut rt = inner.runtime.lock().await;
@@ -598,6 +658,7 @@ async fn start_via_direct_process(
         rt.status = "running".to_string();
         rt.active_backend = "direct".to_string();
     }
+    apply_system_proxy_after_start(&inner, &proxy_settings).await;
     emit_status(&app, "running");
     emit_backend(&app, "direct");
 
@@ -634,6 +695,7 @@ async fn start_via_direct_process(
             !was_stopping
         };
 
+        let _ = inner_supervisor.system_proxy.disable(false);
         emit_status(&app_supervisor, "stopped");
         emit_backend(&app_supervisor, "none");
         stopped_notify.notify_waiters();
@@ -698,113 +760,9 @@ pub fn parse_singbox_log_line(line: &str) -> SingboxLog {
     SingboxLog::from(proto_parse_singbox_log_line(line))
 }
 
-fn pick_free_local_port() -> Result<u16, String> {
-    let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
-    listener
-        .local_addr()
-        .map(|addr| addr.port())
-        .map_err(|e| e.to_string())
-}
-
+#[cfg(test)]
 pub fn parse_external_controller(raw: &str) -> Result<String, String> {
     proto_parse_external_controller(raw)
-}
-
-pub fn prepare_runtime_config(
-    profile_path: &str,
-    singbox_dir: &Path,
-) -> Result<(String, Option<ClashApiEndpoint>), String> {
-    let content = fs::read_to_string(profile_path).map_err(|e| e.to_string())?;
-    let mut root: Value = match serde_json::from_str(&content) {
-        Ok(v) => v,
-        Err(_) => return Ok((profile_path.to_string(), None)),
-    };
-
-    let cache_file_enabled = root
-        .get("experimental")
-        .and_then(|e| e.get("cache_file"))
-        .and_then(|c| c.get("enabled"))
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
-
-    let existing_controller = root
-        .get("experimental")
-        .and_then(|e| e.get("clash_api"))
-        .and_then(|c| c.get("external_controller"))
-        .and_then(|v| v.as_str())
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_string);
-
-    if let Some(controller) = existing_controller {
-        let base_url = parse_external_controller(&controller)?;
-        let secret = root
-            .get("experimental")
-            .and_then(|e| e.get("clash_api"))
-            .and_then(|c| c.get("secret"))
-            .and_then(|v| v.as_str())
-            .filter(|s| !s.is_empty())
-            .map(str::to_string);
-
-        return Ok((
-            profile_path.to_string(),
-            Some(ClashApiEndpoint {
-                base_url,
-                secret,
-                cache_file_enabled,
-            }),
-        ));
-    }
-
-    let Some(root_obj) = root.as_object_mut() else {
-        return Ok((profile_path.to_string(), None));
-    };
-
-    let port = pick_free_local_port()?;
-    let secret = generate_secure_secret()?;
-    let controller_addr = format!("127.0.0.1:{port}");
-
-    let experimental = root_obj
-        .entry("experimental".to_string())
-        .or_insert_with(|| Value::Object(Map::new()));
-    if !experimental.is_object() {
-        *experimental = Value::Object(Map::new());
-    }
-    let exp_obj = experimental.as_object_mut().expect("experimental is object");
-
-    let clash_api = exp_obj
-        .entry("clash_api".to_string())
-        .or_insert_with(|| Value::Object(Map::new()));
-    if !clash_api.is_object() {
-        *clash_api = Value::Object(Map::new());
-    }
-    let clash_obj = clash_api.as_object_mut().expect("clash_api is object");
-    clash_obj.insert(
-        "external_controller".to_string(),
-        Value::String(controller_addr.clone()),
-    );
-    clash_obj.insert("secret".to_string(), Value::String(secret.clone()));
-
-    let runtime_config_path = singbox_dir.join("runtime-config.json");
-    let tmp_path = singbox_dir.join("runtime-config.json.tmp");
-    let serialized = serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?;
-    fs::write(&tmp_path, serialized).map_err(|e| e.to_string())?;
-    fs::rename(&tmp_path, &runtime_config_path).map_err(|e| e.to_string())?;
-
-    tracing::info!(
-        category = "SingboxInfrastructure",
-        "Injected local Clash API controller at {}",
-        controller_addr
-    );
-
-    Ok((
-        runtime_config_path.to_string_lossy().to_string(),
-        Some(ClashApiEndpoint {
-            base_url: format!("http://{controller_addr}"),
-            secret: Some(secret),
-            cache_file_enabled,
-        }),
-    ))
 }
 
 #[tauri::command]
@@ -912,33 +870,24 @@ mod tests {
         ));
         fs::create_dir_all(&tmp_dir).unwrap();
 
-        let with_api_path = tmp_dir.join("with-api.json");
-        fs::write(
-            &with_api_path,
-            r#"{
-                "experimental": {
-                    "clash_api": { "external_controller": "0.0.0.0:9099", "secret": "s3cr3t" },
-                    "cache_file": { "enabled": true }
-                },
-                "outbounds": []
-            }"#,
-        )
-        .unwrap();
+        let with_api_json = r#"{
+            "experimental": {
+                "clash_api": { "external_controller": "0.0.0.0:9099", "secret": "s3cr3t" },
+                "cache_file": { "enabled": true }
+            },
+            "outbounds": []
+        }"#;
 
-        let (cfg_path, ep) =
-            prepare_runtime_config(with_api_path.to_str().unwrap(), &tmp_dir).unwrap();
-        assert_eq!(cfg_path, with_api_path.to_str().unwrap());
+        let (cfg_path, ep) = prepare_runtime_config_json(with_api_json, &tmp_dir).unwrap();
+        assert!(cfg_path.exists());
         let ep = ep.expect("endpoint present");
         assert_eq!(ep.base_url, "http://127.0.0.1:9099");
         assert_eq!(ep.secret.as_deref(), Some("s3cr3t"));
         assert!(ep.cache_file_enabled);
 
-        let without_api_path = tmp_dir.join("without-api.json");
-        fs::write(&without_api_path, r#"{"outbounds": []}"#).unwrap();
-
         let (runtime_path, ep2) =
-            prepare_runtime_config(without_api_path.to_str().unwrap(), &tmp_dir).unwrap();
-        assert_ne!(runtime_path, without_api_path.to_str().unwrap());
+            prepare_runtime_config_json(r#"{"outbounds": []}"#, &tmp_dir).unwrap();
+        assert!(runtime_path.exists());
         let ep2 = ep2.expect("injected endpoint present");
         assert!(ep2.base_url.starts_with("http://127.0.0.1:"));
         assert!(ep2.secret.as_deref().is_some_and(|s| s.len() == 64));

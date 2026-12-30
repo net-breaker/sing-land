@@ -148,11 +148,48 @@ export const en = {
   settings: {
     title: "Settings",
     subtitle: "Customize application preferences",
+    actions: {
+      resetDefaults: "Reset defaults",
+      applying: "Applying...",
+      saved: "Applied"
+    },
     general: {
       title: "General",
       languageTitle: "Language",
       languageDesc: "Choose the display language for Singland",
       followSystem: "Follow system ({{language}})"
+    },
+    proxy: {
+      title: "Proxy",
+      portTitle: "Local Proxy Port",
+      portDesc: "Port used for local HTTP and SOCKS proxy connections",
+      portError: "Enter a port number between 1 and 65535",
+      allowLanTitle: "Allow LAN",
+      allowLanDesc: "Allow other devices on your local network to connect through the proxy port",
+      systemProxyTitle: "System Proxy",
+      systemProxyDesc: "Automatically configure the system proxy and bypass local and LAN addresses"
+    },
+    tun: {
+      title: "TUN Mode",
+      enabledTitle: "Enable TUN Mode",
+      enabledDesc: "Route all system network traffic through a virtual network interface",
+      stackTitle: "Network Stack",
+      stackDesc: "Packet processing mode for the virtual network interface",
+      stackAriaLabel: "TUN network stack",
+      stacks: {
+        mixed: "Mixed",
+        system: "System",
+        gvisor: "gVisor"
+      },
+      strictRouteTitle: "Strict Route",
+      strictRouteDesc: "Prevent network traffic from bypassing the virtual network interface",
+      mtuTitle: "MTU",
+      mtuDesc: "Maximum transmission unit for the virtual network interface",
+      mtuError: "Enter an MTU value between 1280 and 65535"
+    },
+    notify: {
+      saveFailedTitle: "Failed to save settings",
+      applyFailedTitle: "Settings saved, but failed to apply"
     }
   },
   about: {

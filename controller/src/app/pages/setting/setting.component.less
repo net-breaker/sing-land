@@ -11,6 +11,32 @@
   max-width: 720px;
 }
 
+.inline-spinner {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.75px solid currentColor;
+  border-right-color: transparent;
+  animation: aether-spin 0.65s linear infinite;
+}
+
+.settings-error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: var(--radius-item);
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-size: 12.5px;
+  line-height: 1.45;
+  word-break: break-word;
+
+  app-icon {
+    margin-top: 1px;
+  }
+}
+
 .section-group {
   display: flex;
   flex-direction: column;
@@ -40,6 +66,7 @@
   gap: 16px;
   padding: 14px 16px;
   border-radius: var(--radius-item);
+  transition: opacity 0.16s ease;
 
   & + .setting-row::before {
     content: "";
@@ -49,6 +76,15 @@
     right: 16px;
     height: 1px;
     background: var(--line-subtle);
+  }
+
+  &.setting-row-disabled {
+    opacity: 0.52;
+
+    .toggle-switch,
+    .seg-btn {
+      cursor: not-allowed;
+    }
   }
 }
 
@@ -68,6 +104,13 @@
   margin-top: 2px;
   font-size: 12px;
   color: var(--muted);
+  line-height: 1.45;
+}
+
+.setting-error {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--bad);
 }
 
 .setting-control {
@@ -77,4 +120,59 @@
 .language-select {
   min-width: 196px;
   width: auto;
+}
+
+.number-input {
+  width: 116px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.toggle-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .toggle-track {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    border-radius: var(--radius-pill);
+    background: var(--fill-on);
+    transition: background-color 0.18s ease;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.18s ease;
+    }
+  }
+
+  input:checked + .toggle-track {
+    background: var(--accent);
+
+    &::after {
+      transform: translateX(18px);
+    }
+  }
+
+  input:focus-visible + .toggle-track {
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
 }

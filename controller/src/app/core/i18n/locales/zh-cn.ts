@@ -150,11 +150,48 @@ export const zhCN: TranslationSchema = {
   settings: {
     title: "设置",
     subtitle: "自定义应用偏好设置",
+    actions: {
+      resetDefaults: "恢复默认",
+      applying: "应用中...",
+      saved: "已应用"
+    },
     general: {
       title: "通用",
       languageTitle: "语言",
       languageDesc: "选择 Singland 的界面显示语言",
       followSystem: "跟随系统（{{language}}）"
+    },
+    proxy: {
+      title: "代理",
+      portTitle: "本地代理端口",
+      portDesc: "用于本地 HTTP 与 SOCKS 代理监听的端口号",
+      portError: "请输入 1 至 65535 之间的有效端口号",
+      allowLanTitle: "允许局域网连接",
+      allowLanDesc: "允许同一局域网内的其他设备通过本地代理端口连接",
+      systemProxyTitle: "系统代理",
+      systemProxyDesc: "自动将系统代理设置为本地代理端口，并自动忽略本地与局域网地址"
+    },
+    tun: {
+      title: "TUN 模式",
+      enabledTitle: "启用 TUN 模式",
+      enabledDesc: "通过虚拟网卡接管系统全部网络流量，覆盖不支持代理设置的应用",
+      stackTitle: "协议栈",
+      stackDesc: "选择虚拟网卡处理网络数据包的方式",
+      stackAriaLabel: "TUN 协议栈",
+      stacks: {
+        mixed: "Mixed",
+        system: "System",
+        gvisor: "gVisor"
+      },
+      strictRouteTitle: "严格路由",
+      strictRouteDesc: "防止部分流量绕过虚拟网卡导致泄漏",
+      mtuTitle: "MTU",
+      mtuDesc: "虚拟网卡的最大传输单元大小",
+      mtuError: "请输入 1280 至 65535 之间的有效 MTU 值"
+    },
+    notify: {
+      saveFailedTitle: "保存设置失败",
+      applyFailedTitle: "设置已保存，但应用失败"
     }
   },
   about: {

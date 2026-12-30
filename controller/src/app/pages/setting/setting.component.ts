@@ -1,17 +1,54 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from "@angular/core";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { LanguagePreference } from "src/app/core/i18n/i18n.types";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
+import {
+  DEFAULT_PROXY_SETTINGS,
+  ProxySettings,
+  ProxySettingsService,
+  TunStack,
+  areProxySettingsEqual
+} from "src/app/core/service/proxy-settings.service";
+import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
+
+const TUN_STACKS: readonly TunStack[] = ["mixed", "system", "gvisor"];
+const TOGGLE_DEBOUNCE_MS = 350;
+const INPUT_DEBOUNCE_MS = 650;
+
+function parseStrictInt(raw: string, min: number, max: number): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const parsed = Number.parseInt(trimmed, 10);
+  if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) {
+    return null;
+  }
+  return parsed;
+}
 
 @Component({
   selector: "app-setting",
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, UiIconComponent],
   templateUrl: "./setting.component.html",
   styleUrls: ["./setting.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class SettingComponent {
+export class SettingComponent implements OnInit {
   readonly i18n = inject(I18nService);
+  readonly proxySettingsService = inject(ProxySettingsService);
+
+  readonly tunStacks = TUN_STACKS;
+
+  readonly portInput = signal<string>(String(DEFAULT_PROXY_SETTINGS.port));
+  readonly allowLan = signal<boolean>(DEFAULT_PROXY_SETTINGS.allowLan);
+  readonly systemProxy = signal<boolean>(DEFAULT_PROXY_SETTINGS.systemProxy);
+  readonly tunEnabled = signal<boolean>(DEFAULT_PROXY_SETTINGS.tun.enabled);
+  readonly tunStack = signal<TunStack>(DEFAULT_PROXY_SETTINGS.tun.stack);
+  readonly tunStrictRoute = signal<boolean>(DEFAULT_PROXY_SETTINGS.tun.strictRoute);
+  readonly mtuInput = signal<string>(String(DEFAULT_PROXY_SETTINGS.tun.mtu));
+
+  private userEdited = false;
 
   readonly systemLanguageLabel = computed(() => {
     const detected = this.i18n.systemLocale();
@@ -20,9 +57,148 @@ export class SettingComponent {
     });
   });
 
+  readonly parsedPort = computed(() => parseStrictInt(this.portInput(), 1, 65535));
+  readonly portInvalid = computed(() => this.parsedPort() === null);
+
+  readonly parsedMtu = computed(() => parseStrictInt(this.mtuInput(), 1280, 65535));
+  readonly mtuInvalid = computed(() => this.parsedMtu() === null);
+
+  readonly draftSettings = computed<ProxySettings | null>(() => {
+    const port = this.parsedPort();
+    const mtu = this.parsedMtu();
+    if (port === null || mtu === null) {
+      return null;
+    }
+    return {
+      port,
+      allowLan: this.allowLan(),
+      systemProxy: this.systemProxy(),
+      tun: {
+        enabled: this.tunEnabled(),
+        stack: this.tunStack(),
+        strictRoute: this.tunStrictRoute(),
+        mtu
+      }
+    };
+  });
+
+  readonly isDefault = computed(() => {
+    const draft = this.draftSettings();
+    if (!draft) {
+      return false;
+    }
+    return areProxySettingsEqual(draft, DEFAULT_PROXY_SETTINGS);
+  });
+
+  ngOnInit(): void {
+    this.syncDraftFromSettings(this.proxySettingsService.settings());
+    void this.loadProxySettings();
+  }
+
   onLanguageChange(event: Event): void {
     const select = event.target as HTMLSelectElement | null;
     if (!select) return;
     this.i18n.setPreference(select.value as LanguagePreference);
+  }
+
+  onPortInput(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    this.userEdited = true;
+    this.portInput.set(input.value);
+    this.scheduleAutoApply(INPUT_DEBOUNCE_MS);
+  }
+
+  onAllowLanChange(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    this.userEdited = true;
+    this.allowLan.set(input.checked);
+    this.scheduleAutoApply(TOGGLE_DEBOUNCE_MS);
+  }
+
+  onSystemProxyChange(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    this.userEdited = true;
+    this.systemProxy.set(input.checked);
+    this.scheduleAutoApply(TOGGLE_DEBOUNCE_MS);
+  }
+
+  onTunEnabledChange(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    this.userEdited = true;
+    this.tunEnabled.set(input.checked);
+    if (!input.checked && this.parsedMtu() === null) {
+      this.mtuInput.set(String(this.proxySettingsService.settings().tun.mtu));
+    }
+    this.scheduleAutoApply(TOGGLE_DEBOUNCE_MS);
+  }
+
+  onTunStackSelect(stack: TunStack): void {
+    if (!this.tunEnabled()) return;
+    this.userEdited = true;
+    this.tunStack.set(stack);
+    this.scheduleAutoApply(TOGGLE_DEBOUNCE_MS);
+  }
+
+  onTunStrictRouteChange(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    this.userEdited = true;
+    this.tunStrictRoute.set(input.checked);
+    this.scheduleAutoApply(TOGGLE_DEBOUNCE_MS);
+  }
+
+  onMtuInput(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    this.userEdited = true;
+    this.mtuInput.set(input.value);
+    this.scheduleAutoApply(INPUT_DEBOUNCE_MS);
+  }
+
+  onNumberCommit(): void {
+    const draft = this.draftSettings();
+    if (!draft) return;
+    this.proxySettingsService.scheduleApply(draft, 0);
+  }
+
+  onResetDefaults(): void {
+    this.userEdited = true;
+    this.syncDraftFromSettings(DEFAULT_PROXY_SETTINGS);
+    this.proxySettingsService.scheduleApply(DEFAULT_PROXY_SETTINGS, 0);
+  }
+
+  stackLabel(stack: TunStack): string {
+    return this.i18n.t(`settings.tun.stacks.${stack}`);
+  }
+
+  private scheduleAutoApply(debounceMs: number): void {
+    const draft = this.draftSettings();
+    if (!draft) {
+      this.proxySettingsService.cancelPending();
+      this.proxySettingsService.clearFeedback();
+      return;
+    }
+    this.proxySettingsService.scheduleApply(draft, debounceMs);
+  }
+
+  private async loadProxySettings(): Promise<void> {
+    const loaded = await this.proxySettingsService.load();
+    if (!this.userEdited) {
+      this.syncDraftFromSettings(loaded);
+    }
+  }
+
+  private syncDraftFromSettings(source: ProxySettings): void {
+    this.portInput.set(String(source.port));
+    this.allowLan.set(source.allowLan);
+    this.systemProxy.set(source.systemProxy);
+    this.tunEnabled.set(source.tun.enabled);
+    this.tunStack.set(source.tun.stack);
+    this.tunStrictRoute.set(source.tun.strictRoute);
+    this.mtuInput.set(String(source.tun.mtu));
   }
 }

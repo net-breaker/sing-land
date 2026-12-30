@@ -35,6 +35,11 @@ impl SettingsManager {
             .unwrap_or_else(|_| Value::Object(Map::new()))
     }
 
+    pub fn get_value(&self, key: &str) -> Option<Value> {
+        let guard = self.data.lock().ok()?;
+        get_dot_value(&guard, key).cloned()
+    }
+
     pub fn get_string(&self, key: &str) -> Option<String> {
         let guard = self.data.lock().ok()?;
         get_dot_value(&guard, key)?.as_str().map(|s| s.to_string())

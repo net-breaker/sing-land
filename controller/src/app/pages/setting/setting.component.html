@@ -4,10 +4,40 @@
       <h1>{{ "settings.title" | t }}</h1>
       <p class="page-subtitle">{{ "settings.subtitle" | t }}</p>
     </div>
+
+    <div class="page-actions">
+      @if (proxySettingsService.applying()) {
+        <span class="status-pill info">
+          <span class="inline-spinner" aria-hidden="true"></span>
+          {{ "settings.actions.applying" | t }}
+        </span>
+      } @else if (proxySettingsService.savedFeedback()) {
+        <span class="status-pill good">
+          <app-icon name="check" [size]="12" />
+          {{ "settings.actions.saved" | t }}
+        </span>
+      }
+
+      <button
+        type="button"
+        class="btn btn-sm"
+        [disabled]="isDefault() || proxySettingsService.applying()"
+        (click)="onResetDefaults()"
+      >
+        {{ "settings.actions.resetDefaults" | t }}
+      </button>
+    </div>
   </header>
 
   <div class="page-body">
     <div class="settings-stack">
+      @if (proxySettingsService.errorMessage(); as errMsg) {
+        <div class="settings-error-banner" role="alert">
+          <app-icon name="warning" [size]="15" />
+          <span>{{ errMsg }}</span>
+        </div>
+      }
+
       <div class="section-group">
         <div class="section-label">{{ "settings.general.title" | t }}</div>
         <div class="settings-card aether-card">
@@ -34,6 +64,180 @@
                   </option>
                 }
               </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-group">
+        <div class="section-label">{{ "settings.proxy.title" | t }}</div>
+        <div class="settings-card aether-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-title" for="setting-proxy-port">
+                {{ "settings.proxy.portTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.proxy.portDesc" | t }}</div>
+              @if (portInvalid()) {
+                <div class="setting-error">{{ "settings.proxy.portError" | t }}</div>
+              }
+            </div>
+            <div class="setting-control">
+              <input
+                id="setting-proxy-port"
+                type="text"
+                inputmode="numeric"
+                class="field-input number-input"
+                [class.invalid]="portInvalid()"
+                [attr.aria-invalid]="portInvalid()"
+                [value]="portInput()"
+                placeholder="7890"
+                (input)="onPortInput($event)"
+                (blur)="onNumberCommit()"
+                (keydown.enter)="onNumberCommit()"
+              />
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-title" for="setting-allow-lan">
+                {{ "settings.proxy.allowLanTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.proxy.allowLanDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch">
+                <input
+                  id="setting-allow-lan"
+                  type="checkbox"
+                  [checked]="allowLan()"
+                  (change)="onAllowLanChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-title" for="setting-system-proxy">
+                {{ "settings.proxy.systemProxyTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.proxy.systemProxyDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch">
+                <input
+                  id="setting-system-proxy"
+                  type="checkbox"
+                  [checked]="systemProxy()"
+                  (change)="onSystemProxyChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-group">
+        <div class="section-label">{{ "settings.tun.title" | t }}</div>
+        <div class="settings-card aether-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-title" for="setting-tun-enabled">
+                {{ "settings.tun.enabledTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.tun.enabledDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch">
+                <input
+                  id="setting-tun-enabled"
+                  type="checkbox"
+                  [checked]="tunEnabled()"
+                  (change)="onTunEnabledChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row" [class.setting-row-disabled]="!tunEnabled()">
+            <div class="setting-info">
+              <span class="setting-title">{{ "settings.tun.stackTitle" | t }}</span>
+              <div class="setting-desc">{{ "settings.tun.stackDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <div
+                class="seg-bar"
+                role="radiogroup"
+                [attr.aria-label]="'settings.tun.stackAriaLabel' | t"
+              >
+                @for (item of tunStacks; track item) {
+                  <button
+                    type="button"
+                    class="seg-btn"
+                    role="radio"
+                    [attr.aria-checked]="tunStack() === item"
+                    [class.active]="tunStack() === item"
+                    [disabled]="!tunEnabled()"
+                    (click)="onTunStackSelect(item)"
+                  >
+                    {{ stackLabel(item) }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-row" [class.setting-row-disabled]="!tunEnabled()">
+            <div class="setting-info">
+              <label class="setting-title" for="setting-tun-strict-route">
+                {{ "settings.tun.strictRouteTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.tun.strictRouteDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch">
+                <input
+                  id="setting-tun-strict-route"
+                  type="checkbox"
+                  [checked]="tunStrictRoute()"
+                  [disabled]="!tunEnabled()"
+                  (change)="onTunStrictRouteChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row" [class.setting-row-disabled]="!tunEnabled()">
+            <div class="setting-info">
+              <label class="setting-title" for="setting-tun-mtu">
+                {{ "settings.tun.mtuTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.tun.mtuDesc" | t }}</div>
+              @if (mtuInvalid()) {
+                <div class="setting-error">{{ "settings.tun.mtuError" | t }}</div>
+              }
+            </div>
+            <div class="setting-control">
+              <input
+                id="setting-tun-mtu"
+                type="text"
+                inputmode="numeric"
+                class="field-input number-input"
+                [class.invalid]="mtuInvalid()"
+                [attr.aria-invalid]="mtuInvalid()"
+                [disabled]="!tunEnabled()"
+                [value]="mtuInput()"
+                placeholder="9000"
+                (input)="onMtuInput($event)"
+                (blur)="onNumberCommit()"
+                (keydown.enter)="onNumberCommit()"
+              />
             </div>
           </div>
         </div>

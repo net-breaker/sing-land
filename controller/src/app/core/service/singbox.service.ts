@@ -44,6 +44,12 @@ export class SingboxService {
     });
   }
 
+  async reloadActiveProfile(): Promise<void> {
+    const selected = this.profilesService.selectedProfile;
+    if (!selected) return;
+    await this.singboxManager.startSingbox(selected.path);
+  }
+
   private async changeProfile(profile: Profile): Promise<void> {
     await this.singboxManager.startSingbox(profile.path);
   }

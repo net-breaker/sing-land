@@ -5,8 +5,10 @@ mod logger;
 mod nodes;
 mod privileged_service;
 mod profiles;
+mod proxy_settings;
 mod settings;
 mod singbox;
+mod system_proxy;
 mod tray;
 mod window;
 
@@ -67,6 +69,8 @@ pub fn run() {
             settings::get_all_settings,
             settings::set_setting,
             settings::delete_setting,
+            proxy_settings::get_proxy_settings,
+            proxy_settings::save_proxy_settings,
             i18n::get_language,
             i18n::set_language,
             logger::log_message,
