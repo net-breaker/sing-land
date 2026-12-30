@@ -71,10 +71,12 @@ pub struct I18nState {
 
 impl I18nState {
     pub fn new(settings: &SettingsManager) -> Self {
-        let locale = settings
-            .get_string("language")
-            .map(|code| Locale::from_code(&code))
-            .unwrap_or_else(detect_env_locale);
+        let locale = match settings.get_string("language") {
+            Some(code) if !code.trim().is_empty() && !code.trim().eq_ignore_ascii_case("system") => {
+                Locale::from_code(&code)
+            }
+            _ => detect_system_locale(),
+        };
         Self {
             locale: Mutex::new(locale),
         }
@@ -92,7 +94,12 @@ impl I18nState {
     }
 }
 
-fn detect_env_locale() -> Locale {
+fn detect_system_locale() -> Locale {
+    if let Some(os_locale) = tauri_plugin_os::locale() {
+        if !os_locale.trim().is_empty() {
+            return Locale::from_code(&os_locale);
+        }
+    }
     for key in ["LC_ALL", "LC_MESSAGES", "LANG"] {
         if let Ok(val) = std::env::var(key) {
             if !val.trim().is_empty() {

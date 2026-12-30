@@ -21,6 +21,7 @@ export const zhCN: TranslationSchema = {
     ariaLabel: "主导航",
     profiles: "配置",
     logs: "日志",
+    settings: "设置",
     about: "关于",
     connected: "已连接"
   },
@@ -139,6 +140,16 @@ export const zhCN: TranslationSchema = {
       exportSuccessTitle: "导出日志成功",
       exportSuccessBody: "日志已保存至 {{path}}",
       exportFailed: "导出日志失败"
+    }
+  },
+  settings: {
+    title: "设置",
+    subtitle: "自定义应用偏好设置",
+    general: {
+      title: "通用",
+      languageTitle: "语言",
+      languageDesc: "选择 Singland 的界面显示语言",
+      followSystem: "跟随系统（{{language}}）"
     }
   },
   about: {

@@ -31,6 +31,12 @@
         </span>
         <span class="nav-label">{{ "nav.logs" | t }}</span>
       </a>
+      <a class="nav-item" routerLink="/setting" routerLinkActive="active">
+        <span class="nav-badge nav-badge-slate">
+          <app-icon name="settings" [size]="15" />
+        </span>
+        <span class="nav-label">{{ "nav.settings" | t }}</span>
+      </a>
       <a class="nav-item" routerLink="/about" routerLinkActive="active">
         <span class="nav-badge nav-badge-violet">
           <app-icon name="about" [size]="15" />
@@ -38,22 +44,6 @@
         <span class="nav-label">{{ "nav.about" | t }}</span>
       </a>
     </nav>
-
-    <div class="sidebar-footer">
-      <div class="lang-switch seg-bar" role="group" [attr.aria-label]="'common.language' | t">
-        @for (item of i18n.locales; track item.code) {
-          <button
-            type="button"
-            class="seg-btn lang-btn"
-            [class.active]="i18n.locale() === item.code"
-            [attr.aria-pressed]="i18n.locale() === item.code"
-            (click)="setLocale(item.code)"
-          >
-            {{ item.label }}
-          </button>
-        }
-      </div>
-    </div>
   </aside>
 
   <main class="stage">

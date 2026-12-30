@@ -1,7 +1,15 @@
 import { Injectable, inject, signal } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
+import { locale as getOsLocale } from "@tauri-apps/plugin-os";
 import { SettingManager } from "../manager/setting.manager";
-import { Locale, SUPPORTED_LOCALES, TranslationKey, TranslationParams, TranslationSchema } from "./i18n.types";
+import {
+  LanguagePreference,
+  Locale,
+  SUPPORTED_LOCALES,
+  TranslationKey,
+  TranslationParams,
+  TranslationSchema
+} from "./i18n.types";
 import { en } from "./locales/en";
 import { zhCN } from "./locales/zh-cn";
 
@@ -19,6 +27,15 @@ export function normalizeLocale(input?: string | null): Locale {
     return "zh-CN";
   }
   return "en";
+}
+
+export function normalizeLanguagePreference(input?: string | null): LanguagePreference {
+  if (!input) return "system";
+  const trimmed = input.trim().toLowerCase();
+  if (!trimmed || trimmed === "system") {
+    return "system";
+  }
+  return normalizeLocale(trimmed);
 }
 
 function lookupTranslation(dict: TranslationSchema, key: string): string {
@@ -48,23 +65,40 @@ export class I18nService {
   private readonly settingManager = inject(SettingManager);
 
   readonly locales = SUPPORTED_LOCALES;
+  readonly preference = signal<LanguagePreference>("system");
+  readonly systemLocale = signal<Locale>("en");
   readonly locale = signal<Locale>("en");
 
   async init(): Promise<void> {
+    const detected = await this.detectSystemLocale();
+    this.systemLocale.set(detected);
+
     const saved = this.settingManager.get<string>(SETTING_KEY_LANGUAGE);
-    const initial = saved ? normalizeLocale(saved) : normalizeLocale(typeof navigator !== "undefined" ? navigator.language : "en");
-    this.applyLocaleLocally(initial);
-    await this.syncBackendLocale(initial);
+    const pref = normalizeLanguagePreference(saved);
+    this.preference.set(pref);
+
+    const resolved = pref === "system" ? detected : pref;
+    this.applyLocaleLocally(resolved);
+    await this.syncBackendLocale(resolved);
+  }
+
+  setPreference(next: LanguagePreference): void {
+    const normalized = normalizeLanguagePreference(next);
+    const resolved = normalized === "system" ? this.systemLocale() : normalized;
+    this.preference.set(normalized);
+    this.settingManager.set(SETTING_KEY_LANGUAGE, normalized);
+    if (this.locale() !== resolved) {
+      this.applyLocaleLocally(resolved);
+      void this.syncBackendLocale(resolved);
+    }
   }
 
   setLocale(next: Locale): void {
-    const normalized = normalizeLocale(next);
-    if (this.locale() === normalized && this.settingManager.get<string>(SETTING_KEY_LANGUAGE) === normalized) {
-      return;
-    }
-    this.applyLocaleLocally(normalized);
-    this.settingManager.set(SETTING_KEY_LANGUAGE, normalized);
-    void this.syncBackendLocale(normalized);
+    this.setPreference(next);
+  }
+
+  getLocaleLabel(code: Locale): string {
+    return this.locales.find((item) => item.code === code)?.label ?? code;
   }
 
   t(key: TranslationKey, params?: TranslationParams): string {
@@ -75,6 +109,18 @@ export class I18nService {
 
   dayjsLocale(): string {
     return this.locale() === "zh-CN" ? "zh-cn" : "en";
+  }
+
+  private async detectSystemLocale(): Promise<Locale> {
+    try {
+      const osLocale = await getOsLocale();
+      if (osLocale) {
+        return normalizeLocale(osLocale);
+      }
+    } catch {
+      // ignore outside Tauri webview
+    }
+    return normalizeLocale(typeof navigator !== "undefined" ? navigator.language : "en");
   }
 
   private applyLocaleLocally(locale: Locale): void {

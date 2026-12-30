@@ -19,6 +19,7 @@ export const en = {
     ariaLabel: "Main navigation",
     profiles: "Profiles",
     logs: "Logs",
+    settings: "Settings",
     about: "About",
     connected: "Connected"
   },
@@ -137,6 +138,16 @@ export const en = {
       exportSuccessTitle: "Export logs success",
       exportSuccessBody: "Logs saved to {{path}}",
       exportFailed: "Export logs failed"
+    }
+  },
+  settings: {
+    title: "Settings",
+    subtitle: "Customize application preferences",
+    general: {
+      title: "General",
+      languageTitle: "Language",
+      languageDesc: "Choose the display language for Singland",
+      followSystem: "Follow system ({{language}})"
     }
   },
   about: {

@@ -1,7 +1,43 @@
-<h1>TODO</h1>
-<div>· Set as system proxy</div>
-<div>· Launch minimized</div>
-<div>· Launch singland when system started</div>
+<section class="page-shell">
+  <header class="page-head">
+    <div class="page-title-group">
+      <h1>{{ "settings.title" | t }}</h1>
+      <p class="page-subtitle">{{ "settings.subtitle" | t }}</p>
+    </div>
+  </header>
 
-<div>· Update automatically</div>
-<div>· Check for updates</div>
+  <div class="page-body">
+    <div class="settings-stack">
+      <div class="section-group">
+        <div class="section-label">{{ "settings.general.title" | t }}</div>
+        <div class="settings-card aether-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-title" for="setting-language">
+                {{ "settings.general.languageTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.general.languageDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <select
+                id="setting-language"
+                class="field-select language-select"
+                [value]="i18n.preference()"
+                (change)="onLanguageChange($event)"
+              >
+                <option value="system" [selected]="i18n.preference() === 'system'">
+                  {{ systemLanguageLabel() }}
+                </option>
+                @for (item of i18n.locales; track item.code) {
+                  <option [value]="item.code" [selected]="i18n.preference() === item.code">
+                    {{ item.label }}
+                  </option>
+                }
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

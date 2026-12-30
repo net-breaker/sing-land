@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 export type UiIconName =
   | "profiles"
   | "logs"
+  | "settings"
   | "about"
   | "plus"
   | "file"
@@ -46,6 +47,10 @@ export type UiIconName =
         @case ("logs") {
           <rect x="2.75" y="3.5" width="14.5" height="13" rx="2.5" />
           <path d="M6.25 8l2.5 2.25-2.5 2.25M10.75 12.5h3" />
+        }
+        @case ("settings") {
+          <circle cx="10" cy="10" r="2.75" />
+          <path d="M10 3v1.5M10 15.5V17M3 10h1.5M15.5 10H17M5.05 5.05l1.06 1.06M13.89 13.89l1.06 1.06M14.95 5.05l-1.06 1.06M6.11 13.89l-1.06 1.06" />
         }
         @case ("about") {
           <circle cx="10" cy="10" r="7.25" />

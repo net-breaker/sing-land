@@ -1,6 +1,7 @@
 import { en } from "./locales/en";
 
 export type Locale = "zh-CN" | "en";
+export type LanguagePreference = "system" | Locale;
 
 export interface LocaleOption {
   code: Locale;
@@ -9,7 +10,7 @@ export interface LocaleOption {
 }
 
 export const SUPPORTED_LOCALES: readonly LocaleOption[] = [
-  { code: "zh-CN", label: "中文", shortLabel: "中文" },
+  { code: "zh-CN", label: "简体中文", shortLabel: "中文" },
   { code: "en", label: "English", shortLabel: "EN" }
 ];
 
