@@ -3,7 +3,7 @@ use crate::proxy_settings::{apply_proxy_mode_change, load_proxy_settings, DEFAUL
 use crate::settings::SettingsManager;
 use crate::singbox::SingboxManager;
 use tauri::image::Image;
-use tauri::menu::{CheckMenuItemBuilder, Menu, MenuBuilder, MenuItemBuilder};
+use tauri::menu::{CheckMenuItemBuilder, Menu, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
 
@@ -28,13 +28,16 @@ fn build_tray_menu(
     let mode_direct = CheckMenuItemBuilder::with_id("mode-direct", strings.tray_mode_direct)
         .checked(mode == "direct")
         .build(app)?;
+    let mode_submenu = SubmenuBuilder::with_id(app, "mode-submenu", strings.tray_mode_menu)
+        .item(&mode_rule)
+        .item(&mode_global)
+        .item(&mode_direct)
+        .build()?;
     let open_item = MenuItemBuilder::with_id("open", strings.tray_open).build(app)?;
     let quit_item = MenuItemBuilder::with_id("quit", strings.tray_quit).build(app)?;
 
     let menu = MenuBuilder::new(app)
-        .item(&mode_rule)
-        .item(&mode_global)
-        .item(&mode_direct)
+        .item(&mode_submenu)
         .separator()
         .item(&open_item)
         .item(&quit_item)

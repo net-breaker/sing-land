@@ -32,17 +32,19 @@ impl Locale {
             Self::En => BackendStrings {
                 tray_open: "Open",
                 tray_quit: "Quit",
-                tray_mode_rule: "Rule Mode",
-                tray_mode_global: "Global Mode",
-                tray_mode_direct: "Direct Mode",
+                tray_mode_menu: "Proxy Mode",
+                tray_mode_rule: "Rule",
+                tray_mode_global: "Global",
+                tray_mode_direct: "Direct",
                 editor_title_prefix: "Editor",
             },
             Self::ZhCn => BackendStrings {
                 tray_open: "打开",
                 tray_quit: "退出",
-                tray_mode_rule: "规则模式",
-                tray_mode_global: "全局模式",
-                tray_mode_direct: "直连模式",
+                tray_mode_menu: "代理模式",
+                tray_mode_rule: "规则",
+                tray_mode_global: "全局",
+                tray_mode_direct: "直连",
                 editor_title_prefix: "编辑器",
             },
         }
@@ -53,6 +55,7 @@ impl Locale {
 pub struct BackendStrings {
     pub tray_open: &'static str,
     pub tray_quit: &'static str,
+    pub tray_mode_menu: &'static str,
     pub tray_mode_rule: &'static str,
     pub tray_mode_global: &'static str,
     pub tray_mode_direct: &'static str,
