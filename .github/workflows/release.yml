@@ -71,6 +71,11 @@ jobs:
             target: ""
             singbox_os: linux
             singbox_arch: amd64
+          - os: ubuntu-22.04-arm
+            platform_key: linux-aarch64
+            target: ""
+            singbox_os: linux
+            singbox_arch: arm64
           - os: macos-latest
             platform_key: darwin-aarch64
             target: aarch64-apple-darwin
@@ -86,6 +91,11 @@ jobs:
             target: ""
             singbox_os: windows
             singbox_arch: amd64
+          - os: windows-11-arm
+            platform_key: windows-aarch64
+            target: ""
+            singbox_os: windows
+            singbox_arch: arm64
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -142,8 +152,9 @@ jobs:
         shell: pwsh
         run: |
           $sbVer = "${{ steps.singbox.outputs.version }}"
+          $sbArch = "${{ matrix.singbox_arch }}"
           New-Item -ItemType Directory -Force -Path artifacts/sing-box, controller/resources/sing-box | Out-Null
-          Invoke-RestMethod -Uri "https://github.com/SagerNet/sing-box/releases/download/v$sbVer/sing-box-$sbVer-windows-amd64.zip" -OutFile sing-box.zip
+          Invoke-RestMethod -Uri "https://github.com/SagerNet/sing-box/releases/download/v$sbVer/sing-box-$sbVer-windows-$sbArch.zip" -OutFile sing-box.zip
           Expand-Archive .\sing-box.zip -DestinationPath .\artifacts\sing-box -Force
           Move-Item -Path .\artifacts\sing-box\*\sing-box.exe -Destination .\controller\resources\sing-box\ -Force
 
@@ -224,7 +235,7 @@ jobs:
             return path.basename(target);
           }
 
-          if (platformKey === "windows-x86_64") {
+          if (platformKey.startsWith("windows-")) {
             for (const f of listFiles("nsis", [".exe", ".exe.sig"])) {
               const name = stageFile(f);
               if (name.endsWith(".exe")) updaterAssetName = name;
@@ -247,7 +258,7 @@ jobs:
             for (const f of listFiles("dmg", [".dmg"])) {
               stageFile(f);
             }
-          } else if (platformKey === "linux-x86_64") {
+          } else if (platformKey.startsWith("linux-")) {
             for (const f of listFiles("appimage", [".AppImage", ".AppImage.sig"])) {
               const name = stageFile(f);
               if (name.endsWith(".AppImage")) updaterAssetName = name;

@@ -10,12 +10,42 @@ on:
 
 jobs:
   installer:
-    name: Compile installer on ${{ matrix.os }}
+    name: Compile installer for ${{ matrix.platform_key }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, macOS-latest, windows-latest]
+        include:
+          - os: ubuntu-22.04
+            platform_key: linux-x86_64
+            target: ""
+            singbox_os: linux
+            singbox_arch: amd64
+          - os: ubuntu-22.04-arm
+            platform_key: linux-aarch64
+            target: ""
+            singbox_os: linux
+            singbox_arch: arm64
+          - os: macos-latest
+            platform_key: darwin-aarch64
+            target: aarch64-apple-darwin
+            singbox_os: darwin
+            singbox_arch: arm64
+          - os: macos-latest
+            platform_key: darwin-x86_64
+            target: x86_64-apple-darwin
+            singbox_os: darwin
+            singbox_arch: amd64
+          - os: windows-latest
+            platform_key: windows-x86_64
+            target: ""
+            singbox_os: windows
+            singbox_arch: amd64
+          - os: windows-11-arm
+            platform_key: windows-aarch64
+            target: ""
+            singbox_os: windows
+            singbox_arch: arm64
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -31,11 +61,14 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
           workspaces: "./singland/src-tauri -> target"
+          key: ${{ matrix.platform_key }}
 
       - name: Install Linux dependencies
         if: startsWith(matrix.os, 'ubuntu')
@@ -54,37 +87,24 @@ jobs:
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Download sing-box for Linux
-        if: startsWith(matrix.os, 'ubuntu')
+      - name: Download sing-box (Unix)
+        if: "!startsWith(matrix.os, 'windows')"
+        shell: bash
         run: |
           SB_VER="${{ steps.singbox.outputs.version }}"
           mkdir -p artifacts/sing-box controller/resources/sing-box
-          curl -fsSL -o ./sing-box.tar.gz "https://github.com/SagerNet/sing-box/releases/download/v${SB_VER}/sing-box-${SB_VER}-linux-amd64.tar.gz"
+          curl -fsSL -o ./sing-box.tar.gz "https://github.com/SagerNet/sing-box/releases/download/v${SB_VER}/sing-box-${SB_VER}-${{ matrix.singbox_os }}-${{ matrix.singbox_arch }}.tar.gz"
           tar -xvzf ./sing-box.tar.gz -C ./artifacts/sing-box
           mv artifacts/sing-box/*/sing-box controller/resources/sing-box/
 
-      - name: Download sing-box for Mac
-        if: startsWith(matrix.os, 'macOS')
-        run: |
-          SB_VER="${{ steps.singbox.outputs.version }}"
-          mkdir -p artifacts/sing-box controller/resources/sing-box
-          ARCH=$(uname -m)
-          if [ "$ARCH" = "arm64" ]; then
-            SB_ARCH="arm64"
-          else
-            SB_ARCH="amd64"
-          fi
-          curl -fsSL -o ./sing-box.tar.gz "https://github.com/SagerNet/sing-box/releases/download/v${SB_VER}/sing-box-${SB_VER}-darwin-${SB_ARCH}.tar.gz"
-          tar -xvzf ./sing-box.tar.gz -C ./artifacts/sing-box
-          mv artifacts/sing-box/*/sing-box controller/resources/sing-box/
-
-      - name: Download sing-box for Windows
+      - name: Download sing-box (Windows)
         if: startsWith(matrix.os, 'windows')
         shell: pwsh
         run: |
           $sbVer = "${{ steps.singbox.outputs.version }}"
+          $sbArch = "${{ matrix.singbox_arch }}"
           New-Item -ItemType Directory -Force -Path artifacts/sing-box, controller/resources/sing-box | Out-Null
-          Invoke-RestMethod -Uri "https://github.com/SagerNet/sing-box/releases/download/v$sbVer/sing-box-$sbVer-windows-amd64.zip" -OutFile sing-box.zip
+          Invoke-RestMethod -Uri "https://github.com/SagerNet/sing-box/releases/download/v$sbVer/sing-box-$sbVer-windows-$sbArch.zip" -OutFile sing-box.zip
           Expand-Archive .\sing-box.zip -DestinationPath .\artifacts\sing-box -Force
           Move-Item -Path .\artifacts\sing-box\*\sing-box.exe -Destination .\controller\resources\sing-box\ -Force
 
@@ -107,14 +127,23 @@ jobs:
       - name: Build Tauri app
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
-        run: npm run build
+          TAURI_BUILD_TARGET: ${{ matrix.target }}
+        shell: bash
         working-directory: ./singland
+        run: |
+          npm run build:service
+          npm run prepare:dist
+          if [ -n "${{ matrix.target }}" ]; then
+            npx tauri build --target "${{ matrix.target }}"
+          else
+            npx tauri build
+          fi
 
       - name: Publish installer for Linux
         uses: actions/upload-artifact@v6
         if: startsWith(matrix.os, 'ubuntu')
         with:
-          name: installer-linux-amd64
+          name: installer-${{ matrix.platform_key }}
           path: |
             ./singland/src-tauri/target/release/bundle/deb/*.deb
             ./singland/src-tauri/target/release/bundle/rpm/*.rpm
@@ -123,19 +152,19 @@ jobs:
 
       - name: Publish installer for Mac
         uses: actions/upload-artifact@v6
-        if: startsWith(matrix.os, 'macOS')
+        if: startsWith(matrix.os, 'macos')
         with:
-          name: installer-mac
+          name: installer-${{ matrix.platform_key }}
           path: |
-            ./singland/src-tauri/target/release/bundle/dmg/*.dmg
-            ./singland/src-tauri/target/release/bundle/macos/*.app.tar.gz
+            ./singland/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+            ./singland/src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app.tar.gz
           if-no-files-found: warn
 
       - name: Publish installer for Windows
         uses: actions/upload-artifact@v6
         if: startsWith(matrix.os, 'windows')
         with:
-          name: installer-windows-amd64
+          name: installer-${{ matrix.platform_key }}
           path: |
             ./singland/src-tauri/target/release/bundle/nsis/*.exe
             ./singland/src-tauri/target/release/bundle/msi/*.msi
