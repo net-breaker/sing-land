@@ -558,16 +558,9 @@ export const zhTW: TranslationSchema = {
       openProfileEditor: "在設定檔中編輯"
     },
     badges: {
-      managed: "Singland 託管",
       profile: "來自設定檔",
       overridden: "已被託管覆寫",
-      disabled: "已停用",
-      userspace: "使用者空間",
       systemInterface: "系統網路卡",
-      magicDns: "MagicDNS",
-      acceptRoutes: "接收子網路由",
-      exitNode: "出口節點",
-      autoRoute: "自動分流",
       needsAuth: "等待授權登入",
       connected: "已連線",
       error: "異常"
@@ -575,6 +568,7 @@ export const zhTW: TranslationSchema = {
     card: {
       controlUrl: "控制伺服器",
       hostname: "裝置名稱",
+      exitNode: "出口節點",
       addresses: "本機位址",
       peers: "對端節點",
       peerCountOne: "1 個對端",

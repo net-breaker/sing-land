@@ -559,16 +559,9 @@ export const es: TranslationSchema = {
       openProfileEditor: "Editar en el perfil"
     },
     badges: {
-      managed: "Gestionado",
       profile: "Del perfil",
       overridden: "Anulado",
-      disabled: "Desactivado",
-      userspace: "Espacio de usuario",
       systemInterface: "Interfaz del sistema",
-      magicDns: "MagicDNS",
-      acceptRoutes: "Aceptar rutas",
-      exitNode: "Nodo de salida",
-      autoRoute: "Enrutamiento auto",
       needsAuth: "Requiere inicio de sesión",
       connected: "Conectado",
       error: "Error"
@@ -576,6 +569,7 @@ export const es: TranslationSchema = {
     card: {
       controlUrl: "Servidor de control",
       hostname: "Nombre de host",
+      exitNode: "Nodo de salida",
       addresses: "Dirección local",
       peers: "Pares",
       peerCountOne: "1 par",

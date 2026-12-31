@@ -37,10 +37,7 @@ export interface EndpointCardView {
   routeCidrs: string[];
   // Tailscale details
   controlUrl: string;
-  isCustomControlUrl: boolean;
   hostname: string;
-  magicDnsEnabled: boolean;
-  acceptRoutes: boolean;
   exitNode: string;
   // WireGuard details
   addresses: string[];
@@ -155,11 +152,7 @@ export class EndpointsComponent implements OnInit {
         autoRoute: ep.autoRoute,
         routeCidrs: ep.routeCidrs ?? [],
         controlUrl,
-        isCustomControlUrl:
-          controlUrl.replace(/\/+$/, "") !== DEFAULT_TAILSCALE_CONTROL_URL,
         hostname: ts?.hostname ?? "",
-        magicDnsEnabled: Boolean(ts?.magicDnsEnabled),
-        acceptRoutes: Boolean(ts?.acceptRoutes),
         exitNode: ts?.exitNode ?? "",
         addresses: wg?.address ?? [],
         peersCount: wg?.peers?.length ?? 0,
@@ -380,12 +373,7 @@ export class EndpointsComponent implements OnInit {
       autoRoute: false,
       routeCidrs: [],
       controlUrl,
-      isCustomControlUrl:
-        Boolean(ep.controlUrl?.trim()) &&
-        controlUrl.replace(/\/+$/, "") !== DEFAULT_TAILSCALE_CONTROL_URL,
       hostname: ep.hostname,
-      magicDnsEnabled: false,
-      acceptRoutes: ep.acceptRoutes,
       exitNode: ep.exitNode,
       addresses: ep.addresses,
       peersCount: ep.peersCount,

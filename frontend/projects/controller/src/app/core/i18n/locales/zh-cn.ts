@@ -558,16 +558,9 @@ export const zhCN: TranslationSchema = {
       openProfileEditor: "在配置中编辑"
     },
     badges: {
-      managed: "Singland 托管",
       profile: "来自配置",
       overridden: "已被托管覆盖",
-      disabled: "已禁用",
-      userspace: "用户态",
       systemInterface: "系统网卡",
-      magicDns: "MagicDNS",
-      acceptRoutes: "接收子网路由",
-      exitNode: "出口节点",
-      autoRoute: "自动分流",
       needsAuth: "等待授权登录",
       connected: "已连接",
       error: "异常"
@@ -575,6 +568,7 @@ export const zhCN: TranslationSchema = {
     card: {
       controlUrl: "控制服务器",
       hostname: "设备名称",
+      exitNode: "出口节点",
       addresses: "本地地址",
       peers: "对端节点",
       peerCountOne: "1 个对端",

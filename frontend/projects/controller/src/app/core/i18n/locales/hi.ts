@@ -559,16 +559,9 @@ export const hi: TranslationSchema = {
       openProfileEditor: "प्रोफ़ाइल में संपादित करें"
     },
     badges: {
-      managed: "प्रबंधित",
       profile: "प्रोफ़ाइल से",
       overridden: "ओवरराइड किया गया",
-      disabled: "अक्षम",
-      userspace: "यूज़रस्पेस",
       systemInterface: "सिस्टम NIC",
-      magicDns: "MagicDNS",
-      acceptRoutes: "रूट स्वीकार करें",
-      exitNode: "एग्ज़िट नोड",
-      autoRoute: "ऑटो रूट",
       needsAuth: "लॉगिन आवश्यक",
       connected: "कनेक्टेड",
       error: "त्रुटि"
@@ -576,6 +569,7 @@ export const hi: TranslationSchema = {
     card: {
       controlUrl: "कंट्रोल सर्वर",
       hostname: "होस्टनेम",
+      exitNode: "एग्ज़िट नोड",
       addresses: "स्थानीय पता",
       peers: "पीयर्स",
       peerCountOne: "1 पीयर",

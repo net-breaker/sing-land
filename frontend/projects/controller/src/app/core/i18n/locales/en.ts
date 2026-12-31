@@ -557,16 +557,9 @@ export const en = {
       openProfileEditor: "Edit in Profile"
     },
     badges: {
-      managed: "Managed",
       profile: "Profile",
       overridden: "Overridden",
-      disabled: "Disabled",
-      userspace: "Userspace",
       systemInterface: "System NIC",
-      magicDns: "MagicDNS",
-      acceptRoutes: "Accept Routes",
-      exitNode: "Exit Node",
-      autoRoute: "Auto Route",
       needsAuth: "Login Required",
       connected: "Connected",
       error: "Error"
@@ -574,6 +567,7 @@ export const en = {
     card: {
       controlUrl: "Control Server",
       hostname: "Hostname",
+      exitNode: "Exit Node",
       addresses: "Local Address",
       peers: "Peers",
       peerCountOne: "1 peer",

@@ -232,18 +232,17 @@
                 <div class="card-titles">
                   <div class="card-tag-row">
                     <span class="card-tag">{{ card.tag }}</span>
-                    <span
-                      class="status-pill"
-                      [class.info]="card.source === 'managed'"
-                      [class.muted]="card.source === 'profile'"
-                    >
-                      {{ (card.source === "managed" ? "endpoints.badges.managed" : "endpoints.badges.profile") | t }}
-                    </span>
+
+                    @if (card.source === "profile") {
+                      <span class="status-pill muted">{{ "endpoints.badges.profile" | t }}</span>
+                    }
+
+                    @if (card.systemInterface) {
+                      <span class="status-pill warn">{{ "endpoints.badges.systemInterface" | t }}</span>
+                    }
 
                     @if (card.overriddenByManaged) {
                       <span class="status-pill warn">{{ "endpoints.badges.overridden" | t }}</span>
-                    } @else if (!card.enabled) {
-                      <span class="status-pill muted">{{ "endpoints.badges.disabled" | t }}</span>
                     } @else if (card.runtimeHint?.state === "needs_auth") {
                       <span class="status-pill warn">{{ "endpoints.badges.needsAuth" | t }}</span>
                     } @else if (card.runtimeHint?.state === "connected") {
@@ -309,29 +308,6 @@
               <div class="override-note">{{ "endpoints.card.overriddenHint" | t }}</div>
             }
 
-            <!-- Feature pills -->
-            <div class="card-pills">
-              <span
-                class="meta-pill"
-                [class.meta-pill-warn]="card.systemInterface"
-              >
-                {{ (card.systemInterface ? "endpoints.badges.systemInterface" : "endpoints.badges.userspace") | t }}
-              </span>
-
-              @if (card.endpointType === "tailscale" && card.magicDnsEnabled) {
-                <span class="meta-pill meta-pill-info">{{ "endpoints.badges.magicDns" | t }}</span>
-              }
-              @if (card.endpointType === "tailscale" && card.acceptRoutes) {
-                <span class="meta-pill">{{ "endpoints.badges.acceptRoutes" | t }}</span>
-              }
-              @if (card.endpointType === "tailscale" && card.exitNode) {
-                <span class="meta-pill">{{ "endpoints.badges.exitNode" | t }}: {{ card.exitNode }}</span>
-              }
-              @if (card.autoRoute && card.routeCidrs.length > 0) {
-                <span class="meta-pill meta-pill-good">{{ "endpoints.badges.autoRoute" | t }}</span>
-              }
-            </div>
-
             <!-- Structured metadata -->
             <div class="card-meta-grid">
               @if (card.endpointType === "tailscale") {
@@ -345,6 +321,12 @@
                   <div class="meta-item">
                     <span class="meta-label">{{ "endpoints.card.hostname" | t }}</span>
                     <span class="meta-value mono">{{ card.hostname }}</span>
+                  </div>
+                }
+                @if (card.exitNode) {
+                  <div class="meta-item">
+                    <span class="meta-label">{{ "endpoints.card.exitNode" | t }}</span>
+                    <span class="meta-value mono">{{ card.exitNode }}</span>
                   </div>
                 }
               } @else if (card.endpointType === "wireguard") {

@@ -559,16 +559,9 @@ export const ar: TranslationSchema = {
       openProfileEditor: "تعديل في ملف التعريف"
     },
     badges: {
-      managed: "مُدار",
       profile: "من الملف",
       overridden: "تم تجاوزه",
-      disabled: "معطّل",
-      userspace: "مساحة المستخدم",
       systemInterface: "واجهة النظام",
-      magicDns: "MagicDNS",
-      acceptRoutes: "قبول المسارات",
-      exitNode: "عقدة خروج",
-      autoRoute: "توجيه تلقائي",
       needsAuth: "يتطلب تسجيل الدخول",
       connected: "متصل",
       error: "خطأ"
@@ -576,6 +569,7 @@ export const ar: TranslationSchema = {
     card: {
       controlUrl: "خادم التحكم",
       hostname: "اسم المضيف",
+      exitNode: "عقدة خروج",
       addresses: "العنوان المحلي",
       peers: "النظراء",
       peerCountOne: "نظير واحد",
