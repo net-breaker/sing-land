@@ -39,15 +39,13 @@ export interface ShortcutSettings {
   toggleTun: string | null;
   toggleMode: string | null;
   toggleCore: string | null;
-  notifyOnTrigger: boolean;
 }
 
 export const DEFAULT_SHORTCUT_SETTINGS: ShortcutSettings = {
   toggleSystemProxy: null,
   toggleTun: null,
   toggleMode: null,
-  toggleCore: null,
-  notifyOnTrigger: true
+  toggleCore: null
 };
 
 function defaultShellForPlatform(platform: string): TerminalShell {

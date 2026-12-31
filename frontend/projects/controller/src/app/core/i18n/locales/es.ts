@@ -534,8 +534,6 @@ export const es: TranslationSchema = {
       title: "Atajos globales",
       recording: "Pulsa teclas...",
       notSet: "Sin asignar",
-      notifyTitle: "Mostrar notificación al activar",
-      notifyDesc: "Muestra una notificación de escritorio cuando un atajo global cambia un ajuste.",
       actions: {
         toggleSystemProxy: "Alternar proxy del sistema",
         toggleTun: "Alternar modo TUN",

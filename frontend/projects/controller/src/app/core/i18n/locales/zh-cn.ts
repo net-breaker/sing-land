@@ -533,8 +533,6 @@ export const zhCN: TranslationSchema = {
       title: "全局快捷键",
       recording: "请按下快捷键...",
       notSet: "未设置",
-      notifyTitle: "触发时显示系统通知",
-      notifyDesc: "按下全局快捷键切换状态后，弹出系统通知反馈结果。",
       actions: {
         toggleSystemProxy: "切换系统代理",
         toggleTun: "切换 TUN 模式",

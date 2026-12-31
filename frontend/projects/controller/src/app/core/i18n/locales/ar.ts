@@ -534,8 +534,6 @@ export const ar: TranslationSchema = {
       title: "الاختصارات العامة",
       recording: "اضغط المفاتيح...",
       notSet: "غير محدد",
-      notifyTitle: "عرض إشعار عند التفعيل",
-      notifyDesc: "عرض إشعار سطح مكتب عند تبديل إعداد باستخدام اختصار عام.",
       actions: {
         toggleSystemProxy: "تبديل وكيل النظام",
         toggleTun: "تبديل وضع TUN",

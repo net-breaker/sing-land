@@ -381,21 +381,6 @@ export class SettingComponent implements OnInit, OnDestroy {
     await this.updateShortcutBinding(action, null);
   }
 
-  async onShortcutNotifyChange(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement | null;
-    if (!input) return;
-    const next: ShortcutSettings = {
-      ...this.devTools.shortcuts(),
-      notifyOnTrigger: input.checked
-    };
-    const saved = await this.devTools.saveShortcutSettings(next);
-    if (saved) {
-      input.checked = saved.notifyOnTrigger;
-    } else {
-      input.checked = this.devTools.shortcuts().notifyOnTrigger;
-    }
-  }
-
   private async updateShortcutBinding(
     action: ShortcutActionKey,
     accelerator: string | null

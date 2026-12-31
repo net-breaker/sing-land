@@ -534,8 +534,6 @@ export const hi: TranslationSchema = {
       title: "ग्लोबल शॉर्टकट",
       recording: "कुंजियाँ दबाएँ...",
       notSet: "सेट नहीं",
-      notifyTitle: "ट्रिगर पर सूचना दिखाएँ",
-      notifyDesc: "ग्लोबल शॉर्टकट से सेटिंग बदलने पर डेस्कटॉप सूचना दिखाएँ।",
       actions: {
         toggleSystemProxy: "सिस्टम प्रॉक्सी टॉगल करें",
         toggleTun: "TUN मोड टॉगल करें",

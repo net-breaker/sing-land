@@ -20,10 +20,6 @@ use tauri_plugin_notification::NotificationExt;
 pub const SHORTCUT_SETTINGS_KEY: &str = "shortcuts";
 const TRIGGER_DEBOUNCE: Duration = Duration::from_millis(350);
 
-fn default_true() -> bool {
-    true
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ShortcutAction {
     ToggleSystemProxy,
@@ -32,7 +28,7 @@ pub enum ShortcutAction {
     ToggleCore,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ShortcutSettings {
     #[serde(default)]
@@ -43,20 +39,6 @@ pub struct ShortcutSettings {
     pub toggle_mode: Option<String>,
     #[serde(default)]
     pub toggle_core: Option<String>,
-    #[serde(default = "default_true")]
-    pub notify_on_trigger: bool,
-}
-
-impl Default for ShortcutSettings {
-    fn default() -> Self {
-        Self {
-            toggle_system_proxy: None,
-            toggle_tun: None,
-            toggle_mode: None,
-            toggle_core: None,
-            notify_on_trigger: true,
-        }
-    }
 }
 
 impl ShortcutSettings {
@@ -70,7 +52,6 @@ impl ShortcutSettings {
             toggle_tun: Self::normalized_opt(self.toggle_tun),
             toggle_mode: Self::normalized_opt(self.toggle_mode),
             toggle_core: Self::normalized_opt(self.toggle_core),
-            notify_on_trigger: self.notify_on_trigger,
         }
     }
 
@@ -252,7 +233,6 @@ pub fn handle_shortcut_event(app: &AppHandle, shortcut: &Shortcut, event_state: 
 
 async fn execute_shortcut_action(app: &AppHandle, action: ShortcutAction) {
     let settings = app.state::<SettingsManager>();
-    let notify = load_shortcut_settings(&settings).notify_on_trigger;
     let strings = app
         .try_state::<I18nState>()
         .map(|s| s.current().strings())
@@ -263,18 +243,16 @@ async fn execute_shortcut_action(app: &AppHandle, action: ShortcutAction) {
             let next_enabled = !load_proxy_settings(&settings).system_proxy;
             match apply_system_proxy_change(app, next_enabled).await {
                 Ok(saved) => {
-                    if notify {
-                        let state_label = if saved.system_proxy {
-                            strings.notify_state_on
-                        } else {
-                            strings.notify_state_off
-                        };
-                        send_notification(
-                            app,
-                            "Singland",
-                            &format!("{}: {}", strings.tray_system_proxy, state_label),
-                        );
-                    }
+                    let state_label = if saved.system_proxy {
+                        strings.notify_state_on
+                    } else {
+                        strings.notify_state_off
+                    };
+                    send_notification(
+                        app,
+                        "Singland",
+                        &format!("{}: {}", strings.tray_system_proxy, state_label),
+                    );
                 }
                 Err(err) => {
                     tracing::error!(
@@ -290,18 +268,16 @@ async fn execute_shortcut_action(app: &AppHandle, action: ShortcutAction) {
             let next_enabled = !load_proxy_settings(&settings).tun.enabled;
             match apply_tun_enabled_change(app, next_enabled).await {
                 Ok(saved) => {
-                    if notify {
-                        let state_label = if saved.tun.enabled {
-                            strings.notify_state_on
-                        } else {
-                            strings.notify_state_off
-                        };
-                        send_notification(
-                            app,
-                            "Singland",
-                            &format!("{}: {}", strings.tray_tun_mode, state_label),
-                        );
-                    }
+                    let state_label = if saved.tun.enabled {
+                        strings.notify_state_on
+                    } else {
+                        strings.notify_state_off
+                    };
+                    send_notification(
+                        app,
+                        "Singland",
+                        &format!("{}: {}", strings.tray_tun_mode, state_label),
+                    );
                 }
                 Err(err) => {
                     tracing::error!(
@@ -324,18 +300,16 @@ async fn execute_shortcut_action(app: &AppHandle, action: ShortcutAction) {
             };
             match apply_proxy_mode_change(app, next_mode).await {
                 Ok(saved) => {
-                    if notify {
-                        let mode_label = match saved.mode.as_str() {
-                            "global" => strings.tray_mode_global,
-                            "direct" => strings.tray_mode_direct,
-                            _ => strings.tray_mode_rule,
-                        };
-                        send_notification(
-                            app,
-                            "Singland",
-                            &format!("{}: {}", strings.tray_mode_menu, mode_label),
-                        );
-                    }
+                    let mode_label = match saved.mode.as_str() {
+                        "global" => strings.tray_mode_global,
+                        "direct" => strings.tray_mode_direct,
+                        _ => strings.tray_mode_rule,
+                    };
+                    send_notification(
+                        app,
+                        "Singland",
+                        &format!("{}: {}", strings.tray_mode_menu, mode_label),
+                    );
                 }
                 Err(err) => {
                     tracing::error!(
@@ -361,14 +335,12 @@ async fn execute_shortcut_action(app: &AppHandle, action: ShortcutAction) {
             };
             match res {
                 Ok(started) => {
-                    if notify {
-                        let label = if started {
-                            strings.tray_status_running
-                        } else {
-                            strings.tray_status_stopped
-                        };
-                        send_notification(app, "Singland", &format!("sing-box: {label}"));
-                    }
+                    let label = if started {
+                        strings.tray_status_running
+                    } else {
+                        strings.tray_status_stopped
+                    };
+                    send_notification(app, "Singland", &format!("sing-box: {label}"));
                 }
                 Err(err) => {
                     tracing::error!(
@@ -463,7 +435,6 @@ mod tests {
             toggle_tun: Some("Control+Alt+P".to_string()),
             toggle_mode: None,
             toggle_core: None,
-            notify_on_trigger: true,
         };
         assert!(parse_shortcut_bindings(&dup).is_err());
 
@@ -472,20 +443,18 @@ mod tests {
             toggle_tun: Some("Ctrl+Alt+T".to_string()),
             toggle_mode: Some("Ctrl+Alt+M".to_string()),
             toggle_core: Some("Ctrl+Alt+K".to_string()),
-            notify_on_trigger: false,
         };
         let bindings = parse_shortcut_bindings(&valid).unwrap();
         assert_eq!(bindings.len(), 4);
     }
 
     #[test]
-    fn defaults_are_empty_with_notifications_enabled() {
+    fn defaults_are_empty() {
         let def = ShortcutSettings::default();
         assert!(def.toggle_system_proxy.is_none());
         assert!(def.toggle_tun.is_none());
         assert!(def.toggle_mode.is_none());
         assert!(def.toggle_core.is_none());
-        assert!(def.notify_on_trigger);
 
         let parsed: ShortcutSettings = serde_json::from_str("{}").unwrap();
         assert_eq!(parsed, def);

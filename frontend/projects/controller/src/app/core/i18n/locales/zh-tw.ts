@@ -533,8 +533,6 @@ export const zhTW: TranslationSchema = {
       title: "全域快速鍵",
       recording: "請按下快速鍵...",
       notSet: "未設定",
-      notifyTitle: "觸發時顯示系統通知",
-      notifyDesc: "按下全域快速鍵切換狀態後，顯示系統通知確認結果。",
       actions: {
         toggleSystemProxy: "切換系統代理",
         toggleTun: "切換 TUN 模式",

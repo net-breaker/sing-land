@@ -532,8 +532,6 @@ export const en = {
       title: "Global Shortcuts",
       recording: "Press keys...",
       notSet: "Not set",
-      notifyTitle: "Show notification on trigger",
-      notifyDesc: "Display a desktop notification when a global shortcut toggles a setting.",
       actions: {
         toggleSystemProxy: "Toggle System Proxy",
         toggleTun: "Toggle TUN Mode",
