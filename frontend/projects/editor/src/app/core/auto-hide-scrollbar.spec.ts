@@ -180,4 +180,69 @@ describe("AutoHideScrollbarService", () => {
     vi.advanceTimersByTime(SCROLLBAR_HIDE_DELAY_MS + 50);
     expect(box.style.getPropertyValue("--sb-opacity")).toBe("");
   });
+
+  it("styles and auto-hides scrollbars inside vite-error-overlay Shadow DOM", async () => {
+    const overlay = document.createElement("vite-error-overlay");
+    const shadow = overlay.attachShadow({ mode: "open" });
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "backdrop";
+    backdrop.style.overflowY = "auto";
+    Object.defineProperty(backdrop, "scrollHeight", { value: 900, configurable: true });
+    Object.defineProperty(backdrop, "clientHeight", { value: 300, configurable: true });
+    Object.defineProperty(backdrop, "offsetWidth", { value: 409, configurable: true });
+    Object.defineProperty(backdrop, "clientWidth", { value: 400, configurable: true });
+    Object.defineProperty(backdrop, "scrollWidth", { value: 400, configurable: true });
+    Object.defineProperty(backdrop, "offsetHeight", { value: 300, configurable: true });
+    backdrop.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 0,
+        right: 409,
+        bottom: 300,
+        width: 409,
+        height: 300,
+        x: 0,
+        y: 0,
+        toJSON: () => ({})
+      }) as DOMRect;
+
+    const viteStyle = document.createElement("style");
+    viteStyle.textContent = ".backdrop { overflow-y: scroll; } pre.frame { scrollbar-width: thin; }";
+    shadow.append(backdrop, viteStyle);
+
+    document.body.appendChild(overlay);
+    // Flush MutationObserver microtask
+    await Promise.resolve();
+
+    const injectedStyle = shadow.querySelector("style[data-singland-scrollbar]");
+    expect(injectedStyle).not.toBeNull();
+    expect(injectedStyle?.textContent).toContain("pre.frame::-webkit-scrollbar-thumb");
+    expect(injectedStyle?.textContent).toContain("scrollbar-width: auto");
+
+    // Scrolling inside the shadow root fades the scrollbar in and then out
+    backdrop.dispatchEvent(new Event("scroll"));
+    vi.advanceTimersByTime(SCROLLBAR_FADE_IN_MS + 32);
+    expect(Number(backdrop.style.getPropertyValue("--sb-opacity"))).toBeCloseTo(1, 2);
+
+    vi.advanceTimersByTime(SCROLLBAR_HIDE_DELAY_MS + SCROLLBAR_FADE_OUT_MS + 50);
+    expect(backdrop.style.getPropertyValue("--sb-opacity")).toBe("");
+
+    // Hovering over the scrollbar track inside Shadow DOM reveals and holds it
+    const hoverBar = new PointerEvent("pointermove", {
+      bubbles: true,
+      composed: true,
+      clientX: 405,
+      clientY: 120,
+      pointerType: "mouse"
+    });
+    backdrop.dispatchEvent(hoverBar);
+    vi.advanceTimersByTime(SCROLLBAR_FADE_IN_MS + 32);
+    expect(Number(backdrop.style.getPropertyValue("--sb-opacity"))).toBeCloseTo(1, 2);
+
+    // Removing the overlay cleans up state cleanly
+    overlay.remove();
+    await Promise.resolve();
+    expect(backdrop.style.getPropertyValue("--sb-opacity")).toBe("");
+  });
 });

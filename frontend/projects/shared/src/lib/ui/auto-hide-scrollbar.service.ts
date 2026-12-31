@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from "@angular/core";
+import { Injectable, OnDestroy, isDevMode } from "@angular/core";
 
 export const SCROLLBAR_HIDE_DELAY_MS = 850;
 export const SCROLLBAR_FADE_IN_MS = 120;
@@ -6,6 +6,88 @@ export const SCROLLBAR_FADE_OUT_MS = 500;
 
 const SCROLLBAR_HIT_ZONE_PX = 14;
 const OPACITY_EPSILON = 0.001;
+const VITE_ERROR_OVERLAY_TAG = "vite-error-overlay";
+const OVERLAY_SCROLLBAR_STYLE_ATTR = "data-singland-scrollbar";
+
+// Mirror shared/styles/scrollbar.less with dark-surface tokens for Vite's dark error overlay Shadow DOM.
+const VITE_ERROR_OVERLAY_SCROLLBAR_CSS = `
+:host {
+  color-scheme: dark;
+  --scroll-thumb-rgb: 255, 255, 255;
+  --scroll-thumb-alpha: 0.20;
+  --scroll-thumb-hover-alpha: 0.34;
+}
+
+* {
+  --sb-opacity: 0;
+}
+
+.backdrop {
+  overflow-y: auto;
+}
+
+pre,
+pre.frame {
+  overflow-x: auto;
+  scrollbar-width: auto;
+}
+
+*::-webkit-scrollbar,
+pre::-webkit-scrollbar,
+pre.frame::-webkit-scrollbar {
+  display: block;
+  width: 9px;
+  height: 9px;
+}
+
+*::-webkit-scrollbar-track,
+pre::-webkit-scrollbar-track,
+pre.frame::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-corner,
+pre::-webkit-scrollbar-corner,
+pre.frame::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb,
+pre::-webkit-scrollbar-thumb,
+pre.frame::-webkit-scrollbar-thumb {
+  border: 2.5px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  background-color: rgba(
+    var(--scroll-thumb-rgb, 255, 255, 255),
+    calc(var(--scroll-thumb-alpha, 0.20) * var(--sb-opacity, 0))
+  );
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover,
+pre::-webkit-scrollbar-thumb:hover,
+pre.frame::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(
+    var(--scroll-thumb-rgb, 255, 255, 255),
+    calc(var(--scroll-thumb-hover-alpha, 0.34) * var(--sb-opacity, 0))
+  );
+  background-clip: content-box;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  *,
+  pre,
+  pre.frame {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(
+        var(--scroll-thumb-rgb, 255, 255, 255),
+        calc(var(--scroll-thumb-alpha, 0.20) * var(--sb-opacity, 0))
+      )
+      transparent;
+  }
+}
+`;
 
 interface ScrollbarTrackState {
   opacity: number;
@@ -30,6 +112,8 @@ function isScrollableOverflow(value: string): boolean {
 @Injectable({ providedIn: "root" })
 export class AutoHideScrollbarService implements OnDestroy {
   private readonly states = new Map<HTMLElement, ScrollbarTrackState>();
+  private readonly observedShadowRoots = new Set<ShadowRoot>();
+  private overlayObserver: MutationObserver | null = null;
   private initialized = false;
   private rafId: number | null = null;
   private hoveredElement: HTMLElement | null = null;
@@ -53,11 +137,23 @@ export class AutoHideScrollbarService implements OnDestroy {
     window.addEventListener("mouseup", this.onPointerUp, { passive: true });
     document.addEventListener("pointerleave", this.onDocumentLeave, { passive: true });
     window.addEventListener("blur", this.onWindowBlur, { passive: true });
+
+    if (isDevMode()) {
+      this.initViteErrorOverlayObserver();
+    }
   }
 
   destroy(): void {
     if (!this.initialized) return;
     this.initialized = false;
+
+    this.overlayObserver?.disconnect();
+    this.overlayObserver = null;
+    for (const root of this.observedShadowRoots) {
+      root.removeEventListener("scroll", this.onScroll, true);
+      root.querySelector(`style[${OVERLAY_SCROLLBAR_STYLE_ATTR}]`)?.remove();
+    }
+    this.observedShadowRoots.clear();
 
     if (typeof document !== "undefined") {
       document.removeEventListener("scroll", this.onScroll, true);
@@ -105,7 +201,7 @@ export class AutoHideScrollbarService implements OnDestroy {
       this.releaseDrag();
     }
 
-    const hit = this.findElementAtScrollbar(event.target, event.clientX, event.clientY);
+    const hit = this.findElementAtScrollbar(event, event.clientX, event.clientY);
     if (hit === this.hoveredElement) return;
 
     const prev = this.hoveredElement;
@@ -130,7 +226,7 @@ export class AutoHideScrollbarService implements OnDestroy {
   private readonly onPointerDown = (event: PointerEvent): void => {
     if (event.pointerType === "touch" || event.button !== 0) return;
 
-    const hit = this.findElementAtScrollbar(event.target, event.clientX, event.clientY);
+    const hit = this.findElementAtScrollbar(event, event.clientX, event.clientY);
     if (!hit) return;
 
     this.draggingElement = hit;
@@ -325,17 +421,95 @@ export class AutoHideScrollbarService implements OnDestroy {
     }
   }
 
+  private initViteErrorOverlayObserver(): void {
+    if (!document.body) return;
+
+    document.querySelectorAll(VITE_ERROR_OVERLAY_TAG).forEach((el) => {
+      if (el instanceof HTMLElement) {
+        this.attachErrorOverlay(el);
+      }
+    });
+
+    if (typeof MutationObserver === "undefined") return;
+
+    this.overlayObserver = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        mutation.addedNodes.forEach((node) => {
+          if (node instanceof HTMLElement && node.tagName.toLowerCase() === VITE_ERROR_OVERLAY_TAG) {
+            this.attachErrorOverlay(node);
+          }
+        });
+        mutation.removedNodes.forEach((node) => {
+          if (node instanceof HTMLElement && node.tagName.toLowerCase() === VITE_ERROR_OVERLAY_TAG) {
+            this.detachErrorOverlay(node);
+          }
+        });
+      }
+    });
+
+    this.overlayObserver.observe(document.body, { childList: true });
+  }
+
+  private attachErrorOverlay(overlay: HTMLElement): void {
+    const root = overlay.shadowRoot;
+    if (!root || this.observedShadowRoots.has(root)) return;
+
+    if (!root.querySelector(`style[${OVERLAY_SCROLLBAR_STYLE_ATTR}]`)) {
+      const style = document.createElement("style");
+      style.setAttribute(OVERLAY_SCROLLBAR_STYLE_ATTR, "");
+      const existingNonce = root.querySelector("style")?.nonce;
+      if (existingNonce) {
+        style.nonce = existingNonce;
+      }
+      style.textContent = VITE_ERROR_OVERLAY_SCROLLBAR_CSS;
+      root.appendChild(style);
+    }
+
+    root.addEventListener("scroll", this.onScroll, { capture: true, passive: true });
+    this.observedShadowRoots.add(root);
+  }
+
+  private detachErrorOverlay(overlay: HTMLElement): void {
+    const root = overlay.shadowRoot;
+    if (!root || !this.observedShadowRoots.has(root)) return;
+
+    root.removeEventListener("scroll", this.onScroll, true);
+    this.observedShadowRoots.delete(root);
+
+    for (const [el, state] of this.states) {
+      if (!el.isConnected || el.getRootNode() === root) {
+        this.cleanupElement(el, state);
+      }
+    }
+  }
+
   private findElementAtScrollbar(
-    target: EventTarget | null,
+    event: Event,
     clientX: number,
     clientY: number
   ): HTMLElement | null {
-    let node: Node | null = target instanceof Node ? target : null;
-    while (node && node instanceof HTMLElement) {
-      if (this.isPointOverScrollbar(node, clientX, clientY)) {
+    const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+    if (path.length > 0) {
+      for (const entry of path) {
+        if (entry instanceof HTMLElement && this.isPointOverScrollbar(entry, clientX, clientY)) {
+          return entry;
+        }
+      }
+      return null;
+    }
+
+    let node: Node | null = event.target instanceof Node ? event.target : null;
+    while (node) {
+      if (node instanceof HTMLElement && this.isPointOverScrollbar(node, clientX, clientY)) {
         return node;
       }
-      node = node.parentElement;
+      if (node.parentElement) {
+        node = node.parentElement;
+      } else if (node.parentNode instanceof ShadowRoot) {
+        node = node.parentNode.host;
+      } else {
+        node = null;
+      }
     }
     return null;
   }
