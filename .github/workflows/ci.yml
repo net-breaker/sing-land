@@ -1,0 +1,119 @@
+name: ci
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend (Test, Typecheck & Build)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test controller
+        run: npm -w frontend run test:controller
+
+      - name: Test editor
+        run: npm -w frontend run test
+
+      - name: Typecheck tray-panel
+        run: npx --prefix frontend tsc --noEmit --skipLibCheck --target ES2022 --module ES2022 --moduleResolution bundler --strict frontend/projects/tray-panel/main.ts
+
+      - name: Build frontend
+        run: npm -w frontend run build
+
+  rust:
+    name: Rust (Clippy & Test)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./singland/src-tauri -> target"
+          key: ci-linux-x86_64
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            libgtk-3-dev \
+            librsvg2-dev \
+            patchelf \
+            build-essential \
+            libxdo-dev \
+            libssl-dev
+
+      - name: Check formatting (non-blocking)
+        working-directory: ./singland/src-tauri
+        continue-on-error: true
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        working-directory: ./singland/src-tauri
+        run: cargo clippy --workspace --all-targets
+
+      - name: Run workspace tests
+        working-directory: ./singland/src-tauri
+        run: cargo test --workspace
+
+  code-health:
+    name: Code Health (File Size Guard)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Warn on oversized source files
+        shell: bash
+        run: |
+          SOFT_LIMIT=800
+          HARD_LIMIT=1200
+          while IFS= read -r file; do
+            lines=$(wc -l < "$file")
+            if [ "$lines" -gt "$HARD_LIMIT" ]; then
+              echo "::warning file=${file}::File has ${lines} lines (exceeds ${HARD_LIMIT}-line guideline; consider splitting into submodules)."
+            elif [ "$lines" -gt "$SOFT_LIMIT" ]; then
+              echo "::notice file=${file}::File has ${lines} lines (exceeds ${SOFT_LIMIT}-line soft guideline)."
+            fi
+          done < <(find singland/src-tauri frontend/projects \
+            -not -path '*/target/*' \
+            -not -path '*/locales/*' \
+            -type f \( -name '*.rs' -o -name '*.ts' \) | sort)

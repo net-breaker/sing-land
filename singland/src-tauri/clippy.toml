@@ -1,0 +1,4 @@
+msrv = "1.78"
+too-many-lines-threshold = 150
+cognitive-complexity-threshold = 30
+too-many-arguments-threshold = 8
