@@ -229,6 +229,19 @@ export class EndpointsService {
     return managedSystem || profileSystem;
   });
 
+  readonly hasActiveUserspaceEndpoint = computed(() => {
+    const managedUserspace = this._managedEndpoints().some(
+      (e) =>
+        e.enabled &&
+        ((e.endpointType === "tailscale" && !e.tailscale?.systemInterface) ||
+          (e.endpointType === "wireguard" && !e.wireguard?.system))
+    );
+    const profileUserspace = this._profileEndpoints().some(
+      (e) => !e.overriddenByManaged && !e.systemInterface
+    );
+    return managedUserspace || profileUserspace;
+  });
+
   readonly runtimeHintByTag = computed(() => {
     const map = new Map<string, EndpointRuntimeHint>();
     for (const hint of this._runtimeHints()) {

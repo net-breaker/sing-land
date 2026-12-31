@@ -685,6 +685,15 @@ export const en = {
       noMatchTitle: "No matching endpoints",
       noMatchHint: "Try clearing the search query or switching the type filter."
     },
+    tunGuide: {
+      title: "Enable TUN Mode to reach mesh endpoints",
+      desc: "Active userspace endpoints run inside sing-box without creating a system NIC. Turn on TUN Mode so local apps can directly reach mesh CIDRs and MagicDNS without System Proxy.",
+      descWithSystemProxy: "System Proxy bypasses most private/mesh IPs and does not cover SSH, RDP, or CLI tools. Turn on TUN Mode for full access to your active userspace endpoints.",
+      enableAction: "Enable TUN Mode",
+      enablingAction: "Enabling TUN...",
+      openSettings: "TUN Settings",
+      dismiss: "Dismiss for now"
+    },
     form: {
       addTitle: "Add Endpoint",
       editTitle: "Edit Endpoint",
@@ -703,6 +712,7 @@ export const en = {
       routeCidrsLabel: "Route CIDRs",
       routeCidrsPlaceholder: "100.64.0.0/10, fd7a:115c:a1e0::/48",
       routeCidrsTip: "Comma-separated IPv4/IPv6 CIDR blocks routed through this endpoint.",
+      tunHint: "TUN Mode is currently off: after saving this userspace endpoint, enable TUN Mode so local apps can directly reach mesh addresses and MagicDNS.",
       advancedTitle: "Advanced Options",
       tailscale: {
         sectionTitle: "Tailscale / Headscale Connection",

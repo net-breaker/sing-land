@@ -96,6 +96,7 @@ export class ProxySettingsService {
   readonly settings = signal<ProxySettings>(cloneProxySettings(DEFAULT_PROXY_SETTINGS));
   readonly mode = computed<ProxyMode>(() => this.settings().mode);
   readonly systemProxy = computed<boolean>(() => this.settings().systemProxy);
+  readonly tunEnabled = computed<boolean>(() => this.settings().tun.enabled);
   readonly loaded = signal(false);
   readonly applying = signal(false);
   readonly switchingMode = signal(false);
@@ -104,6 +105,7 @@ export class ProxySettingsService {
   readonly errorMessage = signal<string | null>(null);
 
   private pendingSettings: ProxySettings | null = null;
+  private flushPromise: Promise<void> | null = null;
   private debounceTimer?: ReturnType<typeof setTimeout>;
   private savedTimer?: ReturnType<typeof setTimeout>;
 
@@ -199,6 +201,19 @@ export class ProxySettingsService {
     }
   }
 
+  async setTunEnabled(enabled: boolean): Promise<boolean> {
+    const base = this.pendingSettings ?? this.settings();
+    if (base.tun.enabled === enabled && this.pendingSettings === null) {
+      return enabled;
+    }
+
+    const next = cloneProxySettings(base);
+    next.tun.enabled = enabled;
+    this.scheduleApply(next, 0);
+    await this.flushPending();
+    return this.settings().tun.enabled;
+  }
+
   private async listenSettingsChanged(): Promise<void> {
     try {
       await listen<ProxySettings>("proxy://settings-changed", (event) => {
@@ -235,10 +250,28 @@ export class ProxySettingsService {
 
   async flushPending(): Promise<void> {
     this.clearDebounceTimer();
-    if (this.applying() || this.pendingSettings === null) {
+    if (this.flushPromise) {
+      await this.flushPromise;
+      if (this.pendingSettings === null) {
+        return;
+      }
+    }
+    if (this.pendingSettings === null) {
       return;
     }
 
+    const promise = this.runFlushLoop();
+    this.flushPromise = promise;
+    try {
+      await promise;
+    } finally {
+      if (this.flushPromise === promise) {
+        this.flushPromise = null;
+      }
+    }
+  }
+
+  private async runFlushLoop(): Promise<void> {
     this.applying.set(true);
     let anyApplied = false;
     let lastError: string | null = null;

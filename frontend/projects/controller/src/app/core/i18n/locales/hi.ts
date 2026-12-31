@@ -687,6 +687,15 @@ export const hi: TranslationSchema = {
       noMatchTitle: "कोई मिलान करने वाला एंडपॉइंट नहीं",
       noMatchHint: "खोज क्वेरी साफ़ करने या प्रकार फ़िल्टर बदलने का प्रयास करें।"
     },
+    tunGuide: {
+      title: "मेश एंडपॉइंट्स तक पहुँचने के लिए TUN मोड सक्षम करें",
+      desc: "सक्रिय यूज़रस्पेस एंडपॉइंट्स सिस्टम NIC बनाए बिना sing-box के भीतर चलते हैं। TUN मोड सक्षम करें ताकि स्थानीय ऐप्स बिना सिस्टम प्रॉक्सी के सीधे मेश CIDR और MagicDNS तक पहुँच सकें।",
+      descWithSystemProxy: "सिस्टम प्रॉक्सी अधिकांश निजी/मेश IP को बायपास करता है और SSH, RDP या CLI टूल को कवर नहीं करता। अपने एंडपॉइंट्स तक पूर्ण पहुँच के लिए TUN मोड सक्षम करें।",
+      enableAction: "TUN मोड सक्षम करें",
+      enablingAction: "TUN सक्षम हो रहा है...",
+      openSettings: "TUN सेटिंग्स",
+      dismiss: "अभी के लिए हटाएँ"
+    },
     form: {
       addTitle: "एंडपॉइंट जोड़ें",
       editTitle: "एंडपॉइंट संपादित करें",
@@ -705,6 +714,7 @@ export const hi: TranslationSchema = {
       routeCidrsLabel: "रूट CIDRs",
       routeCidrsPlaceholder: "100.64.0.0/10, fd7a:115c:a1e0::/48",
       routeCidrsTip: "इस एंडपॉइंट के माध्यम से रूट किए जाने वाले अल्पविराम से अलग IPv4/IPv6 CIDR ब्लॉक।",
+      tunHint: "TUN मोड अभी बंद है: इस यूज़रस्पेस एंडपॉइंट को सहेजने के बाद, TUN मोड सक्षम करें ताकि स्थानीय ऐप्स सीधे मेश पतों और MagicDNS तक पहुँच सकें।",
       advancedTitle: "उन्नत विकल्प",
       tailscale: {
         sectionTitle: "Tailscale / Headscale कनेक्शन",

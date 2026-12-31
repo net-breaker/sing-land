@@ -28,6 +28,7 @@ import { OutboundSummaryDto } from "src/app/core/service/rules.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
+import { shouldShowEditorTunHint } from "../endpoint-tun-guide.util";
 
 interface PeerDraft {
   uid: string;
@@ -97,6 +98,8 @@ export class EndpointEditorModalComponent {
   readonly existingTags = input<string[]>([]);
   readonly outbounds = input<OutboundSummaryDto[]>([]);
   readonly saving = input<boolean>(false);
+  readonly tunEnabled = input<boolean>(true);
+  readonly proxySettingsLoaded = input<boolean>(false);
 
   readonly submitted = output<ManagedEndpoint>();
   readonly cancelled = output<void>();
@@ -104,6 +107,15 @@ export class EndpointEditorModalComponent {
   readonly isEdit = computed(() => this.editingEndpoint() !== null);
   readonly modalTitle = computed(() =>
     this.isEdit() ? this.i18n.t("endpoints.form.editTitle") : this.i18n.t("endpoints.form.addTitle")
+  );
+  readonly showUserspaceTunHint = computed(() =>
+    shouldShowEditorTunHint({
+      proxySettingsLoaded: this.proxySettingsLoaded(),
+      tunEnabled: this.tunEnabled(),
+      endpointEnabled: this.enabled(),
+      systemInterface:
+        this.endpointType() === "tailscale" ? this.tsSystemInterface() : this.wgSystem()
+    })
   );
 
   // Common state
@@ -217,11 +229,13 @@ export class EndpointEditorModalComponent {
         filters: [{ name: "WireGuard Config", extensions: ["conf", "txt"] }]
       });
       if (!selected || Array.isArray(selected)) return;
+      this.validationError.set(null);
       const text = await invoke<string>("read_wireguard_conf_file", { path: selected });
       this.importConfText.set(text);
       await this.onParseWgConf();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
+      this.validationError.set(msg);
       this.notificationProvider.notification(
         this.i18n.t("endpoints.notify.importFailedTitle"),
         msg

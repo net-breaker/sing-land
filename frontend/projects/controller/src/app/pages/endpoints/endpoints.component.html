@@ -5,12 +5,12 @@
     </div>
 
     <div class="page-actions">
-      @if (endpointsService.applying()) {
+      @if (headerApplying()) {
         <span class="status-pill info">
           <span class="inline-spinner" aria-hidden="true"></span>
           {{ "endpoints.actions.applying" | t }}
         </span>
-      } @else if (endpointsService.savedFeedback()) {
+      } @else if (headerSavedFeedback()) {
         <span class="status-pill good">
           <app-icon name="check" [size]="12" />
           {{ "endpoints.actions.saved" | t }}
@@ -44,7 +44,7 @@
         appTooltipPlacement="bottom"
         [attr.aria-label]="'endpoints.actions.refresh' | t"
         [disabled]="endpointsService.loading()"
-        (click)="endpointsService.loadAll()"
+        (click)="refreshAll()"
       >
         <app-icon name="refresh" [size]="14" [class.spin]="endpointsService.loading()" />
       </button>
@@ -68,10 +68,57 @@
     </div>
   </div>
 
-  @if (endpointsService.errorMessage(); as errMsg) {
+  @if (pageErrorMessage(); as errMsg) {
     <div class="page-error-banner" role="alert">
       <app-icon name="warning" [size]="15" />
       <span>{{ errMsg }}</span>
+    </div>
+  }
+
+  @if (showTunGuide()) {
+    <div class="tun-guide-banner" role="status">
+      <div class="tun-guide-leading">
+        <div class="tun-guide-icon" aria-hidden="true">
+          <app-icon name="shield" [size]="16" />
+        </div>
+        <div class="tun-guide-copy">
+          <div class="tun-guide-title">{{ "endpoints.tunGuide.title" | t }}</div>
+          <p class="tun-guide-desc">{{ tunGuideDescriptionKey() | t }}</p>
+        </div>
+      </div>
+
+      <div class="tun-guide-actions">
+        <button
+          type="button"
+          class="btn btn-sm btn-primary"
+          [disabled]="enablingTun() || proxySettingsService.applying()"
+          (click)="enableTunMode()"
+        >
+          @if (enablingTun()) {
+            <span class="inline-spinner" aria-hidden="true"></span>
+            <span>{{ "endpoints.tunGuide.enablingAction" | t }}</span>
+          } @else {
+            <app-icon name="bolt" [size]="13" />
+            <span>{{ "endpoints.tunGuide.enableAction" | t }}</span>
+          }
+        </button>
+
+        <a class="btn btn-sm" routerLink="/setting">
+          <app-icon name="settings" [size]="13" />
+          <span>{{ "endpoints.tunGuide.openSettings" | t }}</span>
+        </a>
+
+        <button
+          type="button"
+          class="btn btn-sm btn-icon btn-ghost tun-guide-dismiss"
+          [appTooltip]="'endpoints.tunGuide.dismiss' | t"
+          appTooltipPlacement="bottom"
+          [attr.aria-label]="'endpoints.tunGuide.dismiss' | t"
+          (click)="dismissTunGuide()"
+        >
+          <app-icon name="close" [size]="13" />
+        </button>
+      </div>
     </div>
   }
 
@@ -396,6 +443,8 @@
   [existingTags]="existingManagedTags()"
   [outbounds]="endpointsService.outbounds()"
   [saving]="endpointsService.applying()"
+  [tunEnabled]="proxySettingsService.tunEnabled()"
+  [proxySettingsLoaded]="proxySettingsService.loaded()"
   (submitted)="onEditorSubmit($event)"
   (cancelled)="closeEditorModal()"
 />

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { I18nService } from "src/app/core/i18n/i18n.service";
@@ -13,10 +14,12 @@ import {
   ProfileEndpointDto
 } from "src/app/core/service/endpoints.service";
 import { ProfilesService } from "src/app/core/service/profiles.service";
+import { ProxySettingsService } from "src/app/core/service/proxy-settings.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { UiTooltipDirective } from "@singland/shared";
 import { EndpointEditorModalComponent } from "./endpoint-editor-modal/endpoint-editor-modal.component";
+import { isUserspaceManagedEndpoint, shouldShowTunGuide } from "./endpoint-tun-guide.util";
 
 type TypeFilter = "all" | "tailscale" | "wireguard";
 
@@ -54,6 +57,7 @@ export interface EndpointCardView {
   selector: "app-endpoints",
   standalone: true,
   imports: [
+    RouterLink,
     UiIconComponent,
     UiModalComponent,
     UiTooltipDirective,
@@ -64,14 +68,19 @@ export interface EndpointCardView {
   styleUrls: ["./endpoints.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class EndpointsComponent {
+export class EndpointsComponent implements OnInit {
   readonly endpointsService = inject(EndpointsService);
+  readonly proxySettingsService = inject(ProxySettingsService);
   private readonly profilesService = inject(ProfilesService);
   private readonly notificationProvider = inject(NotificationProvider);
   private readonly i18n = inject(I18nService);
 
   readonly typeFilter = signal<TypeFilter>("all");
   readonly searchQuery = signal<string>("");
+
+  // TUN mode guidance state
+  readonly tunGuideDismissed = signal(false);
+  readonly enablingTun = signal(false);
 
   // Editor modal state
   readonly editorOpen = signal(false);
@@ -84,6 +93,33 @@ export class EndpointsComponent {
 
   // Copy feedback keyed by card key
   readonly copiedAuthKey = signal<string | null>(null);
+
+  readonly headerApplying = computed(
+    () => this.endpointsService.applying() || this.proxySettingsService.applying()
+  );
+
+  readonly headerSavedFeedback = computed(
+    () => this.endpointsService.savedFeedback() || this.proxySettingsService.savedFeedback()
+  );
+
+  readonly pageErrorMessage = computed(
+    () => this.endpointsService.errorMessage() ?? this.proxySettingsService.errorMessage()
+  );
+
+  readonly showTunGuide = computed(() =>
+    shouldShowTunGuide({
+      proxySettingsLoaded: this.proxySettingsService.loaded(),
+      tunEnabled: this.proxySettingsService.tunEnabled(),
+      hasActiveUserspaceEndpoint: this.endpointsService.hasActiveUserspaceEndpoint(),
+      dismissed: this.tunGuideDismissed()
+    })
+  );
+
+  readonly tunGuideDescriptionKey = computed(() =>
+    this.proxySettingsService.systemProxy()
+      ? "endpoints.tunGuide.descWithSystemProxy"
+      : "endpoints.tunGuide.desc"
+  );
 
   readonly existingManagedTags = computed(() =>
     this.endpointsService.managedEndpoints().map((ep) => ep.tag)
@@ -168,6 +204,30 @@ export class EndpointsComponent {
   readonly hasAnyEndpoints = computed(() => this.allCards().length > 0);
   readonly totalCount = computed(() => this.allCards().length);
 
+  ngOnInit(): void {
+    void this.proxySettingsService.load();
+  }
+
+  async refreshAll(): Promise<void> {
+    await Promise.all([this.endpointsService.loadAll(), this.proxySettingsService.load()]);
+  }
+
+  async enableTunMode(): Promise<void> {
+    if (this.enablingTun() || this.proxySettingsService.applying()) {
+      return;
+    }
+    this.enablingTun.set(true);
+    try {
+      await this.proxySettingsService.setTunEnabled(true);
+    } finally {
+      this.enablingTun.set(false);
+    }
+  }
+
+  dismissTunGuide(): void {
+    this.tunGuideDismissed.set(true);
+  }
+
   setTypeFilter(filter: TypeFilter): void {
     this.typeFilter.set(filter);
   }
@@ -202,12 +262,27 @@ export class EndpointsComponent {
       : await this.endpointsService.addEndpoint(endpoint);
     if (ok) {
       this.editorOpen.set(false);
+      if (
+        endpoint.enabled &&
+        isUserspaceManagedEndpoint(endpoint) &&
+        !this.proxySettingsService.tunEnabled()
+      ) {
+        this.tunGuideDismissed.set(false);
+      }
     }
   }
 
   async onToggleEnabled(ep: ManagedEndpoint, event: Event): Promise<void> {
     const checked = (event.target as HTMLInputElement).checked;
-    await this.endpointsService.toggleEndpoint(ep.id, checked);
+    const ok = await this.endpointsService.toggleEndpoint(ep.id, checked);
+    if (
+      ok &&
+      checked &&
+      isUserspaceManagedEndpoint(ep) &&
+      !this.proxySettingsService.tunEnabled()
+    ) {
+      this.tunGuideDismissed.set(false);
+    }
   }
 
   requestDelete(ep: ManagedEndpoint): void {

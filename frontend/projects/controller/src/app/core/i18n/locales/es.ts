@@ -687,6 +687,15 @@ export const es: TranslationSchema = {
       noMatchTitle: "No se encontraron endpoints coincidentes",
       noMatchHint: "Prueba borrando la búsqueda o cambiando el filtro de tipo."
     },
+    tunGuide: {
+      title: "Activa el modo TUN para acceder a los endpoints",
+      desc: "Los endpoints activos en espacio de usuario se ejecutan dentro de sing-box sin crear una interfaz de red del sistema. Activa el modo TUN para acceder directamente a los CIDR y a MagicDNS sin proxy del sistema.",
+      descWithSystemProxy: "El proxy del sistema omite la mayoría de las IP privadas/de malla y no cubre SSH, RDP ni herramientas CLI. Activa el modo TUN para acceder por completo a tus endpoints.",
+      enableAction: "Activar modo TUN",
+      enablingAction: "Activando TUN...",
+      openSettings: "Ajustes de TUN",
+      dismiss: "Descartar por ahora"
+    },
     form: {
       addTitle: "Añadir endpoint",
       editTitle: "Editar endpoint",
@@ -705,6 +714,7 @@ export const es: TranslationSchema = {
       routeCidrsLabel: "CIDR de ruta",
       routeCidrsPlaceholder: "100.64.0.0/10, fd7a:115c:a1e0::/48",
       routeCidrsTip: "Bloques CIDR IPv4/IPv6 separados por comas enrutados a través de este endpoint.",
+      tunHint: "El modo TUN está desactivado: tras guardar este endpoint en espacio de usuario, activa el modo TUN para que las aplicaciones locales accedan directamente a las direcciones de red y MagicDNS.",
       advancedTitle: "Opciones avanzadas",
       tailscale: {
         sectionTitle: "Conexión Tailscale / Headscale",

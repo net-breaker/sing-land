@@ -687,6 +687,15 @@ export const ar: TranslationSchema = {
       noMatchTitle: "لا توجد نقاط نهاية مطابقة",
       noMatchHint: "جرّب مسح عبارة البحث أو تبديل تصفية النوع."
     },
+    tunGuide: {
+      title: "فعّل وضع TUN للوصول إلى نقاط النهاية",
+      desc: "تعمل نقاط النهاية النشطة في مساحة المستخدم داخل sing-box دون إنشاء بطاقة شبكة للنظام. فعّل وضع TUN لتتمكن التطبيقات المحلية من الوصول مباشرة إلى نطاقات الشبكة وMagicDNS دون وكيل النظام.",
+      descWithSystemProxy: "يتجاوز وكيل النظام معظم عناوين IP الخاصة ولا يغطي SSH أو RDP أو أدوات سطر الأوامر. فعّل وضع TUN للحصول على وصول كامل إلى نقاط النهاية.",
+      enableAction: "تفعيل وضع TUN",
+      enablingAction: "جارٍ تفعيل TUN...",
+      openSettings: "إعدادات TUN",
+      dismiss: "تجاهل الآن"
+    },
     form: {
       addTitle: "إضافة نقطة نهاية",
       editTitle: "تعديل نقطة نهاية",
@@ -705,6 +714,7 @@ export const ar: TranslationSchema = {
       routeCidrsLabel: "نطاقات CIDR للتوجيه",
       routeCidrsPlaceholder: "100.64.0.0/10, fd7a:115c:a1e0::/48",
       routeCidrsTip: "كتل IPv4/IPv6 CIDR مفصولة بفاصلة يتم توجيهها عبر نقطة النهاية هذه.",
+      tunHint: "وضع TUN متوقف حالياً: بعد حفظ نقطة النهاية في مساحة المستخدم، فعّل وضع TUN لتتمكن التطبيقات المحلية من الوصول مباشرة إلى عناوين الشبكة وMagicDNS.",
       advancedTitle: "خيارات متقدمة",
       tailscale: {
         sectionTitle: "اتصال Tailscale / Headscale",

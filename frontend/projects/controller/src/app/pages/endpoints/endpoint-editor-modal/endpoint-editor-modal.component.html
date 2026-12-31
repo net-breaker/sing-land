@@ -506,6 +506,13 @@
             />
           }
         </div>
+
+        @if (showUserspaceTunHint()) {
+          <div class="tun-hint-box" role="note">
+            <app-icon name="about" [size]="14" />
+            <span>{{ "endpoints.form.tunHint" | t }}</span>
+          </div>
+        }
       </div>
 
       <!-- Advanced Collapsible Section -->

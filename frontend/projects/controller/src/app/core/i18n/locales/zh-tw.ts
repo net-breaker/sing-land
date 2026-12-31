@@ -686,6 +686,15 @@ export const zhTW: TranslationSchema = {
       noMatchTitle: "找不到符合的端點",
       noMatchHint: "請嘗試清除搜尋關鍵字或切換類型篩選。"
     },
+    tunGuide: {
+      title: "建議開啟 TUN 模式以存取組網端點",
+      desc: "目前有啟用中的使用者態組網端點。開啟 TUN 模式後，本機應用程式即可直接存取組網網段與 MagicDNS，無需開啟系統代理。",
+      descWithSystemProxy: "目前僅開啟了系統代理，但系統代理會略過多數私網/組網位址且不涵蓋 SSH、遠端桌面等非 HTTP 應用。建議開啟 TUN 模式以完整存取組網端點。",
+      enableAction: "一鍵開啟 TUN 模式",
+      enablingAction: "正在開啟 TUN...",
+      openSettings: "TUN 設定",
+      dismiss: "暫不提示"
+    },
     form: {
       addTitle: "新增端點",
       editTitle: "編輯端點",
@@ -704,6 +713,7 @@ export const zhTW: TranslationSchema = {
       routeCidrsLabel: "自動分流網段 (CIDR)",
       routeCidrsPlaceholder: "100.64.0.0/10, fd7a:115c:a1e0::/48",
       routeCidrsTip: "多個 IPv4/IPv6 網段請以逗號分隔。",
+      tunHint: "目前未開啟 TUN 模式：使用者態端點儲存後，建議開啟 TUN 模式以便本機應用程式直接存取組網位址與 MagicDNS。",
       advancedTitle: "進階選項",
       tailscale: {
         sectionTitle: "Tailscale / Headscale 連線",
