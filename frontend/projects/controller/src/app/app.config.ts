@@ -1,6 +1,7 @@
 import { provideHttpClient } from "@angular/common/http";
 import { ApplicationConfig, inject, provideAppInitializer, provideZonelessChangeDetection } from "@angular/core";
 import { provideRouter, withHashLocation } from "@angular/router";
+import { AutoHideScrollbarService } from "@singland/shared";
 import { routes } from "./app.routes";
 import { I18nService } from "./core/i18n/i18n.service";
 import { ConfigInfrastructure } from "./core/infrastructure/config.infrastructure";
@@ -65,7 +66,9 @@ export const appConfig: ApplicationConfig = {
       const singboxInfrastructure = inject(SingboxInfrastructure);
       const profilesService = inject(ProfilesService);
       const logMonitorService = inject(LogMonitorService);
+      const autoHideScrollbarService = inject(AutoHideScrollbarService);
 
+      autoHideScrollbarService.init();
       await configInfrastructure.init();
       await settingInfrastructure.init();
       themeService.init();

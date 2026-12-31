@@ -1,4 +1,5 @@
 /* You can add global styles to this file, and also import other style files */
+@import "../../shared/styles/scrollbar.less";
 
 *,
 *::before,
@@ -51,8 +52,11 @@
   --radius-pill: 999px;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
-  --scroll-thumb: rgba(255, 255, 255, 0.2);
-  --scroll-thumb-hover: rgba(255, 255, 255, 0.34);
+  --scroll-thumb-rgb: 255, 255, 255;
+  --scroll-thumb-alpha: 0.2;
+  --scroll-thumb-hover-alpha: 0.34;
+  --scroll-thumb: rgba(var(--scroll-thumb-rgb), var(--scroll-thumb-alpha));
+  --scroll-thumb-hover: rgba(var(--scroll-thumb-rgb), var(--scroll-thumb-hover-alpha));
 }
 
 html,
@@ -1121,27 +1125,6 @@ app-root {
   word-break: break-word;
   max-height: 140px;
   overflow: auto;
-
-  &::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    border: 2px solid transparent;
-    border-radius: 999px;
-    background: var(--scroll-thumb);
-    background-clip: content-box;
-  }
-
-  &::-webkit-scrollbar-thumb:hover {
-    background: var(--scroll-thumb-hover);
-    background-clip: content-box;
-  }
 }
 
 .aether-modal-foot {
@@ -1292,9 +1275,26 @@ app-root {
   animation-fill-mode: forwards;
 }
 
+/* Auto-hide Monaco editor scrollbars smoothly after scrolling stops */
+.editor .monaco-scrollable-element.editor-scrollable > .scrollbar {
+  opacity: 0 !important;
+  transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.editor.is-scrolling .monaco-scrollable-element.editor-scrollable > .scrollbar.visible,
+.editor .monaco-scrollable-element.editor-scrollable > .scrollbar.visible:hover,
+.editor .monaco-scrollable-element.editor-scrollable > .scrollbar.visible:has(.slider.active) {
+  opacity: 1 !important;
+  transition: opacity 0.12s ease-out !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aether-modal-sheet,
   .aether-toast {
     animation-duration: 0.01ms !important;
+  }
+
+  .editor .monaco-scrollable-element.editor-scrollable > .scrollbar {
+    transition-duration: 0.01ms !important;
   }
 }

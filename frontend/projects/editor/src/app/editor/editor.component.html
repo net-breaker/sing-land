@@ -308,7 +308,7 @@
     }
 
     <div class="editor-main-column">
-      <div #editor class="editor"></div>
+      <div #editor class="editor" [class.is-scrolling]="editorScrolling()"></div>
 
       @if (problemsOpen()) {
         <section class="problems-panel">

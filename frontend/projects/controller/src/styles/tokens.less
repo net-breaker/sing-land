@@ -114,8 +114,11 @@
   --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
 
   /* Scrollbar */
-  --scroll-thumb: rgba(28, 32, 56, 0.22);
-  --scroll-thumb-hover: rgba(28, 32, 56, 0.36);
+  --scroll-thumb-rgb: 28, 32, 56;
+  --scroll-thumb-alpha: 0.22;
+  --scroll-thumb-hover-alpha: 0.36;
+  --scroll-thumb: rgba(var(--scroll-thumb-rgb), var(--scroll-thumb-alpha));
+  --scroll-thumb-hover: rgba(var(--scroll-thumb-rgb), var(--scroll-thumb-hover-alpha));
 }
 
 :root[data-theme="light"] {
@@ -204,8 +207,11 @@
     --info: #93c5fd;
     --info-bg: rgba(96, 165, 250, 0.16);
 
-  --scroll-thumb: rgba(255, 255, 255, 0.20);
-  --scroll-thumb-hover: rgba(255, 255, 255, 0.34);
+  --scroll-thumb-rgb: 255, 255, 255;
+  --scroll-thumb-alpha: 0.20;
+  --scroll-thumb-hover-alpha: 0.34;
+  --scroll-thumb: rgba(var(--scroll-thumb-rgb), var(--scroll-thumb-alpha));
+  --scroll-thumb-hover: rgba(var(--scroll-thumb-rgb), var(--scroll-thumb-hover-alpha));
 }
 
 :root[data-theme="dark"] {

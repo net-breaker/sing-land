@@ -24,7 +24,7 @@ import { MigrationIssue, SingboxMigrationService } from "../core/singbox-migrati
 import { SingboxSchemaService } from "../core/singbox-schema.service";
 import { SINGBOX_SNIPPETS, SingboxSnippet } from "../core/singbox-snippets";
 import { UtilsService } from "../core/utils.service";
-import { UiTooltipDirective } from "@singland/shared";
+import { SCROLLBAR_HIDE_DELAY_MS, UiTooltipDirective } from "@singland/shared";
 
 interface EditorDiagnosticDto {
   severity: "error" | "warning" | string;
@@ -121,6 +121,7 @@ export class EditorComponent implements OnInit, OnDestroy {
   readonly singboxVersion = signal<string>("");
   readonly cursorLine = signal(1);
   readonly cursorColumn = signal(1);
+  readonly editorScrolling = signal(false);
 
   private readonly checkProblems = signal<EditorProblem[]>([]);
   private readonly refProblems = signal<EditorProblem[]>([]);
@@ -171,6 +172,7 @@ export class EditorComponent implements OnInit, OnDestroy {
   private unlistenFns: UnlistenFn[] = [];
   private monacoDisposables: monaco.IDisposable[] = [];
   private validateTimer?: ReturnType<typeof setTimeout>;
+  private scrollHideTimer?: ReturnType<typeof setTimeout>;
   private checkSequence = 0;
 
   constructor() {
@@ -330,6 +332,23 @@ export class EditorComponent implements OnInit, OnDestroy {
         void this.formatDocument();
       }
     );
+
+    const scrollDisp = this.editorInstance.onDidScrollChange((event) => {
+      if (!event.scrollTopChanged && !event.scrollLeftChanged) return;
+      this.revealEditorScrollbar();
+    });
+    this.monacoDisposables.push(scrollDisp);
+  }
+
+  private revealEditorScrollbar(): void {
+    this.editorScrolling.set(true);
+    if (this.scrollHideTimer) {
+      clearTimeout(this.scrollHideTimer);
+    }
+    this.scrollHideTimer = setTimeout(() => {
+      this.scrollHideTimer = undefined;
+      this.editorScrolling.set(false);
+    }, SCROLLBAR_HIDE_DELAY_MS);
   }
 
   toggleOutline(): void {
@@ -652,6 +671,9 @@ export class EditorComponent implements OnInit, OnDestroy {
     this.destroyed = true;
     if (this.validateTimer) {
       clearTimeout(this.validateTimer);
+    }
+    if (this.scrollHideTimer) {
+      clearTimeout(this.scrollHideTimer);
     }
     for (const d of this.monacoDisposables) {
       d.dispose();
