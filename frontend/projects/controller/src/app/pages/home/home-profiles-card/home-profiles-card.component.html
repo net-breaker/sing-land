@@ -72,19 +72,39 @@
         </div>
       </div>
     } @else {
-      <div class="profiles-list" role="listbox" [attr.aria-label]="'home.profiles.title' | t">
-        @for (profile of profiles(); track profile.id) {
+      <div
+        #profilesList
+        class="profiles-list"
+        role="listbox"
+        [attr.aria-label]="'home.profiles.title' | t"
+        [class.is-reordering]="draggingId() !== null"
+      >
+        @for (profile of profiles(); track profile.id; let idx = $index) {
           <div
             class="profile-row"
             role="option"
             tabindex="0"
+            [attr.data-profile-id]="profile.id"
             [attr.aria-selected]="isSelected(profile)"
             [class.active]="isSelected(profile)"
             [class.loading]="selectingId() === profile.id || isUpdating(profile)"
+            [class.is-dragging]="draggingId() === profile.id"
+            [style.--drag-y.px]="draggingId() === profile.id ? dragOffsetY() : 0"
+            [style.--shift-y.px]="rowShiftY(idx)"
+            (pointerdown)="onRowPointerDown($event, profile, idx)"
             (click)="selectProfile(profile)"
-            (keydown.enter)="selectProfile(profile)"
-            (keydown.space)="$event.preventDefault(); selectProfile(profile)"
+            (keydown)="onRowKeydown($event, profile, idx)"
           >
+            @if (canReorder()) {
+              <span
+                class="row-drag-handle"
+                [appTooltip]="'profiles.item.dragToReorder' | t"
+                [attr.aria-label]="'profiles.item.dragToReorder' | t"
+              >
+                <app-icon name="grip" [size]="14" />
+              </span>
+            }
+
             <div class="row-indicator" aria-hidden="true">
               @if (selectingId() === profile.id || isUpdating(profile)) {
                 <span class="row-spinner"></span>

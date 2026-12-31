@@ -93,7 +93,8 @@ export const zhTW: TranslationSchema = {
       active: "使用中",
       options: "設定檔選項",
       clashBadge: "Clash",
-      clashConvertedTooltip: "由 Clash YAML 轉換而來"
+      clashConvertedTooltip: "由 Clash YAML 轉換而來",
+      dragToReorder: "拖動排序"
     },
     menu: {
       rename: "重新命名",

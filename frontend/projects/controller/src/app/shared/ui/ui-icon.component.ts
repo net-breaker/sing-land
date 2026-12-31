@@ -18,6 +18,7 @@ export type UiIconName =
   | "refresh"
   | "trash"
   | "more"
+  | "grip"
   | "upload"
   | "download"
   | "clear"
@@ -135,6 +136,14 @@ export type UiIconName =
           <circle cx="5" cy="10" r="1.2" fill="currentColor" stroke="none" />
           <circle cx="10" cy="10" r="1.2" fill="currentColor" stroke="none" />
           <circle cx="15" cy="10" r="1.2" fill="currentColor" stroke="none" />
+        }
+        @case ("grip") {
+          <circle cx="7.25" cy="5.25" r="1.15" fill="currentColor" stroke="none" />
+          <circle cx="12.75" cy="5.25" r="1.15" fill="currentColor" stroke="none" />
+          <circle cx="7.25" cy="10" r="1.15" fill="currentColor" stroke="none" />
+          <circle cx="12.75" cy="10" r="1.15" fill="currentColor" stroke="none" />
+          <circle cx="7.25" cy="14.75" r="1.15" fill="currentColor" stroke="none" />
+          <circle cx="12.75" cy="14.75" r="1.15" fill="currentColor" stroke="none" />
         }
         @case ("upload") {
           <path d="M10 13.25V3.75M6.25 7.25 10 3.5l3.75 3.75M3.75 12v3.25a1.5 1.5 0 0 0 1.5 1.5h9.5a1.5 1.5 0 0 0 1.5-1.5V12" />

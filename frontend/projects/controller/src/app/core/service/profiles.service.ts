@@ -344,7 +344,7 @@ export class ProfilesService implements OnDestroy {
 
   addProfile(profile: Profile): void {
     const profiles = this.getProfiles();
-    profiles.push(profile);
+    profiles.push({ ...profile, order: profiles.length });
     this.settingManager.set("profile.all", profiles);
     this.profilesBehaviorSubject.next(profiles);
   }
@@ -489,6 +489,24 @@ export class ProfilesService implements OnDestroy {
     this.profilesBehaviorSubject.next(profiles);
   }
 
+  moveProfile(profileId: string, targetIndex: number): boolean {
+    const profiles = this.getProfiles();
+    if (profiles.length <= 1) return false;
+    const fromIndex = profiles.findIndex((profile) => profile.id === profileId);
+    if (fromIndex === -1) return false;
+
+    const clampedTarget = Math.max(0, Math.min(profiles.length - 1, Math.trunc(targetIndex)));
+    if (fromIndex === clampedTarget) return false;
+
+    const [moved] = profiles.splice(fromIndex, 1);
+    profiles.splice(clampedTarget, 0, moved);
+
+    const normalized = profiles.map((item, idx) => ({ ...item, order: idx }));
+    this.settingManager.set("profile.all", normalized);
+    this.profilesBehaviorSubject.next(normalized);
+    return true;
+  }
+
   deleteProfileById(id: string): Promise<void> {
     const index = this.getProfiles().findIndex((profile) => profile.id === id);
     return this.deleteProfileByIndex(index);
@@ -506,14 +524,15 @@ export class ProfilesService implements OnDestroy {
     if (profile === undefined) return;
     await invoke<void>("delete_file", { path: profile.path });
     profiles.splice(index, 1);
-    this.settingManager.set("profile.all", profiles);
+    const normalized = profiles.map((item, idx) => ({ ...item, order: idx }));
+    this.settingManager.set("profile.all", normalized);
     const savedSelections = this.settingManager.get<Record<string, Record<string, string>>>("profile.selectedNodes");
     if (savedSelections && profile.id in savedSelections) {
       const nextSelections = { ...savedSelections };
       delete nextSelections[profile.id];
       this.settingManager.set("profile.selectedNodes", nextSelections);
     }
-    this.profilesBehaviorSubject.next(profiles);
+    this.profilesBehaviorSubject.next(normalized);
     if (this.selectedProfile === undefined) {
       this.logger.info("The selected profile has been deleted, will shutdown sing-box process");
       this.profileSelectedChangedBehaviorSubject.next(undefined);

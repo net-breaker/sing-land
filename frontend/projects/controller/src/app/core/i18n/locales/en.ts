@@ -91,7 +91,8 @@ export const en = {
       active: "Active",
       options: "Profile options",
       clashBadge: "Clash",
-      clashConvertedTooltip: "Converted from Clash YAML"
+      clashConvertedTooltip: "Converted from Clash YAML",
+      dragToReorder: "Drag to reorder"
     },
     menu: {
       rename: "Rename",

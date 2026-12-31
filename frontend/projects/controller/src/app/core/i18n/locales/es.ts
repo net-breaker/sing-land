@@ -93,7 +93,8 @@ export const es: TranslationSchema = {
       active: "Activo",
       options: "Opciones del perfil",
       clashBadge: "Clash",
-      clashConvertedTooltip: "Convertido desde Clash YAML"
+      clashConvertedTooltip: "Convertido desde Clash YAML",
+      dragToReorder: "Arrastra para reordenar"
     },
     menu: {
       rename: "Renombrar",

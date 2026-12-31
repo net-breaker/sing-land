@@ -102,22 +102,35 @@
 }
 
 .profiles-list {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 3px;
+
+  &.is-reordering {
+    user-select: none;
+    cursor: grabbing;
+
+    .profile-row:not(.is-dragging) {
+      transform: translate3d(0, var(--shift-y, 0px), 0);
+      transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1), background-color 0.15s ease;
+      pointer-events: none;
+    }
+  }
 }
 
 .profile-row {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 10px 12px;
   border-radius: var(--radius-item);
   cursor: pointer;
   user-select: none;
   outline: none;
   overflow: hidden;
+  touch-action: pan-y;
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
 
   &:hover:not(.active) {
@@ -133,6 +146,26 @@
     cursor: default;
   }
 
+  &.is-dragging {
+    z-index: 10;
+    cursor: grabbing;
+    background: var(--pane-hover);
+    box-shadow: var(--card-hover-shadow);
+    transform: translate3d(0, var(--drag-y, 0px), 0) scale(1.008);
+    transition: box-shadow 0.16s ease, background-color 0.16s ease;
+    will-change: transform;
+
+    &.active {
+      background: var(--accent-soft-hover);
+    }
+
+    .row-drag-handle {
+      opacity: 1;
+      color: var(--accent-text);
+      cursor: grabbing;
+    }
+  }
+
   &.loading::after {
     content: "";
     position: absolute;
@@ -141,6 +174,30 @@
     transform: translateX(-100%);
     animation: aether-shimmer 1.2s ease-in-out infinite;
     pointer-events: none;
+  }
+}
+
+.row-drag-handle {
+  flex: none;
+  width: 18px;
+  height: 24px;
+  margin-left: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  opacity: 0.34;
+  cursor: grab;
+  touch-action: none;
+  transition: opacity 0.14s ease, color 0.14s ease;
+
+  .profile-row:hover &,
+  .profile-row:focus-within & {
+    opacity: 0.85;
+  }
+
+  &:hover {
+    color: var(--text);
   }
 }
 

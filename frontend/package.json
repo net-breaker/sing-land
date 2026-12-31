@@ -9,6 +9,7 @@
     "build:editor": "ng build editor --base-href ./",
     "build": "npm run build:controller && npm run build:editor",
     "test": "ng test editor --watch=false",
+    "test:controller": "ng test controller --watch=false",
     "test:editor": "ng test editor"
   },
   "dependencies": {

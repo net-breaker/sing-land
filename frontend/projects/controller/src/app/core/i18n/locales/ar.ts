@@ -93,7 +93,8 @@ export const ar: TranslationSchema = {
       active: "نشط",
       options: "خيارات ملف التعريف",
       clashBadge: "Clash",
-      clashConvertedTooltip: "تم تحويله من Clash YAML"
+      clashConvertedTooltip: "تم تحويله من Clash YAML",
+      dragToReorder: "اسحب لإعادة الترتيب"
     },
     menu: {
       rename: "إعادة تسمية",

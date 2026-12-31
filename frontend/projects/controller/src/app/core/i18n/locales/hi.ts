@@ -93,7 +93,8 @@ export const hi: TranslationSchema = {
       active: "सक्रिय",
       options: "प्रोफ़ाइल विकल्प",
       clashBadge: "Clash",
-      clashConvertedTooltip: "Clash YAML से रूपांतरित"
+      clashConvertedTooltip: "Clash YAML से रूपांतरित",
+      dragToReorder: "क्रम बदलने के लिए खींचें"
     },
     menu: {
       rename: "नाम बदलें",
