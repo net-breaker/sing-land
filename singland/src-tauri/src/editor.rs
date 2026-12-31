@@ -3,7 +3,7 @@ use crate::i18n::{I18nState, Locale};
 use notify::{RecommendedWatcher, RecursiveMode};
 use notify_debouncer_mini::{new_debouncer, DebounceEventResult, Debouncer};
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::fs;
@@ -17,10 +17,18 @@ use tokio::process::Command;
 
 static TEMP_FILE_SEQ: AtomicU64 = AtomicU64::new(1);
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct EditorFocusTarget {
+    pub section: String,
+    pub tag: String,
+}
+
 #[derive(Default)]
 pub struct EditorManager {
     path_to_label: Mutex<HashMap<String, String>>,
     label_to_path: Mutex<HashMap<String, String>>,
+    pending_focus: Mutex<HashMap<String, EditorFocusTarget>>,
     watchers: Mutex<HashMap<String, Debouncer<RecommendedWatcher>>>,
     cached_schema: Mutex<Option<(String, String)>>,
 }
@@ -124,6 +132,7 @@ pub fn update_open_editors_locale(app: &AppHandle, locale: Locale) {
 #[tauri::command]
 pub async fn open_editor(
     file_path: String,
+    focus: Option<EditorFocusTarget>,
     app: AppHandle,
     manager: State<'_, EditorManager>,
     i18n: State<'_, I18nState>,
@@ -140,6 +149,9 @@ pub async fn open_editor(
             let _ = win.unminimize();
             let _ = win.show();
             let _ = win.set_focus();
+            if let Some(target) = focus {
+                let _ = win.emit("editor://focus-target", target);
+            }
             return Ok(());
         }
     }
@@ -151,8 +163,14 @@ pub async fn open_editor(
     {
         let mut p2l = manager.path_to_label.lock().map_err(|e| e.to_string())?;
         let mut l2p = manager.label_to_path.lock().map_err(|e| e.to_string())?;
+        let mut pf = manager.pending_focus.lock().map_err(|e| e.to_string())?;
         p2l.insert(file_path.clone(), label.clone());
         l2p.insert(label.clone(), file_path.clone());
+        if let Some(target) = focus {
+            pf.insert(label.clone(), target);
+        } else {
+            pf.remove(&label);
+        }
     }
 
     let url = editor_window_url()?;
@@ -172,6 +190,9 @@ pub async fn open_editor(
             if let Ok(mut l2p) = manager.label_to_path.lock() {
                 l2p.remove(&label);
             }
+            if let Ok(mut pf) = manager.pending_focus.lock() {
+                pf.remove(&label);
+            }
             return Err(e.to_string());
         }
     };
@@ -188,6 +209,9 @@ pub async fn open_editor(
                 if let Ok(mut l2p) = state.label_to_path.lock() {
                     l2p.remove(&label_for_close);
                 }
+                if let Ok(mut pf) = state.pending_focus.lock() {
+                    pf.remove(&label_for_close);
+                }
                 if let Ok(mut watchers) = state.watchers.lock() {
                     watchers.remove(&label_for_close);
                 }
@@ -196,6 +220,19 @@ pub async fn open_editor(
     });
 
     Ok(())
+}
+
+#[tauri::command]
+pub fn take_editor_focus_target(
+    window: WebviewWindow,
+    manager: State<'_, EditorManager>,
+) -> Result<Option<EditorFocusTarget>, String> {
+    let label = window.label();
+    Ok(manager
+        .pending_focus
+        .lock()
+        .map_err(|e| e.to_string())?
+        .remove(label))
 }
 
 #[tauri::command]

@@ -165,13 +165,23 @@ export const hi: TranslationSchema = {
     selected: "चयनित",
     countOne: "{{count}} नोड",
     countOther: "{{count}} नोड्स",
+    tabs: {
+      ariaLabel: "नोड्स दृश्य",
+      runtime: "नोड चयन",
+      config: "नोड कॉन्फ़िग"
+    },
     actions: {
       testAll: "सभी की जाँच करें",
       test: "जाँच करें",
       testGroup: "समूह लेटेंसी जाँचें",
       testNode: "नोड लेटेंसी जाँचें",
       refresh: "रीफ़्रेश करें",
-      retry: "पुनः प्रयास करें"
+      retry: "पुनः प्रयास करें",
+      addNode: "नोड जोड़ें",
+      openEditor: "एडिटर खोलें",
+      editConfig: "नोड कॉन्फ़िग संपादित करें",
+      locateInEditor: "एडिटर में खोजें",
+      duplicate: "डुप्लिकेट करें"
     },
     sort: {
       ariaLabel: "नोड्स क्रमबद्ध करें",
@@ -189,6 +199,89 @@ export const hi: TranslationSchema = {
     delay: {
       timeout: "समय समाप्त"
     },
+    config: {
+      applying: "सहेजा जा रहा है...",
+      saved: "सहेजा गया",
+      searchPlaceholder: "नोड टैग, प्रोटोकॉल, सर्वर या समूह खोजें...",
+      filterAriaLabel: "नोड श्रेणी फ़िल्टर करें",
+      filterAll: "सभी",
+      filterProxy: "प्रॉक्सी",
+      filterGroup: "समूह",
+      filterBuiltin: "अंतर्निहित",
+      noProfileTitle: "कोई प्रोफ़ाइल चयनित नहीं है",
+      noProfileHint: "नोड कॉन्फ़िगरेशन प्रबंधित करने के लिए पहले होम पृष्ठ पर एक प्रोफ़ाइल चुनें या आयात करें।",
+      loadErrorTitle: "नोड कॉन्फ़िगरेशन लोड करने में विफल",
+      emptyTitle: "कोई आउटबाउंड कॉन्फ़िगर नहीं है",
+      emptyHint: "सक्रिय प्रोफ़ाइल में एक प्रॉक्सी नोड या समूह जोड़ें।",
+      remoteWarning: "यह एक रिमोट सब्सक्रिप्शन प्रोफ़ाइल है। अगला सब्सक्रिप्शन अपडेट होने पर मैन्युअल बदलाव ओवरराइट हो सकते हैं।"
+    },
+    editor: {
+      addTitle: "नोड जोड़ें",
+      editTitle: "नोड संपादित करें",
+      addSubtitle: "सक्रिय प्रोफ़ाइल में आउटबाउंड नोड या समूह जोड़ें।",
+      modeAriaLabel: "संपादन मोड",
+      modeForm: "फ़ॉर्म",
+      modeJson: "रॉ JSON",
+      formatJson: "JSON फ़ॉर्मेट करें",
+      openExternal: "एडिटर में खोजें",
+      typeLabel: "प्रोटोकॉल / प्रकार",
+      tagLabel: "टैग (tag)",
+      tagPlaceholder: "उदा. Tokyo-01",
+      sectionServer: "सर्वर और क्रेडेंशियल",
+      serverLabel: "सर्वर",
+      portLabel: "पोर्ट",
+      securityLabel: "सुरक्षा",
+      methodLabel: "एन्क्रिप्शन विधि",
+      passwordLabel: "पासवर्ड",
+      usernameLabel: "उपयोगकर्ता नाम",
+      congestionLabel: "कंजेशन नियंत्रण",
+      showSecret: "पासवर्ड दिखाएँ",
+      hideSecret: "पासवर्ड छिपाएँ",
+      tlsDesc: "इस आउटबाउंड के लिए TLS एन्क्रिप्शन सक्षम करें।",
+      tlsInsecureLabel: "असुरक्षित अनुमति दें",
+      tlsInsecureDesc: "TLS सर्वर प्रमाणपत्र सत्यापन छोड़ें।",
+      sectionTransport: "ट्रांसपोर्ट",
+      transportTypeLabel: "ट्रांसपोर्ट प्रोटोकॉल",
+      transportNone: "कोई नहीं (TCP)",
+      groupMembersLabel: "समूह सदस्य",
+      selectAllProxies: "सभी प्रॉक्सी चुनें",
+      searchMembersPlaceholder: "सदस्य फ़िल्टर करें...",
+      defaultMemberLabel: "डिफ़ॉल्ट चयन",
+      defaultAuto: "पहला सदस्य (डिफ़ॉल्ट)",
+      testUrlLabel: "परीक्षण URL",
+      intervalLabel: "अंतराल",
+      toleranceLabel: "सहनशीलता (ms)",
+      sectionRouting: "रूटिंग और समूह",
+      detourLabel: "डीटूर (अपस्ट्रीम आउटबाउंड)",
+      detourNone: "कोई नहीं (डायरेक्ट)",
+      joinGroupsLabel: "समूहों में शामिल करें",
+      joinGroupsHint: "चुनें कि किन आउटबाउंड समूहों में यह नोड शामिल होना चाहिए।",
+      preserveAdvancedHint: "उन्नत फ़ील्ड (Reality, uTLS, Multiplex, Obfs आदि) स्वचालित रूप से सुरक्षित रहते हैं और रॉ JSON में संपादित किए जा सकते हैं।",
+      jsonHint: "sing-box आउटबाउंड JSON ऑब्जेक्ट को सीधे संपादित करें। सहेजने पर सक्रिय प्रोफ़ाइल अपडेट होगी और sing-box रीलोड होगा।",
+      typeGroupSelector: "मैन्युअल समूह",
+      typeGroupUrltest: "स्वचालित चयन",
+      typeBuiltinDirect: "डायरेक्ट",
+      typeBuiltinBlock: "ब्लॉक",
+      errors: {
+        tagRequired: "कृपया नोड टैग दर्ज करें।",
+        tagExists: "इस टैग वाला आउटबाउंड पहले से मौजूद है।",
+        typeRequired: "कृपया प्रोटोकॉल प्रकार चुनें।",
+        serverRequired: "कृपया सर्वर पता दर्ज करें।",
+        invalidPort: "पोर्ट 1 और 65535 के बीच एक पूर्णांक होना चाहिए।",
+        uuidRequired: "कृपया UUID दर्ज करें।",
+        passwordRequired: "कृपया पासवर्ड दर्ज करें।",
+        groupMembersRequired: "कृपया इस समूह के लिए कम से कम एक सदस्य चुनें।",
+        groupSelfRef: "कोई समूह स्वयं को सदस्य के रूप में शामिल नहीं कर सकता।",
+        jsonMustBeObject: "आउटबाउंड कॉन्फ़िगरेशन एक JSON ऑब्जेक्ट होना चाहिए।",
+        invalidJson: "अमान्य JSON: {{message}}"
+      }
+    },
+    deleteModal: {
+      title: "आउटबाउंड हटाएँ",
+      subtitle: "यह सक्रिय प्रोफ़ाइल से आउटबाउंड को हटा देगा और समूह संदर्भ साफ़ कर देगा।",
+      confirmPrefix: "क्या आप वाकई हटाना चाहते हैं ",
+      confirmSuffix: "?"
+    },
     empty: {
       stoppedTitle: "प्रॉक्सी सेवा नहीं चल रही है",
       stoppedHint: "पहले होम पृष्ठ पर एक प्रोफ़ाइल चुनें और सक्रिय करें।",
@@ -205,7 +298,8 @@ export const hi: TranslationSchema = {
     notify: {
       selectFailed: "नोड बदलने में विफल",
       delayFailed: "लेटेंसी परीक्षण विफल रहा",
-      modeSwitchFailed: "प्रॉक्सी मोड बदलने में विफल"
+      modeSwitchFailed: "प्रॉक्सी मोड बदलने में विफल",
+      deleteFailed: "आउटबाउंड हटाने में विफल"
     }
   },
   rules: {

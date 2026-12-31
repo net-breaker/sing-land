@@ -165,13 +165,23 @@ export const zhCN: TranslationSchema = {
     selected: "已选中",
     countOne: "{{count}} 个节点",
     countOther: "{{count}} 个节点",
+    tabs: {
+      ariaLabel: "节点视图切换",
+      runtime: "节点选择",
+      config: "节点配置"
+    },
     actions: {
       testAll: "全部测速",
       test: "测速",
       testGroup: "测试分组延迟",
       testNode: "测试节点延迟",
       refresh: "刷新",
-      retry: "重试"
+      retry: "重试",
+      addNode: "新增节点",
+      openEditor: "打开编辑器",
+      editConfig: "编辑节点配置",
+      locateInEditor: "在编辑器中定位",
+      duplicate: "复制节点"
     },
     sort: {
       ariaLabel: "节点排序方式",
@@ -189,6 +199,89 @@ export const zhCN: TranslationSchema = {
     delay: {
       timeout: "超时"
     },
+    config: {
+      applying: "保存中...",
+      saved: "已保存",
+      searchPlaceholder: "搜索节点名称、协议、服务器或分组...",
+      filterAriaLabel: "按节点类型筛选",
+      filterAll: "全部",
+      filterProxy: "代理节点",
+      filterGroup: "节点分组",
+      filterBuiltin: "内置出口",
+      noProfileTitle: "尚未选择配置",
+      noProfileHint: "请先在首页选择或导入一个配置文件，再管理节点配置。",
+      loadErrorTitle: "无法加载节点配置",
+      emptyTitle: "暂无出站节点",
+      emptyHint: "当前配置文件还没有定义 outbounds，点击下方按钮新增节点。",
+      remoteWarning: "当前使用的是远程订阅配置，手动修改将在下次更新订阅时被覆盖。"
+    },
+    editor: {
+      addTitle: "新增节点",
+      editTitle: "编辑节点配置",
+      addSubtitle: "向当前配置文件添加出站节点或代理分组。",
+      modeAriaLabel: "编辑模式",
+      modeForm: "表单编辑",
+      modeJson: "原始 JSON",
+      formatJson: "格式化 JSON",
+      openExternal: "在编辑器中定位",
+      typeLabel: "协议 / 类型",
+      tagLabel: "节点名称 (tag)",
+      tagPlaceholder: "例如：东京-01",
+      sectionServer: "服务器与凭据",
+      serverLabel: "服务器地址",
+      portLabel: "端口",
+      securityLabel: "加密方式",
+      methodLabel: "加密算法",
+      passwordLabel: "密码",
+      usernameLabel: "用户名",
+      congestionLabel: "拥塞控制",
+      showSecret: "显示密码",
+      hideSecret: "隐藏密码",
+      tlsDesc: "为此出站节点启用 TLS 加密连接。",
+      tlsInsecureLabel: "跳过证书验证",
+      tlsInsecureDesc: "允许自签名或不匹配的 TLS 服务器证书。",
+      sectionTransport: "传输层",
+      transportTypeLabel: "传输协议",
+      transportNone: "无 (直连 TCP)",
+      groupMembersLabel: "分组成员",
+      selectAllProxies: "全选代理节点",
+      searchMembersPlaceholder: "筛选成员节点...",
+      defaultMemberLabel: "默认选中节点",
+      defaultAuto: "首个成员（默认）",
+      testUrlLabel: "测速 URL",
+      intervalLabel: "测速间隔",
+      toleranceLabel: "容差 (ms)",
+      sectionRouting: "路由与分组",
+      detourLabel: "前置代理 (detour)",
+      detourNone: "无（直连）",
+      joinGroupsLabel: "加入节点分组",
+      joinGroupsHint: "选择要将该节点加入的分组（保存后自动同步）。",
+      preserveAdvancedHint: "Reality、uTLS、Multiplex、Obfs 等高级字段会自动保留，可切换到「原始 JSON」随时编辑。",
+      jsonHint: "直接编辑 sing-box 出站 JSON 对象；保存后将写入当前配置并触发热重载。",
+      typeGroupSelector: "手动选择分组",
+      typeGroupUrltest: "自动测速分组",
+      typeBuiltinDirect: "直连",
+      typeBuiltinBlock: "阻断",
+      errors: {
+        tagRequired: "请输入节点名称 (tag)。",
+        tagExists: "已存在同名的节点或分组。",
+        typeRequired: "请选择协议类型。",
+        serverRequired: "请输入服务器地址。",
+        invalidPort: "端口必须是 1 到 65535 之间的整数。",
+        uuidRequired: "请输入 UUID。",
+        passwordRequired: "请输入密码。",
+        groupMembersRequired: "请至少为分组选择一个成员节点。",
+        groupSelfRef: "分组不能引用自身作为成员。",
+        jsonMustBeObject: "节点配置必须是一个 JSON 对象。",
+        invalidJson: "JSON 语法错误：{{message}}"
+      }
+    },
+    deleteModal: {
+      title: "删除节点配置",
+      subtitle: "将从当前配置文件移除该出站节点，并自动清理分组中的引用。",
+      confirmPrefix: "确定要删除 ",
+      confirmSuffix: " 吗？"
+    },
     empty: {
       stoppedTitle: "代理服务未运行",
       stoppedHint: "请先在首页选择并启用一个配置。",
@@ -205,7 +298,8 @@ export const zhCN: TranslationSchema = {
     notify: {
       selectFailed: "切换节点失败",
       delayFailed: "延迟测试失败",
-      modeSwitchFailed: "切换代理模式失败"
+      modeSwitchFailed: "切换代理模式失败",
+      deleteFailed: "删除节点失败"
     }
   },
   rules: {

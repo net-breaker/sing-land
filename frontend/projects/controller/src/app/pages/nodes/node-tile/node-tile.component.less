@@ -84,6 +84,52 @@
   letter-spacing: -0.01em;
 }
 
+.node-top-actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.node-edit-btn {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--muted);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.14s, background-color 0.14s, color 0.14s;
+
+  &:hover {
+    background: var(--fill-on);
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    opacity: 1;
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+}
+
+.node-tile:hover .node-edit-btn,
+.node-tile:focus-within .node-edit-btn {
+  opacity: 1;
+}
+
+.node-tile.active .node-edit-btn {
+  color: var(--on-acc);
+
+  &:hover {
+    background: var(--on-acc-badge);
+    color: var(--on-acc);
+  }
+}
+
 .node-check {
   flex: none;
   width: 20px;

@@ -1,8 +1,11 @@
+use crate::config::AppConfig;
+use crate::profiles::{resolve_profile_path, write_file_atomic};
 use crate::singbox::{ClashApiEndpoint, SingboxManager};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use singland_service_protocol::security::generate_secure_secret;
 use std::collections::{HashMap, HashSet};
+use std::fs;
 use std::net::{SocketAddr, TcpListener};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -1110,6 +1113,536 @@ pub async fn test_group_delay(
     Ok(delays)
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileOutboundDto {
+    pub index: usize,
+    pub tag: String,
+    pub outbound_type: String,
+    pub category: String,
+    pub server: String,
+    pub server_port: Option<u16>,
+    pub detour: String,
+    pub tls_enabled: bool,
+    pub transport_type: String,
+    pub members: Vec<String>,
+    pub default_member: String,
+    pub url: String,
+    pub interval: String,
+    pub raw_json: Value,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileOutboundsResultDto {
+    pub outbounds: Vec<ProfileOutboundDto>,
+    pub endpoints: Vec<String>,
+}
+
+fn classify_outbound_category(outbound_type: &str) -> &'static str {
+    match outbound_type.trim().to_ascii_lowercase().as_str() {
+        "selector" | "urltest" | "fallback" => "group",
+        "direct" | "block" | "dns" | "reject" => "builtin",
+        _ => "proxy",
+    }
+}
+
+fn extract_profile_outbounds_from_root(root: &Value) -> ProfileOutboundsResultDto {
+    let mut outbounds = Vec::new();
+    if let Some(items) = root.get("outbounds").and_then(Value::as_array) {
+        for (index, item) in items.iter().enumerate() {
+            let Some(obj) = item.as_object() else {
+                continue;
+            };
+            let tag = obj
+                .get("tag")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("")
+                .to_string();
+            let outbound_type = obj
+                .get("type")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("")
+                .to_string();
+            let category = classify_outbound_category(&outbound_type).to_string();
+            let server = obj
+                .get("server")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("")
+                .to_string();
+            let server_port = obj
+                .get("server_port")
+                .and_then(Value::as_u64)
+                .and_then(|p| u16::try_from(p).ok());
+            let detour = obj
+                .get("detour")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("")
+                .to_string();
+            let tls_enabled = obj
+                .get("tls")
+                .and_then(|t| t.get("enabled"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let transport_type = obj
+                .get("transport")
+                .and_then(|t| t.get("type"))
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("")
+                .to_string();
+            let members = obj
+                .get("outbounds")
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(Value::as_str)
+                        .map(|s| s.to_string())
+                        .collect()
+                })
+                .unwrap_or_default();
+            let default_member = obj
+                .get("default")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("")
+                .to_string();
+            let url = obj
+                .get("url")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("")
+                .to_string();
+            let interval = obj
+                .get("interval")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("")
+                .to_string();
+
+            outbounds.push(ProfileOutboundDto {
+                index,
+                tag,
+                outbound_type,
+                category,
+                server,
+                server_port,
+                detour,
+                tls_enabled,
+                transport_type,
+                members,
+                default_member,
+                url,
+                interval,
+                raw_json: item.clone(),
+            });
+        }
+    }
+
+    let mut endpoints = Vec::new();
+    if let Some(items) = root.get("endpoints").and_then(Value::as_array) {
+        for item in items {
+            if let Some(tag) = item
+                .get("tag")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                endpoints.push(tag.to_string());
+            }
+        }
+    }
+
+    ProfileOutboundsResultDto {
+        outbounds,
+        endpoints,
+    }
+}
+
+fn validate_outbound_value(outbound: &Value) -> Result<(String, String), String> {
+    let obj = outbound
+        .as_object()
+        .ok_or_else(|| "Outbound configuration must be a JSON object".to_string())?;
+    let tag = obj
+        .get("tag")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| "Outbound 'tag' is required".to_string())?
+        .to_string();
+    let outbound_type = obj
+        .get("type")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| "Outbound 'type' is required".to_string())?
+        .to_string();
+
+    if let Some(port_val) = obj.get("server_port") {
+        let valid_port = port_val
+            .as_u64()
+            .map(|p| (1..=65535).contains(&p))
+            .unwrap_or(false);
+        if !valid_port {
+            return Err("Outbound 'server_port' must be an integer between 1 and 65535".to_string());
+        }
+    }
+
+    if is_group_proxy_type(&outbound_type) {
+        let members = obj
+            .get("outbounds")
+            .and_then(Value::as_array)
+            .ok_or_else(|| format!("Group outbound '{tag}' must define an 'outbounds' array"))?;
+        if members.is_empty() {
+            return Err(format!(
+                "Group outbound '{tag}' must contain at least one member"
+            ));
+        }
+        for member in members {
+            let Some(m) = member.as_str().map(str::trim).filter(|s| !s.is_empty()) else {
+                return Err(format!(
+                    "Group outbound '{tag}' contains an invalid member entry"
+                ));
+            };
+            if m == tag {
+                return Err(format!("Group outbound '{tag}' cannot reference itself"));
+            }
+        }
+    }
+
+    Ok((tag, outbound_type))
+}
+
+fn rename_outbound_references(root: &mut Value, old_tag: &str, new_tag: &str) {
+    if old_tag == new_tag {
+        return;
+    }
+
+    if let Some(outbounds) = root.get_mut("outbounds").and_then(Value::as_array_mut) {
+        for item in outbounds {
+            let Some(obj) = item.as_object_mut() else {
+                continue;
+            };
+            if let Some(members) = obj.get_mut("outbounds").and_then(Value::as_array_mut) {
+                for m in members {
+                    if m.as_str() == Some(old_tag) {
+                        *m = Value::String(new_tag.to_string());
+                    }
+                }
+            }
+            if obj.get("default").and_then(Value::as_str) == Some(old_tag) {
+                obj.insert("default".to_string(), Value::String(new_tag.to_string()));
+            }
+            if obj.get("detour").and_then(Value::as_str) == Some(old_tag) {
+                obj.insert("detour".to_string(), Value::String(new_tag.to_string()));
+            }
+        }
+    }
+
+    if let Some(route) = root.get_mut("route").and_then(Value::as_object_mut) {
+        if route.get("final").and_then(Value::as_str) == Some(old_tag) {
+            route.insert("final".to_string(), Value::String(new_tag.to_string()));
+        }
+        if route.get("default_domain_resolver").and_then(Value::as_str) == Some(old_tag) {
+            route.insert(
+                "default_domain_resolver".to_string(),
+                Value::String(new_tag.to_string()),
+            );
+        }
+        if let Some(rules) = route.get_mut("rules").and_then(Value::as_array_mut) {
+            for rule in rules {
+                if let Some(obj) = rule.as_object_mut() {
+                    if obj.get("outbound").and_then(Value::as_str) == Some(old_tag) {
+                        obj.insert("outbound".to_string(), Value::String(new_tag.to_string()));
+                    }
+                }
+            }
+        }
+        if let Some(rule_sets) = route.get_mut("rule_set").and_then(Value::as_array_mut) {
+            for rs in rule_sets {
+                if let Some(obj) = rs.as_object_mut() {
+                    if obj.get("download_detour").and_then(Value::as_str) == Some(old_tag) {
+                        obj.insert(
+                            "download_detour".to_string(),
+                            Value::String(new_tag.to_string()),
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    if let Some(dns) = root.get_mut("dns").and_then(Value::as_object_mut) {
+        if let Some(servers) = dns.get_mut("servers").and_then(Value::as_array_mut) {
+            for server in servers {
+                if let Some(obj) = server.as_object_mut() {
+                    if obj.get("detour").and_then(Value::as_str) == Some(old_tag) {
+                        obj.insert("detour".to_string(), Value::String(new_tag.to_string()));
+                    }
+                }
+            }
+        }
+    }
+
+    if let Some(endpoints) = root.get_mut("endpoints").and_then(Value::as_array_mut) {
+        for ep in endpoints {
+            if let Some(obj) = ep.as_object_mut() {
+                if obj.get("detour").and_then(Value::as_str) == Some(old_tag) {
+                    obj.insert("detour".to_string(), Value::String(new_tag.to_string()));
+                }
+            }
+        }
+    }
+}
+
+fn sync_outbound_group_memberships(
+    outbounds: &mut [Value],
+    target_tag: &str,
+    join_groups: &[String],
+) -> Result<(), String> {
+    let desired: HashSet<&str> = join_groups
+        .iter()
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty() && *s != target_tag)
+        .collect();
+
+    for item in outbounds.iter_mut() {
+        let Some(obj) = item.as_object_mut() else {
+            continue;
+        };
+        let group_type = obj.get("type").and_then(Value::as_str).unwrap_or("");
+        if !is_group_proxy_type(group_type) {
+            continue;
+        }
+        let group_tag = obj
+            .get("tag")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("")
+            .to_string();
+        if group_tag.is_empty() || group_tag == target_tag {
+            continue;
+        }
+
+        let should_include = desired.contains(group_tag.as_str());
+        let Some(members) = obj.get_mut("outbounds").and_then(Value::as_array_mut) else {
+            continue;
+        };
+        let currently_in = members.iter().any(|m| m.as_str() == Some(target_tag));
+
+        if should_include && !currently_in {
+            members.push(Value::String(target_tag.to_string()));
+        } else if !should_include && currently_in {
+            if members.len() <= 1 {
+                return Err(format!(
+                    "Cannot remove '{target_tag}' from group '{group_tag}' because it is the only member"
+                ));
+            }
+            members.retain(|m| m.as_str() != Some(target_tag));
+            if obj.get("default").and_then(Value::as_str) == Some(target_tag) {
+                obj.remove("default");
+            }
+        }
+    }
+
+    Ok(())
+}
+
+pub(crate) fn upsert_outbound_in_config_json(
+    config_json: &str,
+    original_tag: Option<&str>,
+    outbound: Value,
+    join_groups: Option<&[String]>,
+) -> Result<(String, ProfileOutboundsResultDto), String> {
+    let (new_tag, new_type) = validate_outbound_value(&outbound)?;
+
+    let mut root: Value = serde_json::from_str(config_json)
+        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
+    let root_obj = root
+        .as_object_mut()
+        .ok_or_else(|| "sing-box configuration root must be a JSON object".to_string())?;
+
+    let outbounds_val = root_obj
+        .entry("outbounds".to_string())
+        .or_insert_with(|| Value::Array(Vec::new()));
+    if !outbounds_val.is_array() {
+        return Err("Profile 'outbounds' field is not an array".to_string());
+    }
+    let outbounds = outbounds_val.as_array_mut().expect("outbounds is array");
+
+    let trimmed_original = original_tag.map(str::trim).filter(|s| !s.is_empty());
+
+    let duplicate_exists = outbounds.iter().any(|item| {
+        let Some(existing_tag) = item.get("tag").and_then(Value::as_str).map(str::trim) else {
+            return false;
+        };
+        if existing_tag != new_tag {
+            return false;
+        }
+        trimmed_original != Some(existing_tag)
+    });
+    if duplicate_exists {
+        return Err(format!("An outbound with tag '{new_tag}' already exists"));
+    }
+
+    if let Some(old_tag) = trimmed_original {
+        let pos = outbounds
+            .iter()
+            .position(|item| item.get("tag").and_then(Value::as_str).map(str::trim) == Some(old_tag))
+            .ok_or_else(|| format!("Outbound '{old_tag}' not found in profile"))?;
+        outbounds[pos] = outbound;
+        if old_tag != new_tag {
+            rename_outbound_references(&mut root, old_tag, &new_tag);
+        }
+    } else {
+        // Insert new proxy nodes before trailing built-in outbounds (direct/block/dns) when present.
+        let insert_idx = if classify_outbound_category(&new_type) == "proxy" {
+            outbounds
+                .iter()
+                .position(|item| {
+                    let kind = item.get("type").and_then(Value::as_str).unwrap_or("");
+                    classify_outbound_category(kind) == "builtin"
+                })
+                .unwrap_or(outbounds.len())
+        } else {
+            outbounds.len()
+        };
+        outbounds.insert(insert_idx, outbound);
+    }
+
+    if let Some(groups) = join_groups {
+        if !is_group_proxy_type(&new_type) {
+            if let Some(outbounds_mut) = root.get_mut("outbounds").and_then(Value::as_array_mut) {
+                sync_outbound_group_memberships(outbounds_mut, &new_tag, groups)?;
+            }
+        }
+    }
+
+    let summary = extract_profile_outbounds_from_root(&root);
+    let formatted = serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?;
+    Ok((formatted, summary))
+}
+
+pub(crate) fn delete_outbound_in_config_json(
+    config_json: &str,
+    tag: &str,
+) -> Result<(String, ProfileOutboundsResultDto), String> {
+    let target_tag = tag.trim();
+    if target_tag.is_empty() {
+        return Err("Outbound tag is required".to_string());
+    }
+
+    let mut root: Value = serde_json::from_str(config_json)
+        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
+
+    // Guard against deleting an outbound that is the sole remaining member of any group.
+    if let Some(outbounds) = root.get("outbounds").and_then(Value::as_array) {
+        for item in outbounds {
+            let Some(obj) = item.as_object() else {
+                continue;
+            };
+            let group_type = obj.get("type").and_then(Value::as_str).unwrap_or("");
+            if !is_group_proxy_type(group_type) {
+                continue;
+            }
+            let group_tag = obj.get("tag").and_then(Value::as_str).unwrap_or("");
+            if group_tag == target_tag {
+                continue;
+            }
+            if let Some(members) = obj.get("outbounds").and_then(Value::as_array) {
+                let remaining = members
+                    .iter()
+                    .filter(|m| m.as_str() != Some(target_tag))
+                    .count();
+                if members.iter().any(|m| m.as_str() == Some(target_tag)) && remaining == 0 {
+                    return Err(format!(
+                        "Cannot delete '{target_tag}': it is the only member of group '{group_tag}'"
+                    ));
+                }
+            }
+        }
+    }
+
+    let outbounds = root
+        .get_mut("outbounds")
+        .and_then(Value::as_array_mut)
+        .ok_or_else(|| "Profile does not contain an 'outbounds' array".to_string())?;
+
+    let pos = outbounds
+        .iter()
+        .position(|item| item.get("tag").and_then(Value::as_str).map(str::trim) == Some(target_tag))
+        .ok_or_else(|| format!("Outbound '{target_tag}' not found in profile"))?;
+    outbounds.remove(pos);
+
+    for item in outbounds.iter_mut() {
+        let Some(obj) = item.as_object_mut() else {
+            continue;
+        };
+        if let Some(members) = obj.get_mut("outbounds").and_then(Value::as_array_mut) {
+            members.retain(|m| m.as_str() != Some(target_tag));
+        }
+        if obj.get("default").and_then(Value::as_str) == Some(target_tag) {
+            obj.remove("default");
+        }
+        if obj.get("detour").and_then(Value::as_str) == Some(target_tag) {
+            obj.remove("detour");
+        }
+    }
+
+    let summary = extract_profile_outbounds_from_root(&root);
+    let formatted = serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?;
+    Ok((formatted, summary))
+}
+
+#[tauri::command]
+pub fn get_profile_outbounds(
+    profile_path: String,
+    config: State<'_, AppConfig>,
+) -> Result<ProfileOutboundsResultDto, String> {
+    let resolved = resolve_profile_path(&profile_path, &config.profiles_directory, false)?;
+    let content = fs::read_to_string(&resolved).map_err(|e| e.to_string())?;
+    let root: Value = serde_json::from_str(&content)
+        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
+    Ok(extract_profile_outbounds_from_root(&root))
+}
+
+#[tauri::command]
+pub fn upsert_profile_outbound(
+    profile_path: String,
+    original_tag: Option<String>,
+    outbound: Value,
+    join_groups: Option<Vec<String>>,
+    config: State<'_, AppConfig>,
+) -> Result<ProfileOutboundsResultDto, String> {
+    let resolved = resolve_profile_path(&profile_path, &config.profiles_directory, false)?;
+    let content = fs::read_to_string(&resolved).map_err(|e| e.to_string())?;
+    let (updated_json, result) = upsert_outbound_in_config_json(
+        &content,
+        original_tag.as_deref(),
+        outbound,
+        join_groups.as_deref(),
+    )?;
+    write_file_atomic(&resolved, &updated_json)?;
+    Ok(result)
+}
+
+#[tauri::command]
+pub fn delete_profile_outbound(
+    profile_path: String,
+    tag: String,
+    config: State<'_, AppConfig>,
+) -> Result<ProfileOutboundsResultDto, String> {
+    let resolved = resolve_profile_path(&profile_path, &config.profiles_directory, false)?;
+    let content = fs::read_to_string(&resolved).map_err(|e| e.to_string())?;
+    let (updated_json, result) = delete_outbound_in_config_json(&content, &tag)?;
+    write_file_atomic(&resolved, &updated_json)?;
+    Ok(result)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1436,5 +1969,74 @@ mod tests {
             SingleDelayOutcome::Measured(Some(ms)) => assert!((1..3_000).contains(&ms)),
             _ => panic!("expected successful SOCKS5 HTTP probe measurement"),
         }
+    }
+
+    #[test]
+    fn upserts_renames_syncs_groups_and_deletes_profile_outbounds() {
+        let raw = r#"{
+            "outbounds": [
+                { "type": "selector", "tag": "Proxy", "outbounds": ["Node-1", "direct"], "default": "Node-1" },
+                { "type": "vless", "tag": "Node-1", "server": "1.1.1.1", "server_port": 443, "uuid": "abc", "tls": { "enabled": true } },
+                { "type": "direct", "tag": "direct" }
+            ],
+            "route": {
+                "final": "Node-1",
+                "rules": [{ "outbound": "Node-1", "domain": ["example.com"] }]
+            }
+        }"#;
+
+        // 1. Add a new node and attach it to "Proxy"
+        let new_node = json!({
+            "type": "hysteria2",
+            "tag": "Node-2",
+            "server": "2.2.2.2",
+            "server_port": 8443,
+            "password": "pw",
+            "tls": { "enabled": true }
+        });
+        let (after_add, res_add) = upsert_outbound_in_config_json(
+            raw,
+            None,
+            new_node,
+            Some(&["Proxy".to_string()]),
+        )
+        .unwrap();
+        assert_eq!(res_add.outbounds.len(), 4);
+        let proxy_group = res_add.outbounds.iter().find(|o| o.tag == "Proxy").unwrap();
+        assert!(proxy_group.members.contains(&"Node-2".to_string()));
+        // Inserted before built-in "direct"
+        assert_eq!(res_add.outbounds[2].tag, "Node-2");
+        assert_eq!(res_add.outbounds[3].tag, "direct");
+
+        // 2. Rename Node-1 -> Node-1-Renamed and verify reference propagation
+        let renamed_node = json!({
+            "type": "vless",
+            "tag": "Node-1-Renamed",
+            "server": "1.1.1.2",
+            "server_port": 443,
+            "uuid": "abc",
+            "tls": { "enabled": true }
+        });
+        let (after_rename, res_rename) = upsert_outbound_in_config_json(
+            &after_add,
+            Some("Node-1"),
+            renamed_node,
+            None,
+        )
+        .unwrap();
+        let parsed_rename: Value = serde_json::from_str(&after_rename).unwrap();
+        assert_eq!(parsed_rename["route"]["final"], "Node-1-Renamed");
+        assert_eq!(parsed_rename["route"]["rules"][0]["outbound"], "Node-1-Renamed");
+        let proxy_after_rename = res_rename.outbounds.iter().find(|o| o.tag == "Proxy").unwrap();
+        assert_eq!(proxy_after_rename.default_member, "Node-1-Renamed");
+        assert!(proxy_after_rename.members.contains(&"Node-1-Renamed".to_string()));
+        assert!(!proxy_after_rename.members.contains(&"Node-1".to_string()));
+
+        // 3. Delete Node-2 and verify cleanup from Proxy group
+        let (_after_delete, res_delete) =
+            delete_outbound_in_config_json(&after_rename, "Node-2").unwrap();
+        assert_eq!(res_delete.outbounds.len(), 3);
+        let proxy_after_delete = res_delete.outbounds.iter().find(|o| o.tag == "Proxy").unwrap();
+        assert!(!proxy_after_delete.members.contains(&"Node-2".to_string()));
     }
 }

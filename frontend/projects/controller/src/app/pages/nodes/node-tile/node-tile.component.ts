@@ -17,9 +17,11 @@ export class NodeTileComponent {
   readonly selectable = input(false);
   readonly switching = input(false);
   readonly testing = input(false);
+  readonly editable = input(false);
 
   readonly selectNode = output<void>();
   readonly testDelay = output<void>();
+  readonly editConfig = output<void>();
 
   readonly delayTone = computed<"good" | "warn" | "bad" | "untested">(() => {
     const delay = this.node().delay;
@@ -38,5 +40,10 @@ export class NodeTileComponent {
   onTestDelay(event: MouseEvent): void {
     event.stopPropagation();
     this.testDelay.emit();
+  }
+
+  onEditConfig(event: MouseEvent): void {
+    event.stopPropagation();
+    this.editConfig.emit();
   }
 }

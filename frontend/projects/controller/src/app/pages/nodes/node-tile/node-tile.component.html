@@ -12,11 +12,24 @@
 >
   <div class="node-top">
     <span class="node-name" [appTooltip]="node().name" [appTooltipWhenTruncated]="true">{{ node().name }}</span>
-    @if (active()) {
-      <span class="node-check" [attr.aria-label]="'nodes.selected' | t">
-        <app-icon name="check" [size]="12" />
-      </span>
-    }
+    <div class="node-top-actions">
+      @if (editable()) {
+        <button
+          type="button"
+          class="node-edit-btn"
+          [appTooltip]="'nodes.actions.editConfig' | t"
+          [attr.aria-label]="'nodes.actions.editConfig' | t"
+          (click)="onEditConfig($event)"
+        >
+          <app-icon name="edit" [size]="12" />
+        </button>
+      }
+      @if (active()) {
+        <span class="node-check" [attr.aria-label]="'nodes.selected' | t">
+          <app-icon name="check" [size]="12" />
+        </span>
+      }
+    </div>
   </div>
 
   <div class="node-meta">

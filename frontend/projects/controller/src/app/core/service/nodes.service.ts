@@ -50,6 +50,30 @@ export interface ProxyGroup {
 
 export type NodesConnectionState = "stopped" | "connecting" | "ready" | "error";
 
+export type OutboundCategory = "proxy" | "group" | "builtin";
+
+export interface ProfileOutboundDto {
+  index: number;
+  tag: string;
+  outboundType: string;
+  category: OutboundCategory;
+  server: string;
+  serverPort?: number | null;
+  detour: string;
+  tlsEnabled: boolean;
+  transportType: string;
+  members: string[];
+  defaultMember: string;
+  url: string;
+  interval: string;
+  rawJson: Record<string, unknown>;
+}
+
+export interface ProfileOutboundsResultDto {
+  outbounds: ProfileOutboundDto[];
+  endpoints: string[];
+}
+
 type SavedNodeSelections = Record<string, Record<string, string>>;
 
 interface NodeDelayResultEvent {
@@ -222,11 +246,31 @@ export class NodesService implements OnDestroy {
   readonly testingNodes = signal<ReadonlySet<string>>(new Set());
   readonly testingAll = signal(false);
 
+  // Active profile outbound configuration state (available even when sing-box is stopped)
+  readonly selectedProfile = signal<Profile | undefined>(undefined);
+  readonly profileOutbounds = signal<ProfileOutboundDto[]>([]);
+  readonly profileEndpoints = signal<string[]>([]);
+  readonly profileOutboundsLoading = signal(false);
+  readonly profileOutboundsError = signal<string | null>(null);
+  readonly savingOutbound = signal(false);
+  readonly savedOutboundFeedback = signal(false);
+  readonly profileOutboundsByTag = computed<ReadonlyMap<string, ProfileOutboundDto>>(() => {
+    const map = new Map<string, ProfileOutboundDto>();
+    for (const item of this.profileOutbounds()) {
+      if (item.tag) {
+        map.set(item.tag, item);
+      }
+    }
+    return map;
+  });
+
   private cacheFileEnabled = false;
   private effectiveStatus: "running" | "connecting" | "stopped" = "stopped";
   private activeProfile: Profile | undefined;
   private pendingAutoDelayTest = false;
   private loadGeneration = 0;
+  private profileLoadSeq = 0;
+  private savedFeedbackTimer?: ReturnType<typeof setTimeout>;
   private batchTestSeq = 0;
   private readonly activeBatchTests = new Map<string, { generation: number; pending: Set<string> }>();
   private readonly nodeTestRefCounts = new Map<string, number>();
@@ -236,9 +280,22 @@ export class NodesService implements OnDestroy {
 
     this.profilesService.profileSelectedChanged$.subscribe((profile) => {
       this.activeProfile = profile;
+      this.selectedProfile.set(profile);
       this.pendingAutoDelayTest = Boolean(profile);
       if (!profile) {
         this.resetState("stopped");
+        this.profileOutbounds.set([]);
+        this.profileEndpoints.set([]);
+        this.profileOutboundsError.set(null);
+      } else {
+        void this.loadProfileOutbounds(profile.path);
+      }
+    });
+
+    this.profilesService.profileHotReloaded$.subscribe((profile) => {
+      if (this.activeProfile && profile.id === this.activeProfile.id) {
+        this.selectedProfile.set(profile);
+        void this.loadProfileOutbounds(profile.path);
       }
     });
 
@@ -285,6 +342,128 @@ export class NodesService implements OnDestroy {
     this.destroyed = true;
     this.unlistenDelayResult?.();
     this.unlistenDelayResult = undefined;
+    if (this.savedFeedbackTimer) {
+      clearTimeout(this.savedFeedbackTimer);
+      this.savedFeedbackTimer = undefined;
+    }
+  }
+
+  async loadProfileOutbounds(profilePath?: string): Promise<void> {
+    const targetPath = profilePath ?? this.selectedProfile()?.path ?? this.profilesService.selectedProfile?.path;
+    if (!targetPath) {
+      this.profileOutbounds.set([]);
+      this.profileEndpoints.set([]);
+      this.profileOutboundsError.set(null);
+      this.profileOutboundsLoading.set(false);
+      return;
+    }
+
+    const seq = ++this.profileLoadSeq;
+    this.profileOutboundsLoading.set(true);
+    this.profileOutboundsError.set(null);
+
+    try {
+      const res = await invoke<ProfileOutboundsResultDto>("get_profile_outbounds", {
+        profilePath: targetPath
+      });
+      if (seq !== this.profileLoadSeq) return;
+      this.profileOutbounds.set(res.outbounds ?? []);
+      this.profileEndpoints.set(res.endpoints ?? []);
+      this.profileOutboundsError.set(null);
+    } catch (err: any) {
+      if (seq !== this.profileLoadSeq) return;
+      const message = err?.message ?? String(err);
+      this.profileOutboundsError.set(message);
+      this.logger.warn("Failed to load profile outbounds:", message);
+    } finally {
+      if (seq === this.profileLoadSeq) {
+        this.profileOutboundsLoading.set(false);
+      }
+    }
+  }
+
+  async saveProfileOutbound(
+    originalTag: string | null,
+    outbound: Record<string, unknown>,
+    joinGroups?: string[]
+  ): Promise<{ ok: boolean; error?: string }> {
+    const profile = this.selectedProfile() ?? this.profilesService.selectedProfile;
+    if (!profile) {
+      return { ok: false, error: this.i18n.t("nodes.config.noProfileTitle") };
+    }
+
+    this.savingOutbound.set(true);
+    try {
+      const res = await invoke<ProfileOutboundsResultDto>("upsert_profile_outbound", {
+        profilePath: profile.path,
+        originalTag,
+        outbound,
+        joinGroups: joinGroups ?? null
+      });
+      this.profileOutbounds.set(res.outbounds ?? []);
+      this.profileEndpoints.set(res.endpoints ?? []);
+      this.profileOutboundsError.set(null);
+      this.flashSavedFeedback();
+      return { ok: true };
+    } catch (err: any) {
+      const message = err?.message ?? String(err);
+      this.logger.error("Failed to save profile outbound:", message);
+      return { ok: false, error: message };
+    } finally {
+      this.savingOutbound.set(false);
+    }
+  }
+
+  async deleteProfileOutbound(tag: string): Promise<{ ok: boolean; error?: string }> {
+    const profile = this.selectedProfile() ?? this.profilesService.selectedProfile;
+    if (!profile) {
+      return { ok: false, error: this.i18n.t("nodes.config.noProfileTitle") };
+    }
+
+    this.savingOutbound.set(true);
+    try {
+      const res = await invoke<ProfileOutboundsResultDto>("delete_profile_outbound", {
+        profilePath: profile.path,
+        tag
+      });
+      this.profileOutbounds.set(res.outbounds ?? []);
+      this.profileEndpoints.set(res.endpoints ?? []);
+      this.profileOutboundsError.set(null);
+      this.flashSavedFeedback();
+      return { ok: true };
+    } catch (err: any) {
+      const message = err?.message ?? String(err);
+      this.logger.error("Failed to delete profile outbound:", tag, message);
+      await this.notificationProvider.notification(this.i18n.t("nodes.notify.deleteFailed"), message);
+      return { ok: false, error: message };
+    } finally {
+      this.savingOutbound.set(false);
+    }
+  }
+
+  async openProfileInEditor(focusTag?: string): Promise<void> {
+    const profile = this.selectedProfile() ?? this.profilesService.selectedProfile;
+    if (!profile) return;
+    try {
+      await invoke<void>("open_editor", {
+        filePath: profile.path,
+        focus: focusTag ? { section: "outbounds", tag: focusTag } : null
+      });
+    } catch (err: any) {
+      const msg = err?.message ?? String(err);
+      await this.notificationProvider.notification(this.i18n.t("profiles.notify.openEditorFailed"), msg);
+    }
+  }
+
+  private flashSavedFeedback(): void {
+    this.savedOutboundFeedback.set(true);
+    if (this.savedFeedbackTimer) {
+      clearTimeout(this.savedFeedbackTimer);
+    }
+    this.savedFeedbackTimer = setTimeout(() => {
+      this.savedFeedbackTimer = undefined;
+      this.savedOutboundFeedback.set(false);
+    }, 2200);
   }
 
   private initDelayResultListener(): void {

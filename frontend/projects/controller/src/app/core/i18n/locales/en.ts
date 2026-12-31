@@ -163,13 +163,23 @@ export const en = {
     selected: "Selected",
     countOne: "{{count}} node",
     countOther: "{{count}} nodes",
+    tabs: {
+      ariaLabel: "Nodes view",
+      runtime: "Node Selection",
+      config: "Node Config"
+    },
     actions: {
       testAll: "Test all",
       test: "Test",
       testGroup: "Test group latency",
       testNode: "Test node latency",
       refresh: "Refresh",
-      retry: "Retry"
+      retry: "Retry",
+      addNode: "Add Node",
+      openEditor: "Open Editor",
+      editConfig: "Edit node config",
+      locateInEditor: "Locate in editor",
+      duplicate: "Duplicate"
     },
     sort: {
       ariaLabel: "Sort nodes",
@@ -187,6 +197,89 @@ export const en = {
     delay: {
       timeout: "Timeout"
     },
+    config: {
+      applying: "Saving...",
+      saved: "Saved",
+      searchPlaceholder: "Search node tag, protocol, server, or group...",
+      filterAriaLabel: "Filter node category",
+      filterAll: "All",
+      filterProxy: "Proxies",
+      filterGroup: "Groups",
+      filterBuiltin: "Built-in",
+      noProfileTitle: "No profile selected",
+      noProfileHint: "Select or import a profile on the Home page to manage node configurations.",
+      loadErrorTitle: "Failed to load node configurations",
+      emptyTitle: "No outbounds configured",
+      emptyHint: "Add a proxy node or outbound group to the active profile.",
+      remoteWarning: "This is a remote subscription profile. Manual edits may be overwritten on the next subscription update."
+    },
+    editor: {
+      addTitle: "Add Node",
+      editTitle: "Edit Node",
+      addSubtitle: "Add an outbound node or group to the active profile.",
+      modeAriaLabel: "Edit mode",
+      modeForm: "Form",
+      modeJson: "Raw JSON",
+      formatJson: "Format JSON",
+      openExternal: "Locate in Editor",
+      typeLabel: "Protocol / Type",
+      tagLabel: "Tag",
+      tagPlaceholder: "e.g. Tokyo-01",
+      sectionServer: "Server & Credentials",
+      serverLabel: "Server",
+      portLabel: "Port",
+      securityLabel: "Security",
+      methodLabel: "Cipher Method",
+      passwordLabel: "Password",
+      usernameLabel: "Username",
+      congestionLabel: "Congestion Control",
+      showSecret: "Show password",
+      hideSecret: "Hide password",
+      tlsDesc: "Enable TLS encryption for this outbound.",
+      tlsInsecureLabel: "Allow insecure",
+      tlsInsecureDesc: "Skip TLS server certificate verification.",
+      sectionTransport: "Transport",
+      transportTypeLabel: "Transport Protocol",
+      transportNone: "None (TCP)",
+      groupMembersLabel: "Group Members",
+      selectAllProxies: "Select all proxies",
+      searchMembersPlaceholder: "Filter members...",
+      defaultMemberLabel: "Default Selection",
+      defaultAuto: "First member (default)",
+      testUrlLabel: "Test URL",
+      intervalLabel: "Test Interval",
+      toleranceLabel: "Tolerance (ms)",
+      sectionRouting: "Routing & Groups",
+      detourLabel: "Detour (Upstream Outbound)",
+      detourNone: "None (Direct)",
+      joinGroupsLabel: "Include in Groups",
+      joinGroupsHint: "Select which outbound groups should include this node.",
+      preserveAdvancedHint: "Advanced fields (Reality, uTLS, Multiplex, Obfs, etc.) are preserved automatically and can be edited under Raw JSON.",
+      jsonHint: "Edit the raw sing-box outbound JSON object directly. Saving updates the active profile and reloads sing-box.",
+      typeGroupSelector: "Manual Group",
+      typeGroupUrltest: "Auto Select",
+      typeBuiltinDirect: "Direct",
+      typeBuiltinBlock: "Block",
+      errors: {
+        tagRequired: "Please enter a node tag.",
+        tagExists: "An outbound with this tag already exists.",
+        typeRequired: "Please select a protocol type.",
+        serverRequired: "Please enter a server address.",
+        invalidPort: "Port must be an integer between 1 and 65535.",
+        uuidRequired: "Please enter a UUID.",
+        passwordRequired: "Please enter a password.",
+        groupMembersRequired: "Please select at least one member for this group.",
+        groupSelfRef: "A group cannot include itself as a member.",
+        jsonMustBeObject: "Outbound configuration must be a JSON object.",
+        invalidJson: "Invalid JSON: {{message}}"
+      }
+    },
+    deleteModal: {
+      title: "Delete Outbound",
+      subtitle: "This removes the outbound from the active profile and cleans up group references.",
+      confirmPrefix: "Are you sure you want to delete ",
+      confirmSuffix: "?"
+    },
     empty: {
       stoppedTitle: "Proxy service is not running",
       stoppedHint: "Select and activate a profile on the Home page first.",
@@ -203,7 +296,8 @@ export const en = {
     notify: {
       selectFailed: "Switch node failed",
       delayFailed: "Latency test failed",
-      modeSwitchFailed: "Switch proxy mode failed"
+      modeSwitchFailed: "Switch proxy mode failed",
+      deleteFailed: "Delete outbound failed"
     }
   },
   rules: {

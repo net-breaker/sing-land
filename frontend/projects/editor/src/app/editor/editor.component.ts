@@ -43,6 +43,11 @@ interface EditorValidationResultDto {
   durationMs: number;
 }
 
+interface EditorFocusTarget {
+  section: string;
+  tag: string;
+}
+
 export type ProblemSource = "sing-box" | "syntax" | "migration" | "ref" | "schema";
 export type ProblemFilter = "all" | "error" | "warning";
 
@@ -202,6 +207,16 @@ export class EditorComponent implements OnInit, OnDestroy {
     this.runLocalAnalysis();
     void this.runSingboxCheck(false);
 
+    // Apply initial focus target if the editor was opened for a specific node/outbound.
+    try {
+      const pendingFocus = await invoke<EditorFocusTarget | null>("take_editor_focus_target");
+      if (pendingFocus) {
+        this.focusTarget(pendingFocus);
+      }
+    } catch {
+      // Ignore outside Tauri runtime or when unsupported
+    }
+
     // Editor content changed
     const changeDisp = this.editorInstance!.onDidChangeModelContent(() => {
       this.fileContentChanged.set(true);
@@ -229,6 +244,11 @@ export class EditorComponent implements OnInit, OnDestroy {
         void this.reloadFileFromDisk(false, false);
       }
     });
+    const unlistenFocusTarget = await listen<EditorFocusTarget>("editor://focus-target", (event) => {
+      if (event.payload) {
+        this.focusTarget(event.payload);
+      }
+    });
 
     // Intercept window close when there are unsaved changes
     const currentWindow = getCurrentWindow();
@@ -252,7 +272,7 @@ export class EditorComponent implements OnInit, OnDestroy {
       }
     });
 
-    this.unlistenFns.push(unlistenFileChanged, unlistenClose);
+    this.unlistenFns.push(unlistenFileChanged, unlistenFocusTarget, unlistenClose);
   }
 
   @HostListener("window:keydown", ["$event"])
@@ -403,6 +423,33 @@ export class EditorComponent implements OnInit, OnDestroy {
     this.editorInstance.setPosition(pos);
     this.editorInstance.revealPositionInCenter(pos);
     this.editorInstance.focus();
+  }
+
+  focusTarget(target: EditorFocusTarget): void {
+    const editor = this.editorInstance;
+    const model = editor?.getModel();
+    if (!editor || !model) return;
+    const tag = String(target.tag ?? "").trim();
+    if (!tag) return;
+
+    const ast = this.astService.parse(model.getValue());
+    const index = this.astService.extractTagIndex(ast, model);
+    const section = (target.section ?? "").trim();
+
+    let declared =
+      index.byKind.outbound.find(
+        (item) => item.tag === tag && (!section || item.section === section)
+      ) ??
+      index.byKindMap.outbound.get(tag) ??
+      index.byKindMap.endpoint.get(tag);
+
+    if (!declared) {
+      return;
+    }
+
+    editor.setSelection(declared.range);
+    editor.revealRangeInCenter(declared.range);
+    editor.focus();
   }
 
   insertSnippet(snippet: SingboxSnippet): void {

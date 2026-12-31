@@ -165,13 +165,23 @@ export const es: TranslationSchema = {
     selected: "Seleccionado",
     countOne: "{{count}} nodo",
     countOther: "{{count}} nodos",
+    tabs: {
+      ariaLabel: "Vista de nodos",
+      runtime: "Selección de nodos",
+      config: "Configuración"
+    },
     actions: {
       testAll: "Probar todos",
       test: "Probar",
       testGroup: "Probar latencia del grupo",
       testNode: "Probar latencia del nodo",
       refresh: "Actualizar",
-      retry: "Reintentar"
+      retry: "Reintentar",
+      addNode: "Añadir nodo",
+      openEditor: "Abrir editor",
+      editConfig: "Editar configuración del nodo",
+      locateInEditor: "Ubicar en el editor",
+      duplicate: "Duplicar"
     },
     sort: {
       ariaLabel: "Ordenar nodos",
@@ -189,6 +199,89 @@ export const es: TranslationSchema = {
     delay: {
       timeout: "Tiempo agotado"
     },
+    config: {
+      applying: "Guardando...",
+      saved: "Guardado",
+      searchPlaceholder: "Buscar etiqueta, protocolo, servidor o grupo...",
+      filterAriaLabel: "Filtrar categoría de nodo",
+      filterAll: "Todos",
+      filterProxy: "Proxies",
+      filterGroup: "Grupos",
+      filterBuiltin: "Integrados",
+      noProfileTitle: "Ningún perfil seleccionado",
+      noProfileHint: "Selecciona o importa un perfil en Inicio para gestionar la configuración de nodos.",
+      loadErrorTitle: "No se pudo cargar la configuración de nodos",
+      emptyTitle: "No hay salidas configuradas",
+      emptyHint: "Añade un nodo proxy o un grupo saliente al perfil activo.",
+      remoteWarning: "Este es un perfil de suscripción remota. Los cambios manuales pueden sobrescribirse en la próxima actualización."
+    },
+    editor: {
+      addTitle: "Añadir nodo",
+      editTitle: "Editar nodo",
+      addSubtitle: "Añade un nodo saliente o grupo al perfil activo.",
+      modeAriaLabel: "Modo de edición",
+      modeForm: "Formulario",
+      modeJson: "JSON sin procesar",
+      formatJson: "Formatear JSON",
+      openExternal: "Ubicar en editor",
+      typeLabel: "Protocolo / Tipo",
+      tagLabel: "Etiqueta (tag)",
+      tagPlaceholder: "ej. Tokio-01",
+      sectionServer: "Servidor y credenciales",
+      serverLabel: "Servidor",
+      portLabel: "Puerto",
+      securityLabel: "Seguridad",
+      methodLabel: "Método de cifrado",
+      passwordLabel: "Contraseña",
+      usernameLabel: "Usuario",
+      congestionLabel: "Control de congestión",
+      showSecret: "Mostrar contraseña",
+      hideSecret: "Ocultar contraseña",
+      tlsDesc: "Activar cifrado TLS para esta salida.",
+      tlsInsecureLabel: "Permitir inseguro",
+      tlsInsecureDesc: "Omitir la verificación del certificado TLS del servidor.",
+      sectionTransport: "Transporte",
+      transportTypeLabel: "Protocolo de transporte",
+      transportNone: "Ninguno (TCP)",
+      groupMembersLabel: "Miembros del grupo",
+      selectAllProxies: "Seleccionar todos los proxies",
+      searchMembersPlaceholder: "Filtrar miembros...",
+      defaultMemberLabel: "Selección predeterminada",
+      defaultAuto: "Primer miembro (predeterminado)",
+      testUrlLabel: "URL de prueba",
+      intervalLabel: "Intervalo",
+      toleranceLabel: "Tolerancia (ms)",
+      sectionRouting: "Enrutamiento y grupos",
+      detourLabel: "Desvío (detour)",
+      detourNone: "Ninguno (Directo)",
+      joinGroupsLabel: "Incluir en grupos",
+      joinGroupsHint: "Elige qué grupos salientes deben incluir este nodo.",
+      preserveAdvancedHint: "Los campos avanzados (Reality, uTLS, Multiplex, Obfs, etc.) se conservan automáticamente y pueden editarse en JSON sin procesar.",
+      jsonHint: "Edita directamente el objeto JSON de salida de sing-box. Al guardar se actualiza el perfil activo y se recarga sing-box.",
+      typeGroupSelector: "Grupo manual",
+      typeGroupUrltest: "Selección automática",
+      typeBuiltinDirect: "Directo",
+      typeBuiltinBlock: "Bloquear",
+      errors: {
+        tagRequired: "Introduce una etiqueta para el nodo.",
+        tagExists: "Ya existe una salida con esta etiqueta.",
+        typeRequired: "Selecciona un tipo de protocolo.",
+        serverRequired: "Introduce una dirección de servidor.",
+        invalidPort: "El puerto debe ser un entero entre 1 y 65535.",
+        uuidRequired: "Introduce un UUID.",
+        passwordRequired: "Introduce una contraseña.",
+        groupMembersRequired: "Selecciona al menos un miembro para este grupo.",
+        groupSelfRef: "Un grupo no puede incluirse a sí mismo.",
+        jsonMustBeObject: "La configuración de salida debe ser un objeto JSON.",
+        invalidJson: "JSON no válido: {{message}}"
+      }
+    },
+    deleteModal: {
+      title: "Eliminar salida",
+      subtitle: "Elimina esta salida del perfil activo y limpia las referencias en grupos.",
+      confirmPrefix: "¿Seguro que deseas eliminar ",
+      confirmSuffix: "?"
+    },
     empty: {
       stoppedTitle: "El servicio proxy no está en ejecución",
       stoppedHint: "Selecciona y activa primero un perfil en la página de Inicio.",
@@ -205,7 +298,8 @@ export const es: TranslationSchema = {
     notify: {
       selectFailed: "No se pudo cambiar el nodo",
       delayFailed: "Falló la prueba de latencia",
-      modeSwitchFailed: "No se pudo cambiar el modo proxy"
+      modeSwitchFailed: "No se pudo cambiar el modo proxy",
+      deleteFailed: "No se pudo eliminar la salida"
     }
   },
   rules: {

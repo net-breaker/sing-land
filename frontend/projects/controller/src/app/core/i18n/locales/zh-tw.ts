@@ -165,13 +165,23 @@ export const zhTW: TranslationSchema = {
     selected: "已選取",
     countOne: "{{count}} 個節點",
     countOther: "{{count}} 個節點",
+    tabs: {
+      ariaLabel: "節點檢視切換",
+      runtime: "節點選擇",
+      config: "節點設定"
+    },
     actions: {
       testAll: "全部測速",
       test: "測速",
       testGroup: "測試分組延遲",
       testNode: "測試節點延遲",
       refresh: "重新整理",
-      retry: "重試"
+      retry: "重試",
+      addNode: "新增節點",
+      openEditor: "開啟編輯器",
+      editConfig: "編輯節點設定",
+      locateInEditor: "在編輯器中定位",
+      duplicate: "複製節點"
     },
     sort: {
       ariaLabel: "節點排序方式",
@@ -189,6 +199,89 @@ export const zhTW: TranslationSchema = {
     delay: {
       timeout: "逾時"
     },
+    config: {
+      applying: "儲存中...",
+      saved: "已儲存",
+      searchPlaceholder: "搜尋節點名稱、協定、伺服器或分組...",
+      filterAriaLabel: "依節點類型篩選",
+      filterAll: "全部",
+      filterProxy: "代理節點",
+      filterGroup: "節點分組",
+      filterBuiltin: "內建出口",
+      noProfileTitle: "尚未選擇設定檔",
+      noProfileHint: "請先在首頁選擇或匯入一個設定檔，再管理節點設定。",
+      loadErrorTitle: "無法載入節點設定",
+      emptyTitle: "尚無出站節點",
+      emptyHint: "目前設定檔尚未定義 outbounds，請點擊下方按鈕新增節點。",
+      remoteWarning: "目前使用的是遠端訂閱設定檔，手動修改將在下次更新訂閱時被覆蓋。"
+    },
+    editor: {
+      addTitle: "新增節點",
+      editTitle: "編輯節點設定",
+      addSubtitle: "向目前設定檔新增出站節點或代理分組。",
+      modeAriaLabel: "編輯模式",
+      modeForm: "表單編輯",
+      modeJson: "原始 JSON",
+      formatJson: "格式化 JSON",
+      openExternal: "在編輯器中定位",
+      typeLabel: "協定 / 類型",
+      tagLabel: "節點名稱 (tag)",
+      tagPlaceholder: "例如：東京-01",
+      sectionServer: "伺服器與憑證",
+      serverLabel: "伺服器位址",
+      portLabel: "連接埠",
+      securityLabel: "加密方式",
+      methodLabel: "加密演算法",
+      passwordLabel: "密碼",
+      usernameLabel: "使用者名稱",
+      congestionLabel: "擁塞控制",
+      showSecret: "顯示密碼",
+      hideSecret: "隱藏密碼",
+      tlsDesc: "為此出站節點啟用 TLS 加密連線。",
+      tlsInsecureLabel: "略過憑證驗證",
+      tlsInsecureDesc: "允許自簽或不相符的 TLS 伺服器憑證。",
+      sectionTransport: "傳輸層",
+      transportTypeLabel: "傳輸協定",
+      transportNone: "無 (直連 TCP)",
+      groupMembersLabel: "分組成員",
+      selectAllProxies: "全選代理節點",
+      searchMembersPlaceholder: "篩選成員節點...",
+      defaultMemberLabel: "預設選取節點",
+      defaultAuto: "首個成員（預設）",
+      testUrlLabel: "測速 URL",
+      intervalLabel: "測速間隔",
+      toleranceLabel: "容差 (ms)",
+      sectionRouting: "路由與分組",
+      detourLabel: "前置代理 (detour)",
+      detourNone: "無（直連）",
+      joinGroupsLabel: "加入節點分組",
+      joinGroupsHint: "選擇要將該節點加入的分組（儲存後自動同步）。",
+      preserveAdvancedHint: "Reality、uTLS、Multiplex、Obfs 等進階欄位會自動保留，可切換至「原始 JSON」隨時編輯。",
+      jsonHint: "直接編輯 sing-box 出站 JSON 物件；儲存後將寫入目前設定檔並觸發熱重載。",
+      typeGroupSelector: "手動選擇分組",
+      typeGroupUrltest: "自動測速分組",
+      typeBuiltinDirect: "直連",
+      typeBuiltinBlock: "阻斷",
+      errors: {
+        tagRequired: "請輸入節點名稱 (tag)。",
+        tagExists: "已存在同名的節點或分組。",
+        typeRequired: "請選擇協定類型。",
+        serverRequired: "請輸入伺服器位址。",
+        invalidPort: "連接埠必須是 1 到 65535 之間的整數。",
+        uuidRequired: "請輸入 UUID。",
+        passwordRequired: "請輸入密碼。",
+        groupMembersRequired: "請至少為分組選擇一個成員節點。",
+        groupSelfRef: "分組不能引用自身作為成員。",
+        jsonMustBeObject: "節點設定必須是一個 JSON 物件。",
+        invalidJson: "JSON 語法錯誤：{{message}}"
+      }
+    },
+    deleteModal: {
+      title: "刪除節點設定",
+      subtitle: "將從目前設定檔移除該出站節點，並自動清理分組中的引用。",
+      confirmPrefix: "確定要刪除 ",
+      confirmSuffix: " 嗎？"
+    },
     empty: {
       stoppedTitle: "代理服務未執行",
       stoppedHint: "請先在首頁選擇並啟用一個設定檔。",
@@ -205,7 +298,8 @@ export const zhTW: TranslationSchema = {
     notify: {
       selectFailed: "切換節點失敗",
       delayFailed: "延遲測試失敗",
-      modeSwitchFailed: "切換代理模式失敗"
+      modeSwitchFailed: "切換代理模式失敗",
+      deleteFailed: "刪除節點失敗"
     }
   },
   rules: {
