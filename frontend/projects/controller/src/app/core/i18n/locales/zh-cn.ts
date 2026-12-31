@@ -96,6 +96,9 @@ export const zhCN: TranslationSchema = {
     },
     profiles: {
       title: "配置文件"
+    },
+    bookmarks: {
+      ariaLabel: "首页分区书签"
     }
   },
   profiles: {
@@ -707,6 +710,9 @@ export const zhCN: TranslationSchema = {
       autoDownloadDesc: "发现新版本时在后台静默下载并校验签名，就绪后由您决定何时重启安装",
       includePrereleaseTitle: "接收预览版更新",
       includePrereleaseDesc: "包含发布在 GitHub Pre-releases 中的测试版与预览版本"
+    },
+    bookmarks: {
+      ariaLabel: "系统设置分区书签"
     },
     notify: {
       saveFailedTitle: "保存设置失败",

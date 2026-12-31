@@ -1,8 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   OnDestroy,
   OnInit,
+  ViewChild,
   computed,
   effect,
   inject,
@@ -38,6 +40,11 @@ import {
 } from "src/app/core/service/proxy-settings.service";
 import { THEME_PREFERENCES, ThemePreference, ThemeService } from "src/app/core/service/theme.service";
 import { UpdaterService } from "src/app/core/service/updater.service";
+import { BookmarkScrollController } from "src/app/shared/ui/bookmark-scroll.controller";
+import {
+  BookmarkDockItem,
+  UiBookmarkDockComponent
+} from "src/app/shared/ui/ui-bookmark-dock.component";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
@@ -80,7 +87,7 @@ function parseStrictInt(raw: string, min: number, max: number): number | null {
 
 @Component({
   selector: "app-setting",
-  imports: [TranslatePipe, UiIconComponent, UiModalComponent, UiSelectComponent],
+  imports: [TranslatePipe, UiBookmarkDockComponent, UiIconComponent, UiModalComponent, UiSelectComponent],
   templateUrl: "./setting.component.html",
   styleUrls: ["./setting.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -94,6 +101,11 @@ export class SettingComponent implements OnInit, OnDestroy {
   readonly dnsSettingsService = inject(DnsSettingsService);
   readonly updaterService = inject(UpdaterService);
   readonly devTools = inject(DeveloperToolsService);
+
+  @ViewChild("scrollPane") private scrollPaneRef?: ElementRef<HTMLElement>;
+
+  private readonly bookmarkScroll = new BookmarkScrollController();
+  readonly highlightedSection = this.bookmarkScroll.highlightedId;
 
   readonly version = this.configManager.version;
   readonly platform = this.configManager.platform;
@@ -241,6 +253,62 @@ export class SettingComponent implements OnInit, OnDestroy {
     () => this.dnsOverview().fakeip.enabled && !this.tunEnabled()
   );
 
+  readonly bookmarkItems = computed<BookmarkDockItem[]>(() => {
+    const shortcuts = this.devTools.shortcuts();
+    const configuredShortcuts = this.shortcutActions.filter((key) => !!shortcuts[key]).length;
+    const systemProxyOn = this.proxySettingsService.systemProxy();
+    const bypassCount = this.parsedBypass().length;
+    const tunOn = this.tunEnabled();
+
+    return [
+      {
+        id: "general",
+        label: this.i18n.t("settings.general.title"),
+        subtitle: `${this.themeLabel(this.themeService.preference())} · ${this.i18n.getLocaleLabel(this.i18n.locale())}`
+      },
+      {
+        id: "system-proxy",
+        label: this.i18n.t("settings.systemProxy.title"),
+        subtitle: this.i18n.t(
+          systemProxyOn ? "settings.dns.status.enabled" : "settings.dns.status.disabled"
+        ),
+        badge: bypassCount > 0 ? bypassCount : null,
+        dot: systemProxyOn
+      },
+      {
+        id: "tun",
+        label: this.i18n.t("settings.tun.title"),
+        subtitle: tunOn
+          ? this.stackLabel(this.tunStack())
+          : this.i18n.t("settings.dns.status.disabled"),
+        dot: tunOn
+      },
+      {
+        id: "dns",
+        label: this.i18n.t("settings.dns.title"),
+        subtitle: this.dnsStrategyLabel(this.dnsOverview().effectiveStrategy)
+      },
+      {
+        id: "shortcuts",
+        label: this.i18n.t("settings.shortcuts.title"),
+        subtitle: `${configuredShortcuts} / ${this.shortcutActions.length}`
+      },
+      {
+        id: "updates",
+        label: this.i18n.t("settings.updates.title"),
+        subtitle: `v${this.version}`
+      }
+    ];
+  });
+
+  readonly bookmarkSectionIds = computed<string[]>(() =>
+    this.bookmarkItems().map((item) => item.id)
+  );
+
+  readonly activeBookmarkId = computed<string | null>(() =>
+    this.bookmarkScroll.resolveActive(this.bookmarkSectionIds())
+  );
+
   readonly isDefault = computed(() => {
     const draft = this.draftSettings();
     const dnsDraft = this.dnsDraftSettings();
@@ -262,9 +330,22 @@ export class SettingComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.bookmarkScroll.destroy();
     if (this.recordingShortcut() !== null) {
       void this.devTools.setShortcutsPaused(false);
     }
+  }
+
+  jumpToSection(sectionId: string): void {
+    this.bookmarkScroll.jumpTo(this.scrollPaneRef?.nativeElement, sectionId);
+  }
+
+  onBodyScroll(): void {
+    this.bookmarkScroll.onScroll(this.scrollPaneRef?.nativeElement, this.bookmarkSectionIds());
+  }
+
+  onBodyManualInteract(): void {
+    this.bookmarkScroll.onManualInteract();
   }
 
   onThemeSelect(theme: ThemePreference): void {

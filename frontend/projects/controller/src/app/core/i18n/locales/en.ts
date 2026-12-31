@@ -94,6 +94,9 @@ export const en = {
     },
     profiles: {
       title: "Profiles"
+    },
+    bookmarks: {
+      ariaLabel: "Home section bookmarks"
     }
   },
   profiles: {
@@ -710,6 +713,9 @@ export const en = {
       autoDownloadDesc: "Download verified updates in the background and prompt you before restarting",
       includePrereleaseTitle: "Include Pre-releases",
       includePrereleaseDesc: "Receive preview and alpha builds published as GitHub Pre-releases"
+    },
+    bookmarks: {
+      ariaLabel: "Settings section bookmarks"
     },
     notify: {
       saveFailedTitle: "Failed to save settings",

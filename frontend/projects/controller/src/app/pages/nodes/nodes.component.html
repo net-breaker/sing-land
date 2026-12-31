@@ -162,10 +162,10 @@
               </div>
             }
 
-            @for (group of visibleGroups(); track group.name; let groupIdx = $index) {
+            @for (group of visibleGroups(); track group.name) {
               <section
                 class="group-card aether-card"
-                [attr.data-group-index]="groupIdx"
+                [attr.data-bookmark-id]="group.name"
                 [class.collapsed]="group.collapsed"
                 [class.group-card-global]="isGlobalActiveGroup(group.name)"
                 [class.is-highlighted]="highlightedGroup() === group.name"
@@ -248,57 +248,11 @@
   </div>
 
   @if (showBookmarkDock()) {
-    <aside
-      class="bookmark-dock"
-      [class.is-open]="bookmarkOpen()"
-      (mouseenter)="openBookmarks()"
-      (mouseleave)="scheduleCloseBookmarks()"
-      (focusin)="openBookmarks()"
-      (focusout)="onBookmarkFocusOut($event)"
-    >
-      <div class="bookmark-rail" aria-hidden="true">
-        @for (group of displayGroups(); track group.name) {
-          <span
-            class="bookmark-tick"
-            [class.active]="activeGroupName() === group.name"
-            [class.is-muted]="searchQuery() && group.filteredNodes.length === 0"
-          ></span>
-        }
-      </div>
-
-      <div class="bookmark-panel">
-        <nav
-          #navList
-          class="groups-nav-list"
-          [attr.aria-label]="'nodes.groupTabs.ariaLabel' | t"
-        >
-          @for (group of displayGroups(); track group.name; let navIdx = $index) {
-            <button
-              type="button"
-              class="group-nav-item"
-              [attr.data-nav-index]="navIdx"
-              [attr.aria-current]="activeGroupName() === group.name ? 'true' : null"
-              [class.active]="activeGroupName() === group.name"
-              [class.is-global]="isGlobalActiveGroup(group.name)"
-              [class.is-muted]="searchQuery() && group.filteredNodes.length === 0"
-              [disabled]="!!searchQuery() && group.filteredNodes.length === 0"
-              [appTooltip]="groupTabTooltip(group)"
-              appTooltipPlacement="left"
-              (click)="jumpToGroup(group.name)"
-            >
-              <div class="group-nav-top">
-                <span class="group-nav-name">{{ group.name }}</span>
-                @if (searchQuery()) {
-                  <span class="group-nav-count">{{ group.filteredNodes.length }}</span>
-                } @else if (isGlobalActiveGroup(group.name)) {
-                  <span class="group-nav-dot" aria-hidden="true"></span>
-                }
-              </div>
-              <div class="group-nav-sub">{{ groupCurrentSummary(group) }}</div>
-            </button>
-          }
-        </nav>
-      </div>
-    </aside>
+    <app-bookmark-dock
+      [items]="bookmarkItems()"
+      [activeId]="activeGroupName()"
+      [ariaLabel]="'nodes.groupTabs.ariaLabel' | t"
+      (selectItem)="jumpToGroup($event)"
+    />
   }
 </section>

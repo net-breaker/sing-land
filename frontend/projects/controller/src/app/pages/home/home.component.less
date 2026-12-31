@@ -75,11 +75,16 @@
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 12px;
   align-items: stretch;
+  border-radius: var(--radius-card);
   animation: aether-fade-up 0.2s ease;
-  transition: opacity 0.16s ease;
+  transition: opacity 0.16s ease, box-shadow 0.25s ease;
 
   &.is-restarting {
     opacity: 0.72;
+  }
+
+  &.is-highlighted {
+    box-shadow: 0 0 0 2px var(--accent);
   }
 }
 
@@ -282,6 +287,11 @@
 
 .quick-settings-card {
   padding: 6px;
+  transition: box-shadow 0.25s ease;
+
+  &.is-highlighted {
+    box-shadow: var(--card-shadow), 0 0 0 2px var(--accent);
+  }
 }
 
 .quick-row {

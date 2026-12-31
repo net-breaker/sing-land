@@ -6,6 +6,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   output,
   signal,
   viewChild
@@ -87,6 +88,7 @@ export class HomeProfilesCardComponent {
   private readonly renameInput = viewChild<ElementRef<HTMLInputElement>>("renameInput");
   private readonly profilesListEl = viewChild<ElementRef<HTMLElement>>("profilesList");
 
+  readonly highlighted = input<boolean>(false);
   readonly addProfile = output<void>();
 
   readonly profiles = toSignal(this.profilesService.profiles$, {

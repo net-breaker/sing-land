@@ -2,8 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   OnDestroy,
   OnInit,
+  ViewChild,
   computed,
   effect,
   inject,
@@ -27,6 +29,11 @@ import {
   ProxySettingsService
 } from "src/app/core/service/proxy-settings.service";
 import { SingboxService } from "src/app/core/service/singbox.service";
+import { BookmarkScrollController } from "src/app/shared/ui/bookmark-scroll.controller";
+import {
+  BookmarkDockItem,
+  UiBookmarkDockComponent
+} from "src/app/shared/ui/ui-bookmark-dock.component";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { UiTooltipDirective } from "@singland/shared";
 import {
@@ -61,6 +68,7 @@ function parseStrictPort(raw: string): number | null {
   imports: [
     RouterLink,
     TranslatePipe,
+    UiBookmarkDockComponent,
     UiIconComponent,
     UiTooltipDirective,
     HomeTrafficChartComponent,
@@ -80,6 +88,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly connectionsService = inject(ConnectionsService);
   readonly proxySettingsService = inject(ProxySettingsService);
   readonly devTools = inject(DeveloperToolsService);
+
+  @ViewChild("scrollPane") private scrollPaneRef?: ElementRef<HTMLElement>;
+
+  private readonly bookmarkScroll = new BookmarkScrollController();
+  readonly highlightedSection = this.bookmarkScroll.highlightedId;
 
   readonly proxyModes = PROXY_MODES;
   readonly terminalShells = TERMINAL_SHELLS;
@@ -102,6 +115,12 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.singboxService.singboxStatusChanged$,
     { initialValue: this.singboxService.currentStatus }
   );
+  readonly profiles = toSignal(this.profilesService.profiles$, {
+    initialValue: this.profilesService.getProfiles()
+  });
+  readonly selectedProfile = toSignal(this.profilesService.profileSelectedChanged$, {
+    initialValue: this.profilesService.selectedProfile
+  });
 
   readonly isRunning = computed<boolean>(() => this.status() === "running");
   readonly isRestarting = computed<boolean>(() => this.status() === "restarting");
@@ -163,6 +182,42 @@ export class HomeComponent implements OnInit, OnDestroy {
     return primary ? `${primary.ip}:${this.effectivePort()}` : "";
   });
 
+  readonly bookmarkItems = computed<BookmarkDockItem[]>(() => {
+    const items: BookmarkDockItem[] = [];
+    if (this.showOverview()) {
+      items.push({
+        id: "overview",
+        label: this.i18n.t("home.traffic.title"),
+        subtitle: this.statusLabel(),
+        dot: this.isRunning()
+      });
+    }
+    items.push(
+      {
+        id: "settings",
+        label: this.i18n.t("home.settings.title"),
+        subtitle: `${this.modeLabel(this.proxySettingsService.mode())} · :${this.effectivePort()}`
+      },
+      {
+        id: "profiles",
+        label: this.i18n.t("home.profiles.title"),
+        subtitle: this.selectedProfile()?.name ?? this.i18n.t("profiles.empty.title"),
+        badge: this.profiles().length
+      }
+    );
+    return items;
+  });
+
+  readonly bookmarkSectionIds = computed<string[]>(() =>
+    this.bookmarkItems().map((item) => item.id)
+  );
+
+  readonly activeBookmarkId = computed<string | null>(() =>
+    this.bookmarkScroll.resolveActive(this.bookmarkSectionIds())
+  );
+
+  readonly showBookmarkDock = computed<boolean>(() => this.bookmarkItems().length > 1);
+
   constructor() {
     const releaseConnections = this.connectionsService.activate();
     this.destroyRef.onDestroy(releaseConnections);
@@ -190,9 +245,22 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.unlistenDragDrop?.();
+    this.bookmarkScroll.destroy();
     if (this.lanCopiedTimer) {
       clearTimeout(this.lanCopiedTimer);
     }
+  }
+
+  jumpToSection(sectionId: string): void {
+    this.bookmarkScroll.jumpTo(this.scrollPaneRef?.nativeElement, sectionId);
+  }
+
+  onBodyScroll(): void {
+    this.bookmarkScroll.onScroll(this.scrollPaneRef?.nativeElement, this.bookmarkSectionIds());
+  }
+
+  onBodyManualInteract(): void {
+    this.bookmarkScroll.onManualInteract();
   }
 
   modeLabel(mode: ProxyMode): string {

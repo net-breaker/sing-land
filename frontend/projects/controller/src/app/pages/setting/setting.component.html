@@ -38,7 +38,13 @@
     </div>
   </header>
 
-  <div class="page-body">
+  <div
+    #scrollPane
+    class="page-body"
+    (scroll)="onBodyScroll()"
+    (wheel)="onBodyManualInteract()"
+    (pointerdown)="onBodyManualInteract()"
+  >
     <div class="settings-stack">
       @if (errorMessage(); as errMsg) {
         <div class="settings-error-banner" role="alert">
@@ -62,7 +68,11 @@
         </div>
       </div>
 
-      <div class="section-group">
+      <div
+        class="section-group"
+        data-bookmark-id="general"
+        [class.is-highlighted]="highlightedSection() === 'general'"
+      >
         <div class="section-label">{{ "settings.general.title" | t }}</div>
         <div class="settings-card aether-card">
           <div class="setting-row">
@@ -133,7 +143,11 @@
         </div>
       </div>
 
-      <div class="section-group">
+      <div
+        class="section-group"
+        data-bookmark-id="system-proxy"
+        [class.is-highlighted]="highlightedSection() === 'system-proxy'"
+      >
         <div class="section-label">{{ "settings.systemProxy.title" | t }}</div>
         <div class="settings-card aether-card">
           <div class="setting-row">
@@ -214,7 +228,11 @@
         </div>
       </div>
 
-      <div class="section-group">
+      <div
+        class="section-group"
+        data-bookmark-id="tun"
+        [class.is-highlighted]="highlightedSection() === 'tun'"
+      >
         <div class="section-label">{{ "settings.tun.title" | t }}</div>
         <div class="settings-card aether-card">
           <div class="setting-row">
@@ -317,7 +335,11 @@
         </div>
       </div>
 
-      <div class="section-group">
+      <div
+        class="section-group"
+        data-bookmark-id="dns"
+        [class.is-highlighted]="highlightedSection() === 'dns'"
+      >
         <div class="section-label-row">
           <div class="section-label">{{ "settings.dns.title" | t }}</div>
           <button
@@ -633,7 +655,11 @@
         </div>
       </div>
 
-      <div class="section-group">
+      <div
+        class="section-group"
+        data-bookmark-id="shortcuts"
+        [class.is-highlighted]="highlightedSection() === 'shortcuts'"
+      >
         <div class="section-label">{{ "settings.shortcuts.title" | t }}</div>
         <div class="settings-card aether-card">
           @for (action of shortcutActions; track action) {
@@ -686,7 +712,11 @@
         </div>
       </div>
 
-      <div class="section-group">
+      <div
+        class="section-group"
+        data-bookmark-id="updates"
+        [class.is-highlighted]="highlightedSection() === 'updates'"
+      >
         <div class="section-label">{{ "settings.updates.title" | t }}</div>
         <div class="settings-card aether-card">
           <div class="setting-row">
@@ -758,6 +788,13 @@
       </div>
     </div>
   </div>
+
+  <app-bookmark-dock
+    [items]="bookmarkItems()"
+    [activeId]="activeBookmarkId()"
+    [ariaLabel]="'settings.bookmarks.ariaLabel' | t"
+    (selectItem)="jumpToSection($event)"
+  />
 
   <app-modal
     [open]="clearCacheModalOpen()"

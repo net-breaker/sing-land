@@ -96,6 +96,9 @@ export const hi: TranslationSchema = {
     },
     profiles: {
       title: "प्रोफ़ाइल"
+    },
+    bookmarks: {
+      ariaLabel: "होम अनुभाग बुकमार्क"
     }
   },
   profiles: {
@@ -712,6 +715,9 @@ export const hi: TranslationSchema = {
       autoDownloadDesc: "सत्यापित अपडेट पृष्ठभूमि में डाउनलोड करें और पुनरारंभ से पहले आपको सूचित करें",
       includePrereleaseTitle: "प्री-रिलीज़ शामिल करें",
       includePrereleaseDesc: "GitHub Pre-releases के रूप में प्रकाशित पूर्वावलोकन और अल्फा बिल्ड प्राप्त करें"
+    },
+    bookmarks: {
+      ariaLabel: "सेटिंग्स अनुभाग बुकमार्क"
     },
     notify: {
       saveFailedTitle: "सेटिंग्स सहेजने में विफल",

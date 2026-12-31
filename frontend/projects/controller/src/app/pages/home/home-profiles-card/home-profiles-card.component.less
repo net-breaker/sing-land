@@ -59,6 +59,11 @@
 
 .profiles-card {
   padding: 6px;
+  transition: box-shadow 0.25s ease;
+
+  &.is-highlighted {
+    box-shadow: var(--card-shadow), 0 0 0 2px var(--accent);
+  }
 }
 
 .empty-dropzone {

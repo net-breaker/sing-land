@@ -1,0 +1,49 @@
+<aside
+  class="bookmark-dock"
+  [class.is-open]="isOpen()"
+  (mouseenter)="open()"
+  (mouseleave)="scheduleClose()"
+  (focusin)="open()"
+  (focusout)="onFocusOut($event)"
+>
+  <div class="bookmark-rail" aria-hidden="true">
+    @for (item of items(); track item.id) {
+      <span
+        class="bookmark-tick"
+        [class.active]="activeId() === item.id"
+        [class.is-muted]="item.muted"
+      ></span>
+    }
+  </div>
+
+  <div class="bookmark-panel">
+    <nav #navList class="bookmark-nav-list" [attr.aria-label]="ariaLabel() || null">
+      @for (item of items(); track item.id; let navIdx = $index) {
+        <button
+          type="button"
+          class="bookmark-nav-item"
+          [attr.data-nav-index]="navIdx"
+          [attr.aria-current]="activeId() === item.id ? 'true' : null"
+          [class.active]="activeId() === item.id"
+          [class.is-muted]="item.muted"
+          [disabled]="item.disabled"
+          [appTooltip]="item.tooltip ?? ''"
+          appTooltipPlacement="left"
+          (click)="onItemClick(item)"
+        >
+          <div class="bookmark-nav-top">
+            <span class="bookmark-nav-name">{{ item.label }}</span>
+            @if (item.badge !== undefined && item.badge !== null && item.badge !== "") {
+              <span class="bookmark-nav-count">{{ item.badge }}</span>
+            } @else if (item.dot) {
+              <span class="bookmark-nav-dot" aria-hidden="true"></span>
+            }
+          </div>
+          @if (item.subtitle) {
+            <div class="bookmark-nav-sub">{{ item.subtitle }}</div>
+          }
+        </button>
+      }
+    </nav>
+  </div>
+</aside>

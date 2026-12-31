@@ -96,6 +96,9 @@ export const es: TranslationSchema = {
     },
     profiles: {
       title: "Perfiles"
+    },
+    bookmarks: {
+      ariaLabel: "Marcadores de secciones de inicio"
     }
   },
   profiles: {
@@ -712,6 +715,9 @@ export const es: TranslationSchema = {
       autoDownloadDesc: "Descargar actualizaciones verificadas en segundo plano y avisarte antes de reiniciar",
       includePrereleaseTitle: "Incluir versiones preliminares",
       includePrereleaseDesc: "Recibir compilaciones previas y alfa publicadas como GitHub Pre-releases"
+    },
+    bookmarks: {
+      ariaLabel: "Marcadores de secciones de ajustes"
     },
     notify: {
       saveFailedTitle: "No se pudieron guardar los ajustes",

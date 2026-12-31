@@ -96,6 +96,9 @@ export const zhTW: TranslationSchema = {
     },
     profiles: {
       title: "設定檔"
+    },
+    bookmarks: {
+      ariaLabel: "首頁分區書籤"
     }
   },
   profiles: {
@@ -707,6 +710,9 @@ export const zhTW: TranslationSchema = {
       autoDownloadDesc: "發現新版本時於背景自動下載並驗證簽章，就緒後由您決定何時重新啟動安裝",
       includePrereleaseTitle: "接收預覽版更新",
       includePrereleaseDesc: "包含發佈於 GitHub Pre-releases 中的測試版與預覽版本"
+    },
+    bookmarks: {
+      ariaLabel: "系統設定分區書籤"
     },
     notify: {
       saveFailedTitle: "儲存設定失敗",

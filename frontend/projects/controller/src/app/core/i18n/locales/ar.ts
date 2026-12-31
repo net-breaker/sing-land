@@ -96,6 +96,9 @@ export const ar: TranslationSchema = {
     },
     profiles: {
       title: "ملفات التعريف"
+    },
+    bookmarks: {
+      ariaLabel: "إشارات أقسام الرئيسية"
     }
   },
   profiles: {
@@ -712,6 +715,9 @@ export const ar: TranslationSchema = {
       autoDownloadDesc: "تنزيل التحديثات الموثّقة في الخلفية وإشعارك قبل إعادة التشغيل",
       includePrereleaseTitle: "تضمين الإصدارات التجريبية",
       includePrereleaseDesc: "استلام الإصدارات التمهيدية والتجريبية المنشورة ضمن GitHub Pre-releases"
+    },
+    bookmarks: {
+      ariaLabel: "إشارات أقسام الإعدادات"
     },
     notify: {
       saveFailedTitle: "فشل حفظ الإعدادات",

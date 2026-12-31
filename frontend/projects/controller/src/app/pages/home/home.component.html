@@ -27,7 +27,14 @@
     </div>
   </header>
 
-  <div class="page-body" [class.blur]="dragging()">
+  <div
+    #scrollPane
+    class="page-body"
+    [class.blur]="dragging()"
+    (scroll)="onBodyScroll()"
+    (wheel)="onBodyManualInteract()"
+    (pointerdown)="onBodyManualInteract()"
+  >
     <div class="home-stack">
       @if (proxySettingsService.errorMessage(); as errMsg) {
         <div class="home-error-banner" role="alert">
@@ -37,7 +44,12 @@
       }
 
       @if (showOverview()) {
-        <div class="overview-grid" [class.is-restarting]="isRestarting()">
+        <div
+          class="overview-grid"
+          data-bookmark-id="overview"
+          [class.is-restarting]="isRestarting()"
+          [class.is-highlighted]="highlightedSection() === 'overview'"
+        >
           <app-home-traffic-chart
             [samples]="connectionsService.speedHistory()"
             [downloadSpeed]="connectionsService.downloadSpeed()"
@@ -79,7 +91,7 @@
         </div>
       }
 
-      <div class="section-group">
+      <div class="section-group" data-bookmark-id="settings">
         <div class="section-head">
           <span class="section-label">{{ "home.settings.title" | t }}</span>
 
@@ -119,7 +131,10 @@
           </div>
         </div>
 
-        <div class="quick-settings-card aether-card">
+        <div
+          class="quick-settings-card aether-card"
+          [class.is-highlighted]="highlightedSection() === 'settings'"
+        >
           <div class="quick-row quick-row-mode">
             <div class="quick-info">
               <span class="quick-title">{{ "settings.proxy.modeTitle" | t }}</span>
@@ -279,9 +294,23 @@
         </div>
       </div>
 
-      <app-home-profiles-card (addProfile)="selectProfileFiles()" />
+      <app-home-profiles-card
+        data-bookmark-id="profiles"
+        [highlighted]="highlightedSection() === 'profiles'"
+        (addProfile)="selectProfileFiles()"
+      />
     </div>
   </div>
+
+  @if (showBookmarkDock()) {
+    <app-bookmark-dock
+      [class.blur]="dragging()"
+      [items]="bookmarkItems()"
+      [activeId]="activeBookmarkId()"
+      [ariaLabel]="'home.bookmarks.ariaLabel' | t"
+      (selectItem)="jumpToSection($event)"
+    />
+  }
 
   <app-lan-share-modal
     [open]="lanModalOpen()"

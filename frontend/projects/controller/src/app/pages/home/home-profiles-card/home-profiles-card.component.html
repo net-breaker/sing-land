@@ -40,7 +40,7 @@
     </div>
   </div>
 
-  <div class="profiles-card aether-card">
+  <div class="profiles-card aether-card" [class.is-highlighted]="highlighted()">
     @if (profiles().length === 0) {
       <div class="empty-dropzone">
         <div class="empty-badge">
