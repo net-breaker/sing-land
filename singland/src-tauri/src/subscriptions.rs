@@ -1,3 +1,6 @@
+use crate::clash_converter::{
+    convert_clash_yaml_to_singbox, is_likely_singbox_json, try_convert_clash_yaml, ProfileFormat,
+};
 use crate::config::AppConfig;
 use crate::deep_link::percent_decode_utf8;
 use crate::profiles::{resolve_profile_path, write_file_atomic};
@@ -49,6 +52,8 @@ pub struct RemoteProfileFetchResult {
     pub update_interval_hours: Option<u32>,
     pub userinfo: Option<SubscriptionUserinfo>,
     pub updated_at: i64,
+    pub detected_format: String,
+    pub warnings: Vec<String>,
 }
 
 pub fn validate_subscription_url(raw_url: &str) -> Result<Url, String> {
@@ -156,9 +161,17 @@ fn sanitize_suggested_name(raw: &str) -> Option<String> {
     if base.is_empty() {
         return None;
     }
-    let stripped = base
-        .strip_suffix(".json")
-        .or_else(|| base.strip_suffix(".JSON"))
+    let stripped = [".json", ".yaml", ".yml"]
+        .iter()
+        .find_map(|ext| {
+            if base.len() >= ext.len()
+                && base[base.len() - ext.len()..].eq_ignore_ascii_case(ext)
+            {
+                Some(&base[..base.len() - ext.len()])
+            } else {
+                None
+            }
+        })
         .unwrap_or(base)
         .trim();
     if stripped.is_empty() {
@@ -210,27 +223,20 @@ fn allocate_new_profile_path(profiles_dir: &Path) -> PathBuf {
     }
 }
 
-#[tauri::command]
-pub async fn fetch_remote_profile(
-    url: String,
-    existing_path: Option<String>,
-    config: State<'_, AppConfig>,
-) -> Result<RemoteProfileFetchResult, String> {
-    let parsed_url = validate_subscription_url(&url)?;
-    let target_path = if let Some(ref existing) = existing_path {
-        resolve_profile_path(existing, &config.profiles_directory, true)?
-    } else {
-        allocate_new_profile_path(&config.profiles_directory)
-    };
+struct FetchedSubscriptionResponse {
+    body_text: String,
+    suggested_name: Option<String>,
+    update_interval_hours: Option<u32>,
+    userinfo: Option<SubscriptionUserinfo>,
+}
 
-    let user_agent = format!(
-        "sing-box/{} Singland/{}",
-        config.singbox_version_in_package, config.version
-    );
-
+async fn download_subscription_body(
+    parsed_url: &Url,
+    user_agent: &str,
+) -> Result<FetchedSubscriptionResponse, String> {
     let client = http_client()?;
     let mut response = client
-        .get(parsed_url)
+        .get(parsed_url.clone())
         .header(USER_AGENT, user_agent)
         .send()
         .await
@@ -266,16 +272,131 @@ pub async fn fetch_remote_profile(
 
     let body_text = String::from_utf8(bytes)
         .map_err(|_| "Subscription response is not valid UTF-8 text".to_string())?;
-    validate_subscription_json(&body_text)?;
 
-    write_file_atomic(&target_path, &body_text)?;
-
-    Ok(RemoteProfileFetchResult {
-        path: target_path.to_string_lossy().to_string(),
+    Ok(FetchedSubscriptionResponse {
+        body_text,
         suggested_name,
         update_interval_hours,
         userinfo,
+    })
+}
+
+async fn convert_clash_off_thread(body: String) -> Result<(String, Vec<String>), String> {
+    tokio::task::spawn_blocking(move || {
+        convert_clash_yaml_to_singbox(&body).map(|c| (c.singbox_json, c.warnings))
+    })
+    .await
+    .map_err(|e| format!("Clash converter worker failed: {e}"))?
+}
+
+async fn try_convert_clash_off_thread(
+    body: String,
+) -> Result<Option<(String, Vec<String>)>, String> {
+    tokio::task::spawn_blocking(move || {
+        try_convert_clash_yaml(&body).map(|opt| opt.map(|c| (c.singbox_json, c.warnings)))
+    })
+    .await
+    .map_err(|e| format!("Clash converter worker failed: {e}"))?
+}
+
+async fn fetch_and_convert_subscription(
+    parsed_url: &Url,
+    format: ProfileFormat,
+    singbox_ua: &str,
+    clash_ua: &str,
+) -> Result<(String, String, Vec<String>, FetchedSubscriptionResponse), String> {
+    match format {
+        ProfileFormat::Singbox => {
+            let resp = download_subscription_body(parsed_url, singbox_ua).await?;
+            validate_subscription_json(&resp.body_text)?;
+            let body = resp.body_text.clone();
+            Ok((body, "singbox".to_string(), Vec::new(), resp))
+        }
+        ProfileFormat::Clash => {
+            let resp = download_subscription_body(parsed_url, clash_ua).await?;
+            let (singbox_json, warnings) = convert_clash_off_thread(resp.body_text.clone()).await?;
+            Ok((singbox_json, "clash".to_string(), warnings, resp))
+        }
+        ProfileFormat::Auto => {
+            let primary = download_subscription_body(parsed_url, singbox_ua).await?;
+            if is_likely_singbox_json(&primary.body_text) {
+                let body = primary.body_text.clone();
+                return Ok((body, "singbox".to_string(), Vec::new(), primary));
+            }
+            if let Some((singbox_json, warnings)) =
+                try_convert_clash_off_thread(primary.body_text.clone()).await?
+            {
+                return Ok((singbox_json, "clash".to_string(), warnings, primary));
+            }
+
+            // Fallback: retry once using a Clash Meta User-Agent in case the subscription server
+            // serves Base64 or plain-text by default when it does not recognize sing-box UA.
+            let fallback = download_subscription_body(parsed_url, clash_ua).await?;
+            if let Some((singbox_json, warnings)) =
+                try_convert_clash_off_thread(fallback.body_text.clone()).await?
+            {
+                return Ok((
+                    singbox_json,
+                    "clash".to_string(),
+                    warnings,
+                    FetchedSubscriptionResponse {
+                        suggested_name: fallback.suggested_name.or(primary.suggested_name),
+                        update_interval_hours: fallback
+                            .update_interval_hours
+                            .or(primary.update_interval_hours),
+                        userinfo: fallback.userinfo.or(primary.userinfo),
+                        body_text: fallback.body_text,
+                    },
+                ));
+            }
+            if is_likely_singbox_json(&fallback.body_text) {
+                let body = fallback.body_text.clone();
+                return Ok((body, "singbox".to_string(), Vec::new(), fallback));
+            }
+
+            Err(
+                "Subscription response is neither valid sing-box JSON nor a supported Clash YAML configuration"
+                    .to_string(),
+            )
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn fetch_remote_profile(
+    url: String,
+    existing_path: Option<String>,
+    format: Option<ProfileFormat>,
+    config: State<'_, AppConfig>,
+) -> Result<RemoteProfileFetchResult, String> {
+    let parsed_url = validate_subscription_url(&url)?;
+    let target_path = if let Some(ref existing) = existing_path {
+        resolve_profile_path(existing, &config.profiles_directory, true)?
+    } else {
+        allocate_new_profile_path(&config.profiles_directory)
+    };
+
+    let requested_format = format.unwrap_or(ProfileFormat::Auto);
+    let singbox_ua = format!(
+        "sing-box/{} Singland/{}",
+        config.singbox_version_in_package, config.version
+    );
+    let clash_ua = format!("clash.meta/1.18.0 Singland/{}", config.version);
+
+    let (final_json, detected_format, warnings, resp) =
+        fetch_and_convert_subscription(&parsed_url, requested_format, &singbox_ua, &clash_ua)
+            .await?;
+
+    write_file_atomic(&target_path, &final_json)?;
+
+    Ok(RemoteProfileFetchResult {
+        path: target_path.to_string_lossy().to_string(),
+        suggested_name: resp.suggested_name,
+        update_interval_hours: resp.update_interval_hours,
+        userinfo: resp.userinfo,
         updated_at: Utc::now().timestamp_millis(),
+        detected_format,
+        warnings,
     })
 }
 
@@ -308,6 +429,64 @@ mod tests {
             parse_content_disposition_filename(simple).as_deref(),
             Some("MyProvider")
         );
+
+        let yaml = "attachment; filename=\"Airport.yaml\"";
+        assert_eq!(
+            parse_content_disposition_filename(yaml).as_deref(),
+            Some("Airport")
+        );
+
+        let yml = "attachment; filename=\"Airport.YML\"";
+        assert_eq!(
+            parse_content_disposition_filename(yml).as_deref(),
+            Some("Airport")
+        );
+    }
+
+    #[tokio::test]
+    async fn auto_format_falls_back_to_clash_ua_when_singbox_ua_returns_base64() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+
+        let server = tokio::spawn(async move {
+            for _ in 0..2 {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut buf = [0u8; 4096];
+                let n = stream.read(&mut buf).await.unwrap();
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let is_clash = req.to_ascii_lowercase().contains("user-agent: clash.meta");
+                let body = if is_clash {
+                    "proxies:\n  - name: Node1\n    type: ss\n    server: 1.2.3.4\n    port: 8388\n    cipher: aes-256-gcm\n    password: pass\nrules:\n  - MATCH,Node1\n"
+                } else {
+                    "c3M6Ly9ZV1Z6TFRJMU5pMW5ZMjA2Y0dGemMwQTEuMi4zLjQ6ODM4OCNOb2RlMQ=="
+                };
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nContent-Disposition: attachment; filename=\"Sub.yaml\"\r\nConnection: close\r\n\r\n{}",
+                    body.len(),
+                    body
+                );
+                stream.write_all(resp.as_bytes()).await.unwrap();
+            }
+        });
+
+        let url = Url::parse(&format!("http://{addr}/sub")).unwrap();
+        let (json_text, detected, _warnings, resp) = fetch_and_convert_subscription(
+            &url,
+            ProfileFormat::Auto,
+            "sing-box/1.14.12 Singland/0.1.0",
+            "clash.meta/1.18.0 Singland/0.1.0",
+        )
+        .await
+        .expect("should auto fallback to Clash UA and convert");
+
+        assert_eq!(detected, "clash");
+        assert_eq!(resp.suggested_name.as_deref(), Some("Sub"));
+        let parsed: serde_json::Value = serde_json::from_str(&json_text).unwrap();
+        assert!(parsed["outbounds"].is_array());
+        server.await.unwrap();
     }
 
     #[test]

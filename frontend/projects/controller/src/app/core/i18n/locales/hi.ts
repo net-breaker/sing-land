@@ -75,18 +75,24 @@ export const hi: TranslationSchema = {
     actions: {
       add: "जोड़ें"
     },
+    status: {
+      importing: "आयात हो रहा है...",
+      updating: "अपडेट हो रहा है..."
+    },
     drop: {
-      title: "JSON प्रोफ़ाइल यहाँ छोड़ें",
-      hint: "sing-box कॉन्फ़िगरेशन फ़ाइलें आयात करने के लिए छोड़ें"
+      title: "कॉन्फ़िगरेशन फ़ाइलें यहाँ छोड़ें",
+      hint: "sing-box आयात करने या clash को स्वतः रूपांतरित करने के लिए छोड़ें"
     },
     empty: {
       title: "अभी कोई प्रोफ़ाइल नहीं है",
-      hint: "sing-box JSON फ़ाइलों को यहाँ कहीं भी छोड़ें, या प्रोफ़ाइल जोड़ने के लिए नीचे क्लिक करें।",
+      hint: "sing-box या clash कॉन्फ़िग फ़ाइलें यहाँ छोड़ें, या नीचे से स्थानीय फ़ाइल या सदस्यता जोड़ें।",
       add: "प्रोफ़ाइल जोड़ें"
     },
     item: {
       active: "सक्रिय",
-      options: "प्रोफ़ाइल विकल्प"
+      options: "प्रोफ़ाइल विकल्प",
+      clashBadge: "Clash",
+      clashConvertedTooltip: "Clash YAML से रूपांतरित"
     },
     menu: {
       rename: "नाम बदलें",
@@ -115,8 +121,9 @@ export const hi: TranslationSchema = {
       editTitle: "सदस्यता सेटिंग्स",
       deepLinkSubtitle: "ब्राउज़र लिंक से खोला गया। आयात करने से पहले URL की जांच करें।",
       importAction: "आयात करें",
+      importingStatus: "सदस्यता डाउनलोड और रूपांतरित हो रही है...",
       urlLabel: "सदस्यता URL",
-      urlPlaceholder: "https://example.com/sing-box.json",
+      urlPlaceholder: "https://example.com/subscription",
       namePlaceholderOptional: "वैकल्पिक (खाली होने पर स्वतः पहचाना जाएगा)",
       autoUpdateLabel: "स्वतः अपडेट",
       autoUpdateHint: "पृष्ठभूमि में समय-समय पर इस सदस्यता को ताज़ा करें",
@@ -138,6 +145,9 @@ export const hi: TranslationSchema = {
       changeFailed: "प्रोफ़ाइल बदलने में विफल",
       hotReloadFailed: "प्रोफ़ाइल हॉट रीलोड विफल रहा",
       addProfileFailed: "प्रोफ़ाइल जोड़ने में विफल",
+      clashConvertedTitle: "Clash कॉन्फ़िग रूपांतरित",
+      clashConvertedBody: "{{name}} को sing-box JSON में रूपांतरित किया गया।",
+      clashConvertedWithWarnings: "{{name}} रूपांतरित ({{count}} असंगत आइटम छोड़े गए)।",
       privilegeRequiredTitle: "प्रशासक अनुमति आवश्यक है",
       privilegeRequiredBody:
         "यह प्रोफ़ाइल TUN या विशेषाधिकार प्राप्त नेटवर्क सुविधाओं का उपयोग करती है। इसे सक्रिय करने के लिए कृपया सिस्टम अनुमति संकेत को स्वीकृत करें।"

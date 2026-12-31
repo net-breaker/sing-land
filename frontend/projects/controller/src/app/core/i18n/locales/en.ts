@@ -73,18 +73,24 @@ export const en = {
     actions: {
       add: "Add"
     },
+    status: {
+      importing: "Importing...",
+      updating: "Updating..."
+    },
     drop: {
-      title: "Drop JSON profiles here",
-      hint: "Release to import sing-box configuration files"
+      title: "Drop configuration files here",
+      hint: "Release to import sing-box or auto-convert clash configs"
     },
     empty: {
       title: "No profiles yet",
-      hint: "Drop sing-box JSON files anywhere here, or click below to add a profile.",
+      hint: "Drop sing-box or clash config files here, or add a local file or subscription below.",
       add: "Add profile"
     },
     item: {
       active: "Active",
-      options: "Profile options"
+      options: "Profile options",
+      clashBadge: "Clash",
+      clashConvertedTooltip: "Converted from Clash YAML"
     },
     menu: {
       rename: "Rename",
@@ -113,8 +119,9 @@ export const en = {
       editTitle: "Subscription settings",
       deepLinkSubtitle: "Opened from a browser link. Review the URL before importing.",
       importAction: "Import",
+      importingStatus: "Downloading and converting subscription...",
       urlLabel: "Subscription URL",
-      urlPlaceholder: "https://example.com/sing-box.json",
+      urlPlaceholder: "https://example.com/subscription",
       namePlaceholderOptional: "Optional (auto-detected if empty)",
       autoUpdateLabel: "Auto update",
       autoUpdateHint: "Periodically refresh this subscription in the background",
@@ -136,6 +143,9 @@ export const en = {
       changeFailed: "Change profile failed",
       hotReloadFailed: "Profile hot reload failed",
       addProfileFailed: "Add profile failed",
+      clashConvertedTitle: "Clash config converted",
+      clashConvertedBody: "{{name}} was converted to sing-box JSON.",
+      clashConvertedWithWarnings: "{{name}} converted ({{count}} incompatible items skipped).",
       privilegeRequiredTitle: "Administrator permission required",
       privilegeRequiredBody:
         "This profile uses TUN or privileged network features. Please approve the system permission prompt to activate it."

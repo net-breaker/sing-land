@@ -1,4 +1,5 @@
 mod autostart;
+mod clash_converter;
 mod config;
 mod connections;
 mod deep_link;
@@ -36,7 +37,10 @@ pub fn run() {
             let urls: Vec<String> = argv
                 .into_iter()
                 .skip(1)
-                .filter(|arg| arg.starts_with("singland://"))
+                .filter(|arg| {
+                    let lower = arg.to_ascii_lowercase();
+                    lower.starts_with("singland://") || lower.starts_with("clash://")
+                })
                 .collect();
             if urls.is_empty() {
                 deep_link::focus_main_window(app);
@@ -141,6 +145,7 @@ pub fn run() {
             profiles::write_text_file,
             profiles::delete_file,
             profiles::copy_profile_file,
+            profiles::import_profile_file,
             subscriptions::fetch_remote_profile,
             deep_link::take_pending_deep_links,
             editor::open_editor,

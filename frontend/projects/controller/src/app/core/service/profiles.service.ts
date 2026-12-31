@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, signal } from "@angular/core";
+import { Injectable, OnDestroy, computed, signal } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { BehaviorSubject, Subject, Subscription, interval, timer } from "rxjs";
@@ -8,11 +8,30 @@ import { ConfigManager } from "../manager/config.manager";
 import { SettingManager } from "../manager/setting.manager";
 import { NotificationProvider } from "../provider/notification.provider";
 
+export type SubscriptionFormat = "auto" | "singbox" | "clash";
+export type ProfileSourceFormat = "singbox" | "clash";
+
 export interface SubscriptionUserinfo {
   upload?: number;
   download?: number;
   total?: number;
   expire?: number;
+}
+
+export interface ConversionStats {
+  convertedProxies: number;
+  skippedProxies: number;
+  convertedGroups: number;
+  convertedRules: number;
+  skippedRules: number;
+  generatedRuleSets: number;
+}
+
+export interface ImportProfileFileResult {
+  path: string;
+  detectedFormat: ProfileSourceFormat;
+  warnings: string[];
+  stats?: ConversionStats | null;
 }
 
 export interface RemoteProfileFetchResult {
@@ -21,11 +40,14 @@ export interface RemoteProfileFetchResult {
   updateIntervalHours?: number | null;
   userinfo?: SubscriptionUserinfo | null;
   updatedAt: number;
+  detectedFormat: ProfileSourceFormat;
+  warnings: string[];
 }
 
 export interface AddRemoteProfileInput {
   url: string;
   name?: string;
+  format?: SubscriptionFormat;
   autoUpdate: boolean;
   updateIntervalHours: number;
 }
@@ -50,6 +72,9 @@ export interface Profile {
   type: "file" | "remote";
   path: string;
   url?: string;
+  subscriptionFormat?: SubscriptionFormat;
+  sourceFormat?: ProfileSourceFormat;
+  lastConversionWarnings?: string[];
   autoUpdate?: boolean;
   updateIntervalHours?: number;
   lastUpdatedAt?: number;
@@ -109,6 +134,12 @@ export class ProfilesService implements OnDestroy {
   private autoUpdateSub?: Subscription;
 
   readonly updatingIds = signal<ReadonlySet<string>>(new Set());
+  private readonly importingFilesCount = signal(0);
+  private readonly importingRemoteCount = signal(0);
+
+  readonly importingFiles = computed(() => this.importingFilesCount() > 0);
+  readonly importingRemote = computed(() => this.importingRemoteCount() > 0);
+  readonly hasUpdatingSubscriptions = computed(() => this.updatingIds().size > 0);
 
   constructor(
     private notificationProvider: NotificationProvider,
@@ -262,26 +293,52 @@ export class ProfilesService implements OnDestroy {
   }
 
   async addProfileFiles(filePaths: string[]): Promise<void> {
-    for (const filePath of filePaths) {
-      try {
-        const isFile = await invoke<boolean>("is_file", { path: filePath });
-        if (!isFile) continue;
+    if (filePaths.length === 0) return;
+    this.importingFilesCount.update((c) => c + 1);
+    try {
+      for (const filePath of filePaths) {
+        try {
+          const isFile = await invoke<boolean>("is_file", { path: filePath });
+          if (!isFile) continue;
 
-        const targetPath = await invoke<string>("copy_profile_file", { srcPath: filePath });
-        const profile: Profile = {
-          id: crypto.randomUUID().replace(/-/g, ""),
-          type: "file",
-          createTimestamp: Date.now(),
-          name: this.buildUniqueProfileName(getBaseName(filePath)),
-          path: targetPath
-        };
-        this.addProfile(profile);
-      } catch (err: any) {
-        this.notificationProvider.notification(
-          this.i18n.t("profiles.notify.addProfileFailed"),
-          err?.message ?? String(err)
-        );
+          const result = await invoke<ImportProfileFileResult>("import_profile_file", {
+            srcPath: filePath
+          });
+          const name = this.buildUniqueProfileName(getBaseName(filePath));
+          const profile: Profile = {
+            id: crypto.randomUUID().replace(/-/g, ""),
+            type: "file",
+            createTimestamp: Date.now(),
+            name,
+            path: result.path,
+            sourceFormat: result.detectedFormat,
+            lastConversionWarnings:
+              result.warnings.length > 0 ? result.warnings.slice(0, 50) : undefined
+          };
+          this.addProfile(profile);
+
+          if (result.detectedFormat === "clash") {
+            const body =
+              result.warnings.length > 0
+                ? this.i18n.t("profiles.notify.clashConvertedWithWarnings", {
+                    name,
+                    count: result.warnings.length
+                  })
+                : this.i18n.t("profiles.notify.clashConvertedBody", { name });
+            void this.notificationProvider.notification(
+              this.i18n.t("profiles.notify.clashConvertedTitle"),
+              body
+            );
+          }
+        } catch (err: any) {
+          this.notificationProvider.notification(
+            this.i18n.t("profiles.notify.addProfileFailed"),
+            err?.message ?? String(err)
+          );
+        }
       }
+    } finally {
+      this.importingFilesCount.update((c) => Math.max(0, c - 1));
     }
   }
 
@@ -294,37 +351,48 @@ export class ProfilesService implements OnDestroy {
 
   async addRemoteProfile(input: AddRemoteProfileInput): Promise<Profile> {
     const trimmedUrl = input.url.trim();
-    const result = await invoke<RemoteProfileFetchResult>("fetch_remote_profile", {
-      url: trimmedUrl,
-      existingPath: null
-    });
+    const requestedFormat: SubscriptionFormat = input.format ?? "auto";
+    this.importingRemoteCount.update((c) => c + 1);
+    try {
+      const result = await invoke<RemoteProfileFetchResult>("fetch_remote_profile", {
+        url: trimmedUrl,
+        existingPath: null,
+        format: requestedFormat
+      });
 
-    const rawName =
-      input.name?.trim() ||
-      result.suggestedName?.trim() ||
-      deriveNameFromUrl(trimmedUrl);
-    const intervalHours = Math.min(
-      720,
-      Math.max(1, Math.round(input.updateIntervalHours || result.updateIntervalHours || 24))
-    );
+      const rawName =
+        input.name?.trim() ||
+        result.suggestedName?.trim() ||
+        deriveNameFromUrl(trimmedUrl);
+      const intervalHours = Math.min(
+        720,
+        Math.max(1, Math.round(input.updateIntervalHours || result.updateIntervalHours || 24))
+      );
 
-    const profile: Profile = {
-      id: crypto.randomUUID().replace(/-/g, ""),
-      type: "remote",
-      name: this.buildUniqueProfileName(rawName),
-      path: result.path,
-      url: trimmedUrl,
-      autoUpdate: input.autoUpdate,
-      updateIntervalHours: intervalHours,
-      lastUpdatedAt: result.updatedAt,
-      lastUpdateError: null,
-      subscriptionUserinfo: result.userinfo ?? undefined,
-      createTimestamp: result.updatedAt,
-      updateTimestamp: result.updatedAt
-    };
+      const profile: Profile = {
+        id: crypto.randomUUID().replace(/-/g, ""),
+        type: "remote",
+        name: this.buildUniqueProfileName(rawName),
+        path: result.path,
+        url: trimmedUrl,
+        subscriptionFormat: requestedFormat,
+        sourceFormat: result.detectedFormat,
+        lastConversionWarnings:
+          result.warnings.length > 0 ? result.warnings.slice(0, 50) : undefined,
+        autoUpdate: input.autoUpdate,
+        updateIntervalHours: intervalHours,
+        lastUpdatedAt: result.updatedAt,
+        lastUpdateError: null,
+        subscriptionUserinfo: result.userinfo ?? undefined,
+        createTimestamp: result.updatedAt,
+        updateTimestamp: result.updatedAt
+      };
 
-    this.addProfile(profile);
-    return profile;
+      this.addProfile(profile);
+      return profile;
+    } finally {
+      this.importingRemoteCount.update((c) => Math.max(0, c - 1));
+    }
   }
 
   async updateRemoteProfile(id: string): Promise<Profile> {
@@ -341,14 +409,19 @@ export class ProfilesService implements OnDestroy {
 
     this.setUpdating(id, true);
     try {
+      const requestedFormat: SubscriptionFormat = profile.subscriptionFormat ?? "auto";
       const result = await invoke<RemoteProfileFetchResult>("fetch_remote_profile", {
         url: profile.url,
-        existingPath: profile.path
+        existingPath: profile.path,
+        format: requestedFormat
       });
       const current = this.getProfiles().find((p) => p.id === id) ?? profile;
       const updated: Profile = {
         ...current,
         path: result.path,
+        sourceFormat: result.detectedFormat,
+        lastConversionWarnings:
+          result.warnings.length > 0 ? result.warnings.slice(0, 50) : undefined,
         lastUpdatedAt: result.updatedAt,
         updateTimestamp: result.updatedAt,
         lastUpdateError: null,

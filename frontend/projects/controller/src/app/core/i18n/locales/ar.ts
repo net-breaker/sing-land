@@ -75,18 +75,24 @@ export const ar: TranslationSchema = {
     actions: {
       add: "إضافة"
     },
+    status: {
+      importing: "جارٍ الاستيراد...",
+      updating: "جارٍ التحديث..."
+    },
     drop: {
-      title: "أفلت ملفات JSON هنا",
-      hint: "أفلت لاستيراد ملفات إعداد sing-box"
+      title: "أفلت ملفات الإعداد هنا",
+      hint: "أفلت لاستيراد sing-box أو تحويل clash تلقائيًا"
     },
     empty: {
       title: "لا توجد ملفات تعريف بعد",
-      hint: "أفلت ملفات JSON الخاصة بـ sing-box في أي مكان هنا، أو انقر أدناه لإضافة ملف تعريف.",
+      hint: "أفلت ملفات إعداد sing-box أو clash هنا، أو أضف ملفًا محليًا أو اشتراكًا أدناه.",
       add: "إضافة ملف تعريف"
     },
     item: {
       active: "نشط",
-      options: "خيارات ملف التعريف"
+      options: "خيارات ملف التعريف",
+      clashBadge: "Clash",
+      clashConvertedTooltip: "تم تحويله من Clash YAML"
     },
     menu: {
       rename: "إعادة تسمية",
@@ -115,8 +121,9 @@ export const ar: TranslationSchema = {
       editTitle: "إعدادات الاشتراك",
       deepLinkSubtitle: "تم الفتح من رابط المتصفح. راجع الرابط قبل الاستيراد.",
       importAction: "استيراد",
+      importingStatus: "جارٍ تنزيل وتحويل الاشتراك...",
       urlLabel: "رابط الاشتراك",
-      urlPlaceholder: "https://example.com/sing-box.json",
+      urlPlaceholder: "https://example.com/subscription",
       namePlaceholderOptional: "اختياري (يتم التعرف عليه تلقائيًا)",
       autoUpdateLabel: "تحديث تلقائي",
       autoUpdateHint: "تحديث هذا الاشتراك دوريًا في الخلفية",
@@ -138,6 +145,9 @@ export const ar: TranslationSchema = {
       changeFailed: "فشل تبديل ملف التعريف",
       hotReloadFailed: "فشل إعادة التحميل الفوري لملف التعريف",
       addProfileFailed: "فشل إضافة ملف التعريف",
+      clashConvertedTitle: "تم تحويل إعداد Clash",
+      clashConvertedBody: "تم تحويل {{name}} إلى sing-box JSON.",
+      clashConvertedWithWarnings: "تم تحويل {{name}} (تم تخطي {{count}} عناصر غير متوافقة).",
       privilegeRequiredTitle: "مطلوب صلاحيات المسؤول",
       privilegeRequiredBody:
         "يستخدم هذا الملف وضع TUN أو ميزات شبكة ذات صلاحيات مرتفعة. يرجى الموافقة على طلب إذن النظام لتفعيله."

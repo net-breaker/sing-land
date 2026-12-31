@@ -10,7 +10,7 @@ import { SingboxStatus } from "./core/infrastructure/singbox.infrastructure";
 import { ConfigManager } from "./core/manager/config.manager";
 import { NotificationProvider } from "./core/provider/notification.provider";
 import { NodesService } from "./core/service/nodes.service";
-import { ProfilesService } from "./core/service/profiles.service";
+import { ProfilesService, SubscriptionFormat } from "./core/service/profiles.service";
 import { SingboxService } from "./core/service/singbox.service";
 import { UpdaterService } from "./core/service/updater.service";
 import { UiIconComponent } from "./shared/ui/ui-icon.component";
@@ -25,6 +25,7 @@ interface DeepLinkImportPayload {
   url: string;
   name?: string | null;
   rawUri: string;
+  preferredFormat?: SubscriptionFormat | null;
 }
 
 @Component({
@@ -209,16 +210,26 @@ export class AppComponent {
     this.deepLinkSubmitting.set(true);
     this.deepLinkError.set(null);
     try {
+      const preferredFormat = this.currentDeepLink()?.preferredFormat ?? "auto";
       const created = await this.profilesService.addRemoteProfile({
         url: result.url,
         name: result.name || undefined,
+        format: preferredFormat,
         autoUpdate: result.autoUpdate,
         updateIntervalHours: result.updateIntervalHours
       });
       this.deepLinkQueue.update((queue) => queue.slice(1));
+      const warningsCount = created.lastConversionWarnings?.length ?? 0;
+      const body =
+        created.sourceFormat === "clash" && warningsCount > 0
+          ? this.i18n.t("profiles.notify.clashConvertedWithWarnings", {
+              name: created.name,
+              count: warningsCount
+            })
+          : created.name;
       await this.notificationProvider.notification(
         this.i18n.t("profiles.subscription.importSuccessTitle"),
-        created.name
+        body
       );
     } catch (err: unknown) {
       this.deepLinkError.set(err instanceof Error ? err.message : String(err));

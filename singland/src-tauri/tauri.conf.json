@@ -70,7 +70,7 @@
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["singland"]
+        "schemes": ["singland", "clash"]
       }
     },
     "updater": {

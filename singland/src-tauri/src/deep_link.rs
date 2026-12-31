@@ -14,6 +14,7 @@ pub struct DeepLinkImportPayload {
     pub url: String,
     pub name: Option<String>,
     pub raw_uri: String,
+    pub preferred_format: Option<String>,
 }
 
 #[derive(Default)]
@@ -102,9 +103,16 @@ pub fn parse_deep_link_uri(raw_uri: &str) -> Option<DeepLinkImportPayload> {
     let trimmed = raw_uri.trim();
     let parsed = Url::parse(trimmed).ok()?;
 
-    if parsed.scheme() != "singland" {
+    let scheme = parsed.scheme();
+    if scheme != "singland" && scheme != "clash" {
         return None;
     }
+
+    let preferred_format = if scheme == "clash" {
+        Some("clash".to_string())
+    } else {
+        Some("auto".to_string())
+    };
 
     let action = parsed
         .host_str()
@@ -157,6 +165,7 @@ pub fn parse_deep_link_uri(raw_uri: &str) -> Option<DeepLinkImportPayload> {
         url: validated.to_string(),
         name,
         raw_uri: trimmed.to_string(),
+        preferred_format,
     })
 }
 
@@ -205,6 +214,16 @@ mod tests {
         let payload = parse_deep_link_uri(uri).expect("should parse");
         assert_eq!(payload.url, "https://example.com/config.json");
         assert_eq!(payload.name.as_deref(), Some("Airport Pro"));
+        assert_eq!(payload.preferred_format.as_deref(), Some("auto"));
+    }
+
+    #[test]
+    fn parses_clash_install_config_uri() {
+        let uri = "clash://install-config?url=https%3A%2F%2Fexample.com%2Fsub.yaml&name=Clash%20Sub";
+        let payload = parse_deep_link_uri(uri).expect("should parse clash uri");
+        assert_eq!(payload.url, "https://example.com/sub.yaml");
+        assert_eq!(payload.name.as_deref(), Some("Clash Sub"));
+        assert_eq!(payload.preferred_format.as_deref(), Some("clash"));
     }
 
     #[test]

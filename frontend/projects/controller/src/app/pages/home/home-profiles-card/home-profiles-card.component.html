@@ -3,16 +3,39 @@
     <div class="section-title-row">
       <span class="section-label">{{ "home.profiles.title" | t }}</span>
       <span class="status-pill muted count-pill">{{ profiles().length }}</span>
+      @if (importingFiles() || importingRemote()) {
+        <span class="status-pill info">
+          <span class="inline-spinner" aria-hidden="true"></span>
+          <span>{{ "profiles.status.importing" | t }}</span>
+        </span>
+      } @else if (hasUpdatingSubscriptions()) {
+        <span class="status-pill info">
+          <span class="inline-spinner" aria-hidden="true"></span>
+          <span>{{ "profiles.status.updating" | t }}</span>
+        </span>
+      }
     </div>
 
     <div class="section-actions">
-      <button type="button" class="btn btn-sm btn-ghost" (click)="openAddSubscription()">
-        <app-icon name="download" [size]="14" />
-        <span>{{ "profiles.subscription.addAction" | t }}</span>
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        [class.btn-loading]="importingFiles()"
+        [disabled]="importingFiles()"
+        (click)="addProfile.emit()"
+      >
+        <app-icon class="btn-label" name="plus" [size]="14" />
+        <span class="btn-label">{{ "profiles.empty.add" | t }}</span>
       </button>
-      <button type="button" class="btn btn-sm btn-primary" (click)="addProfile.emit()">
-        <app-icon name="plus" [size]="14" />
-        <span>{{ "profiles.actions.add" | t }}</span>
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-loading]="importingRemote()"
+        [disabled]="importingRemote()"
+        (click)="openAddSubscription()"
+      >
+        <app-icon class="btn-label" name="download" [size]="14" />
+        <span class="btn-label">{{ "profiles.subscription.addAction" | t }}</span>
       </button>
     </div>
   </div>
@@ -26,13 +49,25 @@
         <div class="empty-title">{{ "profiles.empty.title" | t }}</div>
         <div class="empty-hint">{{ "profiles.empty.hint" | t }}</div>
         <div class="empty-actions">
-          <button type="button" class="btn btn-sm btn-primary empty-btn" (click)="addProfile.emit()">
-            <app-icon name="plus" [size]="14" />
-            <span>{{ "profiles.empty.add" | t }}</span>
+          <button
+            type="button"
+            class="btn btn-sm btn-primary empty-btn"
+            [class.btn-loading]="importingFiles()"
+            [disabled]="importingFiles()"
+            (click)="addProfile.emit()"
+          >
+            <app-icon class="btn-label" name="plus" [size]="14" />
+            <span class="btn-label">{{ "profiles.empty.add" | t }}</span>
           </button>
-          <button type="button" class="btn btn-sm btn-ghost empty-btn" (click)="openAddSubscription()">
-            <app-icon name="download" [size]="14" />
-            <span>{{ "profiles.subscription.addAction" | t }}</span>
+          <button
+            type="button"
+            class="btn btn-sm empty-btn"
+            [class.btn-loading]="importingRemote()"
+            [disabled]="importingRemote()"
+            (click)="openAddSubscription()"
+          >
+            <app-icon class="btn-label" name="download" [size]="14" />
+            <span class="btn-label">{{ "profiles.subscription.addAction" | t }}</span>
           </button>
         </div>
       </div>
@@ -45,13 +80,13 @@
             tabindex="0"
             [attr.aria-selected]="isSelected(profile)"
             [class.active]="isSelected(profile)"
-            [class.loading]="selectingId() === profile.id"
+            [class.loading]="selectingId() === profile.id || isUpdating(profile)"
             (click)="selectProfile(profile)"
             (keydown.enter)="selectProfile(profile)"
             (keydown.space)="$event.preventDefault(); selectProfile(profile)"
           >
             <div class="row-indicator" aria-hidden="true">
-              @if (selectingId() === profile.id) {
+              @if (selectingId() === profile.id || isUpdating(profile)) {
                 <span class="row-spinner"></span>
               } @else if (isSelected(profile)) {
                 <span class="indicator-dot active">
@@ -74,9 +109,17 @@
                 @if (profile.type === "remote") {
                   <span
                     class="status-pill info remote-pill"
-                    [appTooltip]="profile.url ?? ''"
+                    [appTooltip]="subscriptionDomain(profile)"
                   >
                     {{ "profiles.subscription.badge" | t }}
+                  </span>
+                }
+                @if (profile.sourceFormat === "clash") {
+                  <span
+                    class="status-pill muted remote-pill"
+                    [appTooltip]="'profiles.item.clashConvertedTooltip' | t"
+                  >
+                    {{ "profiles.item.clashBadge" | t }}
                   </span>
                 }
                 @if (profile.lastUpdateError) {
@@ -117,15 +160,6 @@
                 >
                   <app-icon name="refresh" [size]="14" />
                 </button>
-                <button
-                  type="button"
-                  class="btn btn-ghost btn-icon row-action-btn"
-                  [appTooltip]="'profiles.subscription.editSettings' | t"
-                  [attr.aria-label]="'profiles.subscription.editSettings' | t"
-                  (click)="onOpenEditSubscription($event, profile)"
-                >
-                  <app-icon name="sliders" [size]="14" />
-                </button>
               }
               <button
                 type="button"
@@ -136,7 +170,17 @@
               >
                 <app-icon name="code" [size]="14" />
               </button>
-              @if (profile.type !== "remote") {
+              @if (profile.type === "remote") {
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-icon row-action-btn"
+                  [appTooltip]="'profiles.subscription.editSettings' | t"
+                  [attr.aria-label]="'profiles.subscription.editSettings' | t"
+                  (click)="onOpenEditSubscription($event, profile)"
+                >
+                  <app-icon name="edit" [size]="14" />
+                </button>
+              } @else {
                 <button
                   type="button"
                   class="btn btn-ghost btn-icon row-action-btn"

@@ -55,6 +55,9 @@ export class HomeProfilesCardComponent {
   });
 
   readonly selectingId = signal<string | null>(null);
+  readonly importingFiles = this.profilesService.importingFiles;
+  readonly importingRemote = this.profilesService.importingRemote;
+  readonly hasUpdatingSubscriptions = this.profilesService.hasUpdatingSubscriptions;
 
   readonly renameTarget = signal<Profile | null>(null);
   readonly renameValue = signal("");
@@ -109,6 +112,16 @@ export class HomeProfilesCardComponent {
 
   isUpdating(profile: Profile): boolean {
     return this.profilesService.isUpdating(profile.id);
+  }
+
+  subscriptionDomain(profile: Profile): string {
+    const raw = profile.url?.trim();
+    if (!raw) return "";
+    try {
+      return new URL(raw).hostname;
+    } catch {
+      return "";
+    }
   }
 
   formatTrafficUsage(profile: Profile): string | null {
@@ -179,9 +192,17 @@ export class HomeProfilesCardComponent {
         updateIntervalHours: result.updateIntervalHours
       });
       this.subscriptionModalOpen.set(false);
+      const warningsCount = created.lastConversionWarnings?.length ?? 0;
+      const body =
+        created.sourceFormat === "clash" && warningsCount > 0
+          ? this.i18n.t("profiles.notify.clashConvertedWithWarnings", {
+              name: created.name,
+              count: warningsCount
+            })
+          : created.name;
       await this.notificationProvider.notification(
         this.i18n.t("profiles.subscription.importSuccessTitle"),
-        created.name
+        body
       );
     } catch (err: unknown) {
       this.subscriptionError.set(err instanceof Error ? err.message : String(err));
@@ -194,10 +215,18 @@ export class HomeProfilesCardComponent {
     event.stopPropagation();
     if (this.isUpdating(profile)) return;
     try {
-      await this.profilesService.updateRemoteProfile(profile.id);
+      const updated = await this.profilesService.updateRemoteProfile(profile.id);
+      const warningsCount = updated.lastConversionWarnings?.length ?? 0;
+      const body =
+        updated.sourceFormat === "clash" && warningsCount > 0
+          ? this.i18n.t("profiles.notify.clashConvertedWithWarnings", {
+              name: updated.name,
+              count: warningsCount
+            })
+          : updated.name;
       await this.notificationProvider.notification(
         this.i18n.t("profiles.subscription.updateSuccessTitle"),
-        profile.name
+        body
       );
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);

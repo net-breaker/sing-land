@@ -10,29 +10,14 @@
   (cancelled)="onCancel()"
 >
   <form class="aether-form sub-form" (submit)="onFormSubmit($event)">
-    @if (submitError(); as err) {
+    @if (submitting()) {
+      <div class="sub-loading-banner" role="status" aria-live="polite">
+        <span class="inline-spinner" aria-hidden="true"></span>
+        <span>{{ "profiles.subscription.importingStatus" | t }}</span>
+      </div>
+    } @else if (submitError(); as err) {
       <div class="sub-error-banner" role="alert">{{ err }}</div>
     }
-
-    <div class="form-field">
-      <label class="form-label" for="sub-url-input">
-        {{ "profiles.subscription.urlLabel" | t }}<span class="req">*</span>
-      </label>
-      <input
-        #urlInput
-        id="sub-url-input"
-        type="url"
-        class="field-input"
-        [class.invalid]="touched() && urlError() !== null"
-        [value]="urlValue()"
-        [disabled]="submitting()"
-        [placeholder]="'profiles.subscription.urlPlaceholder' | t"
-        (input)="onUrlInput($event)"
-      />
-      @if (touched() && urlError(); as err) {
-        <div class="field-tip error">{{ err }}</div>
-      }
-    </div>
 
     <div class="form-field">
       <label class="form-label" for="sub-name-input">
@@ -52,6 +37,26 @@
         (input)="onNameInput($event)"
       />
       @if (touched() && nameError(); as err) {
+        <div class="field-tip error">{{ err }}</div>
+      }
+    </div>
+
+    <div class="form-field">
+      <label class="form-label" for="sub-url-input">
+        {{ "profiles.subscription.urlLabel" | t }}<span class="req">*</span>
+      </label>
+      <input
+        #urlInput
+        id="sub-url-input"
+        type="url"
+        class="field-input"
+        [class.invalid]="touched() && urlError() !== null"
+        [value]="urlValue()"
+        [disabled]="submitting()"
+        [placeholder]="'profiles.subscription.urlPlaceholder' | t"
+        (input)="onUrlInput($event)"
+      />
+      @if (touched() && urlError(); as err) {
         <div class="field-tip error">{{ err }}</div>
       }
     </div>

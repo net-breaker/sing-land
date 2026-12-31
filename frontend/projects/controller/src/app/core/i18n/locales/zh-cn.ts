@@ -75,18 +75,24 @@ export const zhCN: TranslationSchema = {
     actions: {
       add: "新增"
     },
+    status: {
+      importing: "导入中...",
+      updating: "更新中..."
+    },
     drop: {
-      title: "拖放 JSON 文件到此处",
-      hint: "松开即可导入 sing-box 配置"
+      title: "拖放配置文件到此处",
+      hint: "松开即可导入 sing-box 或自动转换 clash 配置"
     },
     empty: {
       title: "暂无配置",
-      hint: "将 sing-box JSON 文件拖放到此处，或点击下方按钮新增配置。",
+      hint: "支持拖放 sing-box、clash 配置文件，或点击下方按钮导入本地配置与订阅。",
       add: "新增配置"
     },
     item: {
       active: "使用中",
-      options: "配置选项"
+      options: "配置选项",
+      clashBadge: "Clash",
+      clashConvertedTooltip: "由 Clash YAML 转换而来"
     },
     menu: {
       rename: "重命名",
@@ -115,8 +121,9 @@ export const zhCN: TranslationSchema = {
       editTitle: "订阅设置",
       deepLinkSubtitle: "来自浏览器链接的导入请求，请确认订阅地址后再导入。",
       importAction: "导入",
+      importingStatus: "正在下载并转换订阅配置...",
       urlLabel: "订阅链接",
-      urlPlaceholder: "https://example.com/sing-box.json",
+      urlPlaceholder: "https://example.com/subscription",
       namePlaceholderOptional: "可选（留空自动识别）",
       autoUpdateLabel: "自动更新",
       autoUpdateHint: "按设定的时间间隔在后台自动拉取最新配置",
@@ -138,6 +145,9 @@ export const zhCN: TranslationSchema = {
       changeFailed: "切换配置失败",
       hotReloadFailed: "配置文件热重载失败",
       addProfileFailed: "新增配置失败",
+      clashConvertedTitle: "Clash 配置已转换",
+      clashConvertedBody: "已将 {{name}} 转换为 sing-box 配置。",
+      clashConvertedWithWarnings: "已转换 {{name}}（跳过 {{count}} 项不兼容配置）。",
       privilegeRequiredTitle: "需要管理员权限",
       privilegeRequiredBody:
         "当前配置启用了 TUN 或特权网络能力，请允许系统权限授权以完成后台服务启动。"

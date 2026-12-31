@@ -14,6 +14,29 @@
   word-break: break-word;
 }
 
+.sub-loading-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-item);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.45;
+}
+
+.inline-spinner {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.75px solid currentColor;
+  border-right-color: transparent;
+  animation: aether-spin 0.65s linear infinite;
+}
+
 .sub-toggle-row {
   display: flex;
   align-items: center;

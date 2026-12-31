@@ -75,18 +75,24 @@ export const zhTW: TranslationSchema = {
     actions: {
       add: "新增"
     },
+    status: {
+      importing: "匯入中...",
+      updating: "更新中..."
+    },
     drop: {
-      title: "將 JSON 設定檔拖放至此",
-      hint: "放開即可匯入 sing-box 設定檔"
+      title: "將設定檔拖放至此",
+      hint: "放開即可匯入 sing-box 或自動轉換 clash 設定"
     },
     empty: {
       title: "尚無設定檔",
-      hint: "將 sing-box JSON 檔案拖放至此，或點擊下方按鈕新增設定檔。",
+      hint: "支援拖放 sing-box、clash 設定檔，或點擊下方按鈕匯入本機設定與訂閱。",
       add: "新增設定檔"
     },
     item: {
       active: "使用中",
-      options: "設定檔選項"
+      options: "設定檔選項",
+      clashBadge: "Clash",
+      clashConvertedTooltip: "由 Clash YAML 轉換而來"
     },
     menu: {
       rename: "重新命名",
@@ -115,8 +121,9 @@ export const zhTW: TranslationSchema = {
       editTitle: "訂閱設定",
       deepLinkSubtitle: "來自瀏覽器連結的匯入請求，請確認訂閱網址後再匯入。",
       importAction: "匯入",
+      importingStatus: "正在下載並轉換訂閱設定...",
       urlLabel: "訂閱連結",
-      urlPlaceholder: "https://example.com/sing-box.json",
+      urlPlaceholder: "https://example.com/subscription",
       namePlaceholderOptional: "選填（留空自動辨識）",
       autoUpdateLabel: "自動更新",
       autoUpdateHint: "依設定的時間間隔在背景自動更新設定檔",
@@ -138,6 +145,9 @@ export const zhTW: TranslationSchema = {
       changeFailed: "切換設定檔失敗",
       hotReloadFailed: "設定檔熱重載失敗",
       addProfileFailed: "新增設定檔失敗",
+      clashConvertedTitle: "Clash 設定檔已轉換",
+      clashConvertedBody: "已將 {{name}} 轉換為 sing-box 設定檔。",
+      clashConvertedWithWarnings: "已轉換 {{name}}（略過 {{count}} 項不相容設定）。",
       privilegeRequiredTitle: "需要管理員權限",
       privilegeRequiredBody:
         "目前設定檔啟用了 TUN 或特權網路功能，請允許系統權限授權以完成背景服務啟動。"

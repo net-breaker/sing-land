@@ -75,18 +75,24 @@ export const es: TranslationSchema = {
     actions: {
       add: "Añadir"
     },
+    status: {
+      importing: "Importando...",
+      updating: "Actualizando..."
+    },
     drop: {
-      title: "Suelta aquí los perfiles JSON",
-      hint: "Suelta para importar archivos de configuración de sing-box"
+      title: "Suelta aquí tus archivos de configuración",
+      hint: "Suelta para importar sing-box o convertir clash automáticamente"
     },
     empty: {
       title: "Aún no hay perfiles",
-      hint: "Arrastra archivos JSON de sing-box aquí o haz clic abajo para añadir un perfil.",
+      hint: "Arrastra archivos de configuración de sing-box o clash aquí, o añade un archivo o suscripción abajo.",
       add: "Añadir perfil"
     },
     item: {
       active: "Activo",
-      options: "Opciones del perfil"
+      options: "Opciones del perfil",
+      clashBadge: "Clash",
+      clashConvertedTooltip: "Convertido desde Clash YAML"
     },
     menu: {
       rename: "Renombrar",
@@ -115,8 +121,9 @@ export const es: TranslationSchema = {
       editTitle: "Ajustes de suscripción",
       deepLinkSubtitle: "Abierto desde un enlace del navegador. Revisa la URL antes de importar.",
       importAction: "Importar",
+      importingStatus: "Descargando y convirtiendo suscripción...",
       urlLabel: "URL de suscripción",
-      urlPlaceholder: "https://example.com/sing-box.json",
+      urlPlaceholder: "https://example.com/subscription",
       namePlaceholderOptional: "Opcional (se detecta automáticamente)",
       autoUpdateLabel: "Actualización automática",
       autoUpdateHint: "Actualizar esta suscripción periódicamente en segundo plano",
@@ -138,6 +145,9 @@ export const es: TranslationSchema = {
       changeFailed: "No se pudo cambiar el perfil",
       hotReloadFailed: "Falló la recarga en caliente del perfil",
       addProfileFailed: "No se pudo añadir el perfil",
+      clashConvertedTitle: "Configuración de Clash convertida",
+      clashConvertedBody: "{{name}} se convirtió a sing-box JSON.",
+      clashConvertedWithWarnings: "{{name}} convertido (se omitieron {{count}} elementos incompatibles).",
       privilegeRequiredTitle: "Se requieren permisos de administrador",
       privilegeRequiredBody:
         "Este perfil utiliza TUN o funciones de red con privilegios. Aprueba la solicitud de permisos del sistema para activarlo."

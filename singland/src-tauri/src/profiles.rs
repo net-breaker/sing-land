@@ -1,7 +1,11 @@
+use crate::clash_converter::{
+    convert_clash_yaml_to_singbox, is_likely_singbox_json, try_convert_clash_yaml, ConversionStats,
+};
 use crate::config::AppConfig;
 use chrono::Utc;
 use notify::{RecommendedWatcher, RecursiveMode};
 use notify_debouncer_mini::{new_debouncer, DebounceEventResult, Debouncer};
+use serde::Serialize;
 use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
@@ -11,7 +15,17 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, State};
 
 const MAX_WIREGUARD_CONF_BYTES: u64 = 1024 * 1024;
+const MAX_PROFILE_FILE_BYTES: u64 = 20 * 1024 * 1024; // 20 MB
 static TMP_WRITE_SEQ: AtomicU64 = AtomicU64::new(0);
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportProfileFileResult {
+    pub path: String,
+    pub detected_format: String,
+    pub warnings: Vec<String>,
+    pub stats: Option<ConversionStats>,
+}
 
 pub struct ProfileWatcherState(#[allow(dead_code)] pub Mutex<Option<Debouncer<RecommendedWatcher>>>);
 
@@ -172,31 +186,108 @@ pub fn delete_file(path: String, config: State<'_, AppConfig>) -> Result<(), Str
     fs::remove_file(&resolved).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-pub fn copy_profile_file(src_path: String, config: State<'_, AppConfig>) -> Result<String, String> {
-    let mut src = fs::File::open(&src_path).map_err(|e| e.to_string())?;
+fn allocate_unique_profile_path(profiles_dir: &Path) -> Result<(PathBuf, fs::File), String> {
     let base_ts = Utc::now().timestamp_millis();
     let mut suffix: u64 = 0;
-    let (target_path, mut dst) = loop {
+    loop {
         let filename = if suffix == 0 {
             format!("{}.json", base_ts)
         } else {
             format!("{}-{}.json", base_ts, suffix)
         };
-        let candidate = config.profiles_directory.join(filename);
+        let candidate = profiles_dir.join(filename);
         match fs::OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(&candidate)
         {
-            Ok(file) => break (candidate, file),
+            Ok(file) => return Ok((candidate, file)),
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
                 suffix += 1;
                 continue;
             }
             Err(e) => return Err(e.to_string()),
         }
+    }
+}
+
+pub(crate) fn import_profile_file_into_dir(
+    src_path: &str,
+    profiles_dir: &Path,
+) -> Result<ImportProfileFileResult, String> {
+    let path = Path::new(src_path);
+    let meta = fs::metadata(path).map_err(|e| format!("Failed to read profile file: {e}"))?;
+    if !meta.is_file() {
+        return Err("Selected path is not a regular file".to_string());
+    }
+    if meta.len() > MAX_PROFILE_FILE_BYTES {
+        return Err("Profile file exceeds maximum allowed size (20 MB)".to_string());
+    }
+
+    let raw_content = fs::read_to_string(path)
+        .map_err(|e| format!("Failed to read profile as UTF-8 text: {e}"))?;
+
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .unwrap_or_default();
+
+    let (final_content, detected_format, warnings, stats) = if is_likely_singbox_json(&raw_content)
+    {
+        (raw_content, "singbox".to_string(), Vec::new(), None)
+    } else if matches!(ext.as_str(), "yaml" | "yml") {
+        let converted = convert_clash_yaml_to_singbox(&raw_content)?;
+        (
+            converted.singbox_json,
+            "clash".to_string(),
+            converted.warnings,
+            Some(converted.stats),
+        )
+    } else if let Some(converted) = try_convert_clash_yaml(&raw_content)? {
+        (
+            converted.singbox_json,
+            "clash".to_string(),
+            converted.warnings,
+            Some(converted.stats),
+        )
+    } else {
+        return Err(
+            "Unsupported profile format: expected a valid sing-box JSON or Clash YAML configuration"
+                .to_string(),
+        );
     };
+
+    let (target_path, file) = allocate_unique_profile_path(profiles_dir)?;
+    drop(file);
+    if let Err(e) = write_file_atomic(&target_path, &final_content) {
+        let _ = fs::remove_file(&target_path);
+        return Err(e);
+    }
+
+    Ok(ImportProfileFileResult {
+        path: target_path.to_string_lossy().to_string(),
+        detected_format,
+        warnings,
+        stats,
+    })
+}
+
+#[tauri::command]
+pub async fn import_profile_file(
+    src_path: String,
+    config: State<'_, AppConfig>,
+) -> Result<ImportProfileFileResult, String> {
+    let profiles_dir = config.profiles_directory.clone();
+    tokio::task::spawn_blocking(move || import_profile_file_into_dir(&src_path, &profiles_dir))
+        .await
+        .map_err(|e| format!("Profile import worker failed: {e}"))?
+}
+
+#[tauri::command]
+pub fn copy_profile_file(src_path: String, config: State<'_, AppConfig>) -> Result<String, String> {
+    let mut src = fs::File::open(&src_path).map_err(|e| e.to_string())?;
+    let (target_path, mut dst) = allocate_unique_profile_path(&config.profiles_directory)?;
     if let Err(e) = io::copy(&mut src, &mut dst) {
         let _ = fs::remove_file(&target_path);
         return Err(e.to_string());
@@ -264,5 +355,38 @@ mod tests {
         assert!(content.contains("[Interface]"));
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn import_profile_file_handles_json_clash_yaml_and_invalid_input() {
+        let base = temp_dir("import-profile");
+        let profiles_dir = base.join("profiles");
+        fs::create_dir_all(&profiles_dir).unwrap();
+
+        let sb_src = base.join("native.json");
+        fs::write(&sb_src, r#"{"outbounds":[{"type":"direct","tag":"direct"}]}"#).unwrap();
+        let sb_res = import_profile_file_into_dir(sb_src.to_str().unwrap(), &profiles_dir).unwrap();
+        assert_eq!(sb_res.detected_format, "singbox");
+        assert!(sb_res.warnings.is_empty());
+        assert!(Path::new(&sb_res.path).is_file());
+
+        let clash_src = base.join("airport.yaml");
+        fs::write(
+            &clash_src,
+            "proxies:\n  - name: NodeA\n    type: ss\n    server: 1.2.3.4\n    port: 8388\n    cipher: aes-256-gcm\n    password: pass\nrules:\n  - MATCH,NodeA\n",
+        )
+        .unwrap();
+        let clash_res =
+            import_profile_file_into_dir(clash_src.to_str().unwrap(), &profiles_dir).unwrap();
+        assert_eq!(clash_res.detected_format, "clash");
+        let converted_json: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&clash_res.path).unwrap()).unwrap();
+        assert!(converted_json["outbounds"].is_array());
+
+        let invalid_src = base.join("garbage.txt");
+        fs::write(&invalid_src, "not json and not clash").unwrap();
+        assert!(import_profile_file_into_dir(invalid_src.to_str().unwrap(), &profiles_dir).is_err());
+
+        let _ = fs::remove_dir_all(&base);
     }
 }

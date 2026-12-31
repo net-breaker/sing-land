@@ -199,7 +199,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   async selectProfileFiles(): Promise<void> {
     const selected = await open({
       multiple: true,
-      filters: [{ name: "JSON", extensions: ["json"] }]
+      filters: [
+        { name: "sing-box / clash", extensions: ["json", "yaml", "yml"] },
+        { name: "sing-box", extensions: ["json"] },
+        { name: "clash", extensions: ["yaml", "yml"] }
+      ]
     });
     if (!selected) return;
     const paths = Array.isArray(selected) ? selected : [selected];
@@ -241,8 +245,11 @@ export class HomeComponent implements OnInit, OnDestroy {
           this.dragging.set(true);
         } else if (event.payload.type === "drop") {
           this.dragging.set(false);
-          if (event.payload.paths.length > 0) {
-            void this.profilesService.addProfileFiles(event.payload.paths);
+          const droppedPaths = [...event.payload.paths];
+          if (droppedPaths.length > 0) {
+            setTimeout(() => {
+              void this.profilesService.addProfileFiles(droppedPaths);
+            }, 0);
           }
         } else {
           this.dragging.set(false);
