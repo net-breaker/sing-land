@@ -48,6 +48,7 @@ interface TrayPanelState {
   proxyPort: number;
   systemProxy: boolean;
   tunEnabled: boolean;
+  shell: string;
   shellLabel: string;
   profiles: TrayProfileItem[];
   groups: TrayGroupItem[];
@@ -85,7 +86,16 @@ let pendingKey: string | null = null;
 let errorText: string | null = null;
 let copiedTimer: number | null = null;
 let copiedActive = false;
+let shellMenuOpen = false;
+let shellHoverOpenTimer: number | null = null;
+let shellHoverCloseTimer: number | null = null;
 let resizeRaf = 0;
+
+const TERMINAL_SHELLS: readonly { id: string; label: string; hint: string }[] = [
+  { id: "powershell", label: "PowerShell", hint: "$env:HTTP_PROXY" },
+  { id: "cmd", label: "CMD", hint: "set HTTP_PROXY" },
+  { id: "bash", label: "Bash / Zsh", hint: "export HTTP_PROXY" }
+];
 let lastReportedHeight = 0;
 let lastReportedMode: ViewMode | null = null;
 
@@ -140,6 +150,16 @@ function statusLabel(status: string, t: TrayStrings): string {
     default:
       return t.statusStopped;
   }
+}
+
+function formatTerminalCommandLocal(shell: string, port: number): string {
+  if (shell === "cmd") {
+    return `set HTTP_PROXY=http://127.0.0.1:${port} && set HTTPS_PROXY=http://127.0.0.1:${port} && set ALL_PROXY=socks5://127.0.0.1:${port}`;
+  }
+  if (shell === "bash") {
+    return `export HTTP_PROXY=http://127.0.0.1:${port} HTTPS_PROXY=http://127.0.0.1:${port} ALL_PROXY=socks5://127.0.0.1:${port} http_proxy=http://127.0.0.1:${port} https_proxy=http://127.0.0.1:${port} all_proxy=socks5://127.0.0.1:${port}`;
+  }
+  return `$env:HTTP_PROXY="http://127.0.0.1:${port}"; $env:HTTPS_PROXY="http://127.0.0.1:${port}"; $env:ALL_PROXY="socks5://127.0.0.1:${port}"`;
 }
 
 function delayClass(delayMs: number | null): string {
@@ -359,10 +379,6 @@ function render(): void {
       ? renderNodesSection(s, t, activeGroup, visibleNodes)
       : renderProfilesSection(s, t);
 
-  const terminalTooltip = copiedActive
-    ? t.copied
-    : `${t.copyTerminal} (${s.shellLabel})`;
-
   root.innerHTML = `
     <header class="panel-header">
       <div class="brand-group">
@@ -497,16 +513,49 @@ function render(): void {
 
     <footer class="panel-footer">
       <div class="footer-group">
-        <button
-          type="button"
-          class="footer-btn ${copiedActive ? "copied" : ""}"
-          data-action="copyTerminal"
-          data-tooltip="${esc(terminalTooltip)}"
-          data-tooltip-placement="top"
-        >
-          ${copiedActive ? ICONS.check : ICONS.terminal}
-          <span>${esc(copiedActive ? t.copied : s.shellLabel)}</span>
-        </button>
+        <div class="shell-picker ${shellMenuOpen ? "is-open" : ""}">
+          ${
+            shellMenuOpen
+              ? `<div class="shell-popover" role="menu" aria-label="${esc(t.copyTerminal)}">
+                  <div class="shell-popover-title">${esc(t.copyTerminal)}</div>
+                  ${TERMINAL_SHELLS.map((item) => {
+                    const isCurrent = s.shell === item.id;
+                    return `<button
+                      type="button"
+                      class="shell-option ${isCurrent ? "selected" : ""}"
+                      role="menuitemradio"
+                      aria-checked="${isCurrent}"
+                      data-action="copyTerminalShell"
+                      data-shell="${item.id}"
+                      data-tooltip="${esc(formatTerminalCommandLocal(item.id, s.proxyPort))}"
+                      data-tooltip-placement="top"
+                    >
+                      <span class="shell-option-main">
+                        <span class="row-check">${isCurrent ? ICONS.check : ""}</span>
+                        <span class="shell-option-label">${esc(item.label)}</span>
+                      </span>
+                      <span class="shell-option-hint">${esc(item.hint)}</span>
+                    </button>`;
+                  }).join("")}
+                </div>`
+              : ""
+          }
+          <button
+            type="button"
+            class="footer-btn ${copiedActive ? "copied" : ""} ${shellMenuOpen ? "is-open" : ""}"
+            data-action="copyTerminal"
+            aria-haspopup="menu"
+            aria-expanded="${shellMenuOpen}"
+          >
+            ${copiedActive ? ICONS.check : ICONS.terminal}
+            <span>${esc(copiedActive ? t.copied : s.shellLabel)}</span>
+            <span
+              class="footer-chevron"
+              data-action="toggleShellMenu"
+              aria-hidden="true"
+            >${ICONS.chevron}</span>
+          </button>
+        </div>
         <button
           type="button"
           class="footer-btn"
@@ -855,13 +904,89 @@ async function runAction(
   }
 }
 
+function clearShellHoverTimers(): void {
+  if (shellHoverOpenTimer !== null) {
+    window.clearTimeout(shellHoverOpenTimer);
+    shellHoverOpenTimer = null;
+  }
+  if (shellHoverCloseTimer !== null) {
+    window.clearTimeout(shellHoverCloseTimer);
+    shellHoverCloseTimer = null;
+  }
+}
+
+function setShellMenuOpen(next: boolean): void {
+  if (shellMenuOpen === next) return;
+  shellMenuOpen = next;
+  if (next) {
+    tooltip.hide(true);
+  }
+  render();
+}
+
+function triggerCopyTerminal(shell?: string): void {
+  clearShellHoverTimers();
+  shellMenuOpen = false;
+  void runAction(
+    null,
+    shell ? { type: "copyTerminalProxy", shell } : { type: "copyTerminalProxy" },
+    () => {
+      copiedActive = true;
+      if (copiedTimer !== null) window.clearTimeout(copiedTimer);
+      copiedTimer = window.setTimeout(() => {
+        copiedActive = false;
+        copiedTimer = null;
+        render();
+      }, 1800);
+    }
+  );
+}
+
 document.addEventListener("pointerdown", (event) => {
-  if (!groupMenuOpen) return;
-  const insidePicker = (event.target as Element | null)?.closest(".group-picker");
-  if (!insidePicker) {
+  const target = event.target as Element | null;
+  if (groupMenuOpen && !target?.closest(".group-picker")) {
     groupMenuOpen = false;
     groupQuery = "";
     render();
+  }
+  if (shellMenuOpen && !target?.closest(".shell-picker")) {
+    clearShellHoverTimers();
+    shellMenuOpen = false;
+    render();
+  }
+});
+
+root.addEventListener("pointerover", (event) => {
+  if (event.pointerType === "touch") return;
+  const insideShell = (event.target as Element | null)?.closest(".shell-picker");
+  if (!insideShell) return;
+  if (shellHoverCloseTimer !== null) {
+    window.clearTimeout(shellHoverCloseTimer);
+    shellHoverCloseTimer = null;
+  }
+  if (!shellMenuOpen && shellHoverOpenTimer === null) {
+    shellHoverOpenTimer = window.setTimeout(() => {
+      shellHoverOpenTimer = null;
+      setShellMenuOpen(true);
+    }, 180);
+  }
+});
+
+root.addEventListener("pointerout", (event) => {
+  const leavingShell = (event.target as Element | null)?.closest(".shell-picker");
+  if (!leavingShell) return;
+  const enteringShell = (event.relatedTarget as Element | null)?.closest(".shell-picker");
+  if (enteringShell) return;
+
+  if (shellHoverOpenTimer !== null) {
+    window.clearTimeout(shellHoverOpenTimer);
+    shellHoverOpenTimer = null;
+  }
+  if (shellMenuOpen && shellHoverCloseTimer === null) {
+    shellHoverCloseTimer = window.setTimeout(() => {
+      shellHoverCloseTimer = null;
+      setShellMenuOpen(false);
+    }, 200);
   }
 });
 
@@ -1002,16 +1127,20 @@ root.addEventListener("click", (event) => {
       break;
     }
     case "copyTerminal":
-      void runAction(null, { type: "copyTerminalProxy" }, () => {
-        copiedActive = true;
-        if (copiedTimer !== null) window.clearTimeout(copiedTimer);
-        copiedTimer = window.setTimeout(() => {
-          copiedActive = false;
-          copiedTimer = null;
-          render();
-        }, 1800);
-      });
+      triggerCopyTerminal();
       break;
+    case "toggleShellMenu":
+      event.stopPropagation();
+      clearShellHoverTimers();
+      setShellMenuOpen(!shellMenuOpen);
+      break;
+    case "copyTerminalShell": {
+      const shell = target.dataset.shell;
+      if (shell) {
+        triggerCopyTerminal(shell);
+      }
+      break;
+    }
     case "checkUpdates":
       void runAction(null, { type: "checkUpdates" });
       break;
@@ -1041,6 +1170,12 @@ root.addEventListener("input", (event) => {
 window.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     event.preventDefault();
+    if (shellMenuOpen) {
+      clearShellHoverTimers();
+      shellMenuOpen = false;
+      render();
+      return;
+    }
     if (groupMenuOpen) {
       groupMenuOpen = false;
       groupQuery = "";
@@ -1100,6 +1235,8 @@ async function bootstrap(): Promise<void> {
     const shownMode: ViewMode = event.payload === "card" ? "card" : "panel";
     errorText = null;
     groupMenuOpen = false;
+    clearShellHoverTimers();
+    shellMenuOpen = false;
     groupQuery = "";
     nodeQuery = "";
     lastReportedMode = null;

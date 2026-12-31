@@ -245,6 +245,7 @@ pub struct TrayPanelStateDto {
     pub proxy_port: u16,
     pub system_proxy: bool,
     pub tun_enabled: bool,
+    pub shell: String,
     pub shell_label: String,
     pub profiles: Vec<TrayPanelProfileItem>,
     pub groups: Vec<TrayPanelGroupItem>,
@@ -265,7 +266,10 @@ pub enum TrayPanelAction {
     TestGroupDelay { group: String },
     TestNodeDelay { node: String },
     RefreshNodes,
-    CopyTerminalProxy,
+    CopyTerminalProxy {
+        #[serde(default)]
+        shell: Option<String>,
+    },
     CheckUpdates,
     OpenMain { route: Option<String> },
     Quit,
@@ -507,10 +511,12 @@ pub fn build_panel_state(app: &AppHandle) -> TrayPanelStateDto {
         })
         .collect();
 
-    let shell_label = app
+    let preferred_shell = app
         .try_state::<SettingsManager>()
-        .map(|s| dev_tools::load_preferred_shell(&s).display_label().to_string())
-        .unwrap_or_else(|| dev_tools::TerminalShell::default_for_os().display_label().to_string());
+        .map(|s| dev_tools::load_preferred_shell(&s))
+        .unwrap_or_else(dev_tools::TerminalShell::default_for_os);
+    let shell = preferred_shell.as_str().to_string();
+    let shell_label = preferred_shell.display_label().to_string();
 
     TrayPanelStateDto {
         view_mode: view_mode.as_str().to_string(),
@@ -523,6 +529,7 @@ pub fn build_panel_state(app: &AppHandle) -> TrayPanelStateDto {
         proxy_port: proxy.port,
         system_proxy: proxy.system_proxy,
         tun_enabled: proxy.tun.enabled,
+        shell,
         shell_label,
         profiles,
         groups,
@@ -1660,13 +1667,27 @@ pub async fn tray_panel_action(
                 message: None,
             })
         }
-        TrayPanelAction::CopyTerminalProxy => {
+        TrayPanelAction::CopyTerminalProxy { shell } => {
+            let shell_override = match shell {
+                Some(raw) if !raw.trim().is_empty() => {
+                    let parsed = dev_tools::TerminalShell::from_str_opt(&raw)
+                        .ok_or_else(|| format!("Unsupported terminal shell '{raw}'"))?;
+                    if let Some(settings) = app.try_state::<SettingsManager>() {
+                        let _ = dev_tools::persist_preferred_shell(&settings, parsed);
+                    }
+                    Some(parsed)
+                }
+                _ => None,
+            };
             let strings = app
                 .try_state::<I18nState>()
                 .map(|s| s.current().strings())
                 .unwrap_or_else(|| Locale::En.strings());
-            match dev_tools::copy_terminal_proxy_to_clipboard(&app, None) {
+            match dev_tools::copy_terminal_proxy_to_clipboard(&app, shell_override) {
                 Ok(dto) => {
+                    if let Some(parsed) = shell_override {
+                        dev_tools::notify_terminal_shell_changed(&app, parsed);
+                    }
                     let msg = format!("{}: {}", dto.shell_label, dto.command);
                     shortcuts::send_notification(&app, strings.notify_copied_title, &msg);
                     Ok(TrayPanelActionResult {
@@ -1880,6 +1901,20 @@ mod tests {
         assert!(matches!(
             test_node,
             TrayPanelAction::TestNodeDelay { node } if node == "HK-01"
+        ));
+
+        let copy_default: TrayPanelAction =
+            serde_json::from_str(r#"{"type":"copyTerminalProxy"}"#).unwrap();
+        assert!(matches!(
+            copy_default,
+            TrayPanelAction::CopyTerminalProxy { shell: None }
+        ));
+
+        let copy_bash: TrayPanelAction =
+            serde_json::from_str(r#"{"type":"copyTerminalProxy","shell":"bash"}"#).unwrap();
+        assert!(matches!(
+            copy_bash,
+            TrayPanelAction::CopyTerminalProxy { shell: Some(s) } if s == "bash"
         ));
     }
 }

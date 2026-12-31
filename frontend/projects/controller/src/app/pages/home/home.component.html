@@ -95,27 +95,20 @@
         <div class="section-head">
           <span class="section-label">{{ "home.settings.title" | t }}</span>
 
-          <div class="dev-copy-bar">
-            <div class="seg-bar dev-shell-seg" role="radiogroup" [attr.aria-label]="'home.devTools.shellAriaLabel' | t">
-              @for (shell of terminalShells; track shell) {
-                <button
-                  type="button"
-                  class="seg-btn"
-                  role="radio"
-                  [attr.aria-checked]="devTools.preferredShell() === shell"
-                  [class.active]="devTools.preferredShell() === shell"
-                  (click)="onSelectTerminalShell(shell)"
-                >
-                  {{ shellLabel(shell) }}
-                </button>
-              }
-            </div>
+          <div
+            #shellPickerRef
+            class="shell-picker"
+            [class.is-open]="shellMenuOpen()"
+            (pointerenter)="onShellPickerPointerEnter($event)"
+            (pointerleave)="onShellPickerPointerLeave($event)"
+          >
             <button
               type="button"
               class="btn btn-sm dev-copy-btn"
               [class.is-copied]="devTools.copiedTerminalFeedback()"
-              [appTooltip]="terminalCommandPreview()"
-              appTooltipPlacement="top"
+              [class.is-open]="shellMenuOpen()"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="shellMenuOpen()"
               (click)="onCopyTerminalCommand()"
             >
               <app-icon
@@ -127,7 +120,49 @@
                   ? "home.devTools.copied"
                   : "home.devTools.copyProxyCmd") | t
               }}</span>
+              @if (!devTools.copiedTerminalFeedback()) {
+                <span class="dev-copy-shell">{{ shellLabel(devTools.preferredShell()) }}</span>
+              }
+              <span
+                class="dev-copy-chevron"
+                aria-hidden="true"
+                (click)="onToggleShellMenu($event)"
+              >
+                <app-icon name="chevron-down" [size]="12" />
+              </span>
             </button>
+
+            @if (shellMenuOpen()) {
+              <div
+                class="shell-popover"
+                role="menu"
+                [attr.aria-label]="'home.devTools.shellAriaLabel' | t"
+              >
+                <div class="shell-popover-title">{{ "home.devTools.copyProxyCmd" | t }}</div>
+                @for (shell of terminalShells; track shell) {
+                  <button
+                    type="button"
+                    class="shell-option"
+                    role="menuitemradio"
+                    [attr.aria-checked]="devTools.preferredShell() === shell"
+                    [class.selected]="devTools.preferredShell() === shell"
+                    [appTooltip]="terminalCommandForShell(shell)"
+                    appTooltipPlacement="left"
+                    (click)="onSelectAndCopyTerminalShell(shell)"
+                  >
+                    <span class="shell-option-main">
+                      <span class="shell-option-check">
+                        @if (devTools.preferredShell() === shell) {
+                          <app-icon name="check" [size]="12" />
+                        }
+                      </span>
+                      <span class="shell-option-label">{{ shellLabel(shell) }}</span>
+                    </span>
+                    <span class="shell-option-hint">{{ shellHint(shell) }}</span>
+                  </button>
+                }
+              </div>
+            }
           </div>
         </div>
 

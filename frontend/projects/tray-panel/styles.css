@@ -1080,6 +1080,124 @@ input {
   color: var(--bad);
 }
 
+.footer-btn.is-open {
+  background: var(--fill);
+  color: var(--text);
+}
+
+.footer-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 18px;
+  margin-inline-end: -3px;
+  border-radius: 4px;
+  opacity: 0.65;
+  transform: rotate(180deg);
+  transition: transform 0.14s ease, opacity 0.14s ease, background-color 0.12s ease;
+}
+
+.footer-chevron svg {
+  width: 11px;
+  height: 11px;
+}
+
+.footer-chevron:hover {
+  opacity: 1;
+  background: var(--fill-on);
+}
+
+.footer-btn.is-open .footer-chevron {
+  transform: rotate(0deg);
+  opacity: 1;
+}
+
+.shell-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.shell-popover {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 60;
+  min-width: 224px;
+  padding: 5px;
+  border-radius: var(--radius-menu);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Invisible hover bridge covering the 6px gap so moving pointer into popover never flickers */
+.shell-popover::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  height: 8px;
+}
+
+.shell-popover-title {
+  padding: 4px 8px 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.shell-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  text-align: start;
+  white-space: nowrap;
+  transition: background-color 0.1s ease;
+}
+
+.shell-option:hover {
+  background: var(--fill);
+}
+
+.shell-option.selected {
+  background: var(--accent-soft);
+}
+
+.shell-option-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shell-option-label {
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.shell-option.selected .shell-option-label {
+  color: var(--accent-text);
+  font-weight: 650;
+}
+
+.shell-option-hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
 .footer-btn:disabled {
   opacity: 0.45;
   cursor: default;

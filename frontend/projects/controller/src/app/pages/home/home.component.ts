@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -41,6 +42,7 @@ import {
   TERMINAL_SHELLS,
   TerminalShell,
   formatTerminalProxyCommandLocal,
+  terminalShellHint,
   terminalShellLabel
 } from "src/app/core/service/developer-tools.service";
 import { formatTrafficBytes, formatTrafficSpeed } from "src/app/shared/utils/traffic-format.util";
@@ -90,6 +92,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly devTools = inject(DeveloperToolsService);
 
   @ViewChild("scrollPane") private scrollPaneRef?: ElementRef<HTMLElement>;
+  @ViewChild("shellPickerRef") private shellPickerRef?: ElementRef<HTMLElement>;
 
   private readonly bookmarkScroll = new BookmarkScrollController();
   readonly highlightedSection = this.bookmarkScroll.highlightedId;
@@ -97,10 +100,12 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly proxyModes = PROXY_MODES;
   readonly terminalShells = TERMINAL_SHELLS;
   readonly shellLabel = terminalShellLabel;
+  readonly shellHint = terminalShellHint;
   readonly formatBytes = formatTrafficBytes;
   readonly formatSpeed = formatTrafficSpeed;
 
   readonly dragging = signal(false);
+  readonly shellMenuOpen = signal(false);
   readonly portInput = signal<string>(String(DEFAULT_PROXY_SETTINGS.port));
   readonly allowLan = signal<boolean>(DEFAULT_PROXY_SETTINGS.allowLan);
   readonly tunEnabled = signal<boolean>(DEFAULT_PROXY_SETTINGS.tun.enabled);
@@ -110,6 +115,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   private portFocused = false;
   private unlistenDragDrop?: UnlistenFn;
   private lanCopiedTimer?: ReturnType<typeof setTimeout>;
+  private shellHoverOpenTimer?: ReturnType<typeof setTimeout>;
+  private shellHoverCloseTimer?: ReturnType<typeof setTimeout>;
 
   readonly status = toSignal<SingboxStatus, SingboxStatus>(
     this.singboxService.singboxStatusChanged$,
@@ -167,10 +174,6 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   readonly effectivePort = computed<number>(
     () => this.parsedPort() ?? this.proxySettingsService.settings().port
-  );
-
-  readonly terminalCommandPreview = computed<string>(() =>
-    formatTerminalProxyCommandLocal(this.devTools.preferredShell(), this.effectivePort())
   );
 
   readonly lanAddresses = computed(() => this.devTools.lanInfo()?.addresses ?? []);
@@ -246,8 +249,25 @@ export class HomeComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.unlistenDragDrop?.();
     this.bookmarkScroll.destroy();
+    this.clearShellHoverTimers();
     if (this.lanCopiedTimer) {
       clearTimeout(this.lanCopiedTimer);
+    }
+  }
+
+  @HostListener("document:pointerdown", ["$event"])
+  onDocumentPointerDown(event: PointerEvent): void {
+    if (!this.shellMenuOpen()) return;
+    const host = this.shellPickerRef?.nativeElement;
+    if (host && event.target instanceof Node && !host.contains(event.target)) {
+      this.closeShellMenu();
+    }
+  }
+
+  @HostListener("document:keydown.escape")
+  onDocumentEscape(): void {
+    if (this.shellMenuOpen()) {
+      this.closeShellMenu();
     }
   }
 
@@ -257,6 +277,9 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   onBodyScroll(): void {
     this.bookmarkScroll.onScroll(this.scrollPaneRef?.nativeElement, this.bookmarkSectionIds());
+    if (this.shellMenuOpen()) {
+      this.closeShellMenu();
+    }
   }
 
   onBodyManualInteract(): void {
@@ -294,15 +317,72 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.scheduleQuickApply(TOGGLE_DEBOUNCE_MS);
   }
 
-  onSelectTerminalShell(shell: TerminalShell): void {
+  terminalCommandForShell(shell: TerminalShell): string {
+    return formatTerminalProxyCommandLocal(shell, this.effectivePort());
+  }
+
+  onShellPickerPointerEnter(event: PointerEvent): void {
+    if (event.pointerType === "touch") return;
+    if (this.shellHoverCloseTimer) {
+      clearTimeout(this.shellHoverCloseTimer);
+      this.shellHoverCloseTimer = undefined;
+    }
+    if (!this.shellMenuOpen() && !this.shellHoverOpenTimer) {
+      this.shellHoverOpenTimer = setTimeout(() => {
+        this.shellHoverOpenTimer = undefined;
+        this.shellMenuOpen.set(true);
+      }, 180);
+    }
+  }
+
+  onShellPickerPointerLeave(event: PointerEvent): void {
+    if (event.pointerType === "touch") return;
+    if (this.shellHoverOpenTimer) {
+      clearTimeout(this.shellHoverOpenTimer);
+      this.shellHoverOpenTimer = undefined;
+    }
+    if (this.shellMenuOpen() && !this.shellHoverCloseTimer) {
+      this.shellHoverCloseTimer = setTimeout(() => {
+        this.shellHoverCloseTimer = undefined;
+        this.shellMenuOpen.set(false);
+      }, 200);
+    }
+  }
+
+  onToggleShellMenu(event: Event): void {
+    event.stopPropagation();
+    this.clearShellHoverTimers();
+    this.shellMenuOpen.update((open) => !open);
+  }
+
+  onSelectAndCopyTerminalShell(shell: TerminalShell): void {
+    this.closeShellMenu();
     void this.devTools.setTerminalShellPreference(shell);
+    void this.devTools.copyTerminalProxyCommand(shell, this.effectivePort());
   }
 
   onCopyTerminalCommand(): void {
+    this.closeShellMenu();
     void this.devTools.copyTerminalProxyCommand(
       this.devTools.preferredShell(),
       this.effectivePort()
     );
+  }
+
+  private closeShellMenu(): void {
+    this.clearShellHoverTimers();
+    this.shellMenuOpen.set(false);
+  }
+
+  private clearShellHoverTimers(): void {
+    if (this.shellHoverOpenTimer) {
+      clearTimeout(this.shellHoverOpenTimer);
+      this.shellHoverOpenTimer = undefined;
+    }
+    if (this.shellHoverCloseTimer) {
+      clearTimeout(this.shellHoverCloseTimer);
+      this.shellHoverCloseTimer = undefined;
+    }
   }
 
   async onCopyPrimaryLanEndpoint(): Promise<void> {

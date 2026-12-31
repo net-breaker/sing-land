@@ -5,10 +5,11 @@ use crate::settings::SettingsManager;
 use crate::tray;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
 pub const TERMINAL_SHELL_SETTINGS_KEY: &str = "developer.terminalShell";
+pub const TERMINAL_SHELL_CHANGED_EVENT: &str = "developer://terminal-shell-changed";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -96,6 +97,11 @@ pub fn persist_preferred_shell(
     )
 }
 
+pub fn notify_terminal_shell_changed(app: &AppHandle, shell: TerminalShell) {
+    let _ = app.emit(TERMINAL_SHELL_CHANGED_EVENT, shell);
+    let _ = tray::update_tray_menu_current(app);
+}
+
 pub fn build_terminal_proxy_dto(
     settings: &SettingsManager,
     shell_override: Option<TerminalShell>,
@@ -137,7 +143,7 @@ pub fn set_terminal_shell_preference(
     let parsed = TerminalShell::from_str_opt(&shell)
         .ok_or_else(|| format!("Unsupported terminal shell '{shell}'"))?;
     persist_preferred_shell(&settings, parsed)?;
-    let _ = tray::update_tray_menu_current(&app);
+    notify_terminal_shell_changed(&app, parsed);
     Ok(parsed)
 }
 

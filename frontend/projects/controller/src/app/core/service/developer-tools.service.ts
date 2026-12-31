@@ -4,9 +4,9 @@ import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { ConfigManager } from "../manager/config.manager";
 import { getLogger } from "../infrastructure/logger.infrastructure";
 
-export type TerminalShell = "powershell" | "bash" | "cmd";
+export type TerminalShell = "powershell" | "cmd" | "bash";
 
-export const TERMINAL_SHELLS: readonly TerminalShell[] = ["powershell", "bash", "cmd"];
+export const TERMINAL_SHELLS: readonly TerminalShell[] = ["powershell", "cmd", "bash"];
 
 export interface TerminalProxyCommandDto {
   shell: TerminalShell;
@@ -74,6 +74,17 @@ export function terminalShellLabel(shell: TerminalShell): string {
   }
 }
 
+export function terminalShellHint(shell: TerminalShell): string {
+  switch (shell) {
+    case "powershell":
+      return "$env:HTTP_PROXY";
+    case "cmd":
+      return "set HTTP_PROXY";
+    case "bash":
+      return "export HTTP_PROXY";
+  }
+}
+
 @Injectable({
   providedIn: "root"
 })
@@ -97,17 +108,20 @@ export class DeveloperToolsService implements OnDestroy {
   private copiedTimer?: ReturnType<typeof setTimeout>;
   private shortcutsSavedTimer?: ReturnType<typeof setTimeout>;
   private unlistenShortcuts?: UnlistenFn;
+  private unlistenTerminalShell?: UnlistenFn;
   private destroyed = false;
 
   constructor() {
     void this.loadTerminalShellPreference();
     void this.loadShortcutSettings();
     void this.listenShortcutsChanged();
+    void this.listenTerminalShellChanged();
   }
 
   ngOnDestroy(): void {
     this.destroyed = true;
     this.unlistenShortcuts?.();
+    this.unlistenTerminalShell?.();
     if (this.copiedTimer) clearTimeout(this.copiedTimer);
     if (this.shortcutsSavedTimer) clearTimeout(this.shortcutsSavedTimer);
   }
@@ -236,6 +250,26 @@ export class DeveloperToolsService implements OnDestroy {
         return;
       }
       this.unlistenShortcuts = unlisten;
+    } catch {
+      // Ignore outside Tauri runtime
+    }
+  }
+
+  private async listenTerminalShellChanged(): Promise<void> {
+    try {
+      const unlisten = await listen<TerminalShell>(
+        "developer://terminal-shell-changed",
+        (event) => {
+          if (event.payload) {
+            this.preferredShell.set(event.payload);
+          }
+        }
+      );
+      if (this.destroyed) {
+        unlisten();
+        return;
+      }
+      this.unlistenTerminalShell = unlisten;
     } catch {
       // Ignore outside Tauri runtime
     }
