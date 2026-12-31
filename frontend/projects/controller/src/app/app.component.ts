@@ -81,7 +81,13 @@ export class AppComponent {
 
   readonly singboxBusy = computed(() => {
     const s = this.status();
-    return this.toggling() || s === "starting" || s === "installing" || s === "stopping";
+    return (
+      this.toggling() ||
+      s === "starting" ||
+      s === "installing" ||
+      s === "restarting" ||
+      s === "stopping"
+    );
   });
 
   readonly statusTone = computed<"good" | "info" | "muted">(() => {
@@ -91,6 +97,9 @@ export class AppComponent {
 
   readonly statusLabel = computed<string>(() => {
     const s = this.status();
+    if (s === "restarting") {
+      return this.i18n.t("home.status.restarting");
+    }
     if (s === "starting" || s === "installing") {
       return this.i18n.t("home.status.starting");
     }
@@ -112,7 +121,7 @@ export class AppComponent {
       return pending;
     }
     const s = this.status();
-    return s === "running" || s === "starting" || s === "installing";
+    return s === "running" || s === "starting" || s === "installing" || s === "restarting";
   });
 
   readonly switchDisabled = computed(() => {

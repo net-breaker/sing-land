@@ -42,6 +42,7 @@ export const ar: TranslationSchema = {
     status: {
       running: "قيد التشغيل",
       starting: "جارٍ التشغيل...",
+      restarting: "جارٍ إعادة التشغيل...",
       stopping: "جارٍ الإيقاف...",
       stopped: "متوقف"
     },

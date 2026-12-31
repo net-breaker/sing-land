@@ -73,7 +73,13 @@ export class SingboxInfrastructureImpl implements SingboxInfrastructure {
   }
 
   async stopSingbox(): Promise<void> {
-    if (this.currentStatus !== "running" && this.currentStatus !== "starting") return;
+    if (
+      this.currentStatus !== "running" &&
+      this.currentStatus !== "starting" &&
+      this.currentStatus !== "restarting"
+    ) {
+      return;
+    }
     await invoke<void>("stop_singbox");
   }
 }

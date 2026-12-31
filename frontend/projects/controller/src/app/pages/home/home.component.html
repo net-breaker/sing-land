@@ -36,13 +36,13 @@
         </div>
       }
 
-      @if (isRunning()) {
-        <div class="overview-grid">
+      @if (showOverview()) {
+        <div class="overview-grid" [class.is-restarting]="isRestarting()">
           <app-home-traffic-chart
             [samples]="connectionsService.speedHistory()"
             [downloadSpeed]="connectionsService.downloadSpeed()"
             [uploadSpeed]="connectionsService.uploadSpeed()"
-            [running]="isRunning()"
+            [running]="showOverview()"
           />
 
           <div class="kpi-grid">

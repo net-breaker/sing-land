@@ -42,6 +42,7 @@ export const es: TranslationSchema = {
     status: {
       running: "En ejecución",
       starting: "Iniciando...",
+      restarting: "Reiniciando...",
       stopping: "Deteniendo...",
       stopped: "Detenido"
     },

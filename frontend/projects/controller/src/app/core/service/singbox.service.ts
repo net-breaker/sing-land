@@ -121,7 +121,12 @@ export class SingboxService {
 
   private isActive(): boolean {
     const status = this.singboxManager.currentStatus;
-    return status === "running" || status === "starting" || status === "installing";
+    return (
+      status === "running" ||
+      status === "starting" ||
+      status === "installing" ||
+      status === "restarting"
+    );
   }
 
   private async changeProfile(profile: Profile): Promise<void> {

@@ -42,6 +42,7 @@ export const hi: TranslationSchema = {
     status: {
       running: "चल रहा है",
       starting: "शुरू हो रहा है...",
+      restarting: "पुनः आरंभ हो रहा है...",
       stopping: "रुक रहा है...",
       stopped: "रुका हुआ"
     },

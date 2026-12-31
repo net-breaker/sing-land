@@ -87,17 +87,22 @@ export class HomeComponent implements OnInit, OnDestroy {
   );
 
   readonly isRunning = computed<boolean>(() => this.status() === "running");
+  readonly isRestarting = computed<boolean>(() => this.status() === "restarting");
+  readonly showOverview = computed<boolean>(() => this.isRunning() || this.isRestarting());
 
   readonly statusTone = computed<"good" | "info" | "muted">(() => {
     const s = this.status();
     if (s === "running") return "good";
-    if (s === "starting" || s === "installing" || s === "stopping") return "info";
+    if (s === "starting" || s === "installing" || s === "restarting" || s === "stopping") {
+      return "info";
+    }
     return "muted";
   });
 
   readonly statusLabel = computed<string>(() => {
     const s = this.status();
     if (s === "running") return this.i18n.t("home.status.running");
+    if (s === "restarting") return this.i18n.t("home.status.restarting");
     if (s === "starting" || s === "installing") return this.i18n.t("home.status.starting");
     if (s === "stopping") return this.i18n.t("home.status.stopping");
     return this.i18n.t("home.status.stopped");

@@ -84,7 +84,7 @@ function mapSingboxStatus(status: SingboxStatus): "running" | "connecting" | "st
   if (status === "running") {
     return "running";
   }
-  if (status === "starting" || status === "installing") {
+  if (status === "starting" || status === "installing" || status === "restarting") {
     return "connecting";
   }
   return "stopped";

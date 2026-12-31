@@ -21,7 +21,6 @@ export class SingboxManager {
   }
 
   async startSingbox(profilePath: string): Promise<void> {
-    await this.stopSingbox();
     await this.singboxInfrastructure.restartSingbox(profilePath);
     this.resetSystemProxy();
     this.singboxConfigChangedBehaviorSubject.next(true);
@@ -29,7 +28,7 @@ export class SingboxManager {
 
   async stopSingbox(): Promise<void> {
     const status = this.singboxInfrastructure.currentStatus;
-    if (status === "running" || status === "starting") {
+    if (status === "running" || status === "starting" || status === "restarting") {
       await this.singboxInfrastructure.stopSingbox();
     }
   }

@@ -8,7 +8,13 @@ export interface Log {
 
 export type LogLevel = "INFO" | "PANIC" | "WARN" | "ERROR" | "TRACE" | "DEBUG" | "FATAL" | "UNKNOWN";
 
-export type SingboxStatus = "installing" | "starting" | "running" | "stopping" | "stopped";
+export type SingboxStatus =
+  | "installing"
+  | "starting"
+  | "running"
+  | "restarting"
+  | "stopping"
+  | "stopped";
 
 export abstract class SingboxInfrastructure {
   abstract singboxStatusChanged$: Observable<SingboxStatus>;

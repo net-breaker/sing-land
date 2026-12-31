@@ -84,6 +84,7 @@ struct SingboxRuntime {
     service_early_exit_generation: Option<u64>,
     consecutive_auto_restarts: u32,
     last_direct_started_at: Option<std::time::Instant>,
+    restart_depth: u32,
     shutting_down: bool,
     stopped_notify: Arc<Notify>,
 }
@@ -96,6 +97,7 @@ struct SingboxInner {
     config: AppConfig,
     service_client: PrivilegedServiceClient,
     system_proxy: SystemProxyGuard,
+    lifecycle_lock: Mutex<()>,
     runtime: Mutex<SingboxRuntime>,
 }
 
@@ -106,6 +108,7 @@ impl SingboxManager {
                 config,
                 service_client,
                 system_proxy: SystemProxyGuard::default(),
+                lifecycle_lock: Mutex::new(()),
                 runtime: Mutex::new(SingboxRuntime {
                     status: "stopped".to_string(),
                     active_backend: "none".to_string(),
@@ -118,6 +121,7 @@ impl SingboxManager {
                     service_early_exit_generation: None,
                     consecutive_auto_restarts: 0,
                     last_direct_started_at: None,
+                    restart_depth: 0,
                     shutting_down: false,
                     stopped_notify: Arc::new(Notify::new()),
                 }),
@@ -126,7 +130,12 @@ impl SingboxManager {
     }
 
     pub async fn status(&self) -> String {
-        self.inner.runtime.lock().await.status.clone()
+        let rt = self.inner.runtime.lock().await;
+        if rt.restart_depth > 0 {
+            "restarting".to_string()
+        } else {
+            rt.status.clone()
+        }
     }
 
     pub async fn current_profile_path(&self) -> Option<String> {
@@ -169,16 +178,65 @@ impl SingboxManager {
     }
 
     pub async fn start(&self, app: AppHandle, profile_path: String) -> Result<(), String> {
+        let _lifecycle = self.inner.lifecycle_lock.lock().await;
         start_singbox_internal(self.inner.clone(), app, profile_path, false).await
     }
 
     pub async fn stop(&self, app: &AppHandle) -> Result<(), String> {
+        let _lifecycle = self.inner.lifecycle_lock.lock().await;
         stop_singbox_internal(&self.inner, app).await
     }
 
     pub async fn restart(&self, app: AppHandle, profile_path: String) -> Result<(), String> {
-        self.stop(&app).await?;
-        self.start(app, profile_path).await
+        let entered_restarting = {
+            let mut rt = self.inner.runtime.lock().await;
+            let was_active =
+                rt.restart_depth > 0 || matches!(rt.status.as_str(), "running" | "starting");
+            if was_active {
+                let first_restart = rt.restart_depth == 0;
+                rt.restart_depth += 1;
+                Some(first_restart)
+            } else {
+                None
+            }
+        };
+
+        if entered_restarting == Some(true) {
+            emit_status(&app, "restarting");
+        }
+
+        let result = {
+            let _lifecycle = self.inner.lifecycle_lock.lock().await;
+            match stop_singbox_internal(&self.inner, &app).await {
+                Ok(()) => {
+                    start_singbox_internal(self.inner.clone(), app.clone(), profile_path, false)
+                        .await
+                }
+                Err(err) => Err(err),
+            }
+        };
+
+        if entered_restarting.is_some() {
+            let final_emit = {
+                let mut rt = self.inner.runtime.lock().await;
+                rt.restart_depth = rt.restart_depth.saturating_sub(1);
+                if rt.restart_depth == 0 && !rt.shutting_down {
+                    Some((rt.status.clone(), rt.active_backend.clone()))
+                } else {
+                    None
+                }
+            };
+            if let Some((status, backend)) = final_emit {
+                emit_status(&app, &status);
+                if status == "stopped" {
+                    emit_backend(&app, "none");
+                } else if backend != "none" {
+                    emit_backend(&app, &backend);
+                }
+            }
+        }
+
+        result
     }
 
     /// Always stops the proxy core when the application exits (both service and direct modes).
@@ -188,6 +246,7 @@ impl SingboxManager {
         let (backend, stop_tx, notify, sub_cancel) = {
             let mut rt = self.inner.runtime.lock().await;
             rt.shutting_down = true;
+            rt.restart_depth = 0;
             rt.status = "stopping".to_string();
             (
                 rt.active_backend.clone(),
@@ -312,7 +371,11 @@ fn ensure_geosite_installed(
     Ok(())
 }
 
-fn ensure_singbox_installed(app: &AppHandle, config: &AppConfig) -> Result<PathBuf, String> {
+fn ensure_singbox_installed(
+    app: &AppHandle,
+    config: &AppConfig,
+    suppress_status: bool,
+) -> Result<PathBuf, String> {
     let runtime_path = singbox_runtime_path(config);
     let settings = app.state::<SettingsManager>();
     let installed_version = settings.get_string("singbox-version");
@@ -327,7 +390,9 @@ fn ensure_singbox_installed(app: &AppHandle, config: &AppConfig) -> Result<PathB
                 config.resource_singbox_path.display()
             ));
         }
-        emit_status(app, "installing");
+        if !suppress_status {
+            emit_status(app, "installing");
+        }
         if let Ok(entries) = fs::read_dir(&config.singbox_directory) {
             for entry in entries.flatten() {
                 let path = entry.path();
@@ -435,7 +500,7 @@ async fn spawn_service_event_listener(
                         }
                         Ok(None) | Err(_) => {
                             // Daemon disconnected or restarted.
-                            let was_service = {
+                            let (was_service, should_emit) = {
                                 let mut rt = inner.runtime.lock().await;
                                 if rt.active_backend == "service"
                                     && rt.service_start_generation == start_generation
@@ -443,22 +508,24 @@ async fn spawn_service_event_listener(
                                 {
                                     if rt.status == "starting" {
                                         rt.service_early_exit_generation = Some(start_generation);
-                                        false
+                                        (false, false)
                                     } else {
                                         rt.status = "stopped".to_string();
                                         rt.active_backend = "none".to_string();
                                         rt.clash_api = None;
                                         rt.delay_probe = None;
-                                        true
+                                        (true, rt.restart_depth == 0)
                                     }
                                 } else {
-                                    false
+                                    (false, false)
                                 }
                             };
                             if was_service {
                                 let _ = inner.system_proxy.disable(false);
-                                emit_status(&app, "stopped");
-                                emit_backend(&app, "none");
+                                if should_emit {
+                                    emit_status(&app, "stopped");
+                                    emit_backend(&app, "none");
+                                }
                             }
                             break;
                         }
@@ -501,16 +568,18 @@ async fn apply_service_status_update(
             rt.delay_probe = None;
             rt.active_backend = "none".to_string();
         }
-        status_changed
+        (status_changed, rt.restart_depth == 0)
     };
 
-    if changed {
+    if changed.0 {
         if new_state == "stopped" {
             let _ = inner.system_proxy.disable(false);
         }
-        emit_status(app, new_state);
-        if new_state == "stopped" {
-            emit_backend(app, "none");
+        if changed.1 {
+            emit_status(app, new_state);
+            if new_state == "stopped" {
+                emit_backend(app, "none");
+            }
         }
     }
 }
@@ -525,7 +594,9 @@ async fn stop_singbox_internal(inner: &Arc<SingboxInner>, app: &AppHandle) -> Re
             return Ok(());
         }
         rt.status = "stopping".to_string();
-        emit_status(app, "stopping");
+        if rt.restart_depth == 0 {
+            emit_status(app, "stopping");
+        }
         (
             rt.active_backend.clone(),
             rt.stop_tx.take(),
@@ -540,15 +611,18 @@ async fn stop_singbox_internal(inner: &Arc<SingboxInner>, app: &AppHandle) -> Re
 
     if backend == "service" {
         let stop_res = inner.service_client.stop_core().await;
-        {
+        let should_emit = {
             let mut rt = inner.runtime.lock().await;
             rt.status = "stopped".to_string();
             rt.active_backend = "none".to_string();
             rt.clash_api = None;
             rt.delay_probe = None;
+            rt.restart_depth == 0
+        };
+        if should_emit {
+            emit_status(app, "stopped");
+            emit_backend(app, "none");
         }
-        emit_status(app, "stopped");
-        emit_backend(app, "none");
         return stop_res;
     }
 
@@ -567,7 +641,7 @@ fn start_singbox_internal(
     is_auto_restart: bool,
 ) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send>> {
     Box::pin(async move {
-        {
+        let should_emit_starting = {
             let mut rt = inner.runtime.lock().await;
             if rt.status != "stopped" {
                 let current_status = rt.status.clone();
@@ -586,8 +660,11 @@ fn start_singbox_internal(
                 rt.consecutive_auto_restarts = 0;
             }
             rt.status = "starting".to_string();
+            rt.restart_depth == 0
+        };
+        if should_emit_starting {
+            emit_status(&app, "starting");
         }
-        emit_status(&app, "starting");
 
         let inner_ref = Arc::clone(&inner);
         let app_ref = app.clone();
@@ -671,7 +748,7 @@ fn start_singbox_internal(
                     rt.active_backend = "none".to_string();
                     rt.clash_api = None;
                     rt.delay_probe = None;
-                    should_emit = true;
+                    should_emit = rt.restart_depth == 0;
                 }
             }
             if should_emit {
@@ -707,7 +784,7 @@ async fn start_via_privileged_service(
     proxy_settings: ProxySettings,
     delay_probe: Option<nodes::DelayProbeConfig>,
 ) -> Result<(), String> {
-    let start_generation = {
+    let (start_generation, should_emit_starting) = {
         let mut rt = inner.runtime.lock().await;
         rt.service_start_generation = rt.service_start_generation.wrapping_add(1);
         rt.service_early_exit_generation = None;
@@ -716,9 +793,11 @@ async fn start_via_privileged_service(
         rt.current_profile_path = Some(profile_path.clone());
         rt.clash_api = None;
         rt.delay_probe = None;
-        rt.service_start_generation
+        (rt.service_start_generation, rt.restart_depth == 0)
     };
-    emit_status(&app, "starting");
+    if should_emit_starting {
+        emit_status(&app, "starting");
+    }
     emit_backend(&app, "service");
 
     // Open subscription before starting so we capture startup logs from the very first line,
@@ -732,7 +811,7 @@ async fn start_via_privileged_service(
     {
         Ok(clash_api) => {
             let endpoint = clash_api.map(ClashApiEndpoint::from);
-            let exited_early = {
+            let (exited_early, should_emit) = {
                 let mut rt = inner.runtime.lock().await;
                 if rt.service_start_generation != start_generation || rt.shutting_down {
                     return Ok(());
@@ -742,19 +821,21 @@ async fn start_via_privileged_service(
                     rt.active_backend = "none".to_string();
                     rt.clash_api = None;
                     rt.delay_probe = None;
-                    true
+                    (true, rt.restart_depth == 0)
                 } else {
                     rt.clash_api = endpoint.clone();
                     rt.delay_probe = delay_probe;
                     rt.status = "running".to_string();
                     rt.active_backend = "service".to_string();
-                    false
+                    (false, rt.restart_depth == 0)
                 }
             };
             if exited_early {
                 let _ = inner.system_proxy.disable(false);
-                emit_status(&app, "stopped");
-                emit_backend(&app, "none");
+                if should_emit {
+                    emit_status(&app, "stopped");
+                    emit_backend(&app, "none");
+                }
                 return Ok(());
             }
             apply_system_proxy_after_start(&inner, &proxy_settings).await;
@@ -764,28 +845,33 @@ async fn start_via_privileged_service(
                     nodes::reconcile_clash_mode_after_start(ep, expected_mode).await;
                 });
             }
-            emit_status(&app, "running");
+            if should_emit {
+                emit_status(&app, "running");
+            }
             emit_backend(&app, "service");
             Ok(())
         }
         Err(err) => {
-            let sub_cancel = {
+            let (sub_cancel, should_emit) = {
                 let mut rt = inner.runtime.lock().await;
+                let should_emit = rt.restart_depth == 0;
                 if rt.service_start_generation == start_generation {
                     rt.status = "stopped".to_string();
                     rt.active_backend = "none".to_string();
                     rt.clash_api = None;
                     rt.delay_probe = None;
-                    rt.service_sub_cancel.take()
+                    (rt.service_sub_cancel.take(), should_emit)
                 } else {
-                    None
+                    (None, should_emit)
                 }
             };
             if let Some(cancel) = sub_cancel {
                 let _ = cancel.send(());
             }
-            emit_status(&app, "stopped");
-            emit_backend(&app, "none");
+            if should_emit {
+                emit_status(&app, "stopped");
+                emit_backend(&app, "none");
+            }
             tracing::error!(
                 category = "SingboxInfrastructure",
                 "Start singbox via privileged service failed: {}",
@@ -804,14 +890,18 @@ async fn start_via_direct_process(
     proxy_settings: ProxySettings,
     delay_probe: Option<nodes::DelayProbeConfig>,
 ) -> Result<(), String> {
-    let singbox_path = ensure_singbox_installed(&app, &inner.config)?;
+    let suppress_install_status = {
+        let rt = inner.runtime.lock().await;
+        rt.restart_depth > 0
+    };
+    let singbox_path = ensure_singbox_installed(&app, &inner.config, suppress_install_status)?;
     let singbox_dir = inner.config.singbox_directory.clone();
     let (runtime_config_path, clash_api_info) =
         prepare_runtime_config_json(&config_content, &singbox_dir)?;
     let effective_config_path = runtime_config_path.to_string_lossy().to_string();
     let clash_api = clash_api_info.map(ClashApiEndpoint::from);
 
-    {
+    let should_emit_starting = {
         let mut rt = inner.runtime.lock().await;
         rt.status = "starting".to_string();
         rt.active_backend = "direct".to_string();
@@ -819,8 +909,11 @@ async fn start_via_direct_process(
         rt.clash_api = clash_api.clone();
         rt.delay_probe = delay_probe;
         rt.last_direct_started_at = Some(std::time::Instant::now());
+        rt.restart_depth == 0
+    };
+    if should_emit_starting {
+        emit_status(&app, "starting");
     }
-    emit_status(&app, "starting");
     emit_backend(&app, "direct");
 
     let args = vec![
@@ -861,15 +954,18 @@ async fn start_via_direct_process(
     let mut child = match cmd.spawn() {
         Ok(c) => c,
         Err(e) => {
-            {
+            let should_emit = {
                 let mut rt = inner.runtime.lock().await;
                 rt.status = "stopped".to_string();
                 rt.active_backend = "none".to_string();
                 rt.clash_api = None;
                 rt.delay_probe = None;
+                rt.restart_depth == 0
+            };
+            if should_emit {
+                emit_status(&app, "stopped");
+                emit_backend(&app, "none");
             }
-            emit_status(&app, "stopped");
-            emit_backend(&app, "none");
             tracing::error!(
                 category = "SingboxInfrastructure",
                 "Start singbox failed: {}",
@@ -903,13 +999,14 @@ async fn start_via_direct_process(
 
     let (stop_tx, stop_rx) = oneshot::channel::<()>();
     let stopped_notify = Arc::new(Notify::new());
-    {
+    let should_emit_running = {
         let mut rt = inner.runtime.lock().await;
         rt.stop_tx = Some(stop_tx);
         rt.stopped_notify = stopped_notify.clone();
         rt.status = "running".to_string();
         rt.active_backend = "direct".to_string();
-    }
+        rt.restart_depth == 0
+    };
     apply_system_proxy_after_start(&inner, &proxy_settings).await;
     if let Some(ep) = clash_api {
         let expected_mode = proxy_settings.mode.clone();
@@ -917,7 +1014,9 @@ async fn start_via_direct_process(
             nodes::reconcile_clash_mode_after_start(ep, expected_mode).await;
         });
     }
-    emit_status(&app, "running");
+    if should_emit_running {
+        emit_status(&app, "running");
+    }
     emit_backend(&app, "direct");
 
     let inner_supervisor = inner.clone();
@@ -943,7 +1042,7 @@ async fn start_via_direct_process(
             }
         };
 
-        let auto_restart_plan = {
+        let (auto_restart_plan, should_emit_stopped) = {
             let mut rt = inner_supervisor.runtime.lock().await;
             let was_stopping = manual_stop || rt.status == "stopping" || rt.shutting_down;
             rt.stop_tx = None;
@@ -951,13 +1050,14 @@ async fn start_via_direct_process(
             rt.delay_probe = None;
             rt.status = "stopped".to_string();
             rt.active_backend = "none".to_string();
+            let should_emit = rt.restart_depth == 0;
             let ran_stably = rt
                 .last_direct_started_at
                 .take()
                 .map(|t| t.elapsed() >= Duration::from_secs(AUTO_RESTART_STABLE_WINDOW_SECS))
                 .unwrap_or(false);
 
-            if was_stopping {
+            let plan = if was_stopping {
                 rt.consecutive_auto_restarts = 0;
                 None
             } else {
@@ -978,12 +1078,15 @@ async fn start_via_direct_process(
                         .saturating_mul(1u64 << attempt.saturating_sub(1));
                     Some((attempt, delay_secs))
                 }
-            }
+            };
+            (plan, should_emit)
         };
 
         let _ = inner_supervisor.system_proxy.disable(false);
-        emit_status(&app_supervisor, "stopped");
-        emit_backend(&app_supervisor, "none");
+        if should_emit_stopped {
+            emit_status(&app_supervisor, "stopped");
+            emit_backend(&app_supervisor, "none");
+        }
         stopped_notify.notify_waiters();
 
         if let Some((attempt, delay_secs)) = auto_restart_plan {
@@ -995,18 +1098,19 @@ async fn start_via_direct_process(
                 delay_secs
             );
             tokio::time::sleep(Duration::from_secs(delay_secs)).await;
+            let _lifecycle = inner_supervisor.lifecycle_lock.lock().await;
             let restart_profile = {
                 let rt = inner_supervisor.runtime.lock().await;
-                if rt.status == "stopped" && !rt.shutting_down {
+                if rt.status == "stopped" && rt.restart_depth == 0 && !rt.shutting_down {
                     rt.current_profile_path.clone()
                 } else {
                     None
                 }
             };
             if let Some(path) = restart_profile {
-                tauri::async_runtime::spawn(async move {
-                    let _ = start_singbox_internal(inner_supervisor, app_supervisor, path, true).await;
-                });
+                let _ =
+                    start_singbox_internal(inner_supervisor.clone(), app_supervisor, path, true)
+                        .await;
             }
         }
     });
@@ -1038,11 +1142,14 @@ async fn handle_singbox_log_line(app: &AppHandle, inner: &Arc<SingboxInner>, lin
     record_singbox_log(&log);
 
     if log.level == "FATAL" {
-        {
+        let should_emit = {
             let mut rt = inner.runtime.lock().await;
             rt.status = "stopping".to_string();
+            rt.restart_depth == 0
+        };
+        if should_emit {
+            emit_status(app, "stopping");
         }
-        emit_status(app, "stopping");
     }
 }
 

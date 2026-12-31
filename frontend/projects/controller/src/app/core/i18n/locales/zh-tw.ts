@@ -42,6 +42,7 @@ export const zhTW: TranslationSchema = {
     status: {
       running: "執行中",
       starting: "啟動中...",
+      restarting: "重新啟動中...",
       stopping: "停止中...",
       stopped: "已停止"
     },

@@ -42,6 +42,7 @@ export const zhCN: TranslationSchema = {
     status: {
       running: "运行中",
       starting: "启动中...",
+      restarting: "重启中...",
       stopping: "停止中...",
       stopped: "已停止"
     },

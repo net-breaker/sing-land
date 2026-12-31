@@ -40,6 +40,7 @@ export const en = {
     status: {
       running: "Running",
       starting: "Starting...",
+      restarting: "Restarting...",
       stopping: "Stopping...",
       stopped: "Stopped"
     },
