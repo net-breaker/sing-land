@@ -133,7 +133,7 @@
   touch-action: pan-y;
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
 
-  &:hover:not(.active) {
+  &:hover:not(.active):not(.is-dragging) {
     background: var(--fill);
   }
 
@@ -149,14 +149,16 @@
   &.is-dragging {
     z-index: 10;
     cursor: grabbing;
-    background: var(--pane-hover);
-    box-shadow: var(--card-hover-shadow);
+    background: var(--drag-glass-bg);
+    box-shadow: var(--drag-glass-shadow);
+    backdrop-filter: blur(8px) saturate(190%);
+    -webkit-backdrop-filter: blur(8px) saturate(190%);
     transform: translate3d(0, var(--drag-y, 0px), 0) scale(1.008);
     transition: box-shadow 0.16s ease, background-color 0.16s ease;
     will-change: transform;
 
     &.active {
-      background: var(--accent-soft-hover);
+      background: var(--drag-glass-active-bg);
     }
 
     .row-drag-handle {
