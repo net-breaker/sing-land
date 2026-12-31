@@ -110,9 +110,6 @@ export class HomeTrafficChartComponent {
     return resolveScaleMax(maxVal);
   });
 
-  readonly maxScaleLabel = computed<string>(() => formatTrafficSpeed(this.scaleMax()));
-  readonly midScaleLabel = computed<string>(() => formatTrafficSpeed(Math.round(this.scaleMax() / 2)));
-
   private readonly downloadPoints = computed<Point[]>(() => {
     const values = this.paddedSeries().downloads;
     const maxVal = this.scaleMax();

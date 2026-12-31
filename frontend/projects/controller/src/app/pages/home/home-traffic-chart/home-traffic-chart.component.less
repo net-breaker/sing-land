@@ -51,27 +51,12 @@
   white-space: nowrap;
 }
 
-.speed-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex: none;
-}
-
 .speed-down {
   color: var(--good);
-
-  .speed-dot {
-    background: var(--good-dot);
-  }
 }
 
 .speed-up {
   color: var(--info);
-
-  .speed-dot {
-    background: var(--accent);
-  }
 }
 
 .traffic-canvas {
@@ -118,30 +103,6 @@
   stroke-linejoin: round;
   opacity: 0.9;
   vector-effect: non-scaling-stroke;
-}
-
-.scale-labels {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  bottom: 24px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-end;
-  pointer-events: none;
-}
-
-.scale-label {
-  padding: 0 5px;
-  border-radius: 5px;
-  background: var(--pane);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.45;
-  opacity: 0.85;
 }
 
 .idle-overlay {

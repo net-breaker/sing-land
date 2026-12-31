@@ -9,12 +9,10 @@
 
     <div class="traffic-legend">
       <span class="speed-item speed-down">
-        <span class="speed-dot" aria-hidden="true"></span>
         <span class="speed-arrow">↓</span>
         <span class="speed-value">{{ formatSpeed(downloadSpeed()) }}</span>
       </span>
       <span class="speed-item speed-up">
-        <span class="speed-dot" aria-hidden="true"></span>
         <span class="speed-arrow">↑</span>
         <span class="speed-value">{{ formatSpeed(uploadSpeed()) }}</span>
       </span>
@@ -69,11 +67,6 @@
         <path class="line-down" [attr.d]="downloadLinePath()" />
       }
     </svg>
-
-    <div class="scale-labels" aria-hidden="true">
-      <span class="scale-label">{{ maxScaleLabel() }}</span>
-      <span class="scale-label">{{ midScaleLabel() }}</span>
-    </div>
 
     @if (!running()) {
       <div class="idle-overlay">
