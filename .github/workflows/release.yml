@@ -236,43 +236,46 @@ jobs:
             return path.basename(target);
           }
 
+          const archSuffix = platformKey.endsWith("aarch64") ? "arm64" : "x64";
+
           if (platformKey.startsWith("windows-")) {
             for (const f of listFiles("nsis", [".exe", ".exe.sig"])) {
-              const name = stageFile(f);
-              if (name.endsWith(".exe")) updaterAssetName = name;
-              if (name.endsWith(".exe.sig")) updaterSigContent = fs.readFileSync(f, "utf8").trim();
+              if (f.endsWith(".exe.sig")) {
+                updaterSigContent = fs.readFileSync(f, "utf8").trim();
+              } else {
+                updaterAssetName = stageFile(f, `Singland_${version}_windows_${archSuffix}.exe`);
+              }
             }
             for (const f of listFiles("msi", [".msi"])) {
-              stageFile(f);
+              stageFile(f, `Singland_${version}_windows_${archSuffix}.msi`);
             }
           } else if (platformKey.startsWith("darwin-")) {
-            const archSuffix = platformKey === "darwin-aarch64" ? "aarch64" : "x64";
             for (const f of listFiles("macos", [".app.tar.gz", ".app.tar.gz.sig"])) {
-              const isSig = f.endsWith(".sig");
-              const destName = isSig
-                ? `Singland_${version}_${archSuffix}.app.tar.gz.sig`
-                : `Singland_${version}_${archSuffix}.app.tar.gz`;
-              const name = stageFile(f, destName);
-              if (!isSig) updaterAssetName = name;
-              if (isSig) updaterSigContent = fs.readFileSync(f, "utf8").trim();
+              if (f.endsWith(".sig")) {
+                updaterSigContent = fs.readFileSync(f, "utf8").trim();
+              } else {
+                updaterAssetName = stageFile(f, `Singland_${version}_macos_${archSuffix}.app.tar.gz`);
+              }
             }
             for (const f of listFiles("dmg", [".dmg"])) {
-              stageFile(f);
+              stageFile(f, `Singland_${version}_macos_${archSuffix}.dmg`);
             }
           } else if (platformKey.startsWith("linux-")) {
             for (const f of listFiles("appimage", [".AppImage", ".AppImage.sig"])) {
-              const name = stageFile(f);
-              if (name.endsWith(".AppImage")) updaterAssetName = name;
-              if (name.endsWith(".AppImage.sig")) updaterSigContent = fs.readFileSync(f, "utf8").trim();
+              if (f.endsWith(".AppImage.sig")) {
+                updaterSigContent = fs.readFileSync(f, "utf8").trim();
+              } else {
+                updaterAssetName = stageFile(f, `Singland_${version}_linux_${archSuffix}.AppImage`);
+              }
             }
-            for (const f of listFiles("deb", [".deb", ".deb.sig"])) {
-              stageFile(f);
+            for (const f of listFiles("deb", [".deb"])) {
+              stageFile(f, `Singland_${version}_linux_${archSuffix}.deb`);
             }
             for (const f of listFiles("rpm", [".rpm"])) {
-              stageFile(f);
+              stageFile(f, `Singland_${version}_linux_${archSuffix}.rpm`);
             }
             for (const f of listFiles("arch", [".pkg.tar.zst"])) {
-              stageFile(f);
+              stageFile(f, `Singland_${version}_linux_${archSuffix}.pkg.tar.zst`);
             }
           }
 
@@ -303,6 +306,11 @@ jobs:
     needs: [prepare, build]
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository history for changelog
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
       - name: Download all staged release bundles
         uses: actions/download-artifact@v5
         with:
@@ -310,7 +318,7 @@ jobs:
           path: staged-all
           merge-multiple: true
 
-      - name: Generate latest.json manifest
+      - name: Generate release notes and latest.json manifest
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -318,13 +326,127 @@ jobs:
           RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
         run: |
-          RELEASE_NOTES=$(gh api "repos/${REPO}/releases/generate-notes" -f tag_name="${RELEASE_TAG}" --jq '.body' 2>/dev/null || true)
-          export RELEASE_NOTES
           node - <<'EOF'
+          const { execFileSync } = require("child_process");
           const fs = require("fs");
           const path = require("path");
 
+          const repo = process.env.REPO;
+          const tag = process.env.RELEASE_TAG;
+          const version = process.env.RELEASE_VERSION;
+
+          function git(args) {
+            try {
+              return execFileSync("git", args, { encoding: "utf8" }).trim();
+            } catch {
+              return "";
+            }
+          }
+
+          const allTags = git(["tag", "--merged", "HEAD", "--sort=-creatordate"])
+            .split("\n")
+            .map((t) => t.trim())
+            .filter(Boolean);
+          const prevTag = allTags.find((t) => t !== tag) || "";
+          const range = prevTag ? `${prevTag}..HEAD` : "HEAD";
+          const rawLog = git(["log", range, "--no-merges", "--format=%s"]);
+          const subjects = rawLog
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean);
+
+          const buckets = [
+            { title: "Features", plain: "Features", re: /^feat(\([^)]+\))?!?:\s*(.+)$/i, items: [] },
+            { title: "Bug Fixes", plain: "Bug Fixes", re: /^fix(\([^)]+\))?!?:\s*(.+)$/i, items: [] },
+            { title: "Improvements & Refactors", plain: "Improvements", re: /^(refactor|perf|style)(\([^)]+\))?!?:\s*(.+)$/i, items: [] },
+            { title: "Documentation, Build & Chore", plain: "Other Changes", re: /^(docs|build|ci|chore|test)(\([^)]+\))?!?:\s*(.+)$/i, items: [] },
+            { title: "Other Changes", plain: "Other Changes", re: null, items: [] },
+          ];
+
+          for (const subject of subjects) {
+            let matched = false;
+            for (const bucket of buckets) {
+              if (!bucket.re) continue;
+              const m = subject.match(bucket.re);
+              if (m) {
+                const scope = m[1] ? `**${m[1].slice(1, -1)}**: ` : "";
+                const plainScope = m[1] ? `[${m[1].slice(1, -1)}] ` : "";
+                const desc = m[m.length - 1].trim();
+                bucket.items.push({ md: `- ${scope}${desc}`, plain: `- ${plainScope}${desc}` });
+                matched = true;
+                break;
+              }
+            }
+            if (!matched) {
+              buckets[buckets.length - 1].items.push({ md: `- ${subject}`, plain: `- ${subject}` });
+            }
+          }
+
           const dir = "staged-all";
+          const stagedFiles = new Set(fs.readdirSync(dir));
+          const dlUrl = (name) => `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(name)}`;
+          const linkIfPresent = (label, name) => (stagedFiles.has(name) ? `[${label}](${dlUrl(name)})` : null);
+
+          const downloadRows = [
+            ["**Windows**", "`x64`", [linkIfPresent("`.exe`", `Singland_${version}_windows_x64.exe`), linkIfPresent("`.msi`", `Singland_${version}_windows_x64.msi`)]],
+            ["**Windows**", "`arm64`", [linkIfPresent("`.exe`", `Singland_${version}_windows_arm64.exe`), linkIfPresent("`.msi`", `Singland_${version}_windows_arm64.msi`)]],
+            ["**macOS**", "Apple Silicon (`arm64`)", [linkIfPresent("`.dmg`", `Singland_${version}_macos_arm64.dmg`)]],
+            ["**macOS**", "Intel (`x64`)", [linkIfPresent("`.dmg`", `Singland_${version}_macos_x64.dmg`)]],
+            ["**Linux**", "`x64`", [linkIfPresent("`.deb`", `Singland_${version}_linux_x64.deb`), linkIfPresent("`.rpm`", `Singland_${version}_linux_x64.rpm`), linkIfPresent("`.AppImage`", `Singland_${version}_linux_x64.AppImage`), linkIfPresent("`.pkg.tar.zst`", `Singland_${version}_linux_x64.pkg.tar.zst`)]],
+            ["**Linux**", "`arm64`", [linkIfPresent("`.deb`", `Singland_${version}_linux_arm64.deb`), linkIfPresent("`.rpm`", `Singland_${version}_linux_arm64.rpm`), linkIfPresent("`.AppImage`", `Singland_${version}_linux_arm64.AppImage`), linkIfPresent("`.pkg.tar.zst`", `Singland_${version}_linux_arm64.pkg.tar.zst`)]],
+          ]
+            .map(([os, arch, links]) => [os, arch, links.filter(Boolean).join(" · ")])
+            .filter(([, , cell]) => cell.length > 0);
+
+          const downloadsBlock =
+            downloadRows.length > 0
+              ? [
+                  "### Downloads",
+                  "",
+                  "| Platform | Architecture | Installers |",
+                  "| :--- | :--- | :--- |",
+                  ...downloadRows.map(([os, arch, cell]) => `| ${os} | ${arch} | ${cell} |`),
+                ].join("\n")
+              : "";
+
+          const mdSections = [`## Singland ${tag}`, ""];
+          const plainLines = [`Singland ${tag}`, ""];
+
+          for (const bucket of buckets) {
+            if (bucket.items.length === 0) continue;
+            mdSections.push(`### ${bucket.title}`, ...bucket.items.map((i) => i.md), "");
+            plainLines.push(`${bucket.plain}:`, ...bucket.items.map((i) => i.plain), "");
+          }
+
+          if (prevTag) {
+            mdSections.push(`**Full Changelog**: https://github.com/${repo}/compare/${prevTag}...${tag}`);
+          }
+
+          let releaseNotesMd = mdSections.join("\n").trim();
+          let updaterNotesPlain = plainLines.join("\n").trim();
+
+          if (subjects.length === 0) {
+            try {
+              const ghNotes = execFileSync(
+                "gh",
+                ["api", `repos/${repo}/releases/generate-notes`, "-f", `tag_name=${tag}`, "--jq", ".body"],
+                { encoding: "utf8" }
+              ).trim();
+              if (ghNotes) {
+                releaseNotesMd = ghNotes;
+                updaterNotesPlain = ghNotes;
+              }
+            } catch {
+              // ignore and keep fallback
+            }
+          }
+
+          if (downloadsBlock) {
+            releaseNotesMd = `${releaseNotesMd}\n\n${downloadsBlock}`;
+          }
+
+          fs.writeFileSync("release-notes.md", `${releaseNotesMd}\n`);
+
           const platforms = {};
 
           for (const file of fs.readdirSync(dir)) {
@@ -339,9 +461,9 @@ jobs:
           }
 
           if (Object.keys(platforms).length > 0) {
-            const notes = (process.env.RELEASE_NOTES || "").trim() || `Singland ${process.env.RELEASE_TAG}`;
+            const notes = updaterNotesPlain || `Singland ${tag}`;
             const manifest = {
-              version: process.env.RELEASE_VERSION,
+              version,
               notes,
               pub_date: new Date().toISOString(),
               platforms,
@@ -364,7 +486,7 @@ jobs:
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" staged-all/* --repo "$REPO" --clobber
           elif [ "$PRERELEASE" = "true" ]; then
-            gh release create "$TAG" staged-all/* --repo "$REPO" --title "Singland $TAG" --generate-notes --prerelease
+            gh release create "$TAG" staged-all/* --repo "$REPO" --title "Singland $TAG" --notes-file release-notes.md --prerelease --draft
           else
-            gh release create "$TAG" staged-all/* --repo "$REPO" --title "Singland $TAG" --generate-notes
+            gh release create "$TAG" staged-all/* --repo "$REPO" --title "Singland $TAG" --notes-file release-notes.md --draft
           fi
