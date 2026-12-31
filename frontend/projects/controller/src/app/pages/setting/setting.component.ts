@@ -307,6 +307,15 @@ export class SettingComponent implements OnInit, OnDestroy {
     input.checked = saved.includePrerelease;
   }
 
+  async onSystemProxyChange(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    const actual = await this.proxySettingsService.setSystemProxy(input.checked, {
+      showFeedback: true
+    });
+    input.checked = actual;
+  }
+
   onTunEnabledChange(event: Event): void {
     const input = event.target as HTMLInputElement | null;
     if (!input) return;

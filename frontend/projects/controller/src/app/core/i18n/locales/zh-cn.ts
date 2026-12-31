@@ -521,6 +521,7 @@ export const zhCN: TranslationSchema = {
     },
     systemProxy: {
       title: "系统代理",
+      enabledTitle: "启用系统代理",
       bypassTitle: "自定义绕过列表",
       bypassDesc: "在内置本地/私网绕过规则的基础上，追加不走系统代理的自定义域名或 IP。",
       viewBuiltin: "查看内置规则",

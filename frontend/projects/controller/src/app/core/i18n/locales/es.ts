@@ -522,6 +522,7 @@ export const es: TranslationSchema = {
     },
     systemProxy: {
       title: "Proxy del sistema",
+      enabledTitle: "Activar proxy del sistema",
       bypassTitle: "Lista personalizada de exclusiones",
       bypassDesc: "Añade dominios o direcciones IP que deban omitir el proxy del sistema. Las redes locales y privadas siempre se omiten automáticamente.",
       viewBuiltin: "Ver reglas integradas",

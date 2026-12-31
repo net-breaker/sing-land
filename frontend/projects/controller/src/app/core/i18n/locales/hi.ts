@@ -522,6 +522,7 @@ export const hi: TranslationSchema = {
     },
     systemProxy: {
       title: "सिस्टम प्रॉक्सी",
+      enabledTitle: "सिस्टम प्रॉक्सी सक्षम करें",
       bypassTitle: "कस्टम बायपास सूची",
       bypassDesc: "सिस्टम प्रॉक्सी को बायपास करने के लिए अतिरिक्त डोमेन या IP जोड़ें। स्थानीय और निजी नेटवर्क हमेशा स्वतः बायपास रहते हैं।",
       viewBuiltin: "अंतर्निहित नियम देखें",

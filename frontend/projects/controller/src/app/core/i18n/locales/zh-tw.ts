@@ -521,6 +521,7 @@ export const zhTW: TranslationSchema = {
     },
     systemProxy: {
       title: "系統代理",
+      enabledTitle: "啟用系統代理",
       bypassTitle: "自訂略過清單",
       bypassDesc: "在內建本機/私網略過規則之外，追加不經由系統代理的自訂網域或 IP。",
       viewBuiltin: "檢視內建規則",

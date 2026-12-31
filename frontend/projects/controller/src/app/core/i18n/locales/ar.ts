@@ -522,6 +522,7 @@ export const ar: TranslationSchema = {
     },
     systemProxy: {
       title: "وكيل النظام",
+      enabledTitle: "تفعيل وكيل النظام",
       bypassTitle: "قائمة التجاوز المخصصة",
       bypassDesc: "أضف نطاقات أو عناوين IP إضافية لتجاوز وكيل النظام. يتم تجاوز الشبكات المحلية والخاصة تلقائيًا.",
       viewBuiltin: "عرض القواعد المدمجة",

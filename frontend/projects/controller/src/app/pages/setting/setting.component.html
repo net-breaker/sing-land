@@ -25,7 +25,12 @@
       <button
         type="button"
         class="btn btn-sm"
-        [disabled]="isDefault() || proxySettingsService.applying() || dnsSettingsService.applying()"
+        [disabled]="
+          isDefault() ||
+          proxySettingsService.applying() ||
+          proxySettingsService.togglingSystemProxy() ||
+          dnsSettingsService.applying()
+        "
         (click)="onResetDefaults()"
       >
         {{ "settings.actions.resetDefaults" | t }}
@@ -131,6 +136,27 @@
       <div class="section-group">
         <div class="section-label">{{ "settings.systemProxy.title" | t }}</div>
         <div class="settings-card aether-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-title" for="setting-system-proxy-enabled">
+                {{ "settings.systemProxy.enabledTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.proxy.systemProxyDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch">
+                <input
+                  id="setting-system-proxy-enabled"
+                  type="checkbox"
+                  [checked]="proxySettingsService.systemProxy()"
+                  [disabled]="proxySettingsService.togglingSystemProxy()"
+                  (change)="onSystemProxyChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+
           <div class="setting-row setting-row-stacked">
             <div class="setting-row-head">
               <div class="setting-info">
@@ -185,59 +211,6 @@
             ></textarea>
             <div class="setting-hint">{{ "settings.systemProxy.bypassHint" | t }}</div>
           </div>
-        </div>
-      </div>
-
-      <div class="section-group">
-        <div class="section-label">{{ "settings.shortcuts.title" | t }}</div>
-        <div class="settings-card aether-card">
-          @for (action of shortcutActions; track action) {
-            <div class="setting-row">
-              <div class="setting-info">
-                <span class="setting-title">{{ shortcutActionLabel(action) }}</span>
-                <div class="setting-desc">
-                  {{ shortcutDescLabel(action) }}
-                </div>
-              </div>
-              <div class="setting-control shortcut-control">
-                <button
-                  type="button"
-                  class="shortcut-recorder"
-                  [class.is-recording]="recordingShortcut() === action"
-                  [class.is-empty]="!shortcutValue(action)"
-                  [disabled]="devTools.savingShortcuts()"
-                  (click)="startRecordingShortcut(action)"
-                  (keydown)="onShortcutKeyDown(action, $event)"
-                  (blur)="stopRecordingShortcut()"
-                >
-                  @if (recordingShortcut() === action) {
-                    <span class="shortcut-recording-text">{{
-                      "settings.shortcuts.recording" | t
-                    }}</span>
-                  } @else if (shortcutTokens(action).length > 0) {
-                    <span class="shortcut-caps">
-                      @for (token of shortcutTokens(action); track $index) {
-                        <kbd class="kbd-cap">{{ token }}</kbd>
-                      }
-                    </span>
-                  } @else {
-                    <span class="shortcut-placeholder">{{ "settings.shortcuts.notSet" | t }}</span>
-                  }
-                </button>
-                @if (shortcutValue(action)) {
-                  <button
-                    type="button"
-                    class="btn btn-ghost btn-icon btn-sm"
-                    [disabled]="devTools.savingShortcuts()"
-                    [attr.aria-label]="'common.clear' | t"
-                    (click)="clearShortcut(action, $event)"
-                  >
-                    <app-icon name="close" [size]="13" />
-                  </button>
-                }
-              </div>
-            </div>
-          }
         </div>
       </div>
 
@@ -657,6 +630,59 @@
               </button>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div class="section-group">
+        <div class="section-label">{{ "settings.shortcuts.title" | t }}</div>
+        <div class="settings-card aether-card">
+          @for (action of shortcutActions; track action) {
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title">{{ shortcutActionLabel(action) }}</span>
+                <div class="setting-desc">
+                  {{ shortcutDescLabel(action) }}
+                </div>
+              </div>
+              <div class="setting-control shortcut-control">
+                <button
+                  type="button"
+                  class="shortcut-recorder"
+                  [class.is-recording]="recordingShortcut() === action"
+                  [class.is-empty]="!shortcutValue(action)"
+                  [disabled]="devTools.savingShortcuts()"
+                  (click)="startRecordingShortcut(action)"
+                  (keydown)="onShortcutKeyDown(action, $event)"
+                  (blur)="stopRecordingShortcut()"
+                >
+                  @if (recordingShortcut() === action) {
+                    <span class="shortcut-recording-text">{{
+                      "settings.shortcuts.recording" | t
+                    }}</span>
+                  } @else if (shortcutTokens(action).length > 0) {
+                    <span class="shortcut-caps">
+                      @for (token of shortcutTokens(action); track $index) {
+                        <kbd class="kbd-cap">{{ token }}</kbd>
+                      }
+                    </span>
+                  } @else {
+                    <span class="shortcut-placeholder">{{ "settings.shortcuts.notSet" | t }}</span>
+                  }
+                </button>
+                @if (shortcutValue(action)) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-icon btn-sm"
+                    [disabled]="devTools.savingShortcuts()"
+                    [attr.aria-label]="'common.clear' | t"
+                    (click)="clearShortcut(action, $event)"
+                  >
+                    <app-icon name="close" [size]="13" />
+                  </button>
+                }
+              </div>
+            </div>
+          }
         </div>
       </div>
 

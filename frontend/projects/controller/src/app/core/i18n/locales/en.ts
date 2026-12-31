@@ -520,6 +520,7 @@ export const en = {
     },
     systemProxy: {
       title: "System Proxy",
+      enabledTitle: "Enable System Proxy",
       bypassTitle: "Custom Bypass List",
       bypassDesc: "Append extra domains or IPs that should bypass the OS system proxy. Local and private networks are always bypassed automatically.",
       viewBuiltin: "View built-in rules",
