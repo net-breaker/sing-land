@@ -15,7 +15,11 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-[Features](#features) · [Installation](#installation) · [Architecture](#architecture) · [Development](#development) · [Contributing](#contributing)
+[Features](#features) · [Installation](#installation) · [Architecture & Development](docs/development.md)
+
+<br />
+
+<img src="docs/images/hero.png" alt="Singland — Home, Nodes, and Endpoints in Dark & Light Themes" width="100%" />
 
 </div>
 
@@ -23,23 +27,19 @@
 
 ## Overview
 
-**Singland** wraps the universal proxy platform [sing-box](https://github.com/SagerNet/sing-box) in a clean, native desktop interface powered by **Tauri v2**, **Rust**, and **Angular**. It brings together profile management, an integrated Monaco JSON editor, and real-time log inspection in a lightweight cross-platform package.
-
-> [!NOTE]
-> Singland is currently in active early development (`pre-alpha`). Breaking changes may occur between releases, and bug reports or feature suggestions are warmly welcomed via [GitHub Issues](https://github.com/net-breaker/sing-land/issues).
+**Singland** is a ready-to-use cross-platform desktop client for [sing-box](https://github.com/SagerNet/sing-box) across Windows, macOS, and Linux. It brings everyday proxying, latency testing, routing rules, connection monitoring, and built-in Tailscale / WireGuard mesh networking together in one lightweight native app, so you can get started smoothly without tinkering with configs.
 
 ---
 
 ## Features
 
-- **Lightweight Cross-Platform Shell** — Built on Tauri v2 and Rust for low memory usage and native integration across Windows, macOS (with native sidebar vibrancy), and Linux.
-- **Managed `sing-box` Core & Built-in GeoIP / Geosite** — Bundles `sing-box` (`v1.14.12`), official `SagerNet/sing-geoip`, and curated core `SagerNet/sing-geosite` `.srs` rule-sets, handles automatic binary/resource extraction and upgrades, gracefully terminates on exit, and automatically wires bundled rule-sets as local/initial fallbacks.
-- **Simple Profile Management** — Import JSON profiles via file picker or **drag-and-drop**, switch active profiles with one click, and manage configurations effortlessly.
-- **Live Hot Reload** — Watches active profile files on disk and automatically reloads `sing-box` whenever changes are saved.
-- **Built-in Monaco Code Editor** — Open any file profile in a dedicated JSON editor window powered by Monaco Editor, complete with dark theme, minimap, `Cmd/Ctrl+S` save shortcuts, external file-change sync, and unsaved-changes prompts.
-- **Real-Time Log Viewer** — Streams and parses `sing-box` logs live with level filtering (`ALL`, `INFO`, `WARN`, `ERROR`, `DEBUG`, `TRACE`, `FATAL`) and one-click clearing.
-- **System Tray & Window State** — Minimizes cleanly to the system tray (`System Proxy` / `Proxy Mode` / `Check for Updates` / `Open` / `Quit`) and restores window size and position across launches.
-- **GitHub Updates** — Supports manual update checks, background auto-checks, optional silent background downloads, Minisign signature verification, and safe in-app install & restart from GitHub Releases.
+- **Mesh VPN & Proxy Without Conflicts** — Built-in **Tailscale** (including self-hosted **Headscale**) and **WireGuard** share the same core with TUN proxy mode so routes never fight; supports automatic browser sign-in links, `.conf` import, and one-click keypair generation.
+- **Original Configs Stay Untouched** — Local profiles and remote subscriptions on disk are never overwritten; your port, TUN toggle, custom routing rules (by domain, IP, port, or app), and mesh endpoints layer on automatically and survive subscription updates.
+- **Ready for Clash & Older Configs** — Drag-and-drop files, auto-update subscriptions, or import via `clash://` and `singland://` links with automatic Clash YAML conversion; legacy `sing-box` syntax upgrades automatically, and bundled core + GeoIP/Geosite rules work offline from day one.
+- **Smart Built-In `sing-box` Editor** — Dedicated code editor with version-accurate autocomplete, real line-by-line config validation, outdated-option hints, one-click formatting, and instant hot reload on save.
+- **Safer TUN Mode & Clean Exit** — Runs privileged networking in a tiny background service (Windows / macOS / Linux) while keeping the desktop app unprivileged, with automatic recovery and guaranteed system-proxy cleanup on exit.
+- **Realistic Speed Tests & Clear Visibility** — Parallel latency tests with follow-up checks for slower first-handshake protocols, plus live speed charts, Rule/Global/Direct switching, active/closed connection inspection with one-click disconnect, and exportable live logs.
+- **Fast, Lightweight & Cross-Platform** — Powered by Tauri v2 and Rust for low memory usage, featuring macOS sidebar vibrancy, Light/Dark/System themes, 6 languages, system tray controls, launch at startup, and verified one-click in-app updates.
 
 ---
 
@@ -54,127 +54,6 @@ Pre-built installers are compiled for all major desktop platforms via GitHub Act
 | **Linux** | `x86_64` / `arm64` | `.deb`, `.rpm`, `.AppImage`, `.pkg.tar.zst` |
 
 Download installers from the [Releases](https://github.com/net-breaker/sing-land/releases) page.
-
----
-
-## Architecture
-
-Singland is organized into two focused packages:
-
-```text
-sing-land/
-├── frontend/     # Angular 22 multi-project workspace (controller, editor, shared)
-└── singland/     # Tauri v2 desktop shell, Rust backend, runtime resources & bundle scripts
-```
-
-| Layer | Technologies |
-| :--- | :--- |
-| **Desktop Shell & Backend** | [Tauri v2](https://tauri.app/), [Rust](https://www.rust-lang.org/), Tokio, Reqwest, Notify, Tracing |
-| **Core Engine** | [sing-box](https://github.com/SagerNet/sing-box) (`v1.14.12`) |
-| **Controller UI** | [Angular 22](https://angular.dev/), RxJS, Less |
-| **Profile Editor** | [Monaco Editor](https://microsoft.github.io/monaco-editor/) |
-| **Build Tooling** | [Wireit](https://github.com/google/wireit), Node.js, npm |
-
-<details>
-<summary><strong>Runtime Data Directory (<code>~/.singland</code>)</strong></summary>
-
-At runtime, Singland stores user configuration, profiles, extracted core binaries, and logs under `~/.singland`:
-
-```text
-~/.singland/
-├── data/profiles/   # Stored JSON profiles
-├── log/             # Application and sing-box logs
-├── setting/         # Persisted application settings (config.json)
-└── sing-box/        # Extracted sing-box runtime binary, working directory & built-in geoip/ + geosite/ rule-sets
-```
-
-</details>
-
----
-
-## Development
-
-### Prerequisites
-
-- **Node.js** `24+` and **npm**
-- **Rust** (stable toolchain via [rustup](https://rustup.rs/))
-- **Tauri v2 system prerequisites** for your OS ([official guide](https://v2.tauri.app/start/prerequisites/))
-
-<details>
-<summary><strong>Linux (Ubuntu / Debian) system dependencies</strong></summary>
-
-```bash
-sudo apt-get update
-sudo apt-get install -y \
-  libwebkit2gtk-4.1-dev \
-  libayatana-appindicator3-dev \
-  libgtk-3-dev \
-  librsvg2-dev \
-  patchelf \
-  build-essential \
-  curl wget file \
-  libxdo-dev \
-  libssl-dev \
-  libfuse2
-```
-
-</details>
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/net-breaker/sing-land.git
-cd sing-land
-```
-
-### 2. Download the `sing-box` Core Binary & GeoIP / Geosite Rule-Sets
-
-Download the `sing-box` release matching `"singbox-version"` in [`singland/resources/config/default.json`](singland/resources/config/default.json) (currently `1.14.12`) from [SagerNet/sing-box Releases](https://github.com/SagerNet/sing-box/releases), and place the binary into `singland/resources/sing-box/`:
-
-- **Windows:** `singland/resources/sing-box/sing-box.exe`
-- **macOS / Linux:** `singland/resources/sing-box/sing-box`
-
-Then download the bundled GeoIP and core Geosite `.srs` rule-sets into `singland/resources/geoip/` and `singland/resources/geosite/`:
-
-```bash
-npm --prefix singland run download:rulesets
-```
-
-### 3. Install Dependencies
-
-```bash
-npm ci
-```
-
-### 4. Start Development Server
-
-```bash
-cd singland
-npm run dev
-```
-
-This starts the `controller` Angular dev server (`http://localhost:8000`), the `editor` Angular dev server (`http://localhost:8020`), and launches the Tauri desktop window with hot reload enabled.
-
-### 5. Build Production Installer
-
-```bash
-cd singland
-npm run build
-```
-
-Built installers are output to `singland/src-tauri/target/release/bundle/`.
-
----
-
-## Contributing
-
-Contributions, bug reports, and pull requests are welcome!
-
-1. Fork the repository and create a feature branch (`git checkout -b feat/your-feature`).
-2. Follow the repository coding conventions and verify your changes locally.
-3. Open a [Pull Request](https://github.com/net-breaker/sing-land/pulls) describing what changed and why.
-
-Please review our [Code of Conduct](.github/document/CODE_OF_CONDUCT.md) before participating.
 
 ---
 
@@ -202,6 +81,6 @@ Singland is made possible by [sing-box](https://github.com/SagerNet/sing-box) an
 
 Copyright © 2023 Anonysoul `<service@anonysoul.com>`
 
-Singland is licensed under the **MIT License** (MIT X11 variant — see [LICENSE](LICENSE) for the full text, including the non-endorsement clause).
+Singland is licensed under the **MIT License** — see [LICENSE](LICENSE) for the full text.
 
 > **TL;DR:** You may use, modify, and redistribute Singland privately or commercially as long as you preserve the copyright and license notice. The software is provided "as is", without warranty of any kind. See [tldrlegal.com/license/mit-license](https://tldrlegal.com/license/mit-license) for a plain-language summary.

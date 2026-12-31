@@ -15,7 +15,11 @@
 
 [English](README.md) · **简体中文**
 
-[功能特性](#功能特性) · [安装下载](#安装下载) · [项目架构](#项目架构) · [本地开发](#本地开发) · [参与贡献](#参与贡献)
+[功能特性](#功能特性) · [安装下载](#安装下载) · [项目架构与开发](docs/development.zh-CN.md)
+
+<br />
+
+<img src="docs/images/hero.png" alt="Singland 界面预览 — 深色与浅色主题" width="100%" />
 
 </div>
 
@@ -23,23 +27,19 @@
 
 ## 简介
 
-**Singland** 基于 **Tauri v2**、**Rust** 与 **Angular** 构建，为通用代理平台 [sing-box](https://github.com/SagerNet/sing-box) 提供简洁轻量的原生桌面界面。项目集成了配置管理、内置 Monaco JSON 编辑器与实时日志查看等能力，支持跨平台开箱即用。
-
-> [!NOTE]
-> Singland 目前仍处于早期活跃开发阶段（`pre-alpha`），版本迭代期间可能存在不兼容变更。欢迎通过 [GitHub Issues](https://github.com/net-breaker/sing-land/issues) 反馈问题或提出功能建议。
+**Singland** 是一款开箱即用的跨平台 [sing-box](https://github.com/SagerNet/sing-box) 桌面客户端，覆盖 Windows、macOS 与 Linux。它将日常代理、节点测速、分流规则、连接监控与 Tailscale / WireGuard 内网组网整合在同一个轻量原生界面中，无需折腾配置就能顺畅上手。
 
 ---
 
 ## 功能特性
 
-- **轻量级跨平台桌面壳** — 基于 Tauri v2 与 Rust 构建，内存占用低，深度适配 Windows、macOS（支持原生侧边栏毛玻璃效果）与 Linux。
-- **托管 `sing-box` 核心与内置 GeoIP / Geosite** — 内置 `sing-box`（`v1.14.12`）、官方 `SagerNet/sing-geoip` 及常用核心 `SagerNet/sing-geosite` `.srs` 规则集，自动完成二进制与资源释放和升级、退出时优雅终止进程，并自动将内置规则集配置为本地/初始回退规则集。
-- **简洁的配置管理** — 支持通过文件选择器或**拖放**导入 JSON 配置文件，一键切换当前启用的配置，轻松管理多份配置。
-- **实时热重载** — 自动监听磁盘上当前启用的配置文件变更，保存后即时重载 `sing-box`。
-- **内置 Monaco 代码编辑器** — 为任意配置文件打开独立的 Monaco Editor JSON 编辑窗口，支持暗色主题、代码缩略图、`Cmd/Ctrl+S` 快捷保存、外部变更同步及未保存提醒。
-- **实时日志查看器** — 实时流式输出并解析 `sing-box` 运行日志，支持按日志级别筛选（`ALL`、`INFO`、`WARN`、`ERROR`、`DEBUG`、`TRACE`、`FATAL`）与一键清空。
-- **系统托盘与窗口状态记忆** — 最小化至系统托盘（支持快捷操作：`系统代理` / `代理模式` / `检查更新` / `打开` / `退出`），并自动记住和恢复上次的窗口大小与位置。
-- **GitHub 自动更新** — 支持手动检查更新、后台定时自动检查、可选静默后台下载、Minisign 签名校验，以及从 GitHub Releases 安全执行应用内安装并重启。
+- **内网组网与代理共存不打架** — 原生内置 **Tailscale**（兼容自建 **Headscale**）与 **WireGuard**，和 TUN 代理共用同一内核、不再抢网卡；支持自动弹出浏览器登录授权、一键导入 `.conf` 配置及生成密钥对。
+- **不改坏原配置文件** — 原始配置与订阅文件始终保持原样；代理端口、TUN 开关、自定义分流规则（按网站、IP、端口或软件分流/拦截）和组网配置均在运行时自动叠加，切换配置或更新订阅都不丢。
+- **Clash 订阅与老配置开箱即用** — 支持拖放导入、定时更新订阅与浏览器 `clash://` / `singland://` 一键导入，自动转换 Clash YAML；老版本 `sing-box` 写法自动升级，内置核心与常用 GeoIP / Geosite 规则文件，弱网也能顺利启动。
+- **内置懂 `sing-box` 的智能编辑器** — 自带独立代码编辑器，按当前内核版本提供自动补全、逐行错误检查、过期写法提醒与一键排版，保存即自动热重载。
+- **开 TUN 更安心，退出不断网** — 仅将需要高权限的网络部分拆为轻量后台服务（Windows / macOS / Linux），软件界面保持普通权限；支持异常自动恢复，退出时自动还原系统代理。
+- **测速更真实，流量连接一目了然** — 并发测速实时刷新，并对首次握手较慢的新协议自动复测以反映真实延迟；提供实时网速曲线、规则/全局/直连切换、连接追踪与一键断开，以及可筛选导出的运行日志。
+- **轻巧顺手，跨平台原生体验** — 基于 Tauri v2 + Rust 构建，启动快、内存低；适配 macOS 侧边栏毛玻璃，支持深浅主题、6 种语言、托盘快捷操作、开机自启与带签名校验的一键应用内更新。
 
 ---
 
@@ -54,127 +54,6 @@
 | **Linux** | `x86_64` / `arm64` | `.deb`、`.rpm`、`.AppImage`、`.pkg.tar.zst` |
 
 前往 [Releases](https://github.com/net-breaker/sing-land/releases) 页面下载安装包。
-
----
-
-## 项目架构
-
-Singland 由两个职责清晰的模块组成：
-
-```text
-sing-land/
-├── frontend/     # Angular 22 多项目工作区（controller、editor、shared）
-└── singland/     # Tauri v2 桌面壳、Rust 后端、运行时资源、特权服务与打包脚本
-```
-
-| 层级 | 技术栈 |
-| :--- | :--- |
-| **桌面壳与后端** | [Tauri v2](https://tauri.app/)、[Rust](https://www.rust-lang.org/)、Tokio、Reqwest、Notify、Tracing |
-| **核心引擎** | [sing-box](https://github.com/SagerNet/sing-box)（`v1.14.12`） |
-| **主控界面** | [Angular 22](https://angular.dev/)、RxJS、Less |
-| **配置编辑器** | [Monaco Editor](https://microsoft.github.io/monaco-editor/) |
-| **构建工具** | [Wireit](https://github.com/google/wireit)、Node.js、npm |
-
-<details>
-<summary><strong>运行时数据目录（<code>~/.singland</code>）</strong></summary>
-
-Singland 运行时会将用户设置、配置文件、释放的核心二进制及日志存放在 `~/.singland` 目录下：
-
-```text
-~/.singland/
-├── data/profiles/   # 已导入的 JSON 配置文件
-├── log/             # 应用与 sing-box 运行日志
-├── setting/         # 持久化应用配置（config.json）
-└── sing-box/        # 释放的 sing-box 可执行文件、工作目录与内置 geoip/、geosite/ 规则集
-```
-
-</details>
-
----
-
-## 本地开发
-
-### 环境要求
-
-- **Node.js** `24+` 与 **npm**
-- **Rust**（通过 [rustup](https://rustup.rs/) 安装 stable 工具链）
-- 对应操作系统的 **Tauri v2 系统构建依赖**（参见 [官方指南](https://v2.tauri.app/start/prerequisites/)）
-
-<details>
-<summary><strong>Linux（Ubuntu / Debian）系统依赖</strong></summary>
-
-```bash
-sudo apt-get update
-sudo apt-get install -y \
-  libwebkit2gtk-4.1-dev \
-  libayatana-appindicator3-dev \
-  libgtk-3-dev \
-  librsvg2-dev \
-  patchelf \
-  build-essential \
-  curl wget file \
-  libxdo-dev \
-  libssl-dev \
-  libfuse2
-```
-
-</details>
-
-### 1. 克隆仓库
-
-```bash
-git clone https://github.com/net-breaker/sing-land.git
-cd sing-land
-```
-
-### 2. 下载 `sing-box` 核心二进制与 GeoIP / Geosite 规则集
-
-从 [SagerNet/sing-box Releases](https://github.com/SagerNet/sing-box/releases) 下载与 [`singland/resources/config/default.json`](singland/resources/config/default.json) 中 `"singbox-version"` 字段（当前为 `1.14.12`）一致的 `sing-box` 版本，并将二进制文件放置到 `singland/resources/sing-box/`：
-
-- **Windows：** `singland/resources/sing-box/sing-box.exe`
-- **macOS / Linux：** `singland/resources/sing-box/sing-box`
-
-随后下载内置 GeoIP 与核心 Geosite `.srs` 规则集至 `singland/resources/geoip/` 和 `singland/resources/geosite/`：
-
-```bash
-npm --prefix singland run download:rulesets
-```
-
-### 3. 安装依赖
-
-```bash
-npm ci
-```
-
-### 4. 启动开发服务器
-
-```bash
-cd singland
-npm run dev
-```
-
-该命令会同时启动 `controller`（`http://localhost:8000`）与 `editor`（`http://localhost:8020`）的 Angular 开发服务器，并拉起支持热重载的 Tauri 桌面窗口。
-
-### 5. 构建生产安装包
-
-```bash
-cd singland
-npm run build
-```
-
-构建完成的安装包将输出至 `singland/src-tauri/target/release/bundle/`。
-
----
-
-## 参与贡献
-
-欢迎提交 Issue、Bug 反馈和 Pull Request！
-
-1. Fork 本仓库并创建功能分支（`git checkout -b feat/your-feature`）。
-2. 遵循仓库的代码规范并在本地验证改动。
-3. 提交 [Pull Request](https://github.com/net-breaker/sing-land/pulls)，清晰说明改动内容与原因。
-
-参与贡献前请先阅读我们的 [行为准则](.github/document/CODE_OF_CONDUCT.md)。
 
 ---
 
@@ -202,6 +81,6 @@ Singland 得益于 [sing-box](https://github.com/SagerNet/sing-box) 以及众多
 
 Copyright © 2023 Anonysoul `<service@anonysoul.com>`
 
-Singland 采用 **MIT 许可证**（MIT X11 变体，完整条款及非背书声明请参见 [LICENSE](LICENSE)）。
+Singland 采用 **MIT 许可证**，完整条款请参见 [LICENSE](LICENSE)。
 
 > **简而言之：** 在保留版权与许可声明的前提下，您可以自由地将 Singland 用于个人或商业用途，并进行修改与再分发。本软件按“原样”提供，不附带任何形式的担保。可参考 [tldrlegal.com/license/mit-license](https://tldrlegal.com/license/mit-license) 查看通俗解读。
