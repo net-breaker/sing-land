@@ -2,6 +2,14 @@ import { Injectable, OnDestroy, computed, inject, signal } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { distinctUntilChanged, map } from "rxjs";
+import {
+  QuickRuleOutbounds,
+  QuickRulePreset,
+  findMatchingSingleValueRuleIndex,
+  normalizeDomainHost,
+  normalizeIpToCidr,
+  resolveQuickRuleOutbounds
+} from "../../pages/connections/connection-quick-rule.util";
 import { I18nService } from "../i18n/i18n.service";
 import { getLogger } from "../infrastructure/logger.infrastructure";
 import { SingboxStatus } from "../infrastructure/singbox.infrastructure";
@@ -82,6 +90,20 @@ export interface ProfileRulesOverviewDto {
   ruleSets: RuleSetInfoDto[];
   outbounds: OutboundSummaryDto[];
   profileRulesCount: number;
+}
+
+export interface QuickCustomRuleRequest {
+  ruleType: CustomRuleType;
+  value: string;
+  preset: QuickRulePreset;
+  outbound?: string;
+  remark?: string;
+}
+
+export interface QuickCustomRuleResult {
+  ok: boolean;
+  updated: boolean;
+  rule: CustomRule | null;
 }
 
 export type RulesViewState = "stopped" | "connecting" | "ready" | "error";
@@ -251,6 +273,10 @@ export class RulesService implements OnDestroy {
 
   readonly availableRuleSetTags = computed<ReadonlySet<string>>(
     () => new Set(this.ruleSets().map((rs) => rs.tag))
+  );
+
+  readonly quickRuleOutbounds = computed<QuickRuleOutbounds>(() =>
+    resolveQuickRuleOutbounds(this.profileOverview())
   );
 
   private effectiveStatus: "running" | "connecting" | "stopped" = "stopped";
@@ -493,6 +519,61 @@ export class RulesService implements OnDestroy {
         ? current.map((item, idx) => (idx === existingIdx ? rule : item))
         : [rule, ...current];
     return this.saveCustomRulesList(next);
+  }
+
+  async upsertQuickCustomRule(params: QuickCustomRuleRequest): Promise<QuickCustomRuleResult> {
+    const trimmedValue = params.value.trim();
+    if (!trimmedValue) {
+      return { ok: false, updated: false, rule: null };
+    }
+
+    let normalizedValue = trimmedValue;
+    if (params.ruleType === "domain" || params.ruleType === "domain_suffix") {
+      normalizedValue = normalizeDomainHost(trimmedValue);
+    } else if (params.ruleType === "ip_cidr" || params.ruleType === "source_ip_cidr") {
+      normalizedValue = normalizeIpToCidr(trimmedValue) ?? trimmedValue;
+    }
+
+    const outbounds = this.quickRuleOutbounds();
+    let action: CustomRuleAction = "route";
+    let outbound = "";
+
+    if (params.preset === "reject") {
+      action = "reject";
+    } else if (params.preset === "direct") {
+      action = "route";
+      outbound = params.outbound?.trim() || outbounds.directOutbound;
+    } else {
+      const targetOutbound = params.outbound?.trim() || outbounds.defaultProxyOutbound || "";
+      if (!targetOutbound) {
+        return { ok: false, updated: false, rule: null };
+      }
+      action = "route";
+      outbound = targetOutbound;
+    }
+
+    const current = this.customRules();
+    const existingIdx = findMatchingSingleValueRuleIndex(current, params.ruleType, normalizedValue);
+    const existing = existingIdx >= 0 ? current[existingIdx] : null;
+
+    const rule: CustomRule = {
+      id: existing?.id ?? crypto.randomUUID().replace(/-/g, ""),
+      enabled: true,
+      ruleType: params.ruleType,
+      value: normalizedValue,
+      action,
+      outbound,
+      invert: false,
+      remark: existing?.remark || (params.remark?.trim() ?? "")
+    };
+
+    const next =
+      existingIdx >= 0
+        ? [rule, ...current.filter((_, idx) => idx !== existingIdx)]
+        : [rule, ...current];
+
+    const ok = await this.saveCustomRulesList(next);
+    return { ok, updated: existingIdx >= 0, rule };
   }
 
   async deleteCustomRule(id: string): Promise<boolean> {

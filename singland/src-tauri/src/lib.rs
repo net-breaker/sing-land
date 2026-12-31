@@ -1,3 +1,4 @@
+mod app_metadata;
 mod autostart;
 mod clash_converter;
 mod config;
@@ -110,6 +111,7 @@ pub fn run() {
             app.manage(deep_link::PendingDeepLinkState::default());
             app.manage(TrayState::default());
             app.manage(ShortcutManagerState::default());
+            app.manage(app_metadata::AppMetadataCache::default());
 
             window::setup_main_window(app.handle())?;
             tray::setup_tray(app.handle())?;
@@ -161,6 +163,7 @@ pub fn run() {
             connections::get_connections,
             connections::close_connection,
             connections::close_all_connections,
+            app_metadata::resolve_app_metadata,
             rules::get_rules,
             rules::get_profile_rules_overview,
             rules::get_custom_rules,

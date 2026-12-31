@@ -16,6 +16,21 @@
           <app-icon name="chevron-down" [size]="14" />
         </span>
 
+        @if (g.kind === "app") {
+          <span
+            [class]="'app-avatar' + (g.isUnknown ? ' app-avatar-unknown' : !appIconUrl() ? ' avatar-tone-' + appAvatar().toneIndex : '')"
+            aria-hidden="true"
+          >
+            @if (appIconUrl(); as iconUrl) {
+              <img class="app-avatar-img" [src]="iconUrl" width="20" height="20" alt="" />
+            } @else if (g.isUnknown) {
+              <app-icon name="connections" [size]="14" />
+            } @else {
+              <span class="app-avatar-letter">{{ appAvatar().initial }}</span>
+            }
+          </span>
+        }
+
         <span
           class="group-name"
           [class.group-name-mono]="g.kind === 'domain'"
@@ -25,6 +40,15 @@
         >
           {{ displayName() }}
         </span>
+
+        @if (appProcessSub(); as procSub) {
+          <span
+            class="group-process-sub"
+            [appTooltip]="g.processPath || procSub"
+          >
+            {{ procSub }}
+          </span>
+        }
 
         @if (g.isIp) {
           <span class="status-pill muted">IP</span>
@@ -49,17 +73,16 @@
         ></div>
       </div>
 
-      <div class="group-meta">
-        @for (chain of g.chains; track chain) {
-          <span class="meta-chip" [appTooltip]="chain" [appTooltipWhenTruncated]="true">{{ chain }}</span>
-        }
-        @if (g.extraChainsCount > 0) {
-          <span class="meta-item">+{{ g.extraChainsCount }}</span>
-        }
-        @if (peersSummary(); as peers) {
-          <span class="meta-item meta-peers" [appTooltip]="peers" [appTooltipWhenTruncated]="true">{{ peers }}</span>
-        }
-      </div>
+      @if (g.chains.length > 0) {
+        <div class="group-meta">
+          @for (chain of g.chains; track chain) {
+            <span class="meta-chip" [appTooltip]="chain" [appTooltipWhenTruncated]="true">{{ chain }}</span>
+          }
+          @if (g.extraChainsCount > 0) {
+            <span class="meta-item">+{{ g.extraChainsCount }}</span>
+          }
+        </div>
+      }
     </div>
 
     <div class="group-right">
@@ -153,6 +176,7 @@
           [nowMs]="nowMs()"
           [closing]="isClosingChild(conn.id)"
           [quickRuleDisabled]="quickRuleBusy()"
+          [appMetadata]="appMetadata()"
           (inspect)="inspectConnection.emit($event)"
           (closeOne)="closeConnection.emit($event)"
           (quickRuleMenu)="childQuickRuleMenu.emit($event)"

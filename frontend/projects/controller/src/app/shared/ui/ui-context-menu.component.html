@@ -5,21 +5,35 @@
       role="menu"
       [style.left.px]="clampedPosition().left"
       [style.top.px]="clampedPosition().top"
+      [style.minWidth.px]="menuWidth()"
       (click)="$event.stopPropagation()"
     >
       @for (item of items(); track item.key) {
         @if (item.dividerBefore) {
           <div class="menu-divider"></div>
         }
+        @if (item.sectionLabel) {
+          <div class="menu-section" [title]="item.sectionLabel">{{ item.sectionLabel }}</div>
+        }
         <button
           type="button"
           class="menu-item"
-          [class.danger]="item.danger"
+          [class.danger]="item.danger || item.tone === 'bad'"
+          [class.tone-good]="item.tone === 'good'"
+          [class.tone-info]="item.tone === 'info'"
+          [class.is-active]="item.active"
+          [disabled]="item.disabled ?? false"
           role="menuitem"
-          (click)="onSelect(item.key)"
+          (click)="onSelect(item)"
         >
-          <app-icon [name]="item.icon" [size]="15" />
-          <span>{{ item.label }}</span>
+          <app-icon class="menu-item-icon" [name]="item.icon" [size]="15" />
+          <span class="menu-item-label">{{ item.label }}</span>
+          @if (item.badge) {
+            <span class="menu-item-badge" [title]="item.badge">{{ item.badge }}</span>
+          }
+          @if (item.active) {
+            <app-icon class="menu-item-check" name="check" [size]="13" />
+          }
         </button>
       }
     </div>

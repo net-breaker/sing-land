@@ -7,130 +7,322 @@
   [okDanger]="true"
   [okLoading]="closing()"
   [showConfirm]="connection()?.active ?? false"
-  width="540px"
+  width="560px"
   (cancelled)="onCancel()"
   (confirmed)="onConfirm()"
 >
   @if (connection(); as conn) {
-    <dl class="detail-grid">
-      <div class="detail-row">
-        <dt>{{ "connections.detail.status" | t }}</dt>
-        <dd>
-          <span class="status-pill" [class]="conn.active ? 'good' : 'muted'">
-            {{ (conn.active ? "connections.status.active" : "connections.status.closed") | t }}
-          </span>
-        </dd>
-      </div>
+    <div class="detail-body">
+      @if (hasAnyQuickTarget() && quickTargets(); as targets) {
+        <section class="quick-rule-card">
+          <div class="quick-rule-header">
+            <div class="quick-rule-title">
+              <app-icon name="rules" [size]="14" />
+              <span>{{ "connections.quickRule.sectionTitle" | t }}</span>
+            </div>
 
-      <div class="detail-row">
-        <dt>{{ "connections.detail.host" | t }}</dt>
-        <dd class="detail-copyable">
-          <span class="detail-mono">{{ conn.hostDisplay }}</span>
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm detail-copy-btn"
-            (click)="copyText('host', conn.hostDisplay)"
-          >
-            <app-icon [name]="copiedField() === 'host' ? 'check' : 'copy'" [size]="13" />
-            <span>{{ (copiedField() === "host" ? "connections.actions.copied" : "connections.actions.copy") | t }}</span>
-          </button>
-        </dd>
-      </div>
+            @if (proxyOutboundSelectOptions().length > 1) {
+              <div class="quick-rule-outbound">
+                <span class="quick-rule-outbound-label">{{ "connections.quickRule.proxyTarget" | t }}</span>
+                <app-select
+                  class="quick-outbound-select"
+                  variant="toolbar"
+                  [options]="proxyOutboundSelectOptions()"
+                  [value]="effectiveProxyOutbound() ?? ''"
+                  [ariaLabel]="'connections.quickRule.proxyTarget' | t"
+                  (valueChange)="onProxyOutboundChange($event)"
+                />
+              </div>
+            }
+          </div>
 
-      @if (conn.destinationDisplay) {
-        <div class="detail-row">
-          <dt>{{ "connections.detail.destination" | t }}</dt>
-          <dd class="detail-mono">{{ conn.destinationDisplay }}</dd>
-        </div>
+          @if (activeHostTarget(); as hostTarget) {
+            @let hostMatch = hostRuleMatch();
+            <div class="quick-rule-group">
+              <div class="quick-rule-group-head">
+                <div class="quick-rule-target">
+                  <span class="quick-target-label">
+                    {{ (hostTarget.kind === "ip" ? "connections.quickRule.targetIp" : "connections.quickRule.targetDomain") | t }}
+                  </span>
+                  <span
+                    class="quick-target-value"
+                    [appTooltip]="hostTarget.value"
+                    [appTooltipWhenTruncated]="true"
+                  >
+                    {{ hostTarget.value }}
+                  </span>
+                </div>
+
+                @if (targets.domainOptions.length > 1) {
+                  <div class="scope-chips">
+                    @for (opt of targets.domainOptions; track opt.scope) {
+                      <button
+                        type="button"
+                        class="scope-chip"
+                        [class.active]="selectedDomainScope() === opt.scope"
+                        [disabled]="applyingRule()"
+                        (click)="setDomainScope(opt.scope)"
+                      >
+                        {{ domainScopeLabel(opt.scope) }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="quick-rule-buttons">
+                <button
+                  type="button"
+                  class="quick-action-btn tone-good"
+                  [class.is-active]="hostMatch?.preset === 'direct'"
+                  [disabled]="applyingRule()"
+                  (click)="applyQuickRule(hostTarget, 'direct')"
+                >
+                  <app-icon [name]="hostMatch?.preset === 'direct' ? 'check' : 'bolt'" [size]="13" />
+                  <span>{{ "connections.quickRule.direct" | t }}</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="quick-action-btn tone-info"
+                  [class.is-active]="hostMatch?.preset === 'proxy'"
+                  [disabled]="applyingRule() || !effectiveProxyOutbound()"
+                  [appTooltip]="effectiveProxyOutbound() ? '' : ('connections.quickRule.noProxyOutbound' | t)"
+                  (click)="applyQuickRule(hostTarget, 'proxy')"
+                >
+                  <app-icon [name]="hostMatch?.preset === 'proxy' ? 'check' : 'globe'" [size]="13" />
+                  <span>{{ "connections.quickRule.proxy" | t }}</span>
+                  @if (effectiveProxyOutbound(); as proxyTag) {
+                    <span class="quick-action-tag">{{ proxyTag }}</span>
+                  }
+                </button>
+
+                <button
+                  type="button"
+                  class="quick-action-btn tone-bad"
+                  [class.is-active]="hostMatch?.preset === 'reject'"
+                  [disabled]="applyingRule()"
+                  (click)="applyQuickRule(hostTarget, 'reject')"
+                >
+                  <app-icon [name]="hostMatch?.preset === 'reject' ? 'check' : 'ban'" [size]="13" />
+                  <span>{{ "connections.quickRule.reject" | t }}</span>
+                </button>
+              </div>
+            </div>
+          }
+
+          @if (activeProcessTarget(); as procTarget) {
+            @let procMatch = processRuleMatch();
+            <div class="quick-rule-group">
+              <div class="quick-rule-group-head">
+                <div class="quick-rule-target">
+                  <span class="quick-target-label">{{ "connections.quickRule.targetProcess" | t }}</span>
+                  <span
+                    class="quick-target-value"
+                    [appTooltip]="procTarget.value"
+                    [appTooltipWhenTruncated]="true"
+                  >
+                    {{ procTarget.value }}
+                  </span>
+                </div>
+
+                @if (targets.processOptions.length > 1) {
+                  <div class="scope-chips">
+                    @for (opt of targets.processOptions; track opt.scope) {
+                      <button
+                        type="button"
+                        class="scope-chip"
+                        [class.active]="selectedProcessScope() === opt.scope"
+                        [disabled]="applyingRule()"
+                        (click)="setProcessScope(opt.scope)"
+                      >
+                        {{ processScopeLabel(opt.scope) }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="quick-rule-buttons">
+                <button
+                  type="button"
+                  class="quick-action-btn tone-good"
+                  [class.is-active]="procMatch?.preset === 'direct'"
+                  [disabled]="applyingRule()"
+                  (click)="applyQuickRule(procTarget, 'direct')"
+                >
+                  <app-icon [name]="procMatch?.preset === 'direct' ? 'check' : 'bolt'" [size]="13" />
+                  <span>{{ "connections.quickRule.direct" | t }}</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="quick-action-btn tone-info"
+                  [class.is-active]="procMatch?.preset === 'proxy'"
+                  [disabled]="applyingRule() || !effectiveProxyOutbound()"
+                  [appTooltip]="effectiveProxyOutbound() ? '' : ('connections.quickRule.noProxyOutbound' | t)"
+                  (click)="applyQuickRule(procTarget, 'proxy')"
+                >
+                  <app-icon [name]="procMatch?.preset === 'proxy' ? 'check' : 'globe'" [size]="13" />
+                  <span>{{ "connections.quickRule.proxy" | t }}</span>
+                  @if (effectiveProxyOutbound(); as proxyTag) {
+                    <span class="quick-action-tag">{{ proxyTag }}</span>
+                  }
+                </button>
+
+                <button
+                  type="button"
+                  class="quick-action-btn tone-bad"
+                  [class.is-active]="procMatch?.preset === 'reject'"
+                  [disabled]="applyingRule()"
+                  (click)="applyQuickRule(procTarget, 'reject')"
+                >
+                  <app-icon [name]="procMatch?.preset === 'reject' ? 'check' : 'ban'" [size]="13" />
+                  <span>{{ "connections.quickRule.reject" | t }}</span>
+                </button>
+              </div>
+            </div>
+          }
+
+          @if (showNonRuleModeHint()) {
+            <div class="quick-rule-mode-hint">
+              <app-icon name="warning" [size]="13" />
+              <span>{{ "connections.quickRule.nonRuleModeHint" | t }}</span>
+            </div>
+          }
+        </section>
       }
 
-      @if (conn.sourceDisplay) {
+      <dl class="detail-grid">
         <div class="detail-row">
-          <dt>{{ "connections.detail.source" | t }}</dt>
-          <dd class="detail-mono">{{ conn.sourceDisplay }}</dd>
+          <dt>{{ "connections.detail.status" | t }}</dt>
+          <dd>
+            <span class="status-pill" [class]="conn.active ? 'good' : 'muted'">
+              {{ (conn.active ? "connections.status.active" : "connections.status.closed") | t }}
+            </span>
+          </dd>
         </div>
-      }
 
-      <div class="detail-row">
-        <dt>{{ "connections.detail.network" | t }}</dt>
-        <dd class="detail-pills">
-          @if (conn.network) {
-            <span class="status-pill" [class]="networkTone(conn.network)">{{ conn.network }}</span>
-          }
-          @if (conn.inboundType) {
-            <span class="status-pill muted">{{ conn.inboundType }}</span>
-          }
-          @if (conn.metadata.dnsMode) {
-            <span class="status-pill muted">{{ conn.metadata.dnsMode }}</span>
-          }
-        </dd>
-      </div>
-
-      @if (conn.chainText) {
         <div class="detail-row">
-          <dt>{{ "connections.detail.chain" | t }}</dt>
-          <dd class="detail-mono">{{ conn.chainText }}</dd>
+          <dt>{{ "connections.detail.host" | t }}</dt>
+          <dd class="detail-copyable">
+            <span class="detail-mono">{{ conn.hostDisplay }}</span>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm detail-copy-btn"
+              (click)="copyText('host', conn.hostDisplay)"
+            >
+              <app-icon [name]="copiedField() === 'host' ? 'check' : 'copy'" [size]="13" />
+              <span>{{ (copiedField() === "host" ? "connections.actions.copied" : "connections.actions.copy") | t }}</span>
+            </button>
+          </dd>
         </div>
-      }
 
-      @if (conn.ruleText) {
+        @if (conn.destinationDisplay) {
+          <div class="detail-row">
+            <dt>{{ "connections.detail.destination" | t }}</dt>
+            <dd class="detail-mono">{{ conn.destinationDisplay }}</dd>
+          </div>
+        }
+
+        @if (conn.sourceDisplay) {
+          <div class="detail-row">
+            <dt>{{ "connections.detail.source" | t }}</dt>
+            <dd class="detail-mono">{{ conn.sourceDisplay }}</dd>
+          </div>
+        }
+
         <div class="detail-row">
-          <dt>{{ "connections.detail.rule" | t }}</dt>
-          <dd class="detail-mono">{{ conn.ruleText }}</dd>
+          <dt>{{ "connections.detail.network" | t }}</dt>
+          <dd class="detail-pills">
+            @if (conn.network) {
+              <span class="status-pill" [class]="networkTone(conn.network)">{{ conn.network }}</span>
+            }
+            @if (conn.inboundType) {
+              <span class="status-pill muted">{{ conn.inboundType }}</span>
+            }
+            @if (conn.metadata.dnsMode) {
+              <span class="status-pill muted">{{ conn.metadata.dnsMode }}</span>
+            }
+          </dd>
         </div>
-      }
 
-      @if (conn.metadata.processPath) {
+        @if (conn.chainText) {
+          <div class="detail-row">
+            <dt>{{ "connections.detail.chain" | t }}</dt>
+            <dd class="detail-mono">{{ conn.chainText }}</dd>
+          </div>
+        }
+
+        @if (conn.ruleText) {
+          <div class="detail-row">
+            <dt>{{ "connections.detail.rule" | t }}</dt>
+            <dd class="detail-mono">{{ conn.ruleText }}</dd>
+          </div>
+        }
+
+        @if (conn.metadata.processPath) {
+          <div class="detail-row">
+            <dt>{{ "connections.detail.process" | t }}</dt>
+            <dd class="detail-process">
+              @if (processDisplayName(); as appName) {
+                <div class="detail-process-app">
+                  @if (processIconUrl(); as iconUrl) {
+                    <img class="detail-process-icon" [src]="iconUrl" width="16" height="16" alt="" />
+                  }
+                  <span class="detail-process-name">{{ appName }}</span>
+                </div>
+              }
+              <span class="detail-mono detail-process-path">{{ conn.metadata.processPath }}</span>
+            </dd>
+          </div>
+        }
+
         <div class="detail-row">
-          <dt>{{ "connections.detail.process" | t }}</dt>
-          <dd class="detail-mono">{{ conn.metadata.processPath }}</dd>
+          <dt>{{ "connections.detail.download" | t }}</dt>
+          <dd class="detail-mono">
+            {{ formatBytes(conn.download) }}
+            @if (conn.downloadSpeed > 0) {
+              <span class="detail-sub">({{ formatSpeed(conn.downloadSpeed) }})</span>
+            }
+          </dd>
         </div>
-      }
 
-      <div class="detail-row">
-        <dt>{{ "connections.detail.download" | t }}</dt>
-        <dd class="detail-mono">
-          {{ formatBytes(conn.download) }}
-          @if (conn.downloadSpeed > 0) {
-            <span class="detail-sub">({{ formatSpeed(conn.downloadSpeed) }})</span>
-          }
-        </dd>
-      </div>
+        <div class="detail-row">
+          <dt>{{ "connections.detail.upload" | t }}</dt>
+          <dd class="detail-mono">
+            {{ formatBytes(conn.upload) }}
+            @if (conn.uploadSpeed > 0) {
+              <span class="detail-sub">({{ formatSpeed(conn.uploadSpeed) }})</span>
+            }
+          </dd>
+        </div>
 
-      <div class="detail-row">
-        <dt>{{ "connections.detail.upload" | t }}</dt>
-        <dd class="detail-mono">
-          {{ formatBytes(conn.upload) }}
-          @if (conn.uploadSpeed > 0) {
-            <span class="detail-sub">({{ formatSpeed(conn.uploadSpeed) }})</span>
-          }
-        </dd>
-      </div>
+        <div class="detail-row">
+          <dt>{{ "connections.detail.startTime" | t }}</dt>
+          <dd class="detail-mono">{{ formatStartTime(conn.start) }}</dd>
+        </div>
 
-      <div class="detail-row">
-        <dt>{{ "connections.detail.startTime" | t }}</dt>
-        <dd class="detail-mono">{{ formatStartTime(conn.start) }}</dd>
-      </div>
+        <div class="detail-row">
+          <dt>{{ "connections.detail.duration" | t }}</dt>
+          <dd class="detail-mono">{{ elapsed(conn) }}</dd>
+        </div>
 
-      <div class="detail-row">
-        <dt>{{ "connections.detail.duration" | t }}</dt>
-        <dd class="detail-mono">{{ elapsed(conn) }}</dd>
-      </div>
-
-      <div class="detail-row">
-        <dt>{{ "connections.detail.id" | t }}</dt>
-        <dd class="detail-copyable">
-          <span class="detail-mono detail-id">{{ conn.id }}</span>
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm detail-copy-btn"
-            (click)="copyText('id', conn.id)"
-          >
-            <app-icon [name]="copiedField() === 'id' ? 'check' : 'copy'" [size]="13" />
-            <span>{{ (copiedField() === "id" ? "connections.actions.copied" : "connections.actions.copy") | t }}</span>
-          </button>
-        </dd>
-      </div>
-    </dl>
+        <div class="detail-row">
+          <dt>{{ "connections.detail.id" | t }}</dt>
+          <dd class="detail-copyable">
+            <span class="detail-mono detail-id">{{ conn.id }}</span>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm detail-copy-btn"
+              (click)="copyText('id', conn.id)"
+            >
+              <app-icon [name]="copiedField() === 'id' ? 'check' : 'copy'" [size]="13" />
+              <span>{{ (copiedField() === "id" ? "connections.actions.copied" : "connections.actions.copy") | t }}</span>
+            </button>
+          </dd>
+        </div>
+      </dl>
+    </div>
   }
 </app-modal>

@@ -60,6 +60,7 @@ commands.allow = [
   "get_connections",
   "close_connection",
   "close_all_connections",
+  "resolve_app_metadata",
   "get_rules",
   "get_profile_rules_overview",
   "get_custom_rules",

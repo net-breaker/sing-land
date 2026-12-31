@@ -382,7 +382,21 @@ export const en = {
     tabs: {
       ariaLabel: "Connection status filter",
       active: "Active",
-      closed: "Closed"
+      closed: "Closed",
+      all: "All"
+    },
+    views: {
+      ariaLabel: "Connection view mode",
+      list: "List",
+      app: "By App",
+      domain: "By Domain"
+    },
+    filters: {
+      button: "Filter",
+      ariaLabel: "Filter connections",
+      status: "Status",
+      network: "Protocol",
+      reset: "Reset filters"
     },
     network: {
       ariaLabel: "Network protocol filter",
@@ -397,6 +411,48 @@ export const en = {
       upload: "Upload",
       speed: "Speed",
       host: "Host"
+    },
+    groupSort: {
+      total: "Total Traffic",
+      speed: "Live Speed",
+      download: "Download",
+      upload: "Upload",
+      count: "Connections",
+      name: "Name"
+    },
+    groups: {
+      unknownApp: "Unknown process",
+      unknownDomain: "Unknown host",
+      countOne: "1 conn",
+      countOther: "{{count}} conns",
+      subdomainsCount: "{{count}} subdomains",
+      closeGroup: "Close all active connections in this group"
+    },
+    quickRule: {
+      menuTooltip: "Quick routing rule",
+      sectionTitle: "Quick Routing Rule",
+      proxyTarget: "Proxy",
+      targetDomain: "Domain",
+      targetIp: "IP",
+      targetProcess: "Process",
+      scopeDomainSuffix: "Suffix",
+      scopeExactDomain: "Exact",
+      scopeRootDomain: "Root domain",
+      scopeProcessName: "Name",
+      scopeProcessPath: "Full path",
+      direct: "Set Direct",
+      proxy: "Set Proxy",
+      reject: "Block",
+      directShort: "Direct",
+      proxyShort: "Proxy",
+      rejectShort: "Block",
+      setProxyWithTarget: "Route via {{outbound}}",
+      noProxyOutbound: "No proxy outbound available in active profile",
+      addedFeedback: "Rule added & reloaded: {{value}} → {{target}}",
+      updatedFeedback: "Rule updated & reloaded: {{value}} → {{target}}",
+      viewRules: "View rules",
+      nonRuleModeHint: "Current proxy mode is not Rule mode. Custom rules only take effect in Rule mode.",
+      nonRuleModeShort: "Rule mode only"
     },
     stats: {
       active: "Active",
@@ -449,6 +505,8 @@ export const en = {
       noActiveHint: "Live traffic routed through sing-box will appear here automatically.",
       noClosedTitle: "No closed connections",
       noClosedHint: "Connections that finish while this page is open are recorded here.",
+      noAllTitle: "No connections recorded",
+      noAllHint: "Active and recently closed connections routed through sing-box will appear here.",
       noSearchResultsTitle: "No matching connections",
       noSearchResultsHint: "Try adjusting or clearing your filter or search keyword."
     },

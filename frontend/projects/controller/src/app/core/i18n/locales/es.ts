@@ -384,7 +384,21 @@ export const es: TranslationSchema = {
     tabs: {
       ariaLabel: "Filtro de estado de conexión",
       active: "Activas",
-      closed: "Cerradas"
+      closed: "Cerradas",
+      all: "Todas"
+    },
+    views: {
+      ariaLabel: "Modo de vista de conexiones",
+      list: "Lista",
+      app: "Por app",
+      domain: "Por dominio"
+    },
+    filters: {
+      button: "Filtros",
+      ariaLabel: "Filtrar conexiones",
+      status: "Estado",
+      network: "Protocolo",
+      reset: "Restablecer filtros"
     },
     network: {
       ariaLabel: "Filtro de protocolo de red",
@@ -399,6 +413,48 @@ export const es: TranslationSchema = {
       upload: "Subida",
       speed: "Velocidad",
       host: "Host"
+    },
+    groupSort: {
+      total: "Tráfico total",
+      speed: "Velocidad",
+      download: "Descarga",
+      upload: "Subida",
+      count: "Conexiones",
+      name: "Nombre"
+    },
+    groups: {
+      unknownApp: "Proceso desconocido",
+      unknownDomain: "Host desconocido",
+      countOne: "1 conexión",
+      countOther: "{{count}} conexiones",
+      subdomainsCount: "{{count}} subdominios",
+      closeGroup: "Cerrar todas las conexiones activas de este grupo"
+    },
+    quickRule: {
+      menuTooltip: "Regla rápida de enrutamiento",
+      sectionTitle: "Regla rápida de enrutamiento",
+      proxyTarget: "Proxy",
+      targetDomain: "Dominio",
+      targetIp: "IP",
+      targetProcess: "Proceso",
+      scopeDomainSuffix: "Sufijo",
+      scopeExactDomain: "Exacto",
+      scopeRootDomain: "Dominio raíz",
+      scopeProcessName: "Nombre",
+      scopeProcessPath: "Ruta completa",
+      direct: "Directo",
+      proxy: "Usar proxy",
+      reject: "Bloquear",
+      directShort: "Directo",
+      proxyShort: "Proxy",
+      rejectShort: "Bloquear",
+      setProxyWithTarget: "Enrutar vía {{outbound}}",
+      noProxyOutbound: "No hay salida proxy disponible en el perfil activo",
+      addedFeedback: "Regla añadida y recargada: {{value}} → {{target}}",
+      updatedFeedback: "Regla actualizada y recargada: {{value}} → {{target}}",
+      viewRules: "Ver reglas",
+      nonRuleModeHint: "El modo actual no es Reglas. Las reglas personalizadas solo se aplican en modo Reglas.",
+      nonRuleModeShort: "Solo modo Reglas"
     },
     stats: {
       active: "Activas",
@@ -451,6 +507,8 @@ export const es: TranslationSchema = {
       noActiveHint: "El tráfico en vivo enrutado a través de sing-box aparecerá aquí automáticamente.",
       noClosedTitle: "No hay conexiones cerradas",
       noClosedHint: "Las conexiones que finalicen mientras esta página esté abierta aparecerán aquí.",
+      noAllTitle: "No hay conexiones registradas",
+      noAllHint: "Las conexiones activas y cerradas recientemente aparecerán aquí.",
       noSearchResultsTitle: "No se encontraron conexiones coincidentes",
       noSearchResultsHint: "Prueba ajustando o borrando tu filtro o búsqueda."
     },

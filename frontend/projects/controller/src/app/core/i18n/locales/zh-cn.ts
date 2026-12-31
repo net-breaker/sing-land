@@ -384,7 +384,21 @@ export const zhCN: TranslationSchema = {
     tabs: {
       ariaLabel: "连接状态筛选",
       active: "活跃",
-      closed: "已关闭"
+      closed: "已关闭",
+      all: "全部"
+    },
+    views: {
+      ariaLabel: "连接视图模式",
+      list: "列表",
+      app: "按应用",
+      domain: "按域名"
+    },
+    filters: {
+      button: "筛选",
+      ariaLabel: "连接筛选",
+      status: "连接状态",
+      network: "网络协议",
+      reset: "重置筛选"
     },
     network: {
       ariaLabel: "网络协议筛选",
@@ -399,6 +413,48 @@ export const zhCN: TranslationSchema = {
       upload: "上传量",
       speed: "当前速率",
       host: "主机"
+    },
+    groupSort: {
+      total: "总流量",
+      speed: "当前速率",
+      download: "下载量",
+      upload: "上传量",
+      count: "连接数",
+      name: "名称"
+    },
+    groups: {
+      unknownApp: "未知进程",
+      unknownDomain: "未知主机",
+      countOne: "1 条连接",
+      countOther: "{{count}} 条连接",
+      subdomainsCount: "{{count}} 个子域名",
+      closeGroup: "断开该分组的全部活跃连接"
+    },
+    quickRule: {
+      menuTooltip: "快捷分流规则",
+      sectionTitle: "快捷分流规则",
+      proxyTarget: "代理出口",
+      targetDomain: "域名",
+      targetIp: "目标 IP",
+      targetProcess: "进程",
+      scopeDomainSuffix: "域名后缀",
+      scopeExactDomain: "完整域名",
+      scopeRootDomain: "主域名后缀",
+      scopeProcessName: "进程名",
+      scopeProcessPath: "完整路径",
+      direct: "设为直连",
+      proxy: "设为走代理",
+      reject: "设为拦截",
+      directShort: "直连",
+      proxyShort: "代理",
+      rejectShort: "拦截",
+      setProxyWithTarget: "设为走代理（{{outbound}}）",
+      noProxyOutbound: "当前配置中没有可用的代理出口",
+      addedFeedback: "已写入自定义规则并热重载：{{value}} → {{target}}",
+      updatedFeedback: "已更新自定义规则并热重载：{{value}} → {{target}}",
+      viewRules: "查看规则",
+      nonRuleModeHint: "当前非规则模式，自定义分流规则仅在「规则模式」下生效。",
+      nonRuleModeShort: "仅规则模式生效"
     },
     stats: {
       active: "活跃连接",
@@ -451,6 +507,8 @@ export const zhCN: TranslationSchema = {
       noActiveHint: "经过 sing-box 路由的实时网络连接将在此自动显示。",
       noClosedTitle: "暂无已关闭连接",
       noClosedHint: "在此页面打开期间结束的连接将会记录在这里。",
+      noAllTitle: "暂无连接记录",
+      noAllHint: "经过 sing-box 路由的活跃与已关闭连接将在此汇总显示。",
       noSearchResultsTitle: "未找到匹配的连接",
       noSearchResultsHint: "请尝试调整筛选条件或清空搜索关键词。"
     },

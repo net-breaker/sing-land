@@ -333,6 +333,82 @@ export class ConnectionsService {
     }
   }
 
+  async closeConnections(ids: readonly string[]): Promise<number> {
+    if (this.effectiveStatus !== "running") {
+      return 0;
+    }
+
+    const closing = this.closingIds();
+    const uniqueIds = [...new Set(ids.filter((id) => Boolean(id) && !closing.has(id)))];
+    if (uniqueIds.length === 0) {
+      return 0;
+    }
+
+    const gen = this.generation;
+    const nextClosing = new Set(closing);
+    for (const id of uniqueIds) {
+      nextClosing.add(id);
+    }
+    this.closingIds.set(nextClosing);
+
+    try {
+      const results = await Promise.allSettled(
+        uniqueIds.map((id) => invoke<void>("close_connection", { id }).then(() => id))
+      );
+      if (gen !== this.generation) return 0;
+
+      const closedIds = new Set<string>();
+      let firstError: string | null = null;
+      for (const res of results) {
+        if (res.status === "fulfilled") {
+          closedIds.add(res.value);
+        } else if (!firstError) {
+          firstError = res.reason instanceof Error ? res.reason.message : String(res.reason);
+        }
+      }
+
+      if (closedIds.size > 0) {
+        const now = Date.now();
+        const newlyClosed: ConnectionRecord[] = [];
+        for (const id of closedIds) {
+          const existing = this.prevActiveById.get(id);
+          if (existing) {
+            this.prevActiveById.delete(id);
+            newlyClosed.push(this.markClosed(existing, now));
+          }
+        }
+        this.activeConnections.set(
+          this.activeConnections().filter((item) => !closedIds.has(item.id))
+        );
+        if (newlyClosed.length > 0) {
+          this.prependClosed(newlyClosed);
+        }
+
+        if (!this.paused() && this.activeConsumers > 0) {
+          void this.fetchSnapshot({ showLoading: false });
+        }
+      }
+
+      if (firstError && closedIds.size === 0) {
+        this.logger.warn("Failed to close grouped connections:", firstError);
+        await this.notificationProvider.notification(
+          this.i18n.t("connections.notify.closeFailed"),
+          firstError
+        );
+      }
+
+      return closedIds.size;
+    } finally {
+      if (gen === this.generation) {
+        const restored = new Set(this.closingIds());
+        for (const id of uniqueIds) {
+          restored.delete(id);
+        }
+        this.closingIds.set(restored);
+      }
+    }
+  }
+
   async closeAllConnections(): Promise<void> {
     if (this.effectiveStatus !== "running" || this.closingAll()) {
       return;

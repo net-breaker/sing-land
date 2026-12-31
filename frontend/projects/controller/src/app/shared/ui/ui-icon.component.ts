@@ -36,6 +36,8 @@ export type UiIconName =
   | "eye"
   | "eye-off"
   | "shield"
+  | "globe"
+  | "ban"
   | "arrow-up"
   | "arrow-down"
   | "terminal"
@@ -209,6 +211,15 @@ export type UiIconName =
         @case ("shield") {
           <path d="M10 2.75 16 5.25v4.5c0 3.7-2.55 6.45-6 7.5-3.45-1.05-6-3.8-6-7.5v-4.5L10 2.75Z" />
           <path d="m7.5 10.25 1.75 1.75 3.5-3.75" />
+        }
+        @case ("globe") {
+          <circle cx="10" cy="10" r="6.75" />
+          <path d="M3.5 10h13" />
+          <path d="M10 3.25c1.8 1.9 2.75 4.2 2.75 6.75s-.95 4.85-2.75 6.75c-1.8-1.9-2.75-4.2-2.75-6.75S8.2 5.15 10 3.25Z" />
+        }
+        @case ("ban") {
+          <circle cx="10" cy="10" r="6.75" />
+          <path d="m5.25 5.25 9.5 9.5" />
         }
         @case ("arrow-up") {
           <path d="M10 15.25V4.75M5.75 9 10 4.75 14.25 9" />

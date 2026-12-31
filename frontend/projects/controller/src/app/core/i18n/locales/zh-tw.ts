@@ -384,7 +384,21 @@ export const zhTW: TranslationSchema = {
     tabs: {
       ariaLabel: "連線狀態篩選",
       active: "活躍",
-      closed: "已關閉"
+      closed: "已關閉",
+      all: "全部"
+    },
+    views: {
+      ariaLabel: "連線檢視模式",
+      list: "清單",
+      app: "依應用",
+      domain: "依網域"
+    },
+    filters: {
+      button: "篩選",
+      ariaLabel: "連線篩選",
+      status: "連線狀態",
+      network: "網路協定",
+      reset: "重設篩選"
     },
     network: {
       ariaLabel: "網路協定篩選",
@@ -399,6 +413,48 @@ export const zhTW: TranslationSchema = {
       upload: "上傳量",
       speed: "目前速率",
       host: "主機"
+    },
+    groupSort: {
+      total: "總流量",
+      speed: "目前速率",
+      download: "下載量",
+      upload: "上傳量",
+      count: "連線數",
+      name: "名稱"
+    },
+    groups: {
+      unknownApp: "未知處理程序",
+      unknownDomain: "未知主機",
+      countOne: "1 條連線",
+      countOther: "{{count}} 條連線",
+      subdomainsCount: "{{count}} 個子網域",
+      closeGroup: "中斷此分組的全部活躍連線"
+    },
+    quickRule: {
+      menuTooltip: "快捷分流規則",
+      sectionTitle: "快捷分流規則",
+      proxyTarget: "代理出口",
+      targetDomain: "網域",
+      targetIp: "目標 IP",
+      targetProcess: "處理程序",
+      scopeDomainSuffix: "網域後綴",
+      scopeExactDomain: "完整網域",
+      scopeRootDomain: "主網域後綴",
+      scopeProcessName: "程序名稱",
+      scopeProcessPath: "完整路徑",
+      direct: "設為直連",
+      proxy: "設為走代理",
+      reject: "設為攔截",
+      directShort: "直連",
+      proxyShort: "代理",
+      rejectShort: "攔截",
+      setProxyWithTarget: "設為走代理（{{outbound}}）",
+      noProxyOutbound: "目前設定檔中沒有可用的代理出口",
+      addedFeedback: "已寫入自訂規則並熱重載：{{value}} → {{target}}",
+      updatedFeedback: "已更新自訂規則並熱重載：{{value}} → {{target}}",
+      viewRules: "檢視規則",
+      nonRuleModeHint: "目前非規則模式，自訂分流規則僅在「規則模式」下生效。",
+      nonRuleModeShort: "僅規則模式生效"
     },
     stats: {
       active: "活躍連線",
@@ -451,6 +507,8 @@ export const zhTW: TranslationSchema = {
       noActiveHint: "經過 sing-box 路由的即時網路連線將在此自動顯示。",
       noClosedTitle: "尚無已關閉連線",
       noClosedHint: "在此頁面開啟期間結束的連線將會記錄於此。",
+      noAllTitle: "尚無連線記錄",
+      noAllHint: "經過 sing-box 路由的活躍與已關閉連線將在此彙總顯示。",
       noSearchResultsTitle: "找不到符合的連線",
       noSearchResultsHint: "請嘗試調整篩選條件或清除搜尋關鍵字。"
     },

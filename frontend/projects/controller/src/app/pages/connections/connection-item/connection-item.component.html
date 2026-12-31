@@ -5,6 +5,7 @@
   role="button"
   tabindex="0"
   (click)="onInspect()"
+  (contextmenu)="onContextMenu($event)"
   (keydown.enter)="onInspect()"
   (keydown.space)="$event.preventDefault(); onInspect()"
 >
@@ -27,7 +28,12 @@
         <span class="meta-item" [appTooltip]="conn.ruleText" [appTooltipWhenTruncated]="true">{{ conn.ruleText }}</span>
       }
       @if (conn.processName) {
-        <span class="meta-item meta-process" [appTooltip]="conn.metadata.processPath">{{ conn.processName }}</span>
+        <span class="meta-item meta-process" [appTooltip]="conn.metadata.processPath || conn.processName">
+          @if (processIconUrl(); as iconUrl) {
+            <img class="meta-process-icon" [src]="iconUrl" width="13" height="13" alt="" />
+          }
+          <span class="meta-process-text">{{ processDisplayName() }}</span>
+        </span>
       }
       <span class="meta-item meta-duration">{{ elapsed() }}</span>
     </div>
@@ -51,21 +57,36 @@
       </div>
     </div>
 
-    @if (conn.active) {
-      <button
-        type="button"
-        class="btn btn-ghost btn-icon conn-close-btn"
-        [appTooltip]="'connections.actions.closeOne' | t"
-        [attr.aria-label]="'connections.actions.closeOne' | t"
-        [disabled]="closing()"
-        (click)="onClose($event)"
-      >
-        @if (closing()) {
-          <span class="inline-spinner" aria-hidden="true"></span>
-        } @else {
-          <app-icon name="close" [size]="14" />
-        }
-      </button>
-    }
+    <div class="conn-actions">
+      @if (hasQuickRuleTargets()) {
+        <button
+          type="button"
+          class="btn btn-ghost btn-icon conn-rule-btn"
+          [appTooltip]="'connections.quickRule.menuTooltip' | t"
+          [attr.aria-label]="'connections.quickRule.menuTooltip' | t"
+          [disabled]="quickRuleDisabled()"
+          (click)="onQuickRuleButtonClick($event)"
+        >
+          <app-icon name="rules" [size]="14" />
+        </button>
+      }
+
+      @if (conn.active) {
+        <button
+          type="button"
+          class="btn btn-ghost btn-icon conn-close-btn"
+          [appTooltip]="'connections.actions.closeOne' | t"
+          [attr.aria-label]="'connections.actions.closeOne' | t"
+          [disabled]="closing()"
+          (click)="onClose($event)"
+        >
+          @if (closing()) {
+            <span class="inline-spinner" aria-hidden="true"></span>
+          } @else {
+            <app-icon name="close" [size]="14" />
+          }
+        </button>
+      }
+    </div>
   </div>
 </div>

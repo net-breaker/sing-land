@@ -699,6 +699,14 @@ pub fn apply_proxy_settings_to_config(
     // 3. Apply proxy routing mode (rule / global / direct) and ensure compatible clash_mode rules.
     apply_proxy_mode_to_root(root_obj, &settings.mode);
 
+    // 4. Enable process discovery by default so Connections ("By App") and process quick rules
+    //    populate process metadata out of the box, while respecting an explicit `find_process: false`.
+    if let Some(route_obj) = root_obj.get_mut("route").and_then(Value::as_object_mut) {
+        if route_obj.get("find_process").and_then(Value::as_bool).is_none() {
+            route_obj.insert("find_process".to_string(), Value::Bool(true));
+        }
+    }
+
     serde_json::to_string_pretty(&root).map_err(|e| e.to_string())
 }
 
@@ -1176,6 +1184,27 @@ mod tests {
         assert_eq!(load_proxy_settings(&reloaded), custom);
 
         let _ = std::fs::remove_dir_all(&tmp_dir);
+    }
+
+    #[test]
+    fn enables_find_process_by_default_and_respects_explicit_false() {
+        let settings = ProxySettings::default();
+
+        let without_flag = r#"{
+            "outbounds": [{ "type": "direct", "tag": "direct" }],
+            "route": { "rules": [] }
+        }"#;
+        let applied = apply_proxy_settings_to_config(without_flag, &settings).unwrap();
+        let parsed: Value = serde_json::from_str(&applied).unwrap();
+        assert_eq!(parsed["route"]["find_process"], Value::Bool(true));
+
+        let explicit_false = r#"{
+            "outbounds": [{ "type": "direct", "tag": "direct" }],
+            "route": { "find_process": false, "rules": [] }
+        }"#;
+        let applied_false = apply_proxy_settings_to_config(explicit_false, &settings).unwrap();
+        let parsed_false: Value = serde_json::from_str(&applied_false).unwrap();
+        assert_eq!(parsed_false["route"]["find_process"], Value::Bool(false));
     }
 
     #[test]

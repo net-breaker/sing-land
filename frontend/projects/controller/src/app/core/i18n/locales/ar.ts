@@ -384,7 +384,21 @@ export const ar: TranslationSchema = {
     tabs: {
       ariaLabel: "تصفية حالة الاتصال",
       active: "نشطة",
-      closed: "مغلقة"
+      closed: "مغلقة",
+      all: "الكل"
+    },
+    views: {
+      ariaLabel: "وضع عرض الاتصالات",
+      list: "قائمة",
+      app: "حسب التطبيق",
+      domain: "حسب النطاق"
+    },
+    filters: {
+      button: "تصفية",
+      ariaLabel: "تصفية الاتصالات",
+      status: "الحالة",
+      network: "البروتوكول",
+      reset: "إعادة تعيين الفلاتر"
     },
     network: {
       ariaLabel: "تصفية بروتوكول الشبكة",
@@ -399,6 +413,48 @@ export const ar: TranslationSchema = {
       upload: "الرفع",
       speed: "السرعة",
       host: "المضيف"
+    },
+    groupSort: {
+      total: "إجمالي البيانات",
+      speed: "السرعة الحالية",
+      download: "التنزيل",
+      upload: "الرفع",
+      count: "عدد الاتصالات",
+      name: "الاسم"
+    },
+    groups: {
+      unknownApp: "عملية غير معروفة",
+      unknownDomain: "مضيف غير معروف",
+      countOne: "اتصال واحد",
+      countOther: "{{count}} اتصالات",
+      subdomainsCount: "{{count}} نطاقات فرعية",
+      closeGroup: "إغلاق جميع الاتصالات النشطة في هذه المجموعة"
+    },
+    quickRule: {
+      menuTooltip: "قاعدة توجيه سريعة",
+      sectionTitle: "قاعدة توجيه سريعة",
+      proxyTarget: "الوكيل",
+      targetDomain: "النطاق",
+      targetIp: "عنوان IP",
+      targetProcess: "العملية",
+      scopeDomainSuffix: "لاحقة النطاق",
+      scopeExactDomain: "مطابقة تامة",
+      scopeRootDomain: "النطاق الجذري",
+      scopeProcessName: "الاسم",
+      scopeProcessPath: "المسار الكامل",
+      direct: "اتصال مباشر",
+      proxy: "عبر الوكيل",
+      reject: "حظر",
+      directShort: "مباشر",
+      proxyShort: "وكيل",
+      rejectShort: "حظر",
+      setProxyWithTarget: "التوجيه عبر {{outbound}}",
+      noProxyOutbound: "لا يوجد مخرج وكيل متاح في الملف الشخصي النشط",
+      addedFeedback: "تمت إضافة القاعدة وإعادة التحميل: {{value}} → {{target}}",
+      updatedFeedback: "تم تحديث القاعدة وإعادة التحميل: {{value}} → {{target}}",
+      viewRules: "عرض القواعد",
+      nonRuleModeHint: "الوضع الحالي ليس وضع القواعد. تسري القواعد المخصصة فقط في وضع القواعد.",
+      nonRuleModeShort: "لوضع القواعد فقط"
     },
     stats: {
       active: "نشطة",
@@ -451,6 +507,8 @@ export const ar: TranslationSchema = {
       noActiveHint: "ستظهر حركة البيانات المباشرة الموجّهة عبر sing-box هنا تلقائياً.",
       noClosedTitle: "لا توجد اتصالات مغلقة",
       noClosedHint: "تُسجَّل هنا الاتصالات التي تنتهي أثناء فتح هذه الصفحة.",
+      noAllTitle: "لا توجد اتصالات مسجلة",
+      noAllHint: "ستظهر هنا الاتصالات النشطة والمغلقة حديثاً عبر sing-box.",
       noSearchResultsTitle: "لا توجد اتصالات مطابقة",
       noSearchResultsHint: "جرّب تعديل عامل التصفية أو مسح كلمة البحث."
     },

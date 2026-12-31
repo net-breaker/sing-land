@@ -384,7 +384,21 @@ export const hi: TranslationSchema = {
     tabs: {
       ariaLabel: "कनेक्शन स्थिति फ़िल्टर",
       active: "सक्रिय",
-      closed: "बंद"
+      closed: "बंद",
+      all: "सभी"
+    },
+    views: {
+      ariaLabel: "कनेक्शन दृश्य मोड",
+      list: "सूची",
+      app: "ऐप के अनुसार",
+      domain: "डोमेन के अनुसार"
+    },
+    filters: {
+      button: "फ़िल्टर",
+      ariaLabel: "कनेक्शन फ़िल्टर करें",
+      status: "स्थिति",
+      network: "प्रोटोकॉल",
+      reset: "फ़िल्टर रीसेट करें"
     },
     network: {
       ariaLabel: "नेटवर्क प्रोटोकॉल फ़िल्टर",
@@ -399,6 +413,48 @@ export const hi: TranslationSchema = {
       upload: "अपलोड",
       speed: "गति",
       host: "होस्ट"
+    },
+    groupSort: {
+      total: "कुल ट्रैफ़िक",
+      speed: "लाइव गति",
+      download: "डाउनलोड",
+      upload: "अपलोड",
+      count: "कनेक्शन",
+      name: "नाम"
+    },
+    groups: {
+      unknownApp: "अज्ञात प्रोसेस",
+      unknownDomain: "अज्ञात होस्ट",
+      countOne: "1 कनेक्शन",
+      countOther: "{{count}} कनेक्शन",
+      subdomainsCount: "{{count}} सबडोमेन",
+      closeGroup: "इस समूह के सभी सक्रिय कनेक्शन बंद करें"
+    },
+    quickRule: {
+      menuTooltip: "त्वरित रूटिंग नियम",
+      sectionTitle: "त्वरित रूटिंग नियम",
+      proxyTarget: "प्रॉक्सी",
+      targetDomain: "डोमेन",
+      targetIp: "IP",
+      targetProcess: "प्रोसेस",
+      scopeDomainSuffix: "सफ़िक्स",
+      scopeExactDomain: "सटीक",
+      scopeRootDomain: "रूट डोमेन",
+      scopeProcessName: "नाम",
+      scopeProcessPath: "पूरा पथ",
+      direct: "डायरेक्ट सेट करें",
+      proxy: "प्रॉक्सी सेट करें",
+      reject: "ब्लॉक करें",
+      directShort: "डायरेक्ट",
+      proxyShort: "प्रॉक्सी",
+      rejectShort: "ब्लॉक",
+      setProxyWithTarget: "{{outbound}} के माध्यम से रूट करें",
+      noProxyOutbound: "सक्रिय प्रोफ़ाइल में कोई प्रॉक्सी आउटबाउंड उपलब्ध नहीं है",
+      addedFeedback: "नियम जोड़ा और रीलोड किया गया: {{value}} → {{target}}",
+      updatedFeedback: "नियम अपडेट और रीलोड किया गया: {{value}} → {{target}}",
+      viewRules: "नियम देखें",
+      nonRuleModeHint: "वर्तमान प्रॉक्सी मोड नियम मोड नहीं है। कस्टम नियम केवल नियम मोड में लागू होते हैं।",
+      nonRuleModeShort: "केवल नियम मोड"
     },
     stats: {
       active: "सक्रिय",
@@ -451,6 +507,8 @@ export const hi: TranslationSchema = {
       noActiveHint: "sing-box के माध्यम से रूट किया गया लाइव ट्रैफ़िक यहाँ अपने आप दिखाई देगा।",
       noClosedTitle: "कोई बंद कनेक्शन नहीं",
       noClosedHint: "यह पृष्ठ खुला रहने के दौरान समाप्त होने वाले कनेक्शन यहाँ दर्ज किए जाते हैं।",
+      noAllTitle: "कोई कनेक्शन दर्ज नहीं",
+      noAllHint: "sing-box के माध्यम से रूट किए गए सक्रिय और हाल ही में बंद कनेक्शन यहाँ दिखाई देंगे।",
       noSearchResultsTitle: "कोई मिलान करने वाला कनेक्शन नहीं",
       noSearchResultsHint: "अपना फ़िल्टर या खोज शब्द बदलने या साफ़ करने का प्रयास करें।"
     },

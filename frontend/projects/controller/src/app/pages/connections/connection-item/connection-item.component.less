@@ -86,7 +86,25 @@
   max-width: 220px;
 }
 
-.meta-process,
+.meta-process {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.meta-process-icon {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  object-fit: contain;
+  flex: none;
+}
+
+.meta-process-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .meta-duration,
 .conn-traffic {
   font-family: var(--font-mono);
@@ -141,15 +159,28 @@
   font-size: 11px;
 }
 
+.conn-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.conn-rule-btn,
 .conn-close-btn {
   width: 28px;
   height: 28px;
   flex: none;
+}
 
-  &:hover:not(:disabled) {
-    background: var(--bad-bg);
-    color: var(--bad);
-  }
+.conn-rule-btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.conn-close-btn:hover:not(:disabled) {
+  background: var(--bad-bg);
+  color: var(--bad);
 }
 
 .inline-spinner {

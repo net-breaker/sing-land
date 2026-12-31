@@ -3846,12 +3846,15 @@ checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 name = "singland"
 version = "0.2.0"
 dependencies = [
+ "base64 0.22.1",
  "chrono",
  "dirs 5.0.1",
  "if-addrs",
  "libc",
  "notify",
  "notify-debouncer-mini",
+ "plist",
+ "png",
  "qrcode",
  "regex",
  "reqwest 0.12.28",

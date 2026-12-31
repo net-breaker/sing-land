@@ -1,6 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from "@angular/core";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
+import {
+  AppAvatarVisual,
+  AppMetadataDto,
+  getAppAvatarVisual,
+  lookupAppMetadata,
+  resolveAppDisplayName,
+  resolveAppIconDataUrl
+} from "src/app/core/service/app-metadata.service";
 import { ConnectionRecord } from "src/app/core/service/connections.service";
 import { CustomRule } from "src/app/core/service/rules.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
@@ -44,6 +52,7 @@ export class ConnectionGroupItemComponent {
   readonly customRules = input<readonly CustomRule[]>([]);
   readonly quickRuleOutbounds = input.required<QuickRuleOutbounds>();
   readonly quickRuleBusy = input<boolean>(false);
+  readonly appMetadata = input<ReadonlyMap<string, AppMetadataDto>>(new Map());
 
   readonly toggleExpand = output<string>();
   readonly quickRuleApply = output<GroupQuickRuleEvent>();
@@ -57,11 +66,35 @@ export class ConnectionGroupItemComponent {
 
   readonly displayName = computed<string>(() => {
     const g = this.group();
-    if (!g.isUnknown) return g.label;
-    return g.kind === "app"
-      ? this.i18n.t("connections.groups.unknownApp")
-      : this.i18n.t("connections.groups.unknownDomain");
+    if (g.isUnknown) {
+      return g.kind === "app"
+        ? this.i18n.t("connections.groups.unknownApp")
+        : this.i18n.t("connections.groups.unknownDomain");
+    }
+    if (g.kind === "app") {
+      return resolveAppDisplayName(g.processPath, g.label, this.appMetadata()) || g.label;
+    }
+    return g.label;
   });
+
+  readonly appProcessSub = computed<string | null>(() => {
+    const g = this.group();
+    if (g.kind !== "app" || g.isUnknown || !g.label) return null;
+    const meta = lookupAppMetadata(g.processPath, this.appMetadata());
+    if (meta?.displayName?.trim() && meta?.iconDataUrl) {
+      return null;
+    }
+    const friendly = this.displayName();
+    return friendly.toLowerCase() !== g.label.toLowerCase() ? g.label : null;
+  });
+
+  readonly appIconUrl = computed<string | null>(() => {
+    const g = this.group();
+    if (g.kind !== "app" || g.isUnknown) return null;
+    return resolveAppIconDataUrl(g.processPath, this.appMetadata());
+  });
+
+  readonly appAvatar = computed<AppAvatarVisual>(() => getAppAvatarVisual(this.displayName()));
 
   readonly displayTitleTooltip = computed<string>(() => {
     const g = this.group();
@@ -111,13 +144,6 @@ export class ConnectionGroupItemComponent {
     const g = this.group();
     if (g.kind !== "domain" || g.subdomainsCount <= 1) return null;
     return this.i18n.t("connections.groups.subdomainsCount", { count: g.subdomainsCount });
-  });
-
-  readonly peersSummary = computed<string>(() => {
-    const g = this.group();
-    if (g.peers.length === 0) return "";
-    const base = g.peers.join(", ");
-    return g.extraPeersCount > 0 ? `${base} +${g.extraPeersCount}` : base;
   });
 
   readonly activeRuleMatch = computed<QuickRuleMatch | null>(() => {
