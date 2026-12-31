@@ -563,6 +563,86 @@ export const en = {
       mtuDesc: "Maximum transmission unit for the virtual network interface",
       mtuError: "Enter an MTU value between 1280 and 65535"
     },
+    dns: {
+      title: "DNS & Cache",
+      status: {
+        strategy: "DNS Strategy",
+        fakeip: "FakeIP",
+        cacheDb: "cache.db",
+        enabled: "Enabled",
+        disabled: "Disabled",
+        cacheEmpty: "Empty",
+        overridden: "Overridden",
+        noProfile: "Select a profile on Home to inspect its effective DNS & FakeIP configuration."
+      },
+      strategies: {
+        ipv4_only: "IPv4 Only",
+        prefer_ipv4: "Prefer IPv4",
+        prefer_ipv6: "Prefer IPv6",
+        ipv6_only: "IPv6 Only",
+        default: "Profile Default"
+      },
+      roles: {
+        remote: "Remote",
+        direct: "Direct",
+        fakeip: "FakeIP",
+        bootstrap: "Bootstrap",
+        special: "Special",
+        other: "DNS"
+      },
+      fakeipTunHint:
+        "FakeIP is active while TUN mode is off. Enabling TUN mode is recommended so system apps use FakeIP routing seamlessly.",
+      disableIpv6Title: "Disable IPv6 Resolution",
+      disableIpv6Desc:
+        "Force IPv4-only DNS queries (ipv4_only) at runtime without modifying the original profile",
+      fakeipModeTitle: "FakeIP Mode",
+      fakeipModeDesc:
+        "Override FakeIP behavior at runtime: follow profile, force enable, or force disable",
+      fakeipModeAriaLabel: "FakeIP runtime mode",
+      fakeipModes: {
+        profile: "Profile",
+        enabled: "Enabled",
+        disabled: "Disabled"
+      },
+      disableCacheTitle: "Disable DNS Cache",
+      disableCacheDesc:
+        "Bypass sing-box in-memory DNS caching to troubleshoot stale or polluted responses",
+      customUpstreamTitle: "Custom DoH / DoT Upstream",
+      customUpstreamDesc:
+        "Override upstream DNS servers at runtime without modifying the original profile on disk",
+      remoteServerLabel: "Remote / Proxy DNS Upstream",
+      directServerLabel: "Direct / Domestic DNS Upstream (Optional)",
+      directServerPlaceholder: "Leave empty to keep profile direct DNS (e.g. https://dns.alidns.com/dns-query)",
+      invalidUrlError:
+        "Enter a valid DNS URL starting with https://, tls://, quic://, h3://, udp://, or tcp://",
+      upstreamRequiredError: "Enter at least one remote or direct DNS upstream URL",
+      upstreamHint:
+        "Supports DoH (https://), DoH3 (h3://), DoT (tls://), DoQ (quic://), UDP, and TCP. Domain upstreams automatically get a safe bootstrap resolver.",
+      cacheActionsTitle: "FakeIP & cache.db Maintenance",
+      cacheActionsDesc:
+        "Flush FakeIP memory mappings immediately or delete cache.db to fix DNS pollution and corrupted state",
+      actions: {
+        refresh: "Refresh",
+        flushFakeip: "Flush FakeIP",
+        clearCache: "Clear cache.db",
+        clearCacheWithSize: "Clear cache.db ({{size}})"
+      },
+      feedback: {
+        fakeipFlushed: "FakeIP cache flushed",
+        cacheCleared: "cache.db cleared",
+        cacheClearedRestarted: "cache.db cleared & core restarted"
+      },
+      clearModal: {
+        title: "Clear sing-box cache.db",
+        subtitle: "Resets persistent FakeIP mappings, selected node state, and cached rule-sets.",
+        body: "This removes cache.db from both local and privileged service runtime directories. If sing-box is currently running, it will be stopped and automatically restarted afterwards.",
+        confirm: "Clear Cache"
+      },
+      notify: {
+        flushFakeipFailedTitle: "Failed to flush FakeIP cache",
+        clearCacheFailedTitle: "Failed to clear cache.db"
+      }
+    },
     updates: {
       title: "Updates",
       autoCheckTitle: "Automatic Update Checks",

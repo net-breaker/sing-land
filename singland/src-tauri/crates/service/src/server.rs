@@ -214,6 +214,33 @@ async fn handle_connection(
             };
             let _ = write_json_line(&mut write_half, &resp).await;
         }
+        ClientRequest::CacheStatus { relative_path } => {
+            let resp = match core.cache_status(relative_path).await {
+                Ok(meta) => ServerResponse::CacheStatus {
+                    exists: meta.exists,
+                    size_bytes: meta.size_bytes,
+                    modified_ms: meta.modified_ms,
+                },
+                Err(message) => ServerResponse::Error {
+                    code: "cache_status_failed".to_string(),
+                    message,
+                },
+            };
+            let _ = write_json_line(&mut write_half, &resp).await;
+        }
+        ClientRequest::ClearCache { relative_path } => {
+            let resp = match core.clear_cache(relative_path).await {
+                Ok(stats) => ServerResponse::CacheCleared {
+                    removed_bytes: stats.removed_bytes,
+                    removed_files: stats.removed_files,
+                },
+                Err(message) => ServerResponse::Error {
+                    code: "clear_cache_failed".to_string(),
+                    message,
+                },
+            };
+            let _ = write_json_line(&mut write_half, &resp).await;
+        }
         ClientRequest::Subscribe {
             include_recent_logs,
         } => {
@@ -482,6 +509,84 @@ mod tests {
             .unwrap();
             let resp: ServerResponse = read_json_line(&mut reader).await.unwrap().unwrap();
             assert!(matches!(resp, ServerResponse::Stopped));
+        }
+
+        // 6. CacheStatus and ClearCache work for valid paths and reject traversal paths
+        {
+            let cache_path = tmp.join("runtime").join("cache.db");
+            fs::write(&cache_path, b"fakeip-cache-bytes").unwrap();
+
+            let stream = connect_ipc(&endpoint).await.unwrap();
+            let (r, mut w) = tokio::io::split(stream);
+            let mut reader = BufReader::new(r);
+            write_json_line(
+                &mut w,
+                &RpcEnvelope {
+                    token: token.clone(),
+                    request: ClientRequest::CacheStatus {
+                        relative_path: None,
+                    },
+                },
+            )
+            .await
+            .unwrap();
+            let resp: ServerResponse = read_json_line(&mut reader).await.unwrap().unwrap();
+            match resp {
+                ServerResponse::CacheStatus {
+                    exists, size_bytes, ..
+                } => {
+                    assert!(exists);
+                    assert_eq!(size_bytes, 18);
+                }
+                other => panic!("expected CacheStatus, got {:?}", other),
+            }
+
+            let stream = connect_ipc(&endpoint).await.unwrap();
+            let (r, mut w) = tokio::io::split(stream);
+            let mut reader = BufReader::new(r);
+            write_json_line(
+                &mut w,
+                &RpcEnvelope {
+                    token: token.clone(),
+                    request: ClientRequest::ClearCache {
+                        relative_path: Some("../escape.db".to_string()),
+                    },
+                },
+            )
+            .await
+            .unwrap();
+            let resp: ServerResponse = read_json_line(&mut reader).await.unwrap().unwrap();
+            match resp {
+                ServerResponse::Error { code, .. } => assert_eq!(code, "clear_cache_failed"),
+                other => panic!("expected clear_cache_failed error, got {:?}", other),
+            }
+
+            let stream = connect_ipc(&endpoint).await.unwrap();
+            let (r, mut w) = tokio::io::split(stream);
+            let mut reader = BufReader::new(r);
+            write_json_line(
+                &mut w,
+                &RpcEnvelope {
+                    token: token.clone(),
+                    request: ClientRequest::ClearCache {
+                        relative_path: None,
+                    },
+                },
+            )
+            .await
+            .unwrap();
+            let resp: ServerResponse = read_json_line(&mut reader).await.unwrap().unwrap();
+            match resp {
+                ServerResponse::CacheCleared {
+                    removed_bytes,
+                    removed_files,
+                } => {
+                    assert_eq!(removed_bytes, 18);
+                    assert_eq!(removed_files, 1);
+                }
+                other => panic!("expected CacheCleared, got {:?}", other),
+            }
+            assert!(!cache_path.exists());
         }
 
         let _ = tx.send(true);

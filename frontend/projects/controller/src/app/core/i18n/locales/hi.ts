@@ -565,6 +565,86 @@ export const hi: TranslationSchema = {
       mtuDesc: "वर्चुअल नेटवर्क इंटरफ़ेस के लिए अधिकतम ट्रांसमिशन यूनिट",
       mtuError: "1280 से 65535 के बीच एक MTU मान दर्ज करें"
     },
+    dns: {
+      title: "DNS और कैश प्रबंधन",
+      status: {
+        strategy: "DNS रणनीति",
+        fakeip: "FakeIP",
+        cacheDb: "cache.db",
+        enabled: "सक्षम",
+        disabled: "अक्षम",
+        cacheEmpty: "खाली",
+        overridden: "ओवरराइड",
+        noProfile: "प्रभावी DNS और FakeIP स्थिति देखने के लिए होम पर एक प्रोफ़ाइल चुनें।"
+      },
+      strategies: {
+        ipv4_only: "केवल IPv4",
+        prefer_ipv4: "IPv4 प्राथमिकता",
+        prefer_ipv6: "IPv6 प्राथमिकता",
+        ipv6_only: "केवल IPv6",
+        default: "प्रोफ़ाइल डिफ़ॉल्ट"
+      },
+      roles: {
+        remote: "रिमोट",
+        direct: "डायरेक्ट",
+        fakeip: "FakeIP",
+        bootstrap: "बूटस्ट्रैप",
+        special: "विशेष",
+        other: "DNS"
+      },
+      fakeipTunHint:
+        "TUN मोड बंद होने पर FakeIP सक्रिय है। सिस्टम ऐप्स के लिए सहज FakeIP रूटिंग हेतु TUN मोड सक्षम करने की अनुशंसा की जाती है।",
+      disableIpv6Title: "IPv6 रिज़ॉल्यूशन अक्षम करें",
+      disableIpv6Desc:
+        "मूल प्रोफ़ाइल बदले बिना रनटाइम पर केवल IPv4 (ipv4_only) DNS क्वेरी बाध्य करें",
+      fakeipModeTitle: "FakeIP मोड",
+      fakeipModeDesc:
+        "रनटाइम पर FakeIP व्यवहार ओवरराइड करें: प्रोफ़ाइल के अनुसार, बलपूर्वक सक्षम या बलपूर्वक अक्षम",
+      fakeipModeAriaLabel: "FakeIP रनटाइम मोड",
+      fakeipModes: {
+        profile: "प्रोफ़ाइल",
+        enabled: "सक्षम",
+        disabled: "अक्षम"
+      },
+      disableCacheTitle: "DNS मेमोरी कैश अक्षम करें",
+      disableCacheDesc:
+        "प्रदूषित या पुराने DNS रिकॉर्ड की समस्या सुलझाने के लिए sing-box इन-मेमोरी कैश बंद करें",
+      customUpstreamTitle: "कस्टम DoH / DoT अपस्ट्रीम",
+      customUpstreamDesc:
+        "मूल प्रोफ़ाइल बदले बिना रनटाइम पर अपस्ट्रीम DNS सर्वर ओवरराइड करें",
+      remoteServerLabel: "रिमोट / प्रॉक्सी DNS अपस्ट्रीम",
+      directServerLabel: "डायरेक्ट / घरेलू DNS अपस्ट्रीम (वैकल्पिक)",
+      directServerPlaceholder: "प्रोफ़ाइल का डायरेक्ट DNS रखने हेतु खाली छोड़ें (जैसे https://dns.alidns.com/dns-query)",
+      invalidUrlError:
+        "https://, tls://, quic://, h3://, udp:// या tcp:// से शुरू होने वाला मान्य DNS URL दर्ज करें",
+      upstreamRequiredError: "कम से कम एक रिमोट या डायरेक्ट DNS अपस्ट्रीम URL दर्ज करें",
+      upstreamHint:
+        "DoH (https://), DoH3 (h3://), DoT (tls://), DoQ (quic://), UDP और TCP समर्थित हैं। डोमेन अपस्ट्रीम को स्वतः सुरक्षित बूटस्ट्रैप रिज़ॉल्वर मिलता है।",
+      cacheActionsTitle: "FakeIP और cache.db रखरखाव",
+      cacheActionsDesc:
+        "FakeIP मेमोरी मैपिंग तुरंत फ़्लश करें या DNS प्रदूषण व कैश त्रुटि ठीक करने हेतु cache.db हटाएँ",
+      actions: {
+        refresh: "रिफ़्रेश",
+        flushFakeip: "FakeIP फ़्लश करें",
+        clearCache: "cache.db साफ़ करें",
+        clearCacheWithSize: "cache.db साफ़ करें ({{size}})"
+      },
+      feedback: {
+        fakeipFlushed: "FakeIP कैश फ़्लश हो गया",
+        cacheCleared: "cache.db साफ़ हो गया",
+        cacheClearedRestarted: "cache.db साफ़ हुआ और कोर पुनरारंभ हुआ"
+      },
+      clearModal: {
+        title: "sing-box cache.db साफ़ करें",
+        subtitle: "स्थायी FakeIP मैपिंग, चयनित नोड स्थिति और कैश्ड रूल-सेट्स रीसेट करता है।",
+        body: "यह स्थानीय और विशेषाधिकार प्राप्त सेवा रनटाइम दोनों निर्देशिकाओं से cache.db हटा देगा। यदि sing-box चल रहा है, तो उसे रोककर स्वतः पुनरारंभ किया जाएगा।",
+        confirm: "कैश साफ़ करें"
+      },
+      notify: {
+        flushFakeipFailedTitle: "FakeIP कैश फ़्लश करने में विफल",
+        clearCacheFailedTitle: "cache.db साफ़ करने में विफल"
+      }
+    },
     updates: {
       title: "अपडेट्स",
       autoCheckTitle: "स्वचालित अपडेट जाँच",

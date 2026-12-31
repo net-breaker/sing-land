@@ -564,6 +564,82 @@ export const zhTW: TranslationSchema = {
       mtuDesc: "虛擬網路卡的最大傳輸單位大小",
       mtuError: "請輸入 1280 至 65535 之間的有效 MTU 值"
     },
+    dns: {
+      title: "DNS 與快取管理",
+      status: {
+        strategy: "解析策略",
+        fakeip: "FakeIP",
+        cacheDb: "cache.db",
+        enabled: "已啟用",
+        disabled: "未啟用",
+        cacheEmpty: "尚未產生",
+        overridden: "已覆寫",
+        noProfile: "請先在首頁選擇一個設定檔，以檢視目前生效的 DNS 與 FakeIP 狀態。"
+      },
+      strategies: {
+        ipv4_only: "僅 IPv4",
+        prefer_ipv4: "優先 IPv4",
+        prefer_ipv6: "優先 IPv6",
+        ipv6_only: "僅 IPv6",
+        default: "跟隨設定"
+      },
+      roles: {
+        remote: "遠端",
+        direct: "直連",
+        fakeip: "FakeIP",
+        bootstrap: "引導",
+        special: "內建",
+        other: "DNS"
+      },
+      fakeipTunHint:
+        "目前已啟用 FakeIP 但尚未開啟 TUN 模式。建議開啟 TUN 模式以讓系統應用程式完整使用 FakeIP 解析。",
+      disableIpv6Title: "停用 IPv6 解析",
+      disableIpv6Desc: "執行期強制僅解析 IPv4（ipv4_only），不修改磁碟上的原始設定檔",
+      fakeipModeTitle: "FakeIP 模式",
+      fakeipModeDesc: "在執行期覆寫 FakeIP 行為：跟隨設定、強制啟用或強制停用",
+      fakeipModeAriaLabel: "FakeIP 執行模式",
+      fakeipModes: {
+        profile: "跟隨設定",
+        enabled: "強制啟用",
+        disabled: "強制停用"
+      },
+      disableCacheTitle: "停用 DNS 記憶體快取",
+      disableCacheDesc: "關閉 sing-box 記憶體 DNS 快取，便於排查 DNS 污染或過期解析記錄",
+      customUpstreamTitle: "自訂 DoH / DoT 上游",
+      customUpstreamDesc: "在執行期覆寫上游 DNS 伺服器，不修改原始設定檔，切換設定不遺失",
+      remoteServerLabel: "遠端 / 代理 DNS 上游",
+      directServerLabel: "直連 / 國內 DNS 上游（選填）",
+      directServerPlaceholder: "留空則沿用原設定的直連 DNS（如 https://dns.alidns.com/dns-query）",
+      invalidUrlError:
+        "請輸入有效的 DNS 位址，支援 https://、tls://、quic://、h3://、udp:// 或 tcp://",
+      upstreamRequiredError: "請至少填寫遠端或直連 DNS 上游中的一項",
+      upstreamHint:
+        "支援 DoH（https://）、DoH3（h3://）、DoT（tls://）、DoQ（quic://）、UDP 與 TCP。網域上游會自動補齊引導解析器，避免死循環。",
+      cacheActionsTitle: "FakeIP 與 cache.db 維護",
+      cacheActionsDesc:
+        "即時重新整理記憶體 FakeIP 對應，或一鍵清理 cache.db（FakeIP / 已選節點 / 規則集快取）以修復快取錯亂",
+      actions: {
+        refresh: "重新整理",
+        flushFakeip: "重新整理 FakeIP",
+        clearCache: "清理 cache.db",
+        clearCacheWithSize: "清理 cache.db ({{size}})"
+      },
+      feedback: {
+        fakeipFlushed: "FakeIP 快取已清除",
+        cacheCleared: "cache.db 已清理",
+        cacheClearedRestarted: "cache.db 已清理並重新啟動核心"
+      },
+      clearModal: {
+        title: "清理 sing-box cache.db",
+        subtitle: "將重設持久化的 FakeIP 對應、策略組已選節點記憶與遠端規則集快取。",
+        body: "此操作會同時刪除本機與特權服務執行目錄中的 cache.db 檔案。如果 sing-box 目前正在執行，將先安全停止並自動重新啟動。",
+        confirm: "確認清理"
+      },
+      notify: {
+        flushFakeipFailedTitle: "清除 FakeIP 快取失敗",
+        clearCacheFailedTitle: "清理 cache.db 失敗"
+      }
+    },
     updates: {
       title: "更新",
       autoCheckTitle: "自動檢查更新",

@@ -565,6 +565,86 @@ export const es: TranslationSchema = {
       mtuDesc: "Unidad máxima de transmisión para la interfaz de red virtual",
       mtuError: "Introduce un valor MTU entre 1280 y 65535"
     },
+    dns: {
+      title: "DNS y caché",
+      status: {
+        strategy: "Estrategia DNS",
+        fakeip: "FakeIP",
+        cacheDb: "cache.db",
+        enabled: "Activado",
+        disabled: "Desactivado",
+        cacheEmpty: "Vacío",
+        overridden: "Sobrescrito",
+        noProfile: "Selecciona un perfil en Inicio para inspeccionar su estado efectivo de DNS y FakeIP."
+      },
+      strategies: {
+        ipv4_only: "Solo IPv4",
+        prefer_ipv4: "Preferir IPv4",
+        prefer_ipv6: "Preferir IPv6",
+        ipv6_only: "Solo IPv6",
+        default: "Según perfil"
+      },
+      roles: {
+        remote: "Remoto",
+        direct: "Directo",
+        fakeip: "FakeIP",
+        bootstrap: "Bootstrap",
+        special: "Especial",
+        other: "DNS"
+      },
+      fakeipTunHint:
+        "FakeIP está activo mientras el modo TUN está desactivado. Se recomienda activar TUN para que las aplicaciones del sistema usen FakeIP sin problemas.",
+      disableIpv6Title: "Desactivar resolución IPv6",
+      disableIpv6Desc:
+        "Forzar consultas DNS solo IPv4 (ipv4_only) en tiempo de ejecución sin modificar el perfil original",
+      fakeipModeTitle: "Modo FakeIP",
+      fakeipModeDesc:
+        "Sobrescribir FakeIP en tiempo de ejecución: seguir el perfil, forzar activación o forzar desactivación",
+      fakeipModeAriaLabel: "Modo de ejecución FakeIP",
+      fakeipModes: {
+        profile: "Perfil",
+        enabled: "Activado",
+        disabled: "Desactivado"
+      },
+      disableCacheTitle: "Desactivar caché DNS",
+      disableCacheDesc:
+        "Omitir la caché DNS en memoria de sing-box para diagnosticar respuestas contaminadas u obsoletas",
+      customUpstreamTitle: "Upstream DoH / DoT personalizado",
+      customUpstreamDesc:
+        "Sobrescribir los servidores DNS ascendentes en tiempo de ejecución sin modificar el perfil original",
+      remoteServerLabel: "DNS remoto / proxy",
+      directServerLabel: "DNS directo / local (opcional)",
+      directServerPlaceholder: "Déjalo vacío para mantener el DNS directo del perfil (p. ej. https://dns.alidns.com/dns-query)",
+      invalidUrlError:
+        "Introduce una URL DNS válida que empiece por https://, tls://, quic://, h3://, udp:// o tcp://",
+      upstreamRequiredError: "Introduce al menos una URL de DNS remoto o directo",
+      upstreamHint:
+        "Compatible con DoH (https://), DoH3 (h3://), DoT (tls://), DoQ (quic://), UDP y TCP. Los dominios obtienen un resolvedor bootstrap automático.",
+      cacheActionsTitle: "Mantenimiento de FakeIP y cache.db",
+      cacheActionsDesc:
+        "Vacía la caché FakeIP en memoria al instante o elimina cache.db para corregir contaminación DNS o caché corrupta",
+      actions: {
+        refresh: "Actualizar",
+        flushFakeip: "Vaciar FakeIP",
+        clearCache: "Limpiar cache.db",
+        clearCacheWithSize: "Limpiar cache.db ({{size}})"
+      },
+      feedback: {
+        fakeipFlushed: "Caché FakeIP vaciada",
+        cacheCleared: "cache.db eliminado",
+        cacheClearedRestarted: "cache.db eliminado y núcleo reiniciado"
+      },
+      clearModal: {
+        title: "Limpiar sing-box cache.db",
+        subtitle: "Restablece las asignaciones FakeIP persistentes, nodos seleccionados y conjuntos de reglas en caché.",
+        body: "Esta acción eliminará cache.db de los directorios local y del servicio privilegiado. Si sing-box está en ejecución, se detendrá y reiniciará automáticamente.",
+        confirm: "Limpiar caché"
+      },
+      notify: {
+        flushFakeipFailedTitle: "No se pudo vaciar la caché FakeIP",
+        clearCacheFailedTitle: "No se pudo limpiar cache.db"
+      }
+    },
     updates: {
       title: "Actualizaciones",
       autoCheckTitle: "Buscar actualizaciones automáticamente",

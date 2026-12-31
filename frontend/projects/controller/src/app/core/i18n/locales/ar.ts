@@ -565,6 +565,86 @@ export const ar: TranslationSchema = {
       mtuDesc: "أقصى وحدة إرسال لواجهة الشبكة الافتراضية",
       mtuError: "أدخل قيمة MTU بين 1280 و65535"
     },
+    dns: {
+      title: "DNS وذاكرة التخزين المؤقت",
+      status: {
+        strategy: "استراتيجية DNS",
+        fakeip: "FakeIP",
+        cacheDb: "cache.db",
+        enabled: "مفعّل",
+        disabled: "معطّل",
+        cacheEmpty: "فارغ",
+        overridden: "تم التجاوز",
+        noProfile: "اختر ملف تعريف من الرئيسية لعرض حالة DNS وFakeIP الفعالة."
+      },
+      strategies: {
+        ipv4_only: "IPv4 فقط",
+        prefer_ipv4: "تفضيل IPv4",
+        prefer_ipv6: "تفضيل IPv6",
+        ipv6_only: "IPv6 فقط",
+        default: "افتراضي الملف"
+      },
+      roles: {
+        remote: "بعيد",
+        direct: "مباشر",
+        fakeip: "FakeIP",
+        bootstrap: "تمهيدي",
+        special: "خاص",
+        other: "DNS"
+      },
+      fakeipTunHint:
+        "FakeIP مفعّل بينما وضع TUN متوقف. يُوصى بتفعيل وضع TUN لتعمل تطبيقات النظام مع FakeIP بسلاسة.",
+      disableIpv6Title: "تعطيل تحليل IPv6",
+      disableIpv6Desc:
+        "فرض استعلامات IPv4 فقط (ipv4_only) أثناء التشغيل دون تعديل ملف التعريف الأصلي",
+      fakeipModeTitle: "وضع FakeIP",
+      fakeipModeDesc:
+        "تجاوز سلوك FakeIP أثناء التشغيل: اتباع الملف أو التفعيل الإجباري أو التعطيل الإجباري",
+      fakeipModeAriaLabel: "وضع تشغيل FakeIP",
+      fakeipModes: {
+        profile: "حسب الملف",
+        enabled: "تفعيل",
+        disabled: "تعطيل"
+      },
+      disableCacheTitle: "تعطيل ذاكرة DNS المؤقتة",
+      disableCacheDesc:
+        "تجاوز ذاكرة DNS المؤقتة داخل sing-box لاستكشاف أخطاء التسمم أو السجلات القديمة",
+      customUpstreamTitle: "خادم DoH / DoT مخصص",
+      customUpstreamDesc:
+        "تجاوز خوادم DNS الصاعدة أثناء التشغيل دون تعديل الملف الأصلي على القرص",
+      remoteServerLabel: "خادم DNS البعيد / عبر الوكيل",
+      directServerLabel: "خادم DNS المباشر / المحلي (اختياري)",
+      directServerPlaceholder: "اتركه فارغاً للاحتفاظ بـ DNS المباشر للملف (مثل https://dns.alidns.com/dns-query)",
+      invalidUrlError:
+        "أدخل رابط DNS صالحاً يبدأ بـ https:// أو tls:// أو quic:// أو h3:// أو udp:// أو tcp://",
+      upstreamRequiredError: "أدخل رابط خادم DNS بعيد أو مباشر واحد على الأقل",
+      upstreamHint:
+        "يدعم DoH (https://) وDoH3 (h3://) وDoT (tls://) وDoQ (quic://) وUDP وTCP. يتم تزويد الخوادم المعتمدة على النطاقات بمحلل تمهيدي تلقائياً.",
+      cacheActionsTitle: "صيانة FakeIP وcache.db",
+      cacheActionsDesc:
+        "مسح تعيينات FakeIP من الذاكرة فوراً أو حذف cache.db لإصلاح تلوث DNS أو تعارض الذاكرة المؤقتة",
+      actions: {
+        refresh: "تحديث",
+        flushFakeip: "مسح FakeIP",
+        clearCache: "مسح cache.db",
+        clearCacheWithSize: "مسح cache.db ({{size}})"
+      },
+      feedback: {
+        fakeipFlushed: "تم مسح ذاكرة FakeIP",
+        cacheCleared: "تم مسح cache.db",
+        cacheClearedRestarted: "تم مسح cache.db وإعادة تشغيل النواة"
+      },
+      clearModal: {
+        title: "مسح ملف sing-box cache.db",
+        subtitle: "يعيد ضبط تعيينات FakeIP المحفوظة واختيارات العُقد ومجموعات القواعد المخزنة.",
+        body: "سيحذف هذا الإجراء ملف cache.db من دليل التشغيل المحلي ودليل الخدمة المميّزة. إذا كان sing-box قيد التشغيل حالياً فسيتم إيقافه وإعادة تشغيله تلقائياً.",
+        confirm: "مسح الذاكرة المؤقتة"
+      },
+      notify: {
+        flushFakeipFailedTitle: "فشل مسح ذاكرة FakeIP",
+        clearCacheFailedTitle: "فشل مسح cache.db"
+      }
+    },
     updates: {
       title: "التحديثات",
       autoCheckTitle: "التحقق التلقائي من التحديثات",

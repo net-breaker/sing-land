@@ -1,4 +1,5 @@
 use crate::config::AppConfig;
+use crate::dns_settings::{apply_dns_settings_to_config, load_dns_settings};
 use crate::endpoints::{
     apply_endpoints_to_config, load_managed_endpoints, observe_singbox_log, reset_runtime_hints,
 };
@@ -18,7 +19,7 @@ use singland_service_protocol::protocol::{
 #[cfg(test)]
 use singland_service_protocol::security::parse_external_controller as proto_parse_external_controller;
 use singland_service_protocol::security::{
-    geoip_dir_fingerprint, geosite_dir_fingerprint, inspect_config_privileges,
+    clear_cache_file, geoip_dir_fingerprint, geosite_dir_fingerprint, inspect_config_privileges,
     prepare_runtime_config_json, sync_geoip_dir, sync_geosite_dir,
 };
 use std::fs;
@@ -55,6 +56,13 @@ pub struct ClashApiEndpoint {
     pub base_url: String,
     pub secret: Option<String>,
     pub cache_file_enabled: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct ClearCacheResult {
+    pub removed_bytes: u64,
+    pub removed_files: u32,
+    pub restarted: bool,
 }
 
 impl From<ClashApiInfo> for ClashApiEndpoint {
@@ -142,6 +150,10 @@ impl SingboxManager {
         self.inner.runtime.lock().await.current_profile_path.clone()
     }
 
+    pub async fn active_backend(&self) -> String {
+        self.inner.runtime.lock().await.active_backend.clone()
+    }
+
     pub async fn sync_system_proxy(
         &self,
         settings: &ProxySettings,
@@ -215,6 +227,158 @@ impl SingboxManager {
                         .await
                 }
                 Err(err) => Err(err),
+            }
+        };
+
+        if entered_restarting.is_some() {
+            let final_emit = {
+                let mut rt = self.inner.runtime.lock().await;
+                rt.restart_depth = rt.restart_depth.saturating_sub(1);
+                if rt.restart_depth == 0 && !rt.shutting_down {
+                    Some((rt.status.clone(), rt.active_backend.clone()))
+                } else {
+                    None
+                }
+            };
+            if let Some((status, backend)) = final_emit {
+                emit_status(&app, &status);
+                if status == "stopped" {
+                    emit_backend(&app, "none");
+                } else if backend != "none" {
+                    emit_backend(&app, &backend);
+                }
+            }
+        }
+
+        result
+    }
+
+    /// Safely clears sing-box `cache.db` (FakeIP mappings, selected node state, and cached rule-sets)
+    /// across both the direct runtime directory and the privileged service runtime directory.
+    /// If sing-box is currently running, it is stopped first to release file locks and automatically
+    /// restarted afterwards without flickering intermediate stopped status in the UI.
+    pub async fn clear_cache_db(
+        &self,
+        app: AppHandle,
+        relative_path: Option<String>,
+    ) -> Result<ClearCacheResult, String> {
+        let (entered_restarting, profile_to_restart, previous_backend) = {
+            let mut rt = self.inner.runtime.lock().await;
+            let was_active =
+                rt.restart_depth > 0 || matches!(rt.status.as_str(), "running" | "starting");
+            let profile = rt.current_profile_path.clone();
+            let backend = rt.active_backend.clone();
+            if was_active {
+                let first_restart = rt.restart_depth == 0;
+                rt.restart_depth += 1;
+                (Some(first_restart), profile, backend)
+            } else {
+                (None, None, backend)
+            }
+        };
+
+        if entered_restarting == Some(true) {
+            emit_status(&app, "restarting");
+        }
+
+        let result: Result<ClearCacheResult, String> = {
+            let _lifecycle = self.inner.lifecycle_lock.lock().await;
+
+            let stop_res = if entered_restarting.is_some() {
+                stop_singbox_internal(&self.inner, &app).await
+            } else {
+                Ok(())
+            };
+
+            match stop_res {
+                Err(err) => Err(err),
+                Ok(()) => {
+                    let mut removed_bytes: u64 = 0;
+                    let mut removed_files: u32 = 0;
+                    let mut first_error: Option<String> = None;
+
+                    match clear_cache_file(
+                        &self.inner.config.singbox_directory,
+                        relative_path.as_deref(),
+                    ) {
+                        Ok(stats) => {
+                            removed_bytes = removed_bytes.saturating_add(stats.removed_bytes);
+                            removed_files = removed_files.saturating_add(stats.removed_files);
+                        }
+                        Err(err) => {
+                            tracing::warn!(
+                                category = "SingboxInfrastructure",
+                                "Failed to clear direct runtime cache.db: {}",
+                                err
+                            );
+                            if previous_backend != "service" {
+                                first_error = Some(err);
+                            }
+                        }
+                    }
+
+                    if self.inner.service_client.ping().await.is_ok() {
+                        match self
+                            .inner
+                            .service_client
+                            .clear_cache(relative_path.clone())
+                            .await
+                        {
+                            Ok(stats) => {
+                                removed_bytes = removed_bytes.saturating_add(stats.removed_bytes);
+                                removed_files = removed_files.saturating_add(stats.removed_files);
+                            }
+                            Err(err) => {
+                                tracing::warn!(
+                                    category = "SingboxInfrastructure",
+                                    "Failed to clear privileged service cache.db: {}",
+                                    err
+                                );
+                                if previous_backend == "service" && first_error.is_none() {
+                                    first_error = Some(err);
+                                }
+                            }
+                        }
+                    }
+
+                    let mut restarted = false;
+                    if let Some(profile_path) = profile_to_restart {
+                        match start_singbox_internal(
+                            self.inner.clone(),
+                            app.clone(),
+                            profile_path,
+                            false,
+                        )
+                        .await
+                        {
+                            Ok(()) => {
+                                restarted = true;
+                            }
+                            Err(err) => {
+                                if first_error.is_none() {
+                                    first_error = Some(err);
+                                }
+                            }
+                        }
+                    }
+
+                    if let Some(err) = first_error {
+                        Err(err)
+                    } else {
+                        tracing::info!(
+                            category = "SingboxInfrastructure",
+                            "Cleared sing-box cache.db ({} files, {} bytes, restarted={})",
+                            removed_files,
+                            removed_bytes,
+                            restarted
+                        );
+                        Ok(ClearCacheResult {
+                            removed_bytes,
+                            removed_files,
+                            restarted,
+                        })
+                    }
+                }
             }
         };
 
@@ -684,10 +848,12 @@ fn start_singbox_internal(
             }
             let settings_manager = app_ref.state::<SettingsManager>();
             let proxy_settings = load_proxy_settings(&settings_manager);
+            let dns_settings = load_dns_settings(&settings_manager);
             let managed_endpoints = load_managed_endpoints(&settings_manager);
             let custom_rules = load_custom_rules(&settings_manager);
             let config_content =
                 apply_proxy_settings_to_config(&migrated.config_json, &proxy_settings)?;
+            let config_content = apply_dns_settings_to_config(&config_content, &dns_settings)?;
             let config_content = apply_endpoints_to_config(&config_content, &managed_endpoints)?;
             let config_content = apply_custom_rules_to_config(&config_content, &custom_rules)?;
             let (config_content, delay_probe) = nodes::inject_delay_probe_into_config(&config_content)?;

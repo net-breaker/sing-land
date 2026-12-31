@@ -4,6 +4,7 @@ mod config;
 mod connections;
 mod deep_link;
 mod dev_tools;
+mod dns_settings;
 mod editor;
 mod endpoints;
 mod i18n;
@@ -129,6 +130,11 @@ pub fn run() {
             proxy_settings::save_proxy_settings,
             proxy_settings::set_proxy_mode,
             proxy_settings::set_system_proxy,
+            dns_settings::get_dns_settings,
+            dns_settings::save_dns_settings,
+            dns_settings::get_dns_overview,
+            dns_settings::flush_fakeip_cache,
+            dns_settings::clear_cache_db,
             proxy_settings::set_tun_enabled,
             dev_tools::get_terminal_proxy_command,
             dev_tools::copy_terminal_proxy_command,

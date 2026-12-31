@@ -1,7 +1,10 @@
 use singland_service_protocol::protocol::{
     parse_singbox_log_line, ClashApiInfo, DaemonEvent, ServiceStatusPayload, SingboxLogEntry,
 };
-use singland_service_protocol::security::prepare_runtime_config_json;
+use singland_service_protocol::security::{
+    clear_cache_file, inspect_cache_file, prepare_runtime_config_json, CacheClearStats,
+    CacheFileMetadata,
+};
 use singland_service_protocol::SERVICE_VERSION;
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -320,6 +323,23 @@ impl CoreManager {
     pub async fn stop(&self) -> Result<(), String> {
         let _lifecycle = self.lifecycle_lock.lock().await;
         self.stop_inner().await
+    }
+
+    pub async fn cache_status(
+        &self,
+        relative_path: Option<String>,
+    ) -> Result<CacheFileMetadata, String> {
+        inspect_cache_file(&self.runtime_dir, relative_path.as_deref())
+    }
+
+    pub async fn clear_cache(
+        &self,
+        relative_path: Option<String>,
+    ) -> Result<CacheClearStats, String> {
+        let _lifecycle = self.lifecycle_lock.lock().await;
+        // Always ensure sing-box has exited before unlinking cache.db so file handles are released.
+        self.stop_inner().await?;
+        clear_cache_file(&self.runtime_dir, relative_path.as_deref())
     }
 
     async fn stop_inner(&self) -> Result<(), String> {

@@ -70,6 +70,14 @@ pub enum ClientRequest {
         #[serde(default)]
         include_recent_logs: bool,
     },
+    CacheStatus {
+        #[serde(default)]
+        relative_path: Option<String>,
+    },
+    ClearCache {
+        #[serde(default)]
+        relative_path: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -95,6 +103,16 @@ pub enum ServerResponse {
     Subscribed {
         status: ServiceStatusPayload,
         recent_logs: Vec<SingboxLogEntry>,
+    },
+    CacheStatus {
+        exists: bool,
+        size_bytes: u64,
+        #[serde(default)]
+        modified_ms: Option<i64>,
+    },
+    CacheCleared {
+        removed_bytes: u64,
+        removed_files: u32,
     },
     Error {
         code: String,

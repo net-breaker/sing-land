@@ -8,7 +8,26 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
+use std::time::UNIX_EPOCH;
 use subtle::ConstantTimeEq;
+
+pub const DEFAULT_CACHE_FILE_NAME: &str = "cache.db";
+const CACHE_SIDECAR_SUFFIXES: &[&str] = &["-wal", "-shm", "-journal", ".lock"];
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CacheFileMetadata {
+    pub exists: bool,
+    pub size_bytes: u64,
+    pub modified_ms: Option<i64>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CacheClearStats {
+    pub removed_bytes: u64,
+    pub removed_files: u32,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -613,6 +632,164 @@ pub fn is_valid_windows_sid(sid: &str) -> bool {
         .all(|seg| !seg.is_empty() && seg.bytes().all(|b| b.is_ascii_digit()))
 }
 
+/// Validates a relative sing-box `cache_file.path` to prevent path traversal or arbitrary file deletion.
+/// Only allows relative POSIX-style paths ending in `.db` without `..`, drive letters, or backslashes.
+pub fn is_safe_cache_relative_path(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.len() > 180 {
+        return false;
+    }
+    if trimmed.starts_with('/') || trimmed.contains('\\') || trimmed.contains(':') {
+        return false;
+    }
+    let segments: Vec<&str> = trimmed.split('/').collect();
+    if segments.is_empty() {
+        return false;
+    }
+    for seg in &segments {
+        if seg.is_empty() || *seg == "." || *seg == ".." {
+            return false;
+        }
+        if !seg
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+        {
+            return false;
+        }
+    }
+    let file_name = segments.last().copied().unwrap_or("");
+    let lower = file_name.to_ascii_lowercase();
+    lower.ends_with(".db") && lower.len() > ".db".len()
+}
+
+/// Resolves a safe cache file path strictly inside `runtime_dir` (defaulting to `cache.db`),
+/// rejecting symlinks along intermediate segments.
+pub fn resolve_safe_cache_path(
+    runtime_dir: &Path,
+    relative_path: Option<&str>,
+) -> Result<PathBuf, String> {
+    let rel = relative_path
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(DEFAULT_CACHE_FILE_NAME);
+    if !is_safe_cache_relative_path(rel) {
+        return Err(format!("Unsafe cache file path '{rel}'"));
+    }
+
+    let mut current = runtime_dir.to_path_buf();
+    let segments: Vec<&str> = rel.split('/').collect();
+    for (idx, seg) in segments.iter().enumerate() {
+        current.push(seg);
+        if idx + 1 < segments.len() {
+            if let Ok(meta) = fs::symlink_metadata(&current) {
+                if !meta.file_type().is_dir() {
+                    return Err(format!(
+                        "Cache directory segment is not a regular directory: {}",
+                        current.display()
+                    ));
+                }
+            }
+        }
+    }
+
+    Ok(current)
+}
+
+fn cache_candidate_paths(primary: &Path) -> Vec<PathBuf> {
+    let mut out = vec![primary.to_path_buf()];
+    if let Some(file_name) = primary.file_name().and_then(|n| n.to_str()) {
+        for suffix in CACHE_SIDECAR_SUFFIXES {
+            out.push(primary.with_file_name(format!("{file_name}{suffix}")));
+        }
+    }
+    out
+}
+
+/// Inspects `cache.db` (and any sidecar files) inside `runtime_dir`.
+pub fn inspect_cache_file(
+    runtime_dir: &Path,
+    relative_path: Option<&str>,
+) -> Result<CacheFileMetadata, String> {
+    let primary = resolve_safe_cache_path(runtime_dir, relative_path)?;
+    let mut exists = false;
+    let mut total_size: u64 = 0;
+    let mut latest_modified_ms: Option<i64> = None;
+
+    for candidate in cache_candidate_paths(&primary) {
+        let meta = match fs::symlink_metadata(&candidate) {
+            Ok(m) => m,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => {
+                return Err(format!(
+                    "Failed to inspect cache file {}: {e}",
+                    candidate.display()
+                ))
+            }
+        };
+        if !meta.file_type().is_file() {
+            continue;
+        }
+        exists = true;
+        total_size = total_size.saturating_add(meta.len());
+        if let Ok(modified) = meta.modified() {
+            if let Ok(dur) = modified.duration_since(UNIX_EPOCH) {
+                let ms = dur.as_millis() as i64;
+                latest_modified_ms = Some(match latest_modified_ms {
+                    Some(prev) => prev.max(ms),
+                    None => ms,
+                });
+            }
+        }
+    }
+
+    Ok(CacheFileMetadata {
+        exists,
+        size_bytes: total_size,
+        modified_ms: latest_modified_ms,
+    })
+}
+
+/// Deletes `cache.db` (and any SQLite/bbolt sidecar files) strictly inside `runtime_dir`.
+/// Callers must ensure sing-box is stopped first so file locks are released on Windows.
+pub fn clear_cache_file(
+    runtime_dir: &Path,
+    relative_path: Option<&str>,
+) -> Result<CacheClearStats, String> {
+    let primary = resolve_safe_cache_path(runtime_dir, relative_path)?;
+    let mut removed_bytes: u64 = 0;
+    let mut removed_files: u32 = 0;
+
+    for candidate in cache_candidate_paths(&primary) {
+        let meta = match fs::symlink_metadata(&candidate) {
+            Ok(m) => m,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => {
+                return Err(format!(
+                    "Failed to inspect cache file {}: {e}",
+                    candidate.display()
+                ))
+            }
+        };
+        if !meta.file_type().is_file() {
+            return Err(format!(
+                "Refusing to remove non-regular cache path: {}",
+                candidate.display()
+            ));
+        }
+        let len = meta.len();
+        fs::remove_file(&candidate).map_err(|e| {
+            format!("Failed to remove cache file {}: {e}", candidate.display())
+        })?;
+        removed_bytes = removed_bytes.saturating_add(len);
+        removed_files = removed_files.saturating_add(1);
+    }
+
+    Ok(CacheClearStats {
+        removed_bytes,
+        removed_files,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -892,5 +1069,55 @@ mod tests {
         assert!(rule_sets[3].get("initial_path").is_none());
 
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn validates_inspects_and_clears_cache_files_safely() {
+        assert!(is_safe_cache_relative_path("cache.db"));
+        assert!(is_safe_cache_relative_path("sub/my_cache-1.db"));
+        assert!(!is_safe_cache_relative_path(""));
+        assert!(!is_safe_cache_relative_path("../cache.db"));
+        assert!(!is_safe_cache_relative_path("/etc/cache.db"));
+        assert!(!is_safe_cache_relative_path(r"C:\cache.db"));
+        assert!(!is_safe_cache_relative_path("sub\\cache.db"));
+        assert!(!is_safe_cache_relative_path("runtime-config.json"));
+        assert!(!is_safe_cache_relative_path(".db"));
+
+        let runtime_dir = std::env::temp_dir().join(format!(
+            "singland-cache-sec-test-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&runtime_dir).unwrap();
+
+        let empty = inspect_cache_file(&runtime_dir, None).unwrap();
+        assert!(!empty.exists);
+        assert_eq!(empty.size_bytes, 0);
+
+        fs::write(runtime_dir.join("cache.db"), b"1234567890").unwrap();
+        fs::write(runtime_dir.join("cache.db-wal"), b"abcd").unwrap();
+
+        let info = inspect_cache_file(&runtime_dir, None).unwrap();
+        assert!(info.exists);
+        assert_eq!(info.size_bytes, 14);
+        assert!(info.modified_ms.is_some());
+
+        let stats = clear_cache_file(&runtime_dir, None).unwrap();
+        assert_eq!(stats.removed_files, 2);
+        assert_eq!(stats.removed_bytes, 14);
+        assert!(!runtime_dir.join("cache.db").exists());
+        assert!(!runtime_dir.join("cache.db-wal").exists());
+
+        // Second clear is idempotent
+        let stats2 = clear_cache_file(&runtime_dir, None).unwrap();
+        assert_eq!(stats2.removed_files, 0);
+        assert_eq!(stats2.removed_bytes, 0);
+
+        // Unsafe path rejected
+        assert!(clear_cache_file(&runtime_dir, Some("../evil.db")).is_err());
+
+        let _ = fs::remove_dir_all(&runtime_dir);
     }
 }

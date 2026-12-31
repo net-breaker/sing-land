@@ -6,7 +6,8 @@ use singland_service_protocol::protocol::{
     ServerResponse, ServiceStatusPayload, SingboxLogEntry,
 };
 use singland_service_protocol::security::{
-    geoip_dir_fingerprint, geosite_dir_fingerprint, sha256_file,
+    geoip_dir_fingerprint, geosite_dir_fingerprint, sha256_file, CacheClearStats,
+    CacheFileMetadata,
 };
 use singland_service_protocol::transport::{connect_ipc, IpcStream};
 use singland_service_protocol::{PROTOCOL_VERSION, SERVICE_VERSION};
@@ -263,6 +264,48 @@ impl PrivilegedServiceClient {
             ServerResponse::Stopped => Ok(()),
             ServerResponse::Error { code, message } => Err(format!("{code}: {message}")),
             other => Err(format!("Unexpected stop response: {:?}", other)),
+        }
+    }
+
+    pub async fn cache_status(
+        &self,
+        relative_path: Option<String>,
+    ) -> Result<CacheFileMetadata, String> {
+        match self
+            .send_rpc(ClientRequest::CacheStatus { relative_path })
+            .await?
+        {
+            ServerResponse::CacheStatus {
+                exists,
+                size_bytes,
+                modified_ms,
+            } => Ok(CacheFileMetadata {
+                exists,
+                size_bytes,
+                modified_ms,
+            }),
+            ServerResponse::Error { code, message } => Err(format!("{code}: {message}")),
+            other => Err(format!("Unexpected cache_status response: {:?}", other)),
+        }
+    }
+
+    pub async fn clear_cache(
+        &self,
+        relative_path: Option<String>,
+    ) -> Result<CacheClearStats, String> {
+        match self
+            .send_rpc(ClientRequest::ClearCache { relative_path })
+            .await?
+        {
+            ServerResponse::CacheCleared {
+                removed_bytes,
+                removed_files,
+            } => Ok(CacheClearStats {
+                removed_bytes,
+                removed_files,
+            }),
+            ServerResponse::Error { code, message } => Err(format!("{code}: {message}")),
+            other => Err(format!("Unexpected clear_cache response: {:?}", other)),
         }
     }
 

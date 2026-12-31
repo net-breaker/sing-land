@@ -3,7 +3,7 @@ pub mod protocol;
 pub mod security;
 pub mod transport;
 
-pub const PROTOCOL_VERSION: u32 = 1;
+pub const PROTOCOL_VERSION: u32 = 2;
 pub const SERVICE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Platform service identifier.

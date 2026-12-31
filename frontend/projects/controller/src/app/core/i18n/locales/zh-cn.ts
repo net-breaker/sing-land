@@ -564,6 +564,82 @@ export const zhCN: TranslationSchema = {
       mtuDesc: "虚拟网卡的最大传输单元大小",
       mtuError: "请输入 1280 至 65535 之间的有效 MTU 值"
     },
+    dns: {
+      title: "DNS 与缓存管理",
+      status: {
+        strategy: "解析策略",
+        fakeip: "FakeIP",
+        cacheDb: "cache.db",
+        enabled: "已启用",
+        disabled: "未启用",
+        cacheEmpty: "尚未生成",
+        overridden: "已覆写",
+        noProfile: "请先在首页选择一个配置，以查看当前生效的 DNS 与 FakeIP 状态。"
+      },
+      strategies: {
+        ipv4_only: "仅 IPv4",
+        prefer_ipv4: "优先 IPv4",
+        prefer_ipv6: "优先 IPv6",
+        ipv6_only: "仅 IPv6",
+        default: "跟随配置"
+      },
+      roles: {
+        remote: "远程",
+        direct: "直连",
+        fakeip: "FakeIP",
+        bootstrap: "引导",
+        special: "内置",
+        other: "DNS"
+      },
+      fakeipTunHint:
+        "当前已启用 FakeIP 但尚未开启 TUN 模式。建议开启 TUN 模式以让系统应用完整接入 FakeIP 解析。",
+      disableIpv6Title: "禁用 IPv6 解析",
+      disableIpv6Desc: "运行时强制仅解析 IPv4（ipv4_only），不修改磁盘上的原始配置文件",
+      fakeipModeTitle: "FakeIP 模式",
+      fakeipModeDesc: "在运行时覆写 FakeIP 行为：跟随配置、强制启用或强制禁用",
+      fakeipModeAriaLabel: "FakeIP 运行模式",
+      fakeipModes: {
+        profile: "跟随配置",
+        enabled: "强制启用",
+        disabled: "强制禁用"
+      },
+      disableCacheTitle: "禁用 DNS 内存缓存",
+      disableCacheDesc: "关闭 sing-box 内存 DNS 缓存，便于排查 DNS 污染或陈旧解析记录",
+      customUpstreamTitle: "自定义 DoH / DoT 上游",
+      customUpstreamDesc: "在运行时覆写上游 DNS 服务器，不修改原始配置文件，切换配置不丢失",
+      remoteServerLabel: "远程 / 代理 DNS 上游",
+      directServerLabel: "直连 / 国内 DNS 上游（可选）",
+      directServerPlaceholder: "留空则沿用原配置的直连 DNS（如 https://dns.alidns.com/dns-query）",
+      invalidUrlError:
+        "请输入有效的 DNS 地址，支持 https://、tls://、quic://、h3://、udp:// 或 tcp://",
+      upstreamRequiredError: "请至少填写远程或直连 DNS 上游中的一项",
+      upstreamHint:
+        "支持 DoH（https://）、DoH3（h3://）、DoT（tls://）、DoQ（quic://）、UDP 与 TCP。域名上游会自动补全引导解析器，避免死循环。",
+      cacheActionsTitle: "FakeIP 与 cache.db 维护",
+      cacheActionsDesc:
+        "实时刷新内存 FakeIP 映射，或一键清理 cache.db（FakeIP / 已选节点 / 规则集缓存）以修复缓存错乱",
+      actions: {
+        refresh: "刷新状态",
+        flushFakeip: "刷新 FakeIP",
+        clearCache: "清理 cache.db",
+        clearCacheWithSize: "清理 cache.db ({{size}})"
+      },
+      feedback: {
+        fakeipFlushed: "FakeIP 缓存已刷新",
+        cacheCleared: "cache.db 已清理",
+        cacheClearedRestarted: "cache.db 已清理并重启内核"
+      },
+      clearModal: {
+        title: "清理 sing-box cache.db",
+        subtitle: "将重置持久化的 FakeIP 映射、策略组已选节点记忆与远程规则集缓存。",
+        body: "此操作会同时删除直跑目录与特权服务运行目录中的 cache.db 文件。如果 sing-box 当前正在运行，将先安全停止并自动重启。",
+        confirm: "确认清理"
+      },
+      notify: {
+        flushFakeipFailedTitle: "刷新 FakeIP 缓存失败",
+        clearCacheFailedTitle: "清理 cache.db 失败"
+      }
+    },
     updates: {
       title: "更新",
       autoCheckTitle: "自动检查更新",
