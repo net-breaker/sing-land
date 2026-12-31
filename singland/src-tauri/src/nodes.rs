@@ -742,7 +742,7 @@ fn collect_group_leaf_nodes(
     Some(leaves)
 }
 
-fn resolve_leaf_name<'a>(
+pub(crate) fn resolve_leaf_name<'a>(
     proxies: &'a HashMap<String, ProxyNodeDto>,
     start: &'a str,
 ) -> &'a str {
@@ -902,6 +902,7 @@ async fn run_batch_delay_tests(
             match &outcome {
                 SingleDelayOutcome::Measured(delay) => {
                     if let Some(app_handle) = &app_clone {
+                        tray::on_node_delay_measured(app_handle, &name, *delay);
                         let _ = app_handle.emit(
                             NODE_DELAY_RESULT_EVENT,
                             NodeDelayResultEvent {
@@ -923,6 +924,7 @@ async fn run_batch_delay_tests(
                         err
                     );
                     if let Some(app_handle) = &app_clone {
+                        tray::on_node_delay_measured(app_handle, &name, None);
                         let _ = app_handle.emit(
                             NODE_DELAY_RESULT_EVENT,
                             NodeDelayResultEvent {
@@ -1060,14 +1062,14 @@ pub async fn select_proxy(
     select_proxy_internal(&app, &group, &node, false).await
 }
 
-#[tauri::command]
-pub async fn test_proxy_delay(
-    name: String,
+pub(crate) async fn test_proxy_delay_internal(
+    app: &AppHandle,
+    manager: &SingboxManager,
+    name: &str,
     url: Option<String>,
     timeout_ms: Option<u64>,
-    manager: State<'_, SingboxManager>,
 ) -> Result<Option<u64>, String> {
-    let ep = resolve_endpoint(&manager).await?;
+    let ep = resolve_endpoint(manager).await?;
     let probe = manager.delay_probe_config().await;
     let test_timeout = normalize_delay_timeout(timeout_ms);
     let custom_url = url.map(|u| u.trim().to_string()).filter(|u| !u.is_empty());
@@ -1075,7 +1077,7 @@ pub async fn test_proxy_delay(
 
     // If the user clicked a group tile (e.g. URLTest/Selector), resolve its active leaf node so
     // it also benefits from the fast loopback SOCKS5 HTTP probe.
-    let mut target_name = name.clone();
+    let mut target_name = name.to_string();
     if let Some(ref probe_cfg) = probe {
         if !probe_cfg.user_by_tag.contains_key(&target_name) {
             if let Ok(proxies) = fetch_proxies_map(&ep).await {
@@ -1097,9 +1099,45 @@ pub async fn test_proxy_delay(
     )
     .await
     {
-        SingleDelayOutcome::Measured(delay) => Ok(delay),
-        SingleDelayOutcome::ConnectionLost(err) | SingleDelayOutcome::Error(err) => Err(err),
+        SingleDelayOutcome::Measured(delay) => {
+            tray::on_node_delay_measured(app, &target_name, delay);
+            if target_name != name {
+                tray::on_node_delay_measured(app, name, delay);
+            }
+            let _ = app.emit(
+                NODE_DELAY_RESULT_EVENT,
+                NodeDelayResultEvent {
+                    test_id: None,
+                    name: name.to_string(),
+                    delay,
+                },
+            );
+            Ok(delay)
+        }
+        SingleDelayOutcome::ConnectionLost(err) | SingleDelayOutcome::Error(err) => {
+            tray::on_node_delay_measured(app, name, None);
+            let _ = app.emit(
+                NODE_DELAY_RESULT_EVENT,
+                NodeDelayResultEvent {
+                    test_id: None,
+                    name: name.to_string(),
+                    delay: None,
+                },
+            );
+            Err(err)
+        }
     }
+}
+
+#[tauri::command]
+pub async fn test_proxy_delay(
+    name: String,
+    url: Option<String>,
+    timeout_ms: Option<u64>,
+    app: AppHandle,
+    manager: State<'_, SingboxManager>,
+) -> Result<Option<u64>, String> {
+    test_proxy_delay_internal(&app, &manager, &name, url, timeout_ms).await
 }
 
 /// Tests a deduplicated batch of proxy nodes concurrently, giving each node its own independent
@@ -1118,7 +1156,64 @@ pub async fn test_nodes_delay(
     let test_timeout = normalize_delay_timeout(timeout_ms);
     let custom_url = url.map(|u| u.trim().to_string()).filter(|u| !u.is_empty());
 
-    run_batch_delay_tests(ep, probe, names, custom_url, test_timeout, test_id, Some(app)).await
+    let res = run_batch_delay_tests(
+        ep,
+        probe,
+        names,
+        custom_url,
+        test_timeout,
+        test_id,
+        Some(app.clone()),
+    )
+    .await?;
+    let _ = tray::update_tray_menu_current(&app);
+    Ok(res)
+}
+
+pub(crate) async fn test_group_delay_internal(
+    app: &AppHandle,
+    manager: &SingboxManager,
+    group: &str,
+    url: Option<String>,
+    timeout_ms: Option<u64>,
+    test_id: Option<String>,
+) -> Result<HashMap<String, u64>, String> {
+    let ep = resolve_endpoint(manager).await?;
+    let probe = manager.delay_probe_config().await;
+    let test_timeout = normalize_delay_timeout(timeout_ms);
+    let custom_url = url.map(|u| u.trim().to_string()).filter(|u| !u.is_empty());
+
+    let proxies = fetch_proxies_map(&ep).await?;
+    let Some(leaf_nodes) = collect_group_leaf_nodes(&proxies, group) else {
+        return Err(format!("Proxy group '{group}' not found"));
+    };
+
+    let mut delays = run_batch_delay_tests(
+        ep,
+        probe,
+        leaf_nodes,
+        custom_url,
+        test_timeout,
+        test_id,
+        Some(app.clone()),
+    )
+    .await?;
+
+    if let Some(group_entry) = proxies.get(group) {
+        for member in &group_entry.all {
+            if delays.contains_key(member) {
+                continue;
+            }
+            let resolved = resolve_leaf_name(&proxies, member);
+            if let Some(&leaf_delay) = delays.get(resolved) {
+                delays.insert(member.clone(), leaf_delay);
+                tray::on_node_delay_measured(app, member, Some(leaf_delay));
+            }
+        }
+    }
+
+    let _ = tray::update_tray_menu_current(app);
+    Ok(delays)
 }
 
 /// Tests all unique testable leaf nodes reachable from `group` concurrently.
@@ -1131,40 +1226,7 @@ pub async fn test_group_delay(
     app: AppHandle,
     manager: State<'_, SingboxManager>,
 ) -> Result<HashMap<String, u64>, String> {
-    let ep = resolve_endpoint(&manager).await?;
-    let probe = manager.delay_probe_config().await;
-    let test_timeout = normalize_delay_timeout(timeout_ms);
-    let custom_url = url.map(|u| u.trim().to_string()).filter(|u| !u.is_empty());
-
-    let proxies = fetch_proxies_map(&ep).await?;
-    let Some(leaf_nodes) = collect_group_leaf_nodes(&proxies, &group) else {
-        return Err(format!("Proxy group '{group}' not found"));
-    };
-
-    let mut delays = run_batch_delay_tests(
-        ep,
-        probe,
-        leaf_nodes,
-        custom_url,
-        test_timeout,
-        test_id,
-        Some(app),
-    )
-    .await?;
-
-    if let Some(group_entry) = proxies.get(&group) {
-        for member in &group_entry.all {
-            if delays.contains_key(member) {
-                continue;
-            }
-            let resolved = resolve_leaf_name(&proxies, member);
-            if let Some(&leaf_delay) = delays.get(resolved) {
-                delays.insert(member.clone(), leaf_delay);
-            }
-        }
-    }
-
-    Ok(delays)
+    test_group_delay_internal(&app, &manager, &group, url, timeout_ms, test_id).await
 }
 
 #[cfg(test)]

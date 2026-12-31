@@ -12,6 +12,12 @@ interface TrayProfileItem {
 interface TrayNodeItem {
   name: string;
   delayMs: number | null;
+  delayTested: boolean;
+}
+
+interface TrayDelayResultEvent {
+  name: string;
+  delayMs: number | null;
 }
 
 interface TrayGroupItem {
@@ -56,6 +62,9 @@ const ICONS = {
   restart: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>`,
   check: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
   chevron: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`,
+  bolt: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+  boltXs: `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+  sort: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5h10M11 9h7M11 13h4"/><path d="M3 17l3 3 3-3"/><path d="M6 18V4"/></svg>`,
   terminal: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`,
   update: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 21h14"/></svg>`,
   external: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
@@ -68,6 +77,10 @@ let activeGroupName: string | null = null;
 let groupMenuOpen = false;
 let groupQuery = "";
 let nodeQuery = "";
+let sortByLatency = false;
+let testingGroup: string | null = null;
+const testingNodes = new Set<string>();
+const batchCompletedNodes = new Set<string>();
 let pendingKey: string | null = null;
 let errorText: string | null = null;
 let copiedTimer: number | null = null;
@@ -313,11 +326,23 @@ function render(): void {
 
   const activeGroup = s.groups.find((g) => g.name === activeGroupName) ?? null;
   const queryNorm = nodeQuery.trim().toLowerCase();
-  const visibleNodes = activeGroup
+  const filteredNodes = activeGroup
     ? queryNorm
       ? activeGroup.nodes.filter((n) => n.name.toLowerCase().includes(queryNorm))
-      : activeGroup.nodes
+      : [...activeGroup.nodes]
     : [];
+  const visibleNodes = sortByLatency
+    ? filteredNodes.sort((a, b) => {
+        const aVal = a.delayMs !== null && a.delayMs > 0 ? a.delayMs : Number.POSITIVE_INFINITY;
+        const bVal = b.delayMs !== null && b.delayMs > 0 ? b.delayMs : Number.POSITIVE_INFINITY;
+        if (aVal !== bVal) return aVal - bVal;
+        return 0;
+      })
+    : filteredNodes;
+
+  const prevListScrollTop = root.querySelector<HTMLElement>(".list-scroll")?.scrollTop ?? 0;
+  const prevDropdownScrollTop =
+    root.querySelector<HTMLElement>(".group-dropdown-list")?.scrollTop ?? 0;
 
   const focusedId = document.activeElement?.id ?? "";
   const focusedSelStart =
@@ -520,37 +545,83 @@ function render(): void {
     }
   }
 
+  if (prevListScrollTop > 0) {
+    const nextList = root.querySelector<HTMLElement>(".list-scroll");
+    if (nextList) nextList.scrollTop = prevListScrollTop;
+  }
+  if (prevDropdownScrollTop > 0) {
+    const nextDropdown = root.querySelector<HTMLElement>(".group-dropdown-list");
+    if (nextDropdown) nextDropdown.scrollTop = prevDropdownScrollTop;
+  }
+
   scheduleHeightReport();
 }
 
-function renderGroupTrigger(s: TrayPanelState, activeGroup: TrayGroupItem): string {
-  if (s.groups.length <= 1) {
-    return "";
-  }
-
+function renderGroupToolbar(s: TrayPanelState, t: TrayStrings, activeGroup: TrayGroupItem): string {
   const triggerTooltip = activeGroup.now
     ? `${activeGroup.name} · ${activeGroup.now}`
     : activeGroup.name;
 
-  return `<button
-    type="button"
-    class="group-select-trigger ${groupMenuOpen ? "is-open" : ""}"
-    aria-haspopup="listbox"
-    aria-expanded="${groupMenuOpen}"
-    data-action="toggleGroupMenu"
-    data-tooltip="${esc(triggerTooltip)}"
-    data-tooltip-truncated="true"
-    data-tooltip-placement="top"
-  >
-    <span class="group-select-text">
-      <span class="group-select-name" data-truncate-target>${esc(activeGroup.name)}</span>
-      ${activeGroup.now ? `<span class="group-select-now">${esc(activeGroup.now)}</span>` : ""}
-    </span>
-    <span class="group-select-right">
-      <span class="seg-badge">${activeGroup.nodes.length}</span>
-      <span class="group-select-chevron" aria-hidden="true">${ICONS.chevron}</span>
-    </span>
-  </button>`;
+  const groupControl =
+    s.groups.length > 1
+      ? `<button
+          type="button"
+          class="group-select-trigger ${groupMenuOpen ? "is-open" : ""}"
+          aria-haspopup="listbox"
+          aria-expanded="${groupMenuOpen}"
+          data-action="toggleGroupMenu"
+          data-tooltip="${esc(triggerTooltip)}"
+          data-tooltip-truncated="true"
+          data-tooltip-placement="top"
+        >
+          <span class="group-select-text">
+            <span class="group-select-name" data-truncate-target>${esc(activeGroup.name)}</span>
+            ${activeGroup.now ? `<span class="group-select-now">${esc(activeGroup.now)}</span>` : ""}
+          </span>
+          <span class="group-select-right">
+            <span class="seg-badge">${activeGroup.nodes.length}</span>
+            <span class="group-select-chevron" aria-hidden="true">${ICONS.chevron}</span>
+          </span>
+        </button>`
+      : `<div
+          class="group-single-pill"
+          data-tooltip="${esc(triggerTooltip)}"
+          data-tooltip-truncated="true"
+          data-tooltip-placement="top"
+        >
+          <span class="group-select-name" data-truncate-target>${esc(activeGroup.name)}</span>
+          <span class="seg-badge">${activeGroup.nodes.length}</span>
+        </div>`;
+
+  const isTestingThisGroup = testingGroup === activeGroup.name;
+  const sortTooltip = sortByLatency ? t.sortDefault : t.sortByLatency;
+
+  return `<div class="group-toolbar">
+    ${groupControl}
+    <button
+      type="button"
+      class="btn btn-icon group-action-btn ${isTestingThisGroup ? "is-testing" : ""}"
+      data-action="testGroup"
+      data-group="${esc(activeGroup.name)}"
+      data-tooltip="${esc(isTestingThisGroup ? t.testingDelay : t.testGroupDelay)}"
+      data-tooltip-placement="top"
+      aria-label="${esc(t.testGroupDelay)}"
+      ${testingGroup !== null ? "disabled" : ""}
+    >
+      ${isTestingThisGroup ? `<span class="mini-spinner" aria-hidden="true"></span>` : ICONS.bolt}
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon group-action-btn ${sortByLatency ? "is-active" : ""}"
+      data-action="toggleSort"
+      data-tooltip="${esc(sortTooltip)}"
+      data-tooltip-placement="top"
+      aria-label="${esc(sortTooltip)}"
+      aria-pressed="${sortByLatency}"
+    >
+      ${ICONS.sort}
+    </button>
+  </div>`;
 }
 
 function renderGroupDropdown(s: TrayPanelState, t: TrayStrings, activeGroup: TrayGroupItem): string {
@@ -621,10 +692,10 @@ function renderNodesSection(
     return `<div class="empty-state"><span>${esc(t.nodesEmpty)}</span></div>`;
   }
 
-  const groupTrigger = renderGroupTrigger(s, activeGroup);
+  const groupToolbar = renderGroupToolbar(s, t, activeGroup);
   if (groupMenuOpen && s.groups.length > 1) {
     return `<div class="group-picker">
-      ${groupTrigger}
+      ${groupToolbar}
       <div class="nodes-stage">
         ${renderGroupDropdown(s, t, activeGroup)}
       </div>
@@ -649,38 +720,76 @@ function renderNodesSection(
   const rows =
     visibleNodes.length === 0
       ? `<div class="empty-state"><span>${esc(t.nodesNoMatch)}</span></div>`
-      : `<div class="list-scroll">
+      : `<div class="list-scroll" role="listbox">
           ${visibleNodes
             .map((node) => {
               const selected = activeGroup.now === node.name;
-              const dClass = delayClass(node.delayMs);
-              const delayBadge =
-                node.delayMs !== null && node.delayMs > 0
-                  ? `<span class="delay-pill ${dClass}">${node.delayMs} ms</span>`
-                  : "";
-              return `<button
-                type="button"
-                class="list-row ${selected ? "selected" : ""}"
+              const isNodeTesting =
+                testingNodes.has(node.name) ||
+                (testingGroup === activeGroup.name && !batchCompletedNodes.has(node.name));
+              let delayBadge: string;
+              if (isNodeTesting) {
+                delayBadge = `<button
+                  type="button"
+                  class="delay-pill testing"
+                  disabled
+                  aria-label="${esc(t.testingDelay)}"
+                ><span class="mini-spinner mini-spinner-xs" aria-hidden="true"></span></button>`;
+              } else if (node.delayMs !== null && node.delayMs > 0) {
+                delayBadge = `<button
+                  type="button"
+                  class="delay-pill ${delayClass(node.delayMs)}"
+                  data-action="testNode"
+                  data-node="${esc(node.name)}"
+                  data-tooltip="${esc(t.testNodeDelay)}"
+                  data-tooltip-placement="top"
+                >${node.delayMs} ms</button>`;
+              } else if (node.delayTested) {
+                delayBadge = `<button
+                  type="button"
+                  class="delay-pill timeout"
+                  data-action="testNode"
+                  data-node="${esc(node.name)}"
+                  data-tooltip="${esc(t.testNodeDelay)}"
+                  data-tooltip-placement="top"
+                >${esc(t.delayTimeout)}</button>`;
+              } else {
+                delayBadge = `<button
+                  type="button"
+                  class="delay-pill untested"
+                  data-action="testNode"
+                  data-node="${esc(node.name)}"
+                  data-tooltip="${esc(t.testNodeDelay)}"
+                  data-tooltip-placement="top"
+                  aria-label="${esc(t.testNodeDelay)}"
+                >${ICONS.boltXs}</button>`;
+              }
+              return `<div
+                class="list-row ${selected ? "selected" : ""} ${pendingKey === "node" ? "is-disabled" : ""}"
+                role="option"
+                aria-selected="${selected}"
+                tabindex="0"
                 data-action="selectNode"
                 data-group="${esc(activeGroup.name)}"
                 data-node="${esc(node.name)}"
-                data-tooltip="${esc(node.name)}"
-                data-tooltip-truncated="true"
-                data-tooltip-placement="top"
-                ${pendingKey === "node" ? "disabled" : ""}
               >
-                <span class="row-main">
+                <span
+                  class="row-main"
+                  data-tooltip="${esc(node.name)}"
+                  data-tooltip-truncated="true"
+                  data-tooltip-placement="top"
+                >
                   <span class="row-check">${selected ? ICONS.check : ""}</span>
                   <span class="row-name" data-truncate-target>${esc(node.name)}</span>
                 </span>
                 ${delayBadge}
-              </button>`;
+              </div>`;
             })
             .join("")}
         </div>`;
 
   return `<div class="group-picker">
-    ${groupTrigger}
+    ${groupToolbar}
     <div class="nodes-stage">
       ${searchBar}${rows}
     </div>
@@ -756,9 +865,48 @@ document.addEventListener("pointerdown", (event) => {
   }
 });
 
+async function testGroupDelay(group: string): Promise<void> {
+  if (testingGroup !== null) return;
+  errorText = null;
+  testingGroup = group;
+  batchCompletedNodes.clear();
+  render();
+  try {
+    await invoke("tray_panel_action", { action: { type: "testGroupDelay", group } });
+  } catch (err: unknown) {
+    errorText = err instanceof Error ? err.message : String(err);
+  } finally {
+    testingGroup = null;
+    batchCompletedNodes.clear();
+    try {
+      state = await invoke<TrayPanelState>("get_tray_panel_state");
+    } catch {
+      // ignore if window closing
+    }
+    render();
+  }
+}
+
+async function testSingleNodeDelay(node: string): Promise<void> {
+  if (testingNodes.has(node)) return;
+  errorText = null;
+  testingNodes.add(node);
+  render();
+  try {
+    await invoke("tray_panel_action", { action: { type: "testNodeDelay", node } });
+  } catch (err: unknown) {
+    errorText = err instanceof Error ? err.message : String(err);
+  } finally {
+    testingNodes.delete(node);
+    render();
+  }
+}
+
 root.addEventListener("click", (event) => {
-  const target = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>("button[data-action]");
-  if (!target || target.disabled || !state) return;
+  const target = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-action]");
+  if (!target || !state) return;
+  if (target instanceof HTMLButtonElement && target.disabled) return;
+  if (target.classList.contains("is-disabled")) return;
 
   const action = target.dataset.action;
   switch (action) {
@@ -824,6 +972,26 @@ root.addEventListener("click", (event) => {
       if (group && node) {
         void runAction("node", { type: "selectNode", group, node });
       }
+      break;
+    }
+    case "testGroup": {
+      const group = target.dataset.group;
+      if (group) {
+        void testGroupDelay(group);
+      }
+      break;
+    }
+    case "testNode": {
+      event.stopPropagation();
+      const node = target.dataset.node;
+      if (node) {
+        void testSingleNodeDelay(node);
+      }
+      break;
+    }
+    case "toggleSort": {
+      sortByLatency = !sortByLatency;
+      render();
       break;
     }
     case "selectProfile": {
@@ -900,6 +1068,28 @@ async function bootstrap(): Promise<void> {
     scheduleHeightReport();
   });
   resizeObserver.observe(root);
+
+  await listen<TrayDelayResultEvent>("tray-panel://delay-result", (event) => {
+    const { name, delayMs } = event.payload;
+    if (!state || !name) return;
+    testingNodes.delete(name);
+    if (testingGroup !== null) {
+      batchCompletedNodes.add(name);
+    }
+    let changed = false;
+    for (const group of state.groups) {
+      for (const node of group.nodes) {
+        if (node.name === name) {
+          node.delayMs = delayMs;
+          node.delayTested = true;
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      render();
+    }
+  });
 
   await listen<TrayPanelState>("tray-panel://state-updated", (event) => {
     state = event.payload;

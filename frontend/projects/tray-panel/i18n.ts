@@ -36,6 +36,12 @@ export interface TrayStrings {
   hoverHintLeft: string;
   hoverHintRightPanel: string;
   hoverHintRightNative: string;
+  testGroupDelay: string;
+  testingDelay: string;
+  testNodeDelay: string;
+  sortByLatency: string;
+  sortDefault: string;
+  delayTimeout: string;
 }
 
 const EN: TrayStrings = {
@@ -75,7 +81,13 @@ const EN: TrayStrings = {
   hoverMemoryLabel: "Mem",
   hoverHintLeft: "Click: Open",
   hoverHintRightPanel: "Right-click: Panel",
-  hoverHintRightNative: "Right-click: Menu"
+  hoverHintRightNative: "Right-click: Menu",
+  testGroupDelay: "Test Group Latency",
+  testingDelay: "Testing…",
+  testNodeDelay: "Test Latency",
+  sortByLatency: "Sort by Latency",
+  sortDefault: "Default Order",
+  delayTimeout: "Timeout"
 };
 
 const ZH_CN: TrayStrings = {
@@ -115,7 +127,13 @@ const ZH_CN: TrayStrings = {
   hoverMemoryLabel: "内存",
   hoverHintLeft: "左键 主界面",
   hoverHintRightPanel: "右键 快捷面板",
-  hoverHintRightNative: "右键 系统菜单"
+  hoverHintRightNative: "右键 系统菜单",
+  testGroupDelay: "当前分组测速",
+  testingDelay: "测速中…",
+  testNodeDelay: "测速",
+  sortByLatency: "按延迟排序",
+  sortDefault: "恢复默认排序",
+  delayTimeout: "超时"
 };
 
 const ZH_TW: TrayStrings = {
@@ -155,7 +173,13 @@ const ZH_TW: TrayStrings = {
   hoverMemoryLabel: "記憶體",
   hoverHintLeft: "左鍵 主視窗",
   hoverHintRightPanel: "右鍵 快捷面板",
-  hoverHintRightNative: "右鍵 系統選單"
+  hoverHintRightNative: "右鍵 系統選單",
+  testGroupDelay: "目前群組測速",
+  testingDelay: "測速中…",
+  testNodeDelay: "測速",
+  sortByLatency: "依延遲排序",
+  sortDefault: "預設排序",
+  delayTimeout: "逾時"
 };
 
 const ES: TrayStrings = {
@@ -195,7 +219,13 @@ const ES: TrayStrings = {
   hoverMemoryLabel: "Mem",
   hoverHintLeft: "Clic: Abrir",
   hoverHintRightPanel: "Clic der.: Panel",
-  hoverHintRightNative: "Clic der.: Menú"
+  hoverHintRightNative: "Clic der.: Menú",
+  testGroupDelay: "Probar latencia del grupo",
+  testingDelay: "Probando…",
+  testNodeDelay: "Probar latencia",
+  sortByLatency: "Ordenar por latencia",
+  sortDefault: "Orden predeterminado",
+  delayTimeout: "Sin resp."
 };
 
 const HI: TrayStrings = {
@@ -235,7 +265,13 @@ const HI: TrayStrings = {
   hoverMemoryLabel: "मेमोरी",
   hoverHintLeft: "क्लिक: खोलें",
   hoverHintRightPanel: "राइट-क्लिक: पैनल",
-  hoverHintRightNative: "राइट-क्लिक: मेनू"
+  hoverHintRightNative: "राइट-क्लिक: मेनू",
+  testGroupDelay: "समूह विलंबता जाँचें",
+  testingDelay: "जाँच जारी…",
+  testNodeDelay: "विलंबता जाँचें",
+  sortByLatency: "विलंबता के अनुसार क्रमबद्ध करें",
+  sortDefault: "डिफ़ॉल्ट क्रम",
+  delayTimeout: "टाइमआउट"
 };
 
 const AR: TrayStrings = {
@@ -275,7 +311,13 @@ const AR: TrayStrings = {
   hoverMemoryLabel: "الذاكرة",
   hoverHintLeft: "نقر: فتح",
   hoverHintRightPanel: "نقر يمين: اللوحة",
-  hoverHintRightNative: "نقر يمين: القائمة"
+  hoverHintRightNative: "نقر يمين: القائمة",
+  testGroupDelay: "فحص زمن استجابة المجموعة",
+  testingDelay: "جارٍ الفحص…",
+  testNodeDelay: "فحص الزمن",
+  sortByLatency: "ترتيب حسب الاستجابة",
+  sortDefault: "الترتيب الافتراضي",
+  delayTimeout: "مهلة"
 };
 
 const LOCALE_MAP: Record<string, TrayStrings> = {

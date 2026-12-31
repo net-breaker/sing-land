@@ -574,12 +574,73 @@ input {
   font-size: 11.5px;
 }
 
-/* Custom Aether Group Dropdown (handles 2..100+ groups cleanly at fixed height) */
+/* Custom Aether Group Toolbar & Dropdown (fixed height) */
 .group-picker {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.group-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.group-toolbar .group-select-trigger,
+.group-single-pill {
+  flex: 1;
+  min-width: 0;
+}
+
+.group-single-pill {
+  height: 32px;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.group-action-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.group-action-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: none;
+}
+
+.group-action-btn.is-testing {
+  color: var(--accent-text);
+}
+
+.mini-spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.8px solid currentColor;
+  border-right-color: transparent;
+  display: inline-block;
+  animation: tray-spin 0.65s linear infinite;
+}
+
+.mini-spinner-xs {
+  width: 10px;
+  height: 10px;
+  border-width: 1.5px;
+}
+
+@keyframes tray-spin {
+  to { transform: rotate(360deg); }
 }
 
 .nodes-stage {
@@ -864,15 +925,62 @@ input {
   color: var(--accent-text);
 }
 
+.list-row.is-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
 .delay-pill {
   flex-shrink: 0;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 34px;
+  height: 20px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  padding: 1px 6px;
+  font-variant-numeric: tabular-nums;
+  padding: 0 7px;
   border-radius: var(--radius-pill);
   background: var(--fill);
   color: var(--muted);
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+}
+
+.delay-pill:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+:root[data-theme="dark"] .delay-pill:hover:not(:disabled) {
+  filter: brightness(1.16);
+}
+
+.delay-pill:disabled {
+  cursor: default;
+}
+
+.delay-pill.untested {
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.55;
+  min-width: 24px;
+  padding: 0 5px;
+}
+
+.list-row:hover .delay-pill.untested {
+  opacity: 1;
+  background: var(--fill-on);
+  color: var(--text);
+}
+
+.delay-pill.testing {
+  background: var(--info-bg);
+  color: var(--info);
 }
 
 .delay-pill.good {
@@ -888,6 +996,12 @@ input {
 .delay-pill.bad {
   background: var(--bad-bg);
   color: var(--bad);
+}
+
+.delay-pill.timeout {
+  background: var(--bad-bg);
+  color: var(--bad);
+  opacity: 0.85;
 }
 
 .empty-state {

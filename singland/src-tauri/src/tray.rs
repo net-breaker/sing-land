@@ -25,6 +25,7 @@ const MAX_TRAY_NODES_PER_GROUP: usize = 30;
 pub struct TrayProxyNodeItem {
     pub name: String,
     pub delay_ms: Option<u64>,
+    pub delay_tested: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,6 +45,7 @@ enum TrayDynamicAction {
 struct TraySnapshot {
     core_status: String,
     raw_proxies: HashMap<String, ProxyNodeDto>,
+    delay_cache: HashMap<String, Option<u64>>,
     action_map: HashMap<String, TrayDynamicAction>,
     fetch_generation: u64,
 }
@@ -53,6 +55,7 @@ impl Default for TraySnapshot {
         Self {
             core_status: "stopped".to_string(),
             raw_proxies: HashMap::new(),
+            delay_cache: HashMap::new(),
             action_map: HashMap::new(),
             fetch_generation: 0,
         }
@@ -83,7 +86,13 @@ impl TrayState {
         if guard.core_status != "running" || guard.raw_proxies.is_empty() {
             return Vec::new();
         }
-        build_tray_proxy_groups(&guard.raw_proxies, mode)
+        build_tray_proxy_groups_with_limits(
+            &guard.raw_proxies,
+            &guard.delay_cache,
+            mode,
+            MAX_TRAY_GROUPS,
+            MAX_TRAY_NODES_PER_GROUP,
+        )
     }
 
     pub fn all_selector_groups(&self, mode: &str) -> Vec<TrayProxyGroup> {
@@ -93,7 +102,13 @@ impl TrayState {
         if guard.core_status != "running" || guard.raw_proxies.is_empty() {
             return Vec::new();
         }
-        build_tray_proxy_groups_with_limits(&guard.raw_proxies, mode, usize::MAX, usize::MAX)
+        build_tray_proxy_groups_with_limits(
+            &guard.raw_proxies,
+            &guard.delay_cache,
+            mode,
+            usize::MAX,
+            usize::MAX,
+        )
     }
 
     fn set_action_map(&self, next: HashMap<String, TrayDynamicAction>) {
@@ -121,11 +136,38 @@ pub fn build_tray_proxy_groups(
     proxies: &HashMap<String, ProxyNodeDto>,
     mode: &str,
 ) -> Vec<TrayProxyGroup> {
-    build_tray_proxy_groups_with_limits(proxies, mode, MAX_TRAY_GROUPS, MAX_TRAY_NODES_PER_GROUP)
+    let empty_cache = HashMap::new();
+    build_tray_proxy_groups_with_limits(
+        proxies,
+        &empty_cache,
+        mode,
+        MAX_TRAY_GROUPS,
+        MAX_TRAY_NODES_PER_GROUP,
+    )
+}
+
+fn resolve_cached_delay(
+    proxies: &HashMap<String, ProxyNodeDto>,
+    delay_cache: &HashMap<String, Option<u64>>,
+    child_name: &str,
+) -> (Option<u64>, bool) {
+    if let Some(&cached) = delay_cache.get(child_name) {
+        return (cached.filter(|&d| d > 0), true);
+    }
+    let leaf = nodes::resolve_leaf_name(proxies, child_name);
+    if leaf != child_name {
+        if let Some(&cached) = delay_cache.get(leaf) {
+            return (cached.filter(|&d| d > 0), true);
+        }
+    }
+    let from_history = latest_delay_ms(proxies.get(child_name))
+        .or_else(|| (leaf != child_name).then(|| latest_delay_ms(proxies.get(leaf))).flatten());
+    (from_history, from_history.is_some())
 }
 
 pub fn build_tray_proxy_groups_with_limits(
     proxies: &HashMap<String, ProxyNodeDto>,
+    delay_cache: &HashMap<String, Option<u64>>,
     mode: &str,
     max_groups: usize,
     max_nodes_per_group: usize,
@@ -180,9 +222,13 @@ pub fn build_tray_proxy_groups_with_limits(
         let all_nodes: Vec<TrayProxyNodeItem> = group_entry
             .all
             .iter()
-            .map(|child_name| TrayProxyNodeItem {
-                name: child_name.clone(),
-                delay_ms: latest_delay_ms(proxies.get(child_name)),
+            .map(|child_name| {
+                let (delay_ms, delay_tested) = resolve_cached_delay(proxies, delay_cache, child_name);
+                TrayProxyNodeItem {
+                    name: child_name.clone(),
+                    delay_ms,
+                    delay_tested,
+                }
             })
             .collect();
 
@@ -514,6 +560,7 @@ pub fn on_core_status_changed(app: &AppHandle, status: &str) {
             guard.fetch_generation = guard.fetch_generation.wrapping_add(1);
             if status != "running" {
                 guard.raw_proxies.clear();
+                guard.delay_cache.clear();
             }
             Some(guard.fetch_generation)
         } else {
@@ -529,6 +576,36 @@ pub fn on_core_status_changed(app: &AppHandle, status: &str) {
         if let Some(gen_id) = generation {
             spawn_tray_nodes_fetch(app.clone(), gen_id);
         }
+    }
+}
+
+pub fn on_node_delay_measured(app: &AppHandle, name: &str, delay: Option<u64>) {
+    let normalized = delay.filter(|&d| d > 0);
+    let mut updated_names = vec![name.to_string()];
+
+    if let Some(state) = app.try_state::<TrayState>() {
+        if let Ok(mut guard) = state.inner.lock() {
+            guard.delay_cache.insert(name.to_string(), normalized);
+            // Also notify any nested group whose active leaf resolves to `name`.
+            let derived: Vec<String> = guard
+                .raw_proxies
+                .iter()
+                .filter(|(g_name, entry)| {
+                    *g_name != name
+                        && !entry.all.is_empty()
+                        && nodes::resolve_leaf_name(&guard.raw_proxies, g_name) == name
+                })
+                .map(|(g_name, _)| g_name.clone())
+                .collect();
+            for group_name in derived {
+                guard.delay_cache.insert(group_name.clone(), normalized);
+                updated_names.push(group_name);
+            }
+        }
+    }
+
+    for target in updated_names {
+        tray_panel::notify_panel_delay_result(app, &target, normalized);
     }
 }
 

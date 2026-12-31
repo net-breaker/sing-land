@@ -38,6 +38,7 @@ pub const TRAY_MENU_STYLE_KEY: &str = "tray.menuStyle";
 pub const TRAY_HOVER_CARD_KEY: &str = "tray.hoverCard";
 const TRAY_PANEL_STATE_EVENT: &str = "tray-panel://state-updated";
 const TRAY_PANEL_SHOWN_EVENT: &str = "tray-panel://shown";
+const TRAY_PANEL_DELAY_EVENT: &str = "tray-panel://delay-result";
 
 const PANEL_WIDTH_LOGICAL: f64 = 360.0;
 const PANEL_DEFAULT_HEIGHT_LOGICAL: f64 = 430.0;
@@ -202,6 +203,14 @@ pub struct TrayPanelProfileItem {
 pub struct TrayPanelNodeItem {
     pub name: String,
     pub delay_ms: Option<u64>,
+    pub delay_tested: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrayPanelDelayEvent {
+    pub name: String,
+    pub delay_ms: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -243,7 +252,7 @@ pub struct TrayPanelStateDto {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum TrayPanelAction {
     CoreStart,
     CoreStop,
@@ -253,6 +262,8 @@ pub enum TrayPanelAction {
     SetProxyMode { mode: String },
     SelectProfile { profile_id: String },
     SelectNode { group: String, node: String },
+    TestGroupDelay { group: String },
+    TestNodeDelay { node: String },
     RefreshNodes,
     CopyTerminalProxy,
     CheckUpdates,
@@ -460,6 +471,7 @@ pub fn build_panel_state(app: &AppHandle) -> TrayPanelStateDto {
                         .map(|n| TrayPanelNodeItem {
                             name: n.name,
                             delay_ms: n.delay_ms,
+                            delay_tested: n.delay_tested,
                         })
                         .collect(),
                 })
@@ -516,6 +528,20 @@ pub fn build_panel_state(app: &AppHandle) -> TrayPanelStateDto {
         groups,
         live_metrics: effective_metrics,
     }
+}
+
+/// Pushes a single progressive node delay measurement to the tray flyout.
+pub fn notify_panel_delay_result(app: &AppHandle, name: &str, delay_ms: Option<u64>) {
+    let Some(win) = app.get_webview_window(TRAY_PANEL_LABEL) else {
+        return;
+    };
+    let _ = win.emit(
+        TRAY_PANEL_DELAY_EVENT,
+        TrayPanelDelayEvent {
+            name: name.to_string(),
+            delay_ms,
+        },
+    );
 }
 
 /// Pushes the latest state snapshot to the tray flyout if the window exists.
@@ -1607,6 +1633,26 @@ pub async fn tray_panel_action(
                 message: None,
             })
         }
+        TrayPanelAction::TestGroupDelay { group } => {
+            let Some(manager) = app.try_state::<SingboxManager>() else {
+                return Err("Core manager unavailable".to_string());
+            };
+            nodes::test_group_delay_internal(&app, &manager, &group, None, None, None).await?;
+            Ok(TrayPanelActionResult {
+                ok: true,
+                message: None,
+            })
+        }
+        TrayPanelAction::TestNodeDelay { node } => {
+            let Some(manager) = app.try_state::<SingboxManager>() else {
+                return Err("Core manager unavailable".to_string());
+            };
+            let _ = nodes::test_proxy_delay_internal(&app, &manager, &node, None, None).await;
+            Ok(TrayPanelActionResult {
+                ok: true,
+                message: None,
+            })
+        }
         TrayPanelAction::RefreshNodes => {
             tray::trigger_tray_nodes_refresh(&app);
             Ok(TrayPanelActionResult {
@@ -1796,5 +1842,44 @@ mod tests {
             compute_speed_bps(0, 10_000, Duration::from_millis(10)),
             0
         );
+    }
+
+    #[test]
+    fn deserializes_frontend_camel_case_tray_panel_actions() {
+        let select_profile: TrayPanelAction =
+            serde_json::from_str(r#"{"type":"selectProfile","profileId":"prof-1"}"#).unwrap();
+        assert!(matches!(
+            select_profile,
+            TrayPanelAction::SelectProfile { profile_id } if profile_id == "prof-1"
+        ));
+
+        let select_node: TrayPanelAction =
+            serde_json::from_str(r#"{"type":"selectNode","group":"Proxy","node":"HK-01"}"#)
+                .unwrap();
+        assert!(matches!(
+            select_node,
+            TrayPanelAction::SelectNode { group, node } if group == "Proxy" && node == "HK-01"
+        ));
+
+        let open_main: TrayPanelAction =
+            serde_json::from_str(r#"{"type":"openMain","route":"/nodes"}"#).unwrap();
+        assert!(matches!(
+            open_main,
+            TrayPanelAction::OpenMain { route: Some(r) } if r == "/nodes"
+        ));
+
+        let test_group: TrayPanelAction =
+            serde_json::from_str(r#"{"type":"testGroupDelay","group":"Proxy"}"#).unwrap();
+        assert!(matches!(
+            test_group,
+            TrayPanelAction::TestGroupDelay { group } if group == "Proxy"
+        ));
+
+        let test_node: TrayPanelAction =
+            serde_json::from_str(r#"{"type":"testNodeDelay","node":"HK-01"}"#).unwrap();
+        assert!(matches!(
+            test_node,
+            TrayPanelAction::TestNodeDelay { node } if node == "HK-01"
+        ));
     }
 }
