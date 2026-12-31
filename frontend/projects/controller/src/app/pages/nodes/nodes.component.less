@@ -143,6 +143,7 @@
 }
 
 .mode-notice-banner {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -158,6 +159,7 @@
 .group-card {
   gap: 14px;
   padding: 14px 16px 16px;
+  transition: box-shadow 0.25s ease;
 
   &.collapsed {
     padding-bottom: 14px;
@@ -166,6 +168,10 @@
 
   &.group-card-global {
     border-color: var(--accent-soft);
+  }
+
+  &.is-highlighted {
+    box-shadow: var(--card-shadow), 0 0 0 2px var(--accent);
   }
 }
 
@@ -251,4 +257,196 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
   gap: 10px;
+}
+
+/* Floating Right-Edge Hover Bookmark Dock */
+.bookmark-dock {
+  position: absolute;
+  right: 4px;
+  top: 54%;
+  transform: translateY(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+}
+
+.bookmark-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-height: min(56vh, 360px);
+  overflow: hidden;
+  padding: 12px 6px 12px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: opacity 0.18s ease;
+}
+
+.bookmark-dock.is-open .bookmark-rail {
+  opacity: 0;
+}
+
+.bookmark-tick {
+  width: 9px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--muted);
+  opacity: 0.36;
+  transition: width 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+
+  &.is-muted {
+    opacity: 0.14;
+  }
+
+  &.active {
+    width: 15px;
+    background: var(--accent);
+    opacity: 0.95;
+  }
+}
+
+.bookmark-panel {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  width: 232px;
+  max-height: min(62vh, 460px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-menu);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) translateX(10px) scale(0.97);
+  transform-origin: right center;
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  overflow: hidden;
+}
+
+.bookmark-dock.is-open .bookmark-panel {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) translateX(0) scale(1);
+}
+
+.groups-nav-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.group-nav-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.13s ease, color 0.13s ease, opacity 0.13s ease;
+
+  &:hover:not(.active):not(:disabled) {
+    background: var(--fill);
+  }
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--accent-soft);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &.is-muted:not(.active) {
+    opacity: 0.4;
+  }
+
+  &.active {
+    background: var(--accent-soft);
+
+    .group-nav-name {
+      color: var(--accent-text);
+      font-weight: 650;
+    }
+
+    .group-nav-sub {
+      color: var(--accent-text);
+      opacity: 0.78;
+    }
+
+    .group-nav-count {
+      background: var(--accent-soft-hover);
+      color: var(--accent-text);
+    }
+  }
+}
+
+.group-nav-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.group-nav-name,
+.group-nav-sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-nav-name {
+  flex: 1;
+  font-size: 12.5px;
+  font-weight: 560;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.group-nav-sub {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.group-nav-count {
+  flex: none;
+  min-width: 18px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fill);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.group-nav-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--good);
 }

@@ -178,6 +178,9 @@ export const zhTW: TranslationSchema = {
       default: "預設",
       latency: "延遲"
     },
+    groupTabs: {
+      ariaLabel: "節點分組書籤"
+    },
     mode: {
       ariaLabel: "代理模式",
       rule: "規則",

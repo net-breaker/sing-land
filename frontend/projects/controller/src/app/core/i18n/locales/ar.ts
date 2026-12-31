@@ -178,6 +178,9 @@ export const ar: TranslationSchema = {
       default: "افتراضي",
       latency: "زمن الاستجابة"
     },
+    groupTabs: {
+      ariaLabel: "إشارات مجموعات الوكيل"
+    },
     mode: {
       ariaLabel: "وضع توجيه الوكيل",
       rule: "القواعد",

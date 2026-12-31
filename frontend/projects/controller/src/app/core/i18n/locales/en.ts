@@ -176,6 +176,9 @@ export const en = {
       default: "Default",
       latency: "Latency"
     },
+    groupTabs: {
+      ariaLabel: "Proxy group bookmarks"
+    },
     mode: {
       ariaLabel: "Proxy routing mode",
       rule: "Rule",

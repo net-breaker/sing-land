@@ -178,6 +178,9 @@ export const zhCN: TranslationSchema = {
       default: "默认",
       latency: "延迟"
     },
+    groupTabs: {
+      ariaLabel: "节点分组书签"
+    },
     mode: {
       ariaLabel: "代理模式",
       rule: "规则",

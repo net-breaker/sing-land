@@ -95,7 +95,13 @@
     </div>
   }
 
-  <div class="page-body">
+  <div
+    #scrollPane
+    class="page-body"
+    (scroll)="onBodyScroll()"
+    (wheel)="onBodyManualInteract()"
+    (pointerdown)="onBodyManualInteract()"
+  >
     @switch (nodesService.connectionState()) {
       @case ("stopped") {
         <div class="nodes-state aether-card">
@@ -156,88 +162,143 @@
               </div>
             }
 
-            @for (group of displayGroups(); track group.name) {
-              @if (!searchQuery() || group.filteredNodes.length > 0) {
-                <section
-                  class="group-card aether-card"
-                  [class.collapsed]="group.collapsed"
-                  [class.group-card-global]="isGlobalActiveGroup(group.name)"
+            @for (group of visibleGroups(); track group.name; let groupIdx = $index) {
+              <section
+                class="group-card aether-card"
+                [attr.data-group-index]="groupIdx"
+                [class.collapsed]="group.collapsed"
+                [class.group-card-global]="isGlobalActiveGroup(group.name)"
+                [class.is-highlighted]="highlightedGroup() === group.name"
+              >
+                <div
+                  class="group-header"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-expanded]="!group.collapsed"
+                  (click)="toggleGroup(group.name)"
+                  (keydown.enter)="toggleGroup(group.name)"
+                  (keydown.space)="$event.preventDefault(); toggleGroup(group.name)"
                 >
-                  <div
-                    class="group-header"
-                    role="button"
-                    tabindex="0"
-                    [attr.aria-expanded]="!group.collapsed"
-                    (click)="toggleGroup(group.name)"
-                    (keydown.enter)="toggleGroup(group.name)"
-                    (keydown.space)="$event.preventDefault(); toggleGroup(group.name)"
-                  >
-                    <div class="group-head-left">
-                      <span class="group-chevron" [class.collapsed]="group.collapsed">
-                        <app-icon name="chevron-down" [size]="15" />
-                      </span>
-                      <span class="group-name" [appTooltip]="group.name" [appTooltipWhenTruncated]="true">{{ group.name }}</span>
-                      @if (isGlobalActiveGroup(group.name)) {
-                        <span class="status-pill good">{{ "nodes.mode.globalBadge" | t }}</span>
-                      }
-                      <span class="status-pill" [class]="groupTypeTone(group.type)">{{ group.type }}</span>
-                      @if (group.now) {
-                        <span
-                          class="group-current"
-                          [appTooltip]="group.resolvedNow ? group.now + ' → ' + group.resolvedNow : group.now"
-                          [appTooltipWhenTruncated]="true"
-                        >
-                          {{ group.now }}
-                          @if (group.resolvedNow) {
-                            <span class="group-current-arrow">→</span>
-                            <span class="group-current-leaf">{{ group.resolvedNow }}</span>
-                          }
-                        </span>
-                      }
-                    </div>
-
-                    <div class="group-head-right">
-                      <span class="status-pill muted">
-                        {{ (group.filteredNodes.length === 1 ? "nodes.countOne" : "nodes.countOther") | t: { count: group.filteredNodes.length } }}
-                      </span>
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-ghost group-test-btn"
-                        [appTooltip]="'nodes.actions.testGroup' | t"
-                        [disabled]="nodesService.testingGroups().has(group.name) || nodesService.testingAll()"
-                        (click)="testGroupDelay($event, group.name)"
+                  <div class="group-head-left">
+                    <span class="group-chevron" [class.collapsed]="group.collapsed">
+                      <app-icon name="chevron-down" [size]="15" />
+                    </span>
+                    <span class="group-name" [appTooltip]="group.name" [appTooltipWhenTruncated]="true">{{ group.name }}</span>
+                    @if (isGlobalActiveGroup(group.name)) {
+                      <span class="status-pill good">{{ "nodes.mode.globalBadge" | t }}</span>
+                    }
+                    <span class="status-pill" [class]="groupTypeTone(group.type)">{{ group.type }}</span>
+                    @if (group.now) {
+                      <span
+                        class="group-current"
+                        [appTooltip]="group.resolvedNow ? group.now + ' → ' + group.resolvedNow : group.now"
+                        [appTooltipWhenTruncated]="true"
                       >
-                        @if (nodesService.testingGroups().has(group.name)) {
-                          <span class="inline-spinner" aria-hidden="true"></span>
-                        } @else {
-                          <app-icon name="bolt" [size]="14" />
+                        {{ group.now }}
+                        @if (group.resolvedNow) {
+                          <span class="group-current-arrow">→</span>
+                          <span class="group-current-leaf">{{ group.resolvedNow }}</span>
                         }
-                        <span>{{ "nodes.actions.test" | t }}</span>
-                      </button>
-                    </div>
+                      </span>
+                    }
                   </div>
 
-                  @if (!group.collapsed) {
-                    <div class="nodes-grid">
-                      @for (node of group.filteredNodes; track node.name) {
-                        <app-node-tile
-                          [node]="node"
-                          [active]="group.now === node.name"
-                          [selectable]="group.selectable"
-                          [switching]="nodesService.switchingGroup() === group.name"
-                          [testing]="isNodeTesting(group.name, node.name)"
-                          (selectNode)="selectNode(group, node)"
-                          (testDelay)="testNodeDelay(node.name)"
-                        />
+                  <div class="group-head-right">
+                    <span class="status-pill muted">
+                      {{ (group.filteredNodes.length === 1 ? "nodes.countOne" : "nodes.countOther") | t: { count: group.filteredNodes.length } }}
+                    </span>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-ghost group-test-btn"
+                      [appTooltip]="'nodes.actions.testGroup' | t"
+                      [disabled]="nodesService.testingGroups().has(group.name) || nodesService.testingAll()"
+                      (click)="testGroupDelay($event, group.name)"
+                    >
+                      @if (nodesService.testingGroups().has(group.name)) {
+                        <span class="inline-spinner" aria-hidden="true"></span>
+                      } @else {
+                        <app-icon name="bolt" [size]="14" />
                       }
-                    </div>
-                  }
-                </section>
-              }
+                      <span>{{ "nodes.actions.test" | t }}</span>
+                    </button>
+                  </div>
+                </div>
+
+                @if (!group.collapsed) {
+                  <div class="nodes-grid">
+                    @for (node of group.filteredNodes; track node.name) {
+                      <app-node-tile
+                        [node]="node"
+                        [active]="group.now === node.name"
+                        [selectable]="group.selectable"
+                        [switching]="nodesService.switchingGroup() === group.name"
+                        [testing]="isNodeTesting(group.name, node.name)"
+                        (selectNode)="selectNode(group, node)"
+                        (testDelay)="testNodeDelay(node.name)"
+                      />
+                    }
+                  </div>
+                }
+              </section>
             }
           </div>
         }
       }
     }
   </div>
+
+  @if (showBookmarkDock()) {
+    <aside
+      class="bookmark-dock"
+      [class.is-open]="bookmarkOpen()"
+      (mouseenter)="openBookmarks()"
+      (mouseleave)="scheduleCloseBookmarks()"
+      (focusin)="openBookmarks()"
+      (focusout)="onBookmarkFocusOut($event)"
+    >
+      <div class="bookmark-rail" aria-hidden="true">
+        @for (group of displayGroups(); track group.name) {
+          <span
+            class="bookmark-tick"
+            [class.active]="activeGroupName() === group.name"
+            [class.is-muted]="searchQuery() && group.filteredNodes.length === 0"
+          ></span>
+        }
+      </div>
+
+      <div class="bookmark-panel">
+        <nav
+          #navList
+          class="groups-nav-list"
+          [attr.aria-label]="'nodes.groupTabs.ariaLabel' | t"
+        >
+          @for (group of displayGroups(); track group.name; let navIdx = $index) {
+            <button
+              type="button"
+              class="group-nav-item"
+              [attr.data-nav-index]="navIdx"
+              [attr.aria-current]="activeGroupName() === group.name ? 'true' : null"
+              [class.active]="activeGroupName() === group.name"
+              [class.is-global]="isGlobalActiveGroup(group.name)"
+              [class.is-muted]="searchQuery() && group.filteredNodes.length === 0"
+              [disabled]="!!searchQuery() && group.filteredNodes.length === 0"
+              [appTooltip]="groupTabTooltip(group)"
+              appTooltipPlacement="left"
+              (click)="jumpToGroup(group.name)"
+            >
+              <div class="group-nav-top">
+                <span class="group-nav-name">{{ group.name }}</span>
+                @if (searchQuery()) {
+                  <span class="group-nav-count">{{ group.filteredNodes.length }}</span>
+                } @else if (isGlobalActiveGroup(group.name)) {
+                  <span class="group-nav-dot" aria-hidden="true"></span>
+                }
+              </div>
+              <div class="group-nav-sub">{{ groupCurrentSummary(group) }}</div>
+            </button>
+          }
+        </nav>
+      </div>
+    </aside>
+  }
 </section>

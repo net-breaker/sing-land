@@ -178,6 +178,9 @@ export const hi: TranslationSchema = {
       default: "डिफ़ॉल्ट",
       latency: "लेटेंसी"
     },
+    groupTabs: {
+      ariaLabel: "प्रॉक्सी समूह बुकमार्क"
+    },
     mode: {
       ariaLabel: "प्रॉक्सी रूटिंग मोड",
       rule: "नियम",

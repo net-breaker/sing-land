@@ -178,6 +178,9 @@ export const es: TranslationSchema = {
       default: "Predeterminado",
       latency: "Latencia"
     },
+    groupTabs: {
+      ariaLabel: "Marcadores de grupos proxy"
+    },
     mode: {
       ariaLabel: "Modo de enrutamiento proxy",
       rule: "Reglas",
