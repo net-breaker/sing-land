@@ -492,12 +492,24 @@ export class EditorComponent implements OnInit, OnDestroy {
     void this.runSingboxCheck(false);
   }
 
-  applyAllSafeMigrations(): void {
+  async applyAllSafeMigrations(): Promise<void> {
     const editor = this.editorInstance;
     const model = editor?.getModel();
     if (!editor || !model) return;
 
-    const fixed = this.migrationService.applyAllSafeFixes(model.getValue());
+    const currentText = model.getValue();
+    let fixed: string | null = null;
+    try {
+      const migrated = await invoke<{ configJson: string; migrated: boolean }>("migrate_editor_config", {
+        content: currentText
+      });
+      if (migrated.migrated && migrated.configJson !== currentText) {
+        fixed = migrated.configJson;
+      }
+    } catch {
+      // Fallback to local TS migrator when running outside Tauri IPC (e.g. unit tests / browser preview).
+      fixed = this.migrationService.applyAllSafeFixes(currentText);
+    }
     if (!fixed) return;
 
     editor.pushUndoStop();

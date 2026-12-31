@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { distinctUntilChanged, map } from "rxjs";
 import { I18nService } from "../i18n/i18n.service";
+import { formatError } from "../utils/error.util";
 import { getLogger } from "../infrastructure/logger.infrastructure";
 import { SettingManager } from "../manager/setting.manager";
 import { NotificationProvider } from "../provider/notification.provider";
@@ -433,7 +434,7 @@ export class NodesService implements OnDestroy {
         }
         return;
       } catch (err: unknown) {
-        lastError = err instanceof Error ? err.message : String(err);
+        lastError = formatError(err);
       }
     }
 
@@ -472,7 +473,7 @@ export class NodesService implements OnDestroy {
       this.persistNodeSelection(groupName, nodeName);
     } catch (err: unknown) {
       if (generation !== this.loadGeneration) return;
-      const message = err instanceof Error ? err.message : String(err);
+      const message = formatError(err);
       this.logger.error("Failed to select node:", groupName, nodeName, message);
       await this.notificationProvider.notification(this.i18n.t("nodes.notify.selectFailed"), message);
     } finally {
@@ -499,7 +500,7 @@ export class NodesService implements OnDestroy {
     } catch (err: unknown) {
       if (generation !== this.loadGeneration) return;
       this.updateNodeDelay(nodeName, 0);
-      this.logger.warn("Test node delay failed:", nodeName, err instanceof Error ? err.message : String(err));
+      this.logger.warn("Test node delay failed:", nodeName, formatError(err));
     } finally {
       if (generation === this.loadGeneration) {
         this.releaseTestingNodes([nodeName]);
@@ -616,7 +617,7 @@ export class NodesService implements OnDestroy {
       }
     } catch (err: unknown) {
       if (generation !== this.loadGeneration) return;
-      const message = err instanceof Error ? err.message : String(err);
+      const message = formatError(err);
       this.logger.warn("Test group delay failed:", options?.label ?? "batch", message);
       if (!options?.silent) {
         await this.notificationProvider.notification(this.i18n.t("nodes.notify.delayFailed"), message);
@@ -719,7 +720,7 @@ export class NodesService implements OnDestroy {
         };
         changed = true;
       } catch (err: unknown) {
-        this.logger.warn("Failed to restore saved node selection:", groupName, savedNode, err instanceof Error ? err.message : String(err));
+        this.logger.warn("Failed to restore saved node selection:", groupName, savedNode, formatError(err));
       }
     }
 

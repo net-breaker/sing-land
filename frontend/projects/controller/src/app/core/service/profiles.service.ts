@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { BehaviorSubject, Subject, Subscription, interval, timer } from "rxjs";
 import { I18nService } from "../i18n/i18n.service";
+import { formatError } from "../utils/error.util";
 import { getLogger } from "../infrastructure/logger.infrastructure";
 import { ConfigManager } from "../manager/config.manager";
 import { SettingManager } from "../manager/setting.manager";
@@ -211,7 +212,7 @@ export class ProfilesService implements OnDestroy {
       try {
         await this.updateRemoteProfile(profile.id);
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = formatError(err);
         this.logger.warn("Auto update remote profile failed", profile.name, message);
       }
     }
@@ -227,7 +228,7 @@ export class ProfilesService implements OnDestroy {
         await this.verifyProfile(selected);
         this.profileHotReloadedSubject.next(selected);
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = formatError(err);
         this.logger.error("Profile hot reload failed", message);
         this.notificationProvider.notification(this.i18n.t("profiles.notify.hotReloadFailed"), message);
       }
@@ -298,7 +299,7 @@ export class ProfilesService implements OnDestroy {
     try {
       JSON.parse(content);
     } catch (err: unknown) {
-      const message = (err instanceof Error ? err.message : String(err)).split("\n")[0];
+      const message = (formatError(err)).split("\n")[0];
       throw new Error(message, { cause: err });
     }
   }
@@ -372,7 +373,7 @@ export class ProfilesService implements OnDestroy {
         } catch (err: unknown) {
           this.notificationProvider.notification(
             this.i18n.t("profiles.notify.addProfileFailed"),
-            err instanceof Error ? err.message : String(err)
+            formatError(err)
           );
         }
       }
@@ -469,7 +470,7 @@ export class ProfilesService implements OnDestroy {
       this.updateProfile(updated);
       return updated;
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
+      const message = formatError(err);
       const current = this.getProfiles().find((p) => p.id === id);
       if (current) {
         this.updateProfile({

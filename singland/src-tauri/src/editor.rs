@@ -659,6 +659,26 @@ pub async fn format_editor_config(
     }
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MigrateEditorConfigDto {
+    pub config_json: String,
+    pub migrated: bool,
+    pub warnings: Vec<String>,
+}
+
+/// Runs the canonical backend sing-box config migrator so the editor shares the exact same
+/// migration rules as runtime startup and subscription import.
+#[tauri::command]
+pub fn migrate_editor_config(content: String) -> Result<MigrateEditorConfigDto, String> {
+    let result = crate::singbox_migrator::migrate_legacy_singbox_config(&content)?;
+    Ok(MigrateEditorConfigDto {
+        config_json: result.config_json,
+        migrated: result.migrated,
+        warnings: result.warnings,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

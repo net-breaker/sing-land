@@ -1,9 +1,23 @@
+import { invoke } from "@tauri-apps/api/core";
+
 export const PRIVILEGE_REQUIRED_PREFIX = "PRIVILEGE_REQUIRED:";
 
 export interface StructuredAppError {
   code: string;
   message?: string;
   reasons?: string;
+}
+
+export interface IpcInvokeResult<T> {
+  ok: true;
+  data: T;
+}
+
+export interface IpcInvokeError {
+  ok: false;
+  error: unknown;
+  message: string;
+  privilegeRequired: boolean;
 }
 
 /**
@@ -26,4 +40,24 @@ export function isPrivilegeRequiredError(err: unknown): boolean {
     return true;
   }
   return formatError(err).startsWith(PRIVILEGE_REQUIRED_PREFIX);
+}
+
+/**
+ * Invokes a Tauri IPC command and returns a discriminated result with normalized error details.
+ */
+export async function safeInvoke<T>(
+  command: string,
+  args?: Record<string, unknown>
+): Promise<IpcInvokeResult<T> | IpcInvokeError> {
+  try {
+    const data = await invoke<T>(command, args);
+    return { ok: true, data };
+  } catch (error: unknown) {
+    return {
+      ok: false,
+      error,
+      message: formatError(error),
+      privilegeRequired: isPrivilegeRequiredError(error)
+    };
+  }
 }

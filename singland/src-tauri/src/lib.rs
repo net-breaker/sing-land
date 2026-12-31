@@ -200,6 +200,7 @@ pub fn run() {
             editor::get_singbox_schema,
             editor::validate_editor_config,
             editor::format_editor_config,
+            editor::migrate_editor_config,
             updater::get_updater_state,
             updater::get_updater_settings,
             updater::save_updater_settings,
