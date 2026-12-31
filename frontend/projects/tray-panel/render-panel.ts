@@ -125,6 +125,80 @@ function renderGroupDropdown(s: TrayPanelState, t: TrayStrings, activeGroup: Tra
   </div>`;
 }
 
+export function renderNodeDelayBadge(
+  node: TrayNodeItem,
+  t: TrayStrings,
+  isNodeTesting: boolean
+): string {
+  if (isNodeTesting) {
+    return `<button
+      type="button"
+      class="delay-pill testing"
+      disabled
+      aria-label="${esc(t.testingDelay)}"
+    ><span class="mini-spinner mini-spinner-xs" aria-hidden="true"></span></button>`;
+  }
+  if (node.delayMs !== null && node.delayMs > 0) {
+    return `<button
+      type="button"
+      class="delay-pill ${delayClass(node.delayMs)}"
+      data-action="testNode"
+      data-node="${esc(node.name)}"
+      data-tooltip="${esc(t.testNodeDelay)}"
+      data-tooltip-placement="top"
+    >${node.delayMs} ms</button>`;
+  }
+  if (node.delayTested) {
+    return `<button
+      type="button"
+      class="delay-pill timeout"
+      data-action="testNode"
+      data-node="${esc(node.name)}"
+      data-tooltip="${esc(t.testNodeDelay)}"
+      data-tooltip-placement="top"
+    >${esc(t.delayTimeout)}</button>`;
+  }
+  return `<button
+    type="button"
+    class="delay-pill untested"
+    data-action="testNode"
+    data-node="${esc(node.name)}"
+    data-tooltip="${esc(t.testNodeDelay)}"
+    data-tooltip-placement="top"
+    aria-label="${esc(t.testNodeDelay)}"
+  >${ICONS.boltXs}</button>`;
+}
+
+/**
+ * Patches a single node's delay badge in place without rebuilding the full panel DOM.
+ * Returns true if the badge was patched in place, or false when a full re-render is needed.
+ */
+export function patchNodeDelayBadge(
+  root: HTMLElement,
+  node: TrayNodeItem,
+  t: TrayStrings,
+  isNodeTesting: boolean
+): boolean {
+  if (
+    store.sortByLatency ||
+    store.state?.viewMode === "card" ||
+    store.activeTab !== "nodes" ||
+    store.groupMenuOpen
+  ) {
+    return false;
+  }
+  const escaped = typeof CSS !== "undefined" && typeof CSS.escape === "function"
+    ? CSS.escape(node.name)
+    : node.name.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+  const row = root.querySelector<HTMLElement>(`.list-row[data-node="${escaped}"]`);
+  const pill = row?.querySelector<HTMLElement>(".delay-pill");
+  if (!pill) {
+    return false;
+  }
+  pill.outerHTML = renderNodeDelayBadge(node, t, isNodeTesting);
+  return true;
+}
+
 function renderNodesSection(
   s: TrayPanelState,
   t: TrayStrings,
@@ -173,43 +247,7 @@ function renderNodesSection(
               const isNodeTesting =
                 store.testingNodes.has(node.name) ||
                 (store.testingGroup === activeGroup.name && !store.batchCompletedNodes.has(node.name));
-              let delayBadge: string;
-              if (isNodeTesting) {
-                delayBadge = `<button
-                  type="button"
-                  class="delay-pill testing"
-                  disabled
-                  aria-label="${esc(t.testingDelay)}"
-                ><span class="mini-spinner mini-spinner-xs" aria-hidden="true"></span></button>`;
-              } else if (node.delayMs !== null && node.delayMs > 0) {
-                delayBadge = `<button
-                  type="button"
-                  class="delay-pill ${delayClass(node.delayMs)}"
-                  data-action="testNode"
-                  data-node="${esc(node.name)}"
-                  data-tooltip="${esc(t.testNodeDelay)}"
-                  data-tooltip-placement="top"
-                >${node.delayMs} ms</button>`;
-              } else if (node.delayTested) {
-                delayBadge = `<button
-                  type="button"
-                  class="delay-pill timeout"
-                  data-action="testNode"
-                  data-node="${esc(node.name)}"
-                  data-tooltip="${esc(t.testNodeDelay)}"
-                  data-tooltip-placement="top"
-                >${esc(t.delayTimeout)}</button>`;
-              } else {
-                delayBadge = `<button
-                  type="button"
-                  class="delay-pill untested"
-                  data-action="testNode"
-                  data-node="${esc(node.name)}"
-                  data-tooltip="${esc(t.testNodeDelay)}"
-                  data-tooltip-placement="top"
-                  aria-label="${esc(t.testNodeDelay)}"
-                >${ICONS.boltXs}</button>`;
-              }
+              const delayBadge = renderNodeDelayBadge(node, t, isNodeTesting);
               return `<div
                 class="list-row ${selected ? "selected" : ""} ${store.pendingKey === "node" ? "is-disabled" : ""}"
                 role="option"

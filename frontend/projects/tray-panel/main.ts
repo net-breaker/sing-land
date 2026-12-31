@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getTrayStrings } from "./i18n";
 import { applyThemeAndLocale, isPrivilegeRequiredError } from "./format";
 import { renderHoverCard } from "./render-card";
-import { renderFullPanel } from "./render-panel";
+import { patchNodeDelayBadge, renderFullPanel } from "./render-panel";
 import { clearShellHoverTimers, store } from "./state";
 import { AetherTooltipController } from "./tooltip";
 import type { ActiveTab, TrayDelayResultEvent, TrayPanelState, ViewMode } from "./types";
@@ -376,17 +376,24 @@ async function bootstrap(): Promise<void> {
       store.batchCompletedNodes.add(name);
     }
     let changed = false;
+    let updatedNode = null;
     for (const group of store.state.groups) {
       for (const node of group.nodes) {
         if (node.name === name) {
           node.delayMs = delayMs;
           node.delayTested = true;
           changed = true;
+          if (group.name === store.activeGroupName) {
+            updatedNode = node;
+          }
         }
       }
     }
     if (changed) {
-      render();
+      const t = getTrayStrings(store.state.locale);
+      if (!updatedNode || !patchNodeDelayBadge(root, updatedNode, t, false)) {
+        render();
+      }
     }
   });
 
