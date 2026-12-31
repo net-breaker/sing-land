@@ -1,6 +1,6 @@
 {
   "name": "singland",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "A GUI for sing-box",
   "homepage": "https://github.com/net-breaker/sing-land",
@@ -14,7 +14,7 @@
     "build:arch-pkg": "node ./scripts/build-arch-pkg.mjs",
     "download:geoip": "node ./scripts/download-geoip.mjs",
     "stage": "node ./scripts/stage-dist.mjs",
-    "prepare:dist": "npm run build:controller && npm run build:editor && npm run stage",
+    "prepare:dist": "concurrently -n controller,editor \"npm run build:controller\" \"npm run build:editor\" && npm run stage",
     "dev:frontend": "concurrently -k -n controller,editor \"npm --prefix ../frontend run start:controller\" \"npm --prefix ../frontend run start:editor\"",
     "dev": "npm run download:geoip && npm run build:service:dev && tauri dev --config src-tauri/tauri.dev.conf.json",
     "start": "npm run dev",
@@ -22,7 +22,7 @@
     "tauri": "tauri"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.5.0",
-    "concurrently": "^8.2.2"
+    "@tauri-apps/cli": "^2.13.1",
+    "concurrently": "^10.1.0"
   }
 }

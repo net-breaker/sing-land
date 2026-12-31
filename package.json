@@ -1,6 +1,9 @@
 {
   "name": "sing-land",
   "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "workspaces": [
     "frontend",
     "singland"
@@ -11,6 +14,15 @@
     "build": "npm -w singland run build",
     "build:frontend": "npm -w singland run prepare:dist",
     "build:controller": "npm -w frontend run build:controller",
-    "build:editor": "npm -w frontend run build:editor"
+    "build:editor": "npm -w frontend run build:editor",
+    "test": "npm -w frontend run test",
+    "test:editor": "npm -w frontend run test:editor"
+  },
+  "overrides": {
+    "dompurify": "^3.5.2",
+    "rolldown-plugin-dts": "^0.31.3",
+    "@angular/build": {
+      "rolldown": "^1.5.0"
+    }
   }
 }

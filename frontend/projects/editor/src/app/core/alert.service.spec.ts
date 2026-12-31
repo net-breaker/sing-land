@@ -6,8 +6,8 @@ describe("AlertService", () => {
   let service: AlertService;
 
   beforeEach(() => {
-    jasmine.clock().install();
-    jasmine.clock().mockDate(new Date(2026, 0, 1, 0, 0, 0));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 1, 0, 0, 0));
 
     TestBed.configureTestingModule({
       providers: [provideZonelessChangeDetection()]
@@ -17,7 +17,7 @@ describe("AlertService", () => {
 
   afterEach(() => {
     service.ngOnDestroy();
-    jasmine.clock().uninstall();
+    vi.useRealTimers();
   });
 
   it("opens saveChanges dialog with backdrop close disabled and resolves chosen action", async () => {
@@ -25,7 +25,7 @@ describe("AlertService", () => {
     const dialog = service.activeDialog();
     expect(dialog).toBeTruthy();
     expect(dialog?.subtitle).toBe("profile.json");
-    expect(dialog?.allowBackdropClose).toBeFalse();
+    expect(dialog?.allowBackdropClose).toBe(false);
     expect(dialog?.actions.map((a) => a.id)).toEqual(["discard", "cancel", "save"]);
 
     service.handleBackdropClick();
@@ -33,14 +33,14 @@ describe("AlertService", () => {
 
     service.resolveDialog("save");
     expect(service.activeDialog()).toBeNull();
-    await expectAsync(promise).toBeResolvedTo("save");
+    await expect(promise).resolves.toBe("save");
   });
 
   it("dismisses saveChanges dialog as cancel", async () => {
     const promise = service.saveChanges();
     service.dismissDialog();
     expect(service.activeDialog()).toBeNull();
-    await expectAsync(promise).toBeResolvedTo("cancel");
+    await expect(promise).resolves.toBe("cancel");
   });
 
   it("opens confirmSaveWithErrors with raw error text and allows backdrop dismiss", async () => {
@@ -51,21 +51,21 @@ describe("AlertService", () => {
     expect(dialog?.tone).toBe("warning");
     expect(dialog?.title).toContain("(3)");
     expect(dialog?.codeBlock).toBe(rawMsg);
-    expect(dialog?.allowBackdropClose).toBeTrue();
+    expect(dialog?.allowBackdropClose).toBe(true);
 
     service.handleBackdropClick();
     expect(service.activeDialog()).toBeNull();
-    await expectAsync(promise).toBeResolvedTo("dismiss");
+    await expect(promise).resolves.toBe("dismiss");
   });
 
   it("resolves confirmSaveWithErrors for fix and saveAnyway", async () => {
     const p1 = service.confirmSaveWithErrors(1, "bad config");
     service.resolveDialog("fix");
-    await expectAsync(p1).toBeResolvedTo("fix");
+    await expect(p1).resolves.toBe("fix");
 
     const p2 = service.confirmSaveWithErrors(1, "bad config");
     service.resolveDialog("saveAnyway");
-    await expectAsync(p2).toBeResolvedTo("saveAnyway");
+    await expect(p2).resolves.toBe("saveAnyway");
   });
 
   it("auto-dismisses toasts and pauses/resumes timer on hover", () => {
@@ -73,22 +73,22 @@ describe("AlertService", () => {
     expect(service.toasts().length).toBe(1);
     const id = service.toasts()[0].id;
 
-    jasmine.clock().tick(1500);
+    vi.advanceTimersByTime(1500);
     expect(service.toasts().length).toBe(1);
 
     service.pauseToast(id);
-    expect(service.toasts()[0].paused).toBeTrue();
+    expect(service.toasts()[0].paused).toBe(true);
 
-    jasmine.clock().tick(5000);
+    vi.advanceTimersByTime(5000);
     expect(service.toasts().length).toBe(1);
 
     service.resumeToast(id);
-    expect(service.toasts()[0].paused).toBeFalse();
+    expect(service.toasts()[0].paused).toBe(false);
 
-    jasmine.clock().tick(1499);
+    vi.advanceTimersByTime(1499);
     expect(service.toasts().length).toBe(1);
 
-    jasmine.clock().tick(2);
+    vi.advanceTimersByTime(2);
     expect(service.toasts().length).toBe(0);
   });
 

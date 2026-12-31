@@ -1,2 +1,14 @@
-.idea/
+# Dependencies
 node_modules/
+
+# Build & temporary artifacts
+artifacts/
+npm-debug.log*
+
+# IDEs and editors
+.idea/
+.vscode/*
+
+# System files
+.DS_Store
+Thumbs.db

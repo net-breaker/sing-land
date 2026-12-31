@@ -1,12 +1,14 @@
-import { Pipe, PipeTransform, inject } from "@angular/core";
-import dayjs from "dayjs";
-import { I18nService } from "../core/i18n/i18n.service";
+import { Pipe, PipeTransform } from "@angular/core";
 
-@Pipe({ name: "formatDate", pure: false })
+function pad2(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+@Pipe({ name: "formatDate" })
 export class FormatDatePipe implements PipeTransform {
-  private readonly i18n = inject(I18nService);
-
   transform(time: number): string {
-    return dayjs(time).locale(this.i18n.dayjsLocale()).format("YYYY-MM-DD HH:mm:ss");
+    const d = new Date(time);
+    if (Number.isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
   }
 }

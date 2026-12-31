@@ -1,19 +1,34 @@
 import { Routes } from "@angular/router";
-import { ConnectionsComponent } from "./pages/connections/connections.component";
-import { EndpointsComponent } from "./pages/endpoints/endpoints.component";
 import { HomeComponent } from "./pages/home/home.component";
-import { LogsComponent } from "./pages/logs/logs.component";
-import { NodesComponent } from "./pages/nodes/nodes.component";
-import { RulesComponent } from "./pages/rules/rules.component";
-import { SettingComponent } from "./pages/setting/setting.component";
 
 export const routes: Routes = [
   { path: "", pathMatch: "full", redirectTo: "/home" },
   { path: "home", component: HomeComponent },
-  { path: "nodes", component: NodesComponent },
-  { path: "rules", component: RulesComponent },
-  { path: "connections", component: ConnectionsComponent },
-  { path: "logs", component: LogsComponent },
-  { path: "endpoints", component: EndpointsComponent },
-  { path: "setting", component: SettingComponent }
+  {
+    path: "nodes",
+    loadComponent: () => import("./pages/nodes/nodes.component").then((m) => m.NodesComponent)
+  },
+  {
+    path: "rules",
+    loadComponent: () => import("./pages/rules/rules.component").then((m) => m.RulesComponent)
+  },
+  {
+    path: "connections",
+    loadComponent: () =>
+      import("./pages/connections/connections.component").then((m) => m.ConnectionsComponent)
+  },
+  {
+    path: "logs",
+    loadComponent: () => import("./pages/logs/logs.component").then((m) => m.LogsComponent)
+  },
+  {
+    path: "endpoints",
+    loadComponent: () =>
+      import("./pages/endpoints/endpoints.component").then((m) => m.EndpointsComponent)
+  },
+  {
+    path: "setting",
+    loadComponent: () =>
+      import("./pages/setting/setting.component").then((m) => m.SettingComponent)
+  }
 ];

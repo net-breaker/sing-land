@@ -35,7 +35,7 @@ describe("AlertHostComponent", () => {
     discardBtn!.click();
     fixture.detectChanges();
 
-    await expectAsync(promise).toBeResolvedTo("discard");
+    await expect(promise).resolves.toBe("discard");
     expect(el.querySelector(".aether-modal-sheet")).toBeNull();
   });
 
@@ -52,7 +52,7 @@ describe("AlertHostComponent", () => {
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     fixture.detectChanges();
 
-    await expectAsync(promise).toBeResolvedTo("dismiss");
+    await expect(promise).resolves.toBe("dismiss");
     expect(el.querySelector(".aether-modal-sheet")).toBeNull();
   });
 
@@ -63,16 +63,16 @@ describe("AlertHostComponent", () => {
     const el = fixture.nativeElement as HTMLElement;
     const toast = el.querySelector<HTMLElement>(".aether-toast");
     expect(toast).toBeTruthy();
-    expect(toast?.classList.contains("tone-error")).toBeTrue();
+    expect(toast?.classList.contains("tone-error")).toBe(true);
     expect(toast?.getAttribute("role")).toBe("alert");
 
     toast!.dispatchEvent(new MouseEvent("mouseenter"));
     fixture.detectChanges();
-    expect(toast?.classList.contains("is-paused")).toBeTrue();
+    expect(toast?.classList.contains("is-paused")).toBe(true);
 
     toast!.dispatchEvent(new MouseEvent("mouseleave"));
     fixture.detectChanges();
-    expect(toast?.classList.contains("is-paused")).toBeFalse();
+    expect(toast?.classList.contains("is-paused")).toBe(false);
 
     const closeBtn = el.querySelector<HTMLButtonElement>(".aether-toast-close");
     closeBtn!.click();

@@ -37,8 +37,4 @@ testem.log
 .DS_Store
 Thumbs.db
 
-resources/sing-box/
-resources/geoip/*.srs
-resources/geoip/*.tmp
-
 .wireit

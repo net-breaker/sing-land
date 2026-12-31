@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "cli": {
-    "analytics": "5bc077ac-6c82-4efe-8f7c-cc72a7fab62d"
+    "analytics": false
   },
   "version": 1,
   "newProjectRoot": "projects",
@@ -51,13 +51,13 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kb",
-                  "maximumError": "5mb"
+                  "maximumWarning": "750kb",
+                  "maximumError": "2mb"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kb",
-                  "maximumError": "8kb"
+                  "maximumWarning": "8kb",
+                  "maximumError": "16kb"
                 }
               ],
               "outputHashing": "all"
@@ -82,8 +82,11 @@
           },
           "defaultConfiguration": "development"
         },
-        "extract-i18n": {
-          "builder": "@angular/build:extract-i18n"
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": "controller:build:development"
+          }
         }
       }
     },
@@ -100,14 +103,21 @@
       "prefix": "app",
       "architect": {
         "build": {
-          "builder": "@angular-builders/custom-webpack:browser",
+          "builder": "@angular/build:application",
           "options": {
-            "outputPath": "dist/editor",
+            "outputPath": {
+              "base": "dist/editor",
+              "browser": ""
+            },
             "index": "projects/editor/src/index.html",
-            "main": "projects/editor/src/main.ts",
+            "browser": "projects/editor/src/main.ts",
             "polyfills": [],
             "tsConfig": "projects/editor/tsconfig.app.json",
+            "webWorkerTsConfig": "projects/editor/tsconfig.worker.json",
             "inlineStyleLanguage": "less",
+            "loader": {
+              ".css": "empty"
+            },
             "assets": [
               {
                 "glob": "favicon.ico",
@@ -119,22 +129,18 @@
                 "input": "projects/shared/assets",
                 "output": "/assets"
               },
-              "projects/editor/src/assets"
+              {
+                "glob": "**/*",
+                "input": "projects/editor/src/assets",
+                "output": "/assets",
+                "ignore": ["**/*.psd"]
+              }
             ],
             "styles": [
               "../node_modules/monaco-editor/min/vs/editor/editor.main.css",
               "projects/editor/src/styles.less"
             ],
-            "scripts": [],
-            "customWebpackConfig": {
-              "path": "./projects/editor/angular.webpack.js",
-              "mergeStrategies": {
-                "module.rules": "append",
-                "module.externals": "prepend",
-                "module.plugins": "prepend"
-              },
-              "replaceDuplicatePlugins": true
-            }
+            "scripts": []
           },
           "configurations": {
             "production": {
@@ -146,25 +152,22 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "2kb",
-                  "maximumError": "4kb"
+                  "maximumWarning": "4kb",
+                  "maximumError": "8kb"
                 }
               ],
               "outputHashing": "all"
             },
             "development": {
-              "buildOptimizer": false,
               "optimization": false,
-              "vendorChunk": true,
               "extractLicenses": false,
-              "sourceMap": true,
-              "namedChunks": true
+              "sourceMap": true
             }
           },
           "defaultConfiguration": "production"
         },
         "serve": {
-          "builder": "@angular-builders/custom-webpack:dev-server",
+          "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
               "buildTarget": "editor:build:production"
@@ -175,45 +178,11 @@
           },
           "defaultConfiguration": "development"
         },
-        "extract-i18n": {
-          "builder": "@angular-builders/custom-webpack:extract-i18n",
-          "options": {
-            "buildTarget": "editor:build"
-          }
-        },
         "test": {
-          "builder": "@angular-builders/custom-webpack:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
-            "polyfills": [],
-            "tsConfig": "projects/editor/tsconfig.spec.json",
-            "inlineStyleLanguage": "less",
-            "assets": [
-              {
-                "glob": "favicon.ico",
-                "input": "projects/shared/assets",
-                "output": "/"
-              },
-              {
-                "glob": "logo.*",
-                "input": "projects/shared/assets",
-                "output": "/assets"
-              },
-              "projects/editor/src/assets"
-            ],
-            "styles": [
-              "../node_modules/monaco-editor/min/vs/editor/editor.main.css",
-              "projects/editor/src/styles.less"
-            ],
-            "scripts": [],
-            "customWebpackConfig": {
-              "path": "./projects/editor/angular.webpack.js",
-              "mergeStrategies": {
-                "module.rules": "append",
-                "module.externals": "prepend",
-                "module.plugins": "prepend"
-              },
-              "replaceDuplicatePlugins": true
-            }
+            "buildTarget": "editor:build:development",
+            "tsConfig": "projects/editor/tsconfig.spec.json"
           }
         }
       }

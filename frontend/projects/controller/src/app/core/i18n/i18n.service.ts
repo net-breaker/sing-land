@@ -132,23 +132,6 @@ export class I18nService {
     return interpolate(raw, params);
   }
 
-  dayjsLocale(): string {
-    switch (this.locale()) {
-      case "ar":
-        return "ar";
-      case "es":
-        return "es";
-      case "hi":
-        return "hi";
-      case "zh-CN":
-        return "zh-cn";
-      case "zh-TW":
-        return "zh-tw";
-      default:
-        return "en";
-    }
-  }
-
   private async detectSystemLocale(): Promise<Locale> {
     try {
       const osLocale = await getOsLocale();

@@ -2,5 +2,10 @@ node_modules/
 dist/
 src-tauri/target/
 src-tauri/gen/
-src-tauri/resources/service/*
-!src-tauri/resources/service/.gitkeep
+
+resources/geoip/*
+!resources/geoip/.gitkeep
+resources/service/*
+!resources/service/.gitkeep
+resources/sing-box/*
+!resources/sing-box/.gitkeep
