@@ -34,12 +34,13 @@
 ## Features
 
 - **Mesh VPN & Proxy Without Conflicts** — Built-in **Tailscale** (including self-hosted **Headscale**) and **WireGuard** share the same core with TUN proxy mode so routes never fight; supports automatic browser sign-in links, `.conf` import, and one-click keypair generation.
-- **Original Configs Stay Untouched** — Local profiles and remote subscriptions on disk are never overwritten; your port, TUN toggle, custom routing rules (by domain, IP, port, or app), and mesh endpoints layer on automatically and survive subscription updates.
+- **Original Configs Stay Untouched** — Local profiles and remote subscriptions on disk are never overwritten; port, TUN, custom system-proxy bypass rules, runtime DNS / FakeIP overrides (with one-click cache flush), custom routing rules, and mesh endpoints layer on automatically and survive subscription updates.
 - **Ready for Clash & Older Configs** — Drag-and-drop files, auto-update subscriptions, or import via `clash://` and `singland://` links with automatic Clash YAML conversion; legacy `sing-box` syntax upgrades automatically, and bundled core + GeoIP/Geosite rules work offline from day one.
+- **Interactive Tray Quick Panel & Hover Card** — Hover over the tray icon to glance at live speeds and status without opening the main window, or right-click to open a custom quick panel for toggling TUN, switching profiles and nodes, and running live latency tests (with native menu fallback).
+- **Handy Developer & LAN Sharing Tools** — Copy shell-ready terminal proxy commands in one click from Home or the tray (PowerShell, CMD, Bash / Zsh); discover local LAN IPs with an offline QR sharing guide when Allow LAN is enabled; bind custom global shortcuts to toggle proxy, TUN, or modes anytime.
+- **App/Domain Traffic Insights & One-Click Rules** — Parallel latency tests with follow-up checks for slower first-handshake protocols and live speed charts; Connections automatically resolves native app icons and names, groups traffic by app or domain with share bars, lets you add Direct/Proxy/Reject rules in one click, and pairs with exportable live logs.
 - **Smart Built-In `sing-box` Editor** — Dedicated code editor with version-accurate autocomplete, real line-by-line config validation, outdated-option hints, one-click formatting, and instant hot reload on save.
-- **Safer TUN Mode & Clean Exit** — Runs privileged networking in a tiny background service (Windows / macOS / Linux) while keeping the desktop app unprivileged, with automatic recovery and guaranteed system-proxy cleanup on exit.
-- **Realistic Speed Tests & Clear Visibility** — Parallel latency tests with follow-up checks for slower first-handshake protocols, plus live speed charts, Rule/Global/Direct switching, active/closed connection inspection with one-click disconnect, and exportable live logs.
-- **Fast, Lightweight & Cross-Platform** — Powered by Tauri v2 and Rust for low memory usage, featuring macOS sidebar vibrancy, Light/Dark/System themes, 6 languages, system tray controls, launch at startup, and verified one-click in-app updates.
+- **Safer TUN Mode & Lightweight Native Experience** — Isolates privileged networking in a tiny background service (Windows / macOS / Linux) while keeping the app unprivileged and restoring system proxy on exit; built on Tauri v2 + Rust with low memory usage, Light/Dark/System themes, 6 languages, launch at startup, and signed in-app updates.
 
 ---
 
