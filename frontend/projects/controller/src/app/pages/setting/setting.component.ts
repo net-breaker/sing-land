@@ -10,6 +10,7 @@ import {
   inject,
   signal
 } from "@angular/core";
+import { invoke } from "@tauri-apps/api/core";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { LanguagePreference } from "src/app/core/i18n/i18n.types";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
@@ -55,6 +56,19 @@ import {
   keyboardEventToAccelerator,
   parseBypassTextarea
 } from "./shortcut-input.util";
+
+export type TrayMenuStyle = "panel" | "native";
+const TRAY_MENU_STYLES: readonly TrayMenuStyle[] = ["panel", "native"];
+
+interface TrayMenuStyleDto {
+  style: TrayMenuStyle;
+  supported: boolean;
+}
+
+interface TrayHoverCardDto {
+  enabled: boolean;
+  supported: boolean;
+}
 
 const TUN_STACKS: readonly TunStack[] = ["mixed", "system", "gvisor"];
 const TOGGLE_DEBOUNCE_MS = 350;
@@ -144,6 +158,12 @@ export class SettingComponent implements OnInit, OnDestroy {
   );
 
   readonly themes = THEME_PREFERENCES;
+  readonly trayStyles = TRAY_MENU_STYLES;
+  readonly trayMenuStyle = signal<TrayMenuStyle>("panel");
+  readonly trayStyleSupported = signal<boolean>(false);
+  readonly trayStyleUpdating = signal<boolean>(false);
+  readonly trayHoverCard = signal<boolean>(true);
+  readonly trayHoverCardUpdating = signal<boolean>(false);
   readonly tunStacks = TUN_STACKS;
 
   readonly tunEnabled = signal<boolean>(DEFAULT_PROXY_SETTINGS.tun.enabled);
@@ -325,6 +345,8 @@ export class SettingComponent implements OnInit, OnDestroy {
     void this.proxySettingsService.load();
     void this.dnsSettingsService.load().then(() => this.dnsSettingsService.refreshOverview());
     void this.autostartService.load();
+    void this.loadTrayMenuStyle();
+    void this.loadTrayHoverCard();
     void this.updaterService.loadSettings();
     void this.devTools.loadShortcutSettings();
   }
@@ -354,6 +376,64 @@ export class SettingComponent implements OnInit, OnDestroy {
 
   themeLabel(theme: ThemePreference): string {
     return this.i18n.t(`settings.general.themes.${theme}`);
+  }
+
+  trayStyleLabel(style: TrayMenuStyle): string {
+    return this.i18n.t(`settings.general.trayStyles.${style}`);
+  }
+
+  private async loadTrayMenuStyle(): Promise<void> {
+    try {
+      const dto = await invoke<TrayMenuStyleDto>("get_tray_menu_style");
+      this.trayStyleSupported.set(!!dto.supported);
+      this.trayMenuStyle.set(dto.style === "native" ? "native" : "panel");
+    } catch {
+      this.trayStyleSupported.set(false);
+    }
+  }
+
+  async onTrayStyleSelect(style: TrayMenuStyle): Promise<void> {
+    if (this.trayStyleUpdating() || this.trayMenuStyle() === style) return;
+    this.trayStyleUpdating.set(true);
+    try {
+      const dto = await invoke<TrayMenuStyleDto>("set_tray_menu_style", { style });
+      this.trayMenuStyle.set(dto.style === "native" ? "native" : "panel");
+      this.trayStyleSupported.set(!!dto.supported);
+    } catch {
+      // Keep current state on error
+    } finally {
+      this.trayStyleUpdating.set(false);
+    }
+  }
+
+  private async loadTrayHoverCard(): Promise<void> {
+    try {
+      const dto = await invoke<TrayHoverCardDto>("get_tray_hover_card");
+      this.trayHoverCard.set(!!dto.enabled);
+    } catch {
+      this.trayHoverCard.set(false);
+    }
+  }
+
+  async onTrayHoverCardChange(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    if (this.trayHoverCardUpdating()) {
+      input.checked = this.trayHoverCard();
+      return;
+    }
+    this.trayHoverCardUpdating.set(true);
+    try {
+      const dto = await invoke<TrayHoverCardDto>("set_tray_hover_card", {
+        enabled: input.checked
+      });
+      this.trayHoverCard.set(!!dto.enabled);
+      input.checked = !!dto.enabled;
+    } catch {
+      input.checked = this.trayHoverCard();
+    } finally {
+      this.trayHoverCardUpdating.set(false);
+    }
   }
 
   onLanguageChange(value: string): void {

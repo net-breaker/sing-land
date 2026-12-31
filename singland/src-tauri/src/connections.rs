@@ -83,11 +83,10 @@ pub struct ConnectionsSnapshotDto {
     pub connections: Vec<ConnectionDto>,
 }
 
-#[tauri::command]
-pub async fn get_connections(
-    manager: State<'_, SingboxManager>,
+pub(crate) async fn fetch_connections_snapshot(
+    manager: &SingboxManager,
 ) -> Result<ConnectionsSnapshotDto, String> {
-    let ep = resolve_endpoint(&manager).await?;
+    let ep = resolve_endpoint(manager).await?;
     let client = http_client()?;
     let url = build_api_url(&ep.base_url, &["connections"], &[])?;
 
@@ -104,6 +103,13 @@ pub async fn get_connections(
             && !conn.metadata.connection_type.contains(INTERNAL_PROBE_INBOUND_TAG)
     });
     Ok(snapshot)
+}
+
+#[tauri::command]
+pub async fn get_connections(
+    manager: State<'_, SingboxManager>,
+) -> Result<ConnectionsSnapshotDto, String> {
+    fetch_connections_snapshot(&manager).await
 }
 
 #[tauri::command]

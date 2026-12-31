@@ -559,7 +559,16 @@ export const en = {
       languageDesc: "Choose the display language for Singland",
       followSystem: "Follow system ({{language}})",
       autostartTitle: "Launch at Startup",
-      autostartDesc: "Automatically start Singland in the background when you sign in"
+      autostartDesc: "Automatically start Singland in the background when you sign in",
+      trayStyleTitle: "Tray Right-Click Menu",
+      trayStyleDesc: "Show the interactive quick panel or use the classic system context menu",
+      trayStyleAriaLabel: "Tray right-click menu style",
+      trayStyles: {
+        panel: "Quick Panel",
+        native: "System Menu"
+      },
+      trayHoverCardTitle: "Tray Hover Card",
+      trayHoverCardDesc: "Show a compact live status and traffic card when hovering over the tray icon"
     },
     proxy: {
       title: "Proxy",

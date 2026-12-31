@@ -1,4 +1,14 @@
 [[permission]]
+identifier = "allow-tray-panel-commands"
+description = "Allows the tray quick panel window to read tray state and trigger quick tray actions."
+commands.allow = [
+  "get_tray_panel_state",
+  "tray_panel_resize",
+  "tray_panel_hide",
+  "tray_panel_action",
+]
+
+[[permission]]
 identifier = "allow-editor-commands"
 description = "Allows editor windows to invoke Singland profile editing, schema, validation, and formatting commands."
 commands.allow = [
@@ -96,4 +106,8 @@ commands.allow = [
   "download_update",
   "install_update_and_restart",
   "skip_update_version",
+  "get_tray_menu_style",
+  "set_tray_menu_style",
+  "get_tray_hover_card",
+  "set_tray_hover_card",
 ]

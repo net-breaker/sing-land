@@ -23,6 +23,10 @@ mod singbox_migrator;
 mod subscriptions;
 mod system_proxy;
 mod tray;
+mod tray_anchor;
+mod tray_panel;
+#[cfg(target_os = "windows")]
+mod tray_panel_win;
 mod updater;
 mod window;
 
@@ -110,6 +114,7 @@ pub fn run() {
             ))));
             app.manage(deep_link::PendingDeepLinkState::default());
             app.manage(TrayState::default());
+            app.manage(tray_panel::TrayPanelManager::default());
             app.manage(ShortcutManagerState::default());
             app.manage(app_metadata::AppMetadataCache::default());
 
@@ -199,6 +204,14 @@ pub fn run() {
             updater::download_update,
             updater::install_update_and_restart,
             updater::skip_update_version,
+            tray_panel::get_tray_panel_state,
+            tray_panel::tray_panel_resize,
+            tray_panel::tray_panel_hide,
+            tray_panel::tray_panel_action,
+            tray_panel::get_tray_menu_style,
+            tray_panel::set_tray_menu_style,
+            tray_panel::get_tray_hover_card,
+            tray_panel::set_tray_hover_card,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

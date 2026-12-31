@@ -9,6 +9,7 @@
   "scripts": {
     "build:controller": "npm --prefix ../frontend run build:controller",
     "build:editor": "npm --prefix ../frontend run build:editor",
+    "build:tray-panel": "npm --prefix ../frontend run build:tray-panel",
     "build:service": "node ./scripts/build-service.mjs",
     "build:service:dev": "node ./scripts/build-service.mjs --debug",
     "build:arch-pkg": "node ./scripts/build-arch-pkg.mjs",
@@ -16,8 +17,8 @@
     "download:geosite": "node ./scripts/download-geosite.mjs",
     "download:rulesets": "npm run download:geoip && npm run download:geosite",
     "stage": "node ./scripts/stage-dist.mjs",
-    "prepare:dist": "concurrently -n controller,editor \"npm run build:controller\" \"npm run build:editor\" && npm run stage",
-    "dev:frontend": "concurrently -k -n controller,editor \"npm --prefix ../frontend run start:controller\" \"npm --prefix ../frontend run start:editor\"",
+    "prepare:dist": "concurrently -n controller,editor,tray \"npm run build:controller\" \"npm run build:editor\" \"npm run build:tray-panel\" && npm run stage",
+    "dev:frontend": "concurrently -k -n controller,editor,tray \"npm --prefix ../frontend run start:controller\" \"npm --prefix ../frontend run start:editor\" \"npm --prefix ../frontend run start:tray-panel\"",
     "dev": "npm run download:rulesets && npm run build:service:dev && tauri dev --config src-tauri/tauri.dev.conf.json",
     "start": "npm run dev",
     "build": "npm run download:rulesets && npm run build:service && npm run prepare:dist && tauri build",

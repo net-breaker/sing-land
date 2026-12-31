@@ -561,7 +561,16 @@ export const hi: TranslationSchema = {
       languageDesc: "Singland के लिए प्रदर्शन भाषा चुनें",
       followSystem: "सिस्टम के अनुसार ({{language}})",
       autostartTitle: "स्टार्टअप पर लॉन्च करें",
-      autostartDesc: "साइन इन करने पर Singland को स्वचालित रूप से पृष्ठभूमि में शुरू करें"
+      autostartDesc: "साइन इन करने पर Singland को स्वचालित रूप से पृष्ठभूमि में शुरू करें",
+      trayStyleTitle: "ट्रे राइट-क्लिक मेनू",
+      trayStyleDesc: "इंटरैक्टिव क्विक पैनल दिखाएँ या पारंपरिक सिस्टम मेनू का उपयोग करें",
+      trayStyleAriaLabel: "ट्रे राइट-क्लिक मेनू शैली",
+      trayStyles: {
+        panel: "क्विक पैनल",
+        native: "सिस्टम मेनू"
+      },
+      trayHoverCardTitle: "ट्रे होवर कार्ड",
+      trayHoverCardDesc: "ट्रे आइकन पर कर्सर रखने पर लाइव स्थिति और ट्रैफ़िक कार्ड दिखाएँ"
     },
     proxy: {
       title: "प्रॉक्सी",

@@ -16,6 +16,11 @@ const sources = [
     name: "editor",
     src: path.resolve(singlandDir, "..", "frontend", "dist", "editor"),
     dest: path.join(distDir, "editor")
+  },
+  {
+    name: "tray-panel",
+    src: path.resolve(singlandDir, "..", "frontend", "dist", "tray-panel"),
+    dest: path.join(distDir, "tray-panel")
   }
 ];
 

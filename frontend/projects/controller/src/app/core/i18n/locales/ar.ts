@@ -561,7 +561,16 @@ export const ar: TranslationSchema = {
       languageDesc: "اختر لغة العرض لواجهة Singland",
       followSystem: "اتباع النظام ({{language}})",
       autostartTitle: "التشغيل عند بدء النظام",
-      autostartDesc: "تشغيل Singland تلقائياً في الخلفية عند تسجيل الدخول"
+      autostartDesc: "تشغيل Singland تلقائياً في الخلفية عند تسجيل الدخول",
+      trayStyleTitle: "قائمة النقر باليمين في شريط النظام",
+      trayStyleDesc: "عرض اللوحة السريعة التفاعلية أو استخدام قائمة النظام التقليدية",
+      trayStyleAriaLabel: "نمط قائمة شريط النظام",
+      trayStyles: {
+        panel: "لوحة سريعة",
+        native: "قائمة النظام"
+      },
+      trayHoverCardTitle: "بطاقة التمرير في شريط النظام",
+      trayHoverCardDesc: "عرض بطاقة مدمجة للحالة وحركة البيانات المباشرة عند التمرير فوق أيقونة شريط النظام"
     },
     proxy: {
       title: "الوكيل",

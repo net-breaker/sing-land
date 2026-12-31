@@ -5,9 +5,11 @@
   "scripts": {
     "start:controller": "ng serve controller --port 8000",
     "start:editor": "ng serve editor --port 8020",
+    "start:tray-panel": "node ./scripts/build-tray-panel.mjs --serve --port=8030",
     "build:controller": "ng build controller --base-href ./",
     "build:editor": "ng build editor --base-href ./",
-    "build": "npm run build:controller && npm run build:editor",
+    "build:tray-panel": "node ./scripts/build-tray-panel.mjs",
+    "build": "npm run build:controller && npm run build:editor && npm run build:tray-panel",
     "test": "ng test editor --watch=false",
     "test:controller": "ng test controller --watch=false",
     "test:editor": "ng test editor"

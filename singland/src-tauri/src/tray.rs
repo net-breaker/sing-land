@@ -8,6 +8,7 @@ use crate::proxy_settings::{
 use crate::settings::SettingsManager;
 use crate::shortcuts;
 use crate::singbox::{self, SavedProfileInfo, SingboxManager};
+use crate::tray_panel::{self, TrayMenuStyle};
 use crate::updater;
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
@@ -71,6 +72,10 @@ impl TrayState {
             .unwrap_or_else(|_| "stopped".to_string())
     }
 
+    pub fn core_status_snapshot(&self) -> String {
+        self.core_status()
+    }
+
     fn selector_groups(&self, mode: &str) -> Vec<TrayProxyGroup> {
         let Ok(guard) = self.inner.lock() else {
             return Vec::new();
@@ -79,6 +84,16 @@ impl TrayState {
             return Vec::new();
         }
         build_tray_proxy_groups(&guard.raw_proxies, mode)
+    }
+
+    pub fn all_selector_groups(&self, mode: &str) -> Vec<TrayProxyGroup> {
+        let Ok(guard) = self.inner.lock() else {
+            return Vec::new();
+        };
+        if guard.core_status != "running" || guard.raw_proxies.is_empty() {
+            return Vec::new();
+        }
+        build_tray_proxy_groups_with_limits(&guard.raw_proxies, mode, usize::MAX, usize::MAX)
     }
 
     fn set_action_map(&self, next: HashMap<String, TrayDynamicAction>) {
@@ -105,6 +120,15 @@ fn latest_delay_ms(entry: Option<&ProxyNodeDto>) -> Option<u64> {
 pub fn build_tray_proxy_groups(
     proxies: &HashMap<String, ProxyNodeDto>,
     mode: &str,
+) -> Vec<TrayProxyGroup> {
+    build_tray_proxy_groups_with_limits(proxies, mode, MAX_TRAY_GROUPS, MAX_TRAY_NODES_PER_GROUP)
+}
+
+pub fn build_tray_proxy_groups_with_limits(
+    proxies: &HashMap<String, ProxyNodeDto>,
+    mode: &str,
+    max_groups: usize,
+    max_nodes_per_group: usize,
 ) -> Vec<TrayProxyGroup> {
     let is_group = |entry: &ProxyNodeDto| !entry.all.is_empty();
     let is_hidden_synthetic_global =
@@ -162,11 +186,11 @@ pub fn build_tray_proxy_groups(
             })
             .collect();
 
-        let truncated = all_nodes.len() > MAX_TRAY_NODES_PER_GROUP;
+        let truncated = all_nodes.len() > max_nodes_per_group;
         let visible_nodes = if truncated {
             let mut slice: Vec<TrayProxyNodeItem> = all_nodes
                 .iter()
-                .take(MAX_TRAY_NODES_PER_GROUP)
+                .take(max_nodes_per_group)
                 .cloned()
                 .collect();
             if !now.is_empty() && !slice.iter().any(|n| n.name == now) {
@@ -187,7 +211,7 @@ pub fn build_tray_proxy_groups(
             nodes: visible_nodes,
             truncated,
         });
-        if result.len() >= MAX_TRAY_GROUPS {
+        if result.len() >= max_groups {
             break;
         }
     }
@@ -428,17 +452,51 @@ fn build_tray_menu(
 }
 
 pub fn update_tray_menu(app: &AppHandle, locale: Locale) -> Result<(), Box<dyn std::error::Error>> {
+    let style = tray_panel::current_tray_menu_style(app);
+    let hover_card = tray_panel::current_tray_hover_card(app);
     if let Some(tray) = app.tray_by_id("main-tray") {
         let proxy = current_proxy_settings(app);
-        let (menu, action_map) = build_tray_menu(app, locale, &proxy)?;
-        if let Some(state) = app.try_state::<TrayState>() {
-            state.set_action_map(action_map);
+        if hover_card {
+            // Suppress the native OS tooltip while the custom hover card is enabled.
+            let _ = tray.set_tooltip(None::<&str>);
+        } else if let Some(state) = app.try_state::<TrayState>() {
             let tooltip = format_tray_tooltip(locale, &state.core_status(), &proxy);
             let _ = tray.set_tooltip(Some(tooltip));
         }
-        tray.set_menu(Some(menu))?;
+        match style {
+            TrayMenuStyle::Panel => {
+                if let Some(state) = app.try_state::<TrayState>() {
+                    state.set_action_map(HashMap::new());
+                }
+                let _ = tray.set_menu(None::<Menu<Wry>>);
+            }
+            TrayMenuStyle::Native => {
+                let (menu, action_map) = build_tray_menu(app, locale, &proxy)?;
+                if let Some(state) = app.try_state::<TrayState>() {
+                    state.set_action_map(action_map);
+                }
+                tray.set_menu(Some(menu))?;
+            }
+        }
     }
+    tray_panel::notify_panel_state_changed(app);
     Ok(())
+}
+
+pub fn trigger_tray_nodes_refresh(app: &AppHandle) {
+    let generation = app.try_state::<TrayState>().and_then(|s| {
+        s.inner.lock().ok().and_then(|mut g| {
+            if g.core_status == "running" {
+                g.fetch_generation = g.fetch_generation.wrapping_add(1);
+                Some(g.fetch_generation)
+            } else {
+                None
+            }
+        })
+    });
+    if let Some(gen_id) = generation {
+        spawn_tray_nodes_fetch(app.clone(), gen_id);
+    }
 }
 
 pub fn update_tray_menu_current(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
@@ -552,19 +610,29 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         .map(|s| s.current())
         .unwrap_or(Locale::En);
     let proxy = current_proxy_settings(app);
-    let (menu, action_map) = build_tray_menu(app, locale, &proxy)?;
-    if let Some(state) = app.try_state::<TrayState>() {
-        state.set_action_map(action_map);
-    }
+    let style = tray_panel::current_tray_menu_style(app);
+    let hover_card = tray_panel::current_tray_hover_card(app);
 
     let icon = Image::from_bytes(include_bytes!("../../icons/logo-32.png"))?;
-    let initial_tooltip = format_tray_tooltip(locale, "stopped", &proxy);
 
-    TrayIconBuilder::with_id("main-tray")
+    let mut builder = TrayIconBuilder::with_id("main-tray")
         .icon(icon)
-        .tooltip(initial_tooltip)
-        .menu(&menu)
-        .show_menu_on_left_click(false)
+        .show_menu_on_left_click(false);
+
+    if !hover_card {
+        let initial_tooltip = format_tray_tooltip(locale, "stopped", &proxy);
+        builder = builder.tooltip(initial_tooltip);
+    }
+
+    if style == TrayMenuStyle::Native {
+        let (menu, action_map) = build_tray_menu(app, locale, &proxy)?;
+        if let Some(state) = app.try_state::<TrayState>() {
+            state.set_action_map(action_map);
+        }
+        builder = builder.menu(&menu);
+    }
+
+    builder
         .on_menu_event(|app, event| {
             let id = event.id().as_ref();
             match id {
@@ -752,13 +820,47 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             }
         })
         .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                show_main_window(tray.app_handle());
+            let app = tray.app_handle();
+            match event {
+                TrayIconEvent::Enter { rect, position, .. } => {
+                    tray_panel::on_tray_hover_enter(app, rect, position);
+                }
+                TrayIconEvent::Move { rect, position, .. } => {
+                    tray_panel::on_tray_hover_move(app, rect, position);
+                }
+                TrayIconEvent::Leave { .. } => {
+                    tray_panel::on_tray_hover_leave(app);
+                }
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                } => {
+                    tray_panel::hide_panel(app);
+                    show_main_window(app);
+                }
+                TrayIconEvent::Click {
+                    button: MouseButton::Right,
+                    button_state: MouseButtonState::Down,
+                    ..
+                } => {
+                    tray_panel::on_tray_hover_leave(app);
+                    if tray_panel::current_tray_menu_style(app) == TrayMenuStyle::Panel {
+                        tray_panel::record_right_button_down(app);
+                    }
+                }
+                TrayIconEvent::Click {
+                    button: MouseButton::Right,
+                    button_state: MouseButtonState::Up,
+                    rect,
+                    position,
+                    ..
+                } => {
+                    if tray_panel::current_tray_menu_style(app) == TrayMenuStyle::Panel {
+                        tray_panel::toggle_panel_at(app, rect, position);
+                    }
+                }
+                _ => {}
             }
         })
         .build(app)?;

@@ -561,7 +561,16 @@ export const es: TranslationSchema = {
       languageDesc: "Elige el idioma de visualización de Singland",
       followSystem: "Seguir al sistema ({{language}})",
       autostartTitle: "Iniciar al arrancar",
-      autostartDesc: "Iniciar Singland automáticamente en segundo plano al iniciar sesión"
+      autostartDesc: "Iniciar Singland automáticamente en segundo plano al iniciar sesión",
+      trayStyleTitle: "Menú de bandeja",
+      trayStyleDesc: "Mostrar el panel rápido interactivo o usar el menú contextual del sistema",
+      trayStyleAriaLabel: "Estilo del menú de bandeja",
+      trayStyles: {
+        panel: "Panel rápido",
+        native: "Menú del sistema"
+      },
+      trayHoverCardTitle: "Tarjeta flotante de bandeja",
+      trayHoverCardDesc: "Mostrar una tarjeta compacta de estado y tráfico en vivo al pasar el cursor sobre el icono"
     },
     proxy: {
       title: "Proxy",

@@ -142,6 +142,9 @@ fn should_refresh_tray_for_setting(key: &str) -> bool {
         || key.starts_with("profile.")
         || key == "singbox.enabled"
         || key == "developer.terminalShell"
+        || key == "theme"
+        || key == "tray.menuStyle"
+        || key == "tray.hoverCard"
 }
 
 #[tauri::command]

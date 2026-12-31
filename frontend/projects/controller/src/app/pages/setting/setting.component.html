@@ -140,6 +140,57 @@
               </label>
             </div>
           </div>
+
+          @if (trayStyleSupported()) {
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title">{{ "settings.general.trayStyleTitle" | t }}</span>
+                <div class="setting-desc">{{ "settings.general.trayStyleDesc" | t }}</div>
+              </div>
+              <div class="setting-control">
+                <div
+                  class="seg-bar"
+                  role="radiogroup"
+                  [attr.aria-label]="'settings.general.trayStyleAriaLabel' | t"
+                >
+                  @for (item of trayStyles; track item) {
+                    <button
+                      type="button"
+                      class="seg-btn"
+                      role="radio"
+                      [attr.aria-checked]="trayMenuStyle() === item"
+                      [class.active]="trayMenuStyle() === item"
+                      [disabled]="trayStyleUpdating()"
+                      (click)="onTrayStyleSelect(item)"
+                    >
+                      {{ trayStyleLabel(item) }}
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-title" for="setting-tray-hover-card">
+                  {{ "settings.general.trayHoverCardTitle" | t }}
+                </label>
+                <div class="setting-desc">{{ "settings.general.trayHoverCardDesc" | t }}</div>
+              </div>
+              <div class="setting-control">
+                <label class="toggle-switch">
+                  <input
+                    id="setting-tray-hover-card"
+                    type="checkbox"
+                    [checked]="trayHoverCard()"
+                    [disabled]="trayHoverCardUpdating()"
+                    (change)="onTrayHoverCardChange($event)"
+                  />
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+            </div>
+          }
         </div>
       </div>
 

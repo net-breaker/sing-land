@@ -1,0 +1,17 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "tray-panel",
+  "description": "Capabilities for the Singland tray quick panel flyout window",
+  "windows": ["tray-panel"],
+  "remote": {
+    "urls": ["http://localhost:8030/*"]
+  },
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "core:window:allow-hide",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "allow-tray-panel-commands"
+  ]
+}

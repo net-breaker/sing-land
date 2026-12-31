@@ -560,7 +560,16 @@ export const zhCN: TranslationSchema = {
       languageDesc: "选择 Singland 的界面显示语言",
       followSystem: "跟随系统（{{language}}）",
       autostartTitle: "开机自启动",
-      autostartDesc: "登录系统时自动在后台启动 Singland"
+      autostartDesc: "登录系统时自动在后台启动 Singland",
+      trayStyleTitle: "托盘右键样式",
+      trayStyleDesc: "右键托盘图标时打开自绘快捷面板，或切换回系统原生菜单",
+      trayStyleAriaLabel: "托盘右键菜单样式",
+      trayStyles: {
+        panel: "快捷面板",
+        native: "系统菜单"
+      },
+      trayHoverCardTitle: "托盘悬停卡片",
+      trayHoverCardDesc: "鼠标悬停在托盘图标上时显示紧凑的实时状态与流量卡片，替代系统默认提示"
     },
     proxy: {
       title: "代理",
