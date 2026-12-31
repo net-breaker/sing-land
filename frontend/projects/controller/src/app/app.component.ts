@@ -66,13 +66,44 @@ export class AppComponent {
 
   private readonly toggling = signal(false);
   private readonly pendingTarget = signal<boolean | null>(null);
-  private readonly selectedProfile = toSignal(this.profilesService.profileSelectedChanged$, {
+  private readonly profiles = toSignal(this.profilesService.profiles$, {
+    initialValue: this.profilesService.getProfiles()
+  });
+  private readonly selectedProfileEvent = toSignal(this.profilesService.profileSelectedChanged$, {
     initialValue: this.profilesService.selectedProfile
+  });
+
+  readonly selectedProfile = computed(() => {
+    const selected = this.selectedProfileEvent();
+    if (!selected) return undefined;
+    return this.profiles().find((profile) => profile.id === selected.id) ?? selected;
   });
 
   readonly singboxBusy = computed(() => {
     const s = this.status();
     return this.toggling() || s === "starting" || s === "installing" || s === "stopping";
+  });
+
+  readonly statusTone = computed<"good" | "info" | "muted">(() => {
+    if (this.singboxBusy()) return "info";
+    return this.status() === "running" ? "good" : "muted";
+  });
+
+  readonly statusLabel = computed<string>(() => {
+    const s = this.status();
+    if (s === "starting" || s === "installing") {
+      return this.i18n.t("home.status.starting");
+    }
+    if (s === "stopping") {
+      return this.i18n.t("home.status.stopping");
+    }
+    if (this.toggling()) {
+      return this.i18n.t(this.pendingTarget() ? "home.status.starting" : "home.status.stopping");
+    }
+    if (s === "running") {
+      return this.i18n.t("home.status.running");
+    }
+    return this.i18n.t("home.status.stopped");
   });
 
   readonly switchChecked = computed(() => {

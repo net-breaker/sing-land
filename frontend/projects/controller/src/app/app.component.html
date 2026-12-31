@@ -41,23 +41,23 @@
       <div class="brand-icon">
         <img src="assets/logo.svg" alt="Singland" />
       </div>
-      <div class="brand-name">Singland</div>
-      <label
-        class="toggle-switch toggle-switch-sm toggle-switch-good singbox-switch"
-        [class.is-busy]="singboxBusy()"
-        [class.is-disabled]="switchDisabled()"
-        [appTooltip]="switchTooltip()"
-        appTooltipPlacement="bottom"
-      >
-        <input
-          type="checkbox"
-          [checked]="switchChecked()"
-          [disabled]="switchDisabled()"
-          [attr.aria-label]="switchTooltip()"
-          (change)="onToggleSingbox($event)"
-        />
-        <span class="toggle-track"></span>
-      </label>
+      <div class="brand-meta">
+        <div class="brand-name">Singland</div>
+        @if (updaterService.hasAvailableUpdate()) {
+          <button
+            type="button"
+            class="brand-version-btn"
+            [appTooltip]="'updater.badgeTooltip' | t: { version: updaterService.state().available?.version ?? '' }"
+            appTooltipPlacement="bottom"
+            (click)="updaterService.openModal()"
+          >
+            <span class="brand-update-dot" aria-hidden="true"></span>
+            <span>v{{ version }}</span>
+          </button>
+        } @else {
+          <span class="brand-version">v{{ version }}</span>
+        }
+      </div>
     </div>
 
     <nav class="nav-list" [attr.aria-label]="'nav.ariaLabel' | t">
@@ -105,21 +105,49 @@
       </a>
     </nav>
 
-    <footer class="sidebar-footer">
-      @if (updaterService.hasAvailableUpdate()) {
-        <button
-          type="button"
-          class="sidebar-version-btn"
-          [appTooltip]="'updater.badgeTooltip' | t: { version: updaterService.state().available?.version ?? '' }"
-          (click)="updaterService.openModal()"
+    <div
+      class="core-card aether-card"
+      [class.is-running]="statusTone() === 'good'"
+      [class.is-busy]="statusTone() === 'info'"
+    >
+      <div class="core-card-header">
+        <div class="core-status">
+          @if (statusTone() === "info") {
+            <span class="core-spinner" aria-hidden="true"></span>
+          } @else {
+            <span class="core-dot" aria-hidden="true"></span>
+          }
+          <span class="core-status-text">{{ statusLabel() }}</span>
+        </div>
+
+        <label
+          class="toggle-switch toggle-switch-sm toggle-switch-good singbox-switch"
+          [class.is-busy]="singboxBusy()"
+          [class.is-disabled]="switchDisabled()"
+          [appTooltip]="switchTooltip()"
+          appTooltipPlacement="top"
         >
-          <span class="sidebar-update-dot" aria-hidden="true"></span>
-          <span>v{{ version }}</span>
-        </button>
+          <input
+            type="checkbox"
+            [checked]="switchChecked()"
+            [disabled]="switchDisabled()"
+            [attr.aria-label]="switchTooltip()"
+            (change)="onToggleSingbox($event)"
+          />
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+
+      @if (selectedProfile(); as profile) {
+        <div class="core-profile" [appTooltip]="profile.name" appTooltipPlacement="top">
+          {{ profile.name }}
+        </div>
       } @else {
-        <span class="sidebar-version">v{{ version }}</span>
+        <div class="core-profile is-empty">
+          {{ "nav.singboxNoProfile" | t }}
+        </div>
       }
-    </footer>
+    </div>
   </aside>
 
   <div class="main-column">
