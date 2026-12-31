@@ -145,7 +145,7 @@ pub(super) fn start_singbox_internal(
                     reasons
                 );
                 let _ = app_ref.emit("singbox://privilege-required", &priv_req);
-                return Err(format!("PRIVILEGE_REQUIRED:{reasons}"));
+                return Err(crate::errors::privilege_required_error(reasons));
             }
 
             start_via_direct_process(

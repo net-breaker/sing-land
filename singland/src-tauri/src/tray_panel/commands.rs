@@ -70,7 +70,7 @@ pub async fn tray_panel_action(
     match action {
         TrayPanelAction::CoreStart => {
             if let Err(err) = singbox::start_selected_profile(&app).await {
-                if !err.starts_with("PRIVILEGE_REQUIRED:") {
+                if !crate::errors::is_privilege_required_error(&err) {
                     shortcuts::send_notification(&app, "Singland", &err);
                 }
                 let _ = tray::update_tray_menu_current(&app);
@@ -94,7 +94,7 @@ pub async fn tray_panel_action(
         }
         TrayPanelAction::CoreRestart => {
             if let Err(err) = singbox::restart_active_profile(&app).await {
-                if !err.starts_with("PRIVILEGE_REQUIRED:") {
+                if !crate::errors::is_privilege_required_error(&err) {
                     shortcuts::send_notification(&app, "Singland", &err);
                 }
                 let _ = tray::update_tray_menu_current(&app);
@@ -118,7 +118,7 @@ pub async fn tray_panel_action(
         }
         TrayPanelAction::SetTunEnabled { enabled } => {
             if let Err(err) = apply_tun_enabled_change(&app, enabled).await {
-                if !err.starts_with("PRIVILEGE_REQUIRED:") {
+                if !crate::errors::is_privilege_required_error(&err) {
                     shortcuts::send_notification(&app, "Singland", &err);
                 }
                 let _ = tray::update_tray_menu_current(&app);
@@ -141,7 +141,7 @@ pub async fn tray_panel_action(
         }
         TrayPanelAction::SelectProfile { profile_id } => {
             if let Err(err) = singbox::select_profile_from_backend(&app, &profile_id).await {
-                if !err.starts_with("PRIVILEGE_REQUIRED:") {
+                if !crate::errors::is_privilege_required_error(&err) {
                     shortcuts::send_notification(&app, "Singland", &err);
                 }
                 let _ = tray::update_tray_menu_current(&app);

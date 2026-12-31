@@ -42,7 +42,7 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
                                 "Failed to start sing-box from tray: {}",
                                 err
                             );
-                            if !err.starts_with("PRIVILEGE_REQUIRED:") {
+                            if !crate::errors::is_privilege_required_error(&err) {
                                 shortcuts::send_notification(&app_handle, "Singland", &err);
                             }
                             let _ = update_tray_menu_current(&app_handle);
@@ -72,7 +72,7 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
                                 "Failed to restart sing-box from tray: {}",
                                 err
                             );
-                            if !err.starts_with("PRIVILEGE_REQUIRED:") {
+                            if !crate::errors::is_privilege_required_error(&err) {
                                 shortcuts::send_notification(&app_handle, "Singland", &err);
                             }
                             let _ = update_tray_menu_current(&app_handle);
@@ -106,7 +106,7 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
                                 next_enabled,
                                 err
                             );
-                            if !err.starts_with("PRIVILEGE_REQUIRED:") {
+                            if !crate::errors::is_privilege_required_error(&err) {
                                 shortcuts::send_notification(&app_handle, "Singland", &err);
                             }
                             let _ = update_tray_menu_current(&app_handle);
@@ -188,7 +188,7 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
                                             profile_id,
                                             err
                                         );
-                                        if !err.starts_with("PRIVILEGE_REQUIRED:") {
+                                        if !crate::errors::is_privilege_required_error(&err) {
                                             shortcuts::send_notification(&app_handle, "Singland", &err);
                                         }
                                         let _ = update_tray_menu_current(&app_handle);

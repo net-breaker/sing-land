@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { formatError, isPrivilegeRequiredError } from "../utils/error.util";
 import { I18nService } from "../i18n/i18n.service";
 import { getLogger } from "../infrastructure/logger.infrastructure";
 import { NotificationProvider } from "../provider/notification.provider";
@@ -318,9 +319,9 @@ export class ProxySettingsService {
             try {
               await this.singboxService.reloadActiveProfile();
             } catch (reloadErr) {
-              const message = reloadErr instanceof Error ? reloadErr.message : String(reloadErr);
+              const message = formatError(reloadErr);
               this.logger.error("Failed to apply proxy settings to active profile:", message);
-              if (message.startsWith("PRIVILEGE_REQUIRED:")) {
+              if (isPrivilegeRequiredError(reloadErr)) {
                 lastError = this.i18n.t("profiles.notify.privilegeRequiredBody");
               } else {
                 lastError = message;

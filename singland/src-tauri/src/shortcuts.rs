@@ -285,7 +285,7 @@ async fn execute_shortcut_action(app: &AppHandle, action: ShortcutAction) {
                         "Failed to toggle TUN mode via shortcut: {}",
                         err
                     );
-                    if !err.starts_with("PRIVILEGE_REQUIRED:") {
+                    if !crate::errors::is_privilege_required_error(&err) {
                         send_notification(app, strings.tray_tun_mode, &err);
                     }
                 }
@@ -348,7 +348,7 @@ async fn execute_shortcut_action(app: &AppHandle, action: ShortcutAction) {
                         "Failed to toggle sing-box core via shortcut: {}",
                         err
                     );
-                    if !err.starts_with("PRIVILEGE_REQUIRED:") {
+                    if !crate::errors::is_privilege_required_error(&err) {
                         let body = if err == "NO_PROFILE_SELECTED" {
                             strings.tray_no_profiles
                         } else {

@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getTrayStrings } from "./i18n";
-import { applyThemeAndLocale } from "./format";
+import { applyThemeAndLocale, isPrivilegeRequiredError } from "./format";
 import { renderHoverCard } from "./render-card";
 import { renderFullPanel } from "./render-panel";
 import { clearShellHoverTimers, store } from "./state";
@@ -63,9 +63,8 @@ async function runAction(
     await invoke("tray_panel_action", { action: payload });
     onSuccess?.();
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    if (!msg.startsWith("PRIVILEGE_REQUIRED:")) {
-      store.errorText = msg;
+    if (!isPrivilegeRequiredError(err)) {
+      store.errorText = err instanceof Error ? err.message : String(err);
     }
   } finally {
     if (key) {

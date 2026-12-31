@@ -9,6 +9,7 @@ mod dev_tools;
 mod dns_settings;
 mod editor;
 mod endpoints;
+mod errors;
 mod i18n;
 mod lan_share;
 mod logger;

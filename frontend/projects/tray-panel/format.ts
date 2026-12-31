@@ -85,3 +85,13 @@ export function modeLabel(mode: string, t: TrayStrings): string {
   if (mode === "direct") return t.modeDirect;
   return t.modeRule;
 }
+
+export const PRIVILEGE_REQUIRED_PREFIX = "PRIVILEGE_REQUIRED:";
+
+export function isPrivilegeRequiredError(err: unknown): boolean {
+  if (typeof err === "object" && err !== null && "code" in err && err.code === "PRIVILEGE_REQUIRED") {
+    return true;
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  return msg.startsWith(PRIVILEGE_REQUIRED_PREFIX);
+}

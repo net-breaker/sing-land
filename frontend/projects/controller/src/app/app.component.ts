@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { I18nService } from "./core/i18n/i18n.service";
+import { formatError, isPrivilegeRequiredError } from "./core/utils/error.util";
 import { TranslatePipe } from "./core/i18n/translate.pipe";
 import { SingboxStatus } from "./core/infrastructure/singbox.infrastructure";
 import { ConfigManager } from "./core/manager/config.manager";
@@ -186,13 +187,13 @@ export class AppComponent {
         await this.singboxService.stop();
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
+      const message = formatError(err);
       if (message === "NO_PROFILE_SELECTED") {
         await this.notificationProvider.notification(
           this.i18n.t("nav.singboxStartFailed"),
           this.i18n.t("nav.singboxNoProfile")
         );
-      } else if (!message.startsWith("PRIVILEGE_REQUIRED:")) {
+      } else if (!isPrivilegeRequiredError(err)) {
         await this.notificationProvider.notification(
           this.i18n.t(targetOn ? "nav.singboxStartFailed" : "nav.singboxStopFailed"),
           message
