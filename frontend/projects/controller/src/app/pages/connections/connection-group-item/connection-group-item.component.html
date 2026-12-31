@@ -1,0 +1,163 @@
+@let g = group();
+@let matched = activeRuleMatch();
+<div class="group-card" [class.is-expanded]="expanded()">
+  <div
+    class="group-row"
+    role="button"
+    tabindex="0"
+    [attr.aria-expanded]="expanded()"
+    (click)="onToggle()"
+    (keydown.enter)="onToggle()"
+    (keydown.space)="$event.preventDefault(); onToggle()"
+  >
+    <div class="group-main">
+      <div class="group-head">
+        <span class="group-chevron" [class.is-open]="expanded()">
+          <app-icon name="chevron-down" [size]="14" />
+        </span>
+
+        <span
+          class="group-name"
+          [class.group-name-mono]="g.kind === 'domain'"
+          [class.group-name-unknown]="g.isUnknown"
+          [appTooltip]="displayTitleTooltip()"
+          [appTooltipWhenTruncated]="g.kind !== 'app' || !g.processPath"
+        >
+          {{ displayName() }}
+        </span>
+
+        @if (g.isIp) {
+          <span class="status-pill muted">IP</span>
+        }
+
+        <span class="status-pill muted group-count-pill">{{ connectionCountText() }}</span>
+
+        @if (sharePercent() > 0) {
+          <span class="status-pill group-share-pill" [class]="shareTone()">{{ shareText() }}</span>
+        }
+
+        @if (subdomainsText(); as subText) {
+          <span class="status-pill muted">{{ subText }}</span>
+        }
+      </div>
+
+      <div class="group-share-track" aria-hidden="true">
+        <div
+          class="group-share-fill"
+          [class]="'tone-' + shareTone()"
+          [style.width.%]="shareBarWidth()"
+        ></div>
+      </div>
+
+      <div class="group-meta">
+        @for (chain of g.chains; track chain) {
+          <span class="meta-chip" [appTooltip]="chain" [appTooltipWhenTruncated]="true">{{ chain }}</span>
+        }
+        @if (g.extraChainsCount > 0) {
+          <span class="meta-item">+{{ g.extraChainsCount }}</span>
+        }
+        @if (peersSummary(); as peers) {
+          <span class="meta-item meta-peers" [appTooltip]="peers" [appTooltipWhenTruncated]="true">{{ peers }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="group-right">
+      <div class="group-traffic">
+        <div class="traffic-line">
+          <span class="traffic-arrow traffic-down">↓</span>
+          <span class="traffic-bytes">{{ formatBytes(g.download) }}</span>
+          @if (g.downloadSpeed > 0) {
+            <span class="traffic-speed">{{ formatSpeed(g.downloadSpeed) }}</span>
+          }
+        </div>
+        <div class="traffic-line">
+          <span class="traffic-arrow traffic-up">↑</span>
+          <span class="traffic-bytes">{{ formatBytes(g.upload) }}</span>
+          @if (g.uploadSpeed > 0) {
+            <span class="traffic-speed">{{ formatSpeed(g.uploadSpeed) }}</span>
+          }
+        </div>
+      </div>
+
+      @if (g.quickRuleTarget) {
+        <div class="group-quick-actions" (click)="$event.stopPropagation()">
+          <button
+            type="button"
+            class="quick-pill tone-good"
+            [class.is-active]="matched?.preset === 'direct'"
+            [disabled]="quickRuleBusy()"
+            [appTooltip]="'connections.quickRule.direct' | t"
+            (click)="onApplyPreset($event, 'direct')"
+          >
+            @if (matched?.preset === "direct") {
+              <app-icon name="check" [size]="11" />
+            }
+            <span>{{ "connections.quickRule.directShort" | t }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="quick-pill tone-info"
+            [class.is-active]="matched?.preset === 'proxy'"
+            [disabled]="quickRuleBusy() || !proxyAvailable()"
+            [appTooltip]="proxyTooltip()"
+            (click)="onApplyPreset($event, 'proxy')"
+          >
+            @if (matched?.preset === "proxy") {
+              <app-icon name="check" [size]="11" />
+            }
+            <span>{{ "connections.quickRule.proxyShort" | t }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="quick-pill tone-bad"
+            [class.is-active]="matched?.preset === 'reject'"
+            [disabled]="quickRuleBusy()"
+            [appTooltip]="'connections.quickRule.reject' | t"
+            (click)="onApplyPreset($event, 'reject')"
+          >
+            @if (matched?.preset === "reject") {
+              <app-icon name="check" [size]="11" />
+            }
+            <span>{{ "connections.quickRule.rejectShort" | t }}</span>
+          </button>
+        </div>
+      }
+
+      @if (g.activeCount > 0) {
+        <button
+          type="button"
+          class="btn btn-ghost btn-icon group-close-btn"
+          [appTooltip]="'connections.groups.closeGroup' | t"
+          [attr.aria-label]="'connections.groups.closeGroup' | t"
+          [disabled]="closingGroup()"
+          (click)="onCloseGroup($event)"
+        >
+          @if (closingGroup()) {
+            <span class="inline-spinner" aria-hidden="true"></span>
+          } @else {
+            <app-icon name="close" [size]="14" />
+          }
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (expanded()) {
+    <div class="group-children">
+      @for (conn of g.connections; track conn.id) {
+        <app-connection-item
+          [connection]="conn"
+          [nowMs]="nowMs()"
+          [closing]="isClosingChild(conn.id)"
+          [quickRuleDisabled]="quickRuleBusy()"
+          (inspect)="inspectConnection.emit($event)"
+          (closeOne)="closeConnection.emit($event)"
+          (quickRuleMenu)="childQuickRuleMenu.emit($event)"
+        />
+      }
+    </div>
+  }
+</div>
