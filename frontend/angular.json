@@ -43,7 +43,10 @@
               },
               "projects/controller/src/assets"
             ],
-            "styles": ["projects/controller/src/styles.less"],
+            "styles": [
+              "../node_modules/@sableclient/twemoji-font/dist/index.css",
+              "projects/controller/src/styles.less"
+            ],
             "scripts": []
           },
           "configurations": {
@@ -137,6 +140,7 @@
               }
             ],
             "styles": [
+              "../node_modules/@sableclient/twemoji-font/dist/index.css",
               "../node_modules/monaco-editor/min/vs/editor/editor.main.css",
               "projects/editor/src/styles.less"
             ],

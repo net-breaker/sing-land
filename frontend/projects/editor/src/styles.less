@@ -50,8 +50,8 @@
   --radius-item: 14px;
   --radius-menu: 14px;
   --radius-pill: 999px;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "Inter", system-ui, "Apple Color Emoji", "Twemoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, "Apple Color Emoji", "Twemoji", "Segoe UI Emoji", "Noto Color Emoji", monospace;
   --scroll-thumb-rgb: 255, 255, 255;
   --scroll-thumb-alpha: 0.2;
   --scroll-thumb-hover-alpha: 0.34;
@@ -508,7 +508,7 @@ app-root {
   border-radius: 6px;
   background: transparent;
   color: var(--text);
-  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   text-align: left;
   cursor: pointer;
@@ -737,14 +737,14 @@ app-root {
   padding: 1px 5px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.08);
-  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--accent-text);
 }
 
 .problem-loc {
   flex: none;
-  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--muted);
 }
@@ -847,7 +847,7 @@ app-root {
 }
 
 .status-schema-badge {
-  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
 
   &.is-ready {

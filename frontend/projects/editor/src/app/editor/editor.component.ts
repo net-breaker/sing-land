@@ -299,6 +299,7 @@ export class EditorComponent implements OnInit, OnDestroy {
       value: initialContent,
       language: "json",
       theme: "vs-dark",
+      fontFamily: `ui-monospace, "Cascadia Code", "SF Mono", Consolas, "Apple Color Emoji", "Twemoji", "Segoe UI Emoji", "Noto Color Emoji", monospace`,
       wordWrap: "off",
       automaticLayout: true,
       quickSuggestions: {
@@ -338,6 +339,19 @@ export class EditorComponent implements OnInit, OnDestroy {
       this.revealEditorScrollbar();
     });
     this.monacoDisposables.push(scrollDisp);
+
+    if (typeof document !== "undefined" && document.fonts) {
+      const onFontLoaded = () => {
+        if (this.editorInstance) {
+          monaco.editor.remeasureFonts();
+        }
+      };
+      document.fonts.addEventListener("loadingdone", onFontLoaded);
+      void document.fonts.ready.then(onFontLoaded);
+      this.unlistenFns.push(() => {
+        document.fonts.removeEventListener("loadingdone", onFontLoaded);
+      });
+    }
   }
 
   private revealEditorScrollbar(): void {
