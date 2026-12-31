@@ -2,7 +2,7 @@
 use super::*;
 
 pub(super) fn is_ip_host(host: &str) -> bool {
-    host.trim_matches(['[', ']']).parse::<IpAddr>().is_ok()
+    crate::singbox_config_utils::is_ip_host(host)
 }
 
 /// Parses a user-supplied DNS upstream URL (DoH/DoH3/DoT/DoQ/UDP/TCP) into a sing-box 1.14

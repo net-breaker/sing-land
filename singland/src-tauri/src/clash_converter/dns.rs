@@ -1,8 +1,8 @@
+use crate::singbox_config_utils::is_ip_host;
 use super::{yaml_bool, yaml_map, yaml_str_non_empty, yaml_string_list};
 use serde_json::{json, Map, Value as JsonValue};
 use serde_yaml_ng::{Mapping as YamlMap, Value as YamlValue};
 use std::collections::HashSet;
-use std::net::IpAddr;
 use url::Url;
 
 const BOOTSTRAP_TAG: &str = "dns-bootstrap";
@@ -11,10 +11,6 @@ const HOSTS_TAG: &str = "dns-hosts";
 pub(crate) struct DnsConversionOutput {
     pub dns_value: JsonValue,
     pub bootstrap_tag: String,
-}
-
-fn is_ip_host(host: &str) -> bool {
-    host.trim_matches(['[', ']']).parse::<IpAddr>().is_ok()
 }
 
 /// Parses a Clash DNS entry (e.g. `https://dns.alidns.com/dns-query#DIRECT`, `tls://223.5.5.5:853`,

@@ -88,25 +88,27 @@ pub(super) fn start_singbox_internal(
         let result: Result<(), String> = async move {
             let raw_config_content = fs::read_to_string(&profile_path)
                 .map_err(|e| format!("Failed to read profile {profile_path}: {e}"))?;
-            let migrated = migrate_legacy_singbox_config(&raw_config_content)?;
-            if migrated.migrated {
-                tracing::info!(
-                    category = "SingboxInfrastructure",
-                    "Auto-migrated legacy sing-box config at runtime ({} changes)",
-                    migrated.warnings.len()
-                );
-            }
             let settings_manager = app_ref.state::<SettingsManager>();
             let proxy_settings = load_proxy_settings(&settings_manager);
             let dns_settings = load_dns_settings(&settings_manager);
             let managed_endpoints = load_managed_endpoints(&settings_manager);
             let custom_rules = load_custom_rules(&settings_manager);
-            let config_content =
-                apply_proxy_settings_to_config(&migrated.config_json, &proxy_settings)?;
-            let config_content = apply_dns_settings_to_config(&config_content, &dns_settings)?;
-            let config_content = apply_endpoints_to_config(&config_content, &managed_endpoints)?;
-            let config_content = apply_custom_rules_to_config(&config_content, &custom_rules)?;
-            let (config_content, delay_probe) = nodes::inject_delay_probe_into_config(&config_content)?;
+            let built = crate::config_pipeline::build_runtime_config(
+                &raw_config_content,
+                &proxy_settings,
+                &dns_settings,
+                &managed_endpoints,
+                &custom_rules,
+            )?;
+            if built.migrated {
+                tracing::info!(
+                    category = "SingboxInfrastructure",
+                    "Auto-migrated legacy sing-box config at runtime ({} changes)",
+                    built.migration_warnings.len()
+                );
+            }
+            let config_content = built.config_json;
+            let delay_probe = built.delay_probe;
             let priv_req = inspect_config_privileges(&config_content);
             reset_runtime_hints(&app_ref);
 

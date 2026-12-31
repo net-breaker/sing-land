@@ -51,26 +51,18 @@ pub async fn get_dns_overview(
     if let Some(ref path) = resolved_profile {
         if Path::new(path).is_file() {
             if let Ok(raw) = fs::read_to_string(path) {
-                if let Ok(migrated) = migrate_legacy_singbox_config(&raw) {
-                    let with_proxy =
-                        apply_proxy_settings_to_config(&migrated.config_json, &proxy_settings)
-                            .unwrap_or_else(|_| migrated.config_json.clone());
-                    let base_with_ep =
-                        apply_endpoints_to_config(&with_proxy, &managed_endpoints)
-                            .unwrap_or_else(|_| with_proxy.clone());
-
-                    let with_dns = apply_dns_settings_to_config(&with_proxy, &dns_settings)
-                        .unwrap_or_else(|_| with_proxy.clone());
-                    let eff_with_ep =
-                        apply_endpoints_to_config(&with_dns, &managed_endpoints)
-                            .unwrap_or(with_dns);
-
-                    if let Ok(eff_val) = serde_json::from_str::<Value>(&eff_with_ep) {
+                if let Ok(previews) = crate::config_pipeline::build_dns_preview_configs(
+                    &raw,
+                    &proxy_settings,
+                    &dns_settings,
+                    &managed_endpoints,
+                ) {
+                    if let Ok(eff_val) = serde_json::from_str::<Value>(&previews.effective_json) {
                         cache_rel_path = extract_safe_cache_rel_path_from_root(&eff_val);
                     }
 
-                    baseline_json = Some(base_with_ep);
-                    effective_json = Some(eff_with_ep);
+                    baseline_json = Some(previews.baseline_json);
+                    effective_json = Some(previews.effective_json);
                 }
             }
         }

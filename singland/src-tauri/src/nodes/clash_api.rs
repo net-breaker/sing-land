@@ -185,31 +185,11 @@ pub(super) fn is_multiplexed_outbound(item: &Value) -> bool {
 }
 
 pub(super) fn pick_free_local_port() -> Result<u16, String> {
-    let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
-    listener
-        .local_addr()
-        .map(|addr| addr.port())
-        .map_err(|e| e.to_string())
+    crate::singbox_config_utils::pick_free_local_port()
 }
 
 pub(super) fn unique_inbound_tag(inbounds: &[Value], preferred: &str) -> String {
-    let exists = |candidate: &str| {
-        inbounds
-            .iter()
-            .filter_map(|item| item.get("tag").and_then(Value::as_str))
-            .any(|tag| tag == candidate)
-    };
-    if !exists(preferred) {
-        return preferred.to_string();
-    }
-    let mut index = 1usize;
-    loop {
-        let candidate = format!("{preferred}-{index}");
-        if !exists(&candidate) {
-            return candidate;
-        }
-        index += 1;
-    }
+    crate::singbox_config_utils::unique_tag_in_items(inbounds, preferred, preferred)
 }
 
 /// Injects an internal loopback-only SOCKS5 inbound (`singland-probe-in`) with per-outbound

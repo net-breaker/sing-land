@@ -2,20 +2,7 @@
 use super::*;
 
 pub(super) fn has_default_domain_resolver(root_obj: &Map<String, Value>) -> bool {
-    let Some(resolver) = root_obj
-        .get("route")
-        .and_then(|r| r.get("default_domain_resolver"))
-    else {
-        return false;
-    };
-    match resolver {
-        Value::String(s) => !s.trim().is_empty(),
-        Value::Object(obj) => obj
-            .get("server")
-            .and_then(Value::as_str)
-            .is_some_and(|s| !s.trim().is_empty()),
-        _ => false,
-    }
+    crate::singbox_config_utils::has_default_domain_resolver(root_obj)
 }
 
 pub(super) fn ensure_fallback_dns_resolver(root_obj: &mut Map<String, Value>) -> String {

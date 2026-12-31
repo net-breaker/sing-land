@@ -7,6 +7,7 @@ import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { Log } from "src/app/core/infrastructure/singbox.infrastructure";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
 import { buildExportFileName, LogMonitorService } from "src/app/core/service/monitor-log.service";
+import { formatError } from "src/app/core/utils/error.util";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 
 @Component({
@@ -82,7 +83,7 @@ export class LogsComponent {
     } catch (err: unknown) {
       await this.notificationProvider.notification(
         this.i18n.t("logs.notify.exportFailed"),
-        err instanceof Error ? err.message : String(err)
+        formatError(err)
       );
     } finally {
       this.exporting.set(false);
