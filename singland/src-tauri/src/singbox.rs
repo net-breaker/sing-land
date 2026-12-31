@@ -7,6 +7,7 @@ use crate::privileged_service::{read_next_daemon_event, PrivilegedServiceClient}
 use crate::proxy_settings::{apply_proxy_settings_to_config, load_proxy_settings, ProxySettings};
 use crate::rules::{apply_custom_rules_to_config, load_custom_rules};
 use crate::settings::SettingsManager;
+use crate::singbox_migrator::migrate_legacy_singbox_config;
 use crate::system_proxy::SystemProxyGuard;
 use serde::Serialize;
 use serde_json::Value;
@@ -556,11 +557,20 @@ fn start_singbox_internal(
         let result: Result<(), String> = async move {
             let raw_config_content = fs::read_to_string(&profile_path)
                 .map_err(|e| format!("Failed to read profile {profile_path}: {e}"))?;
+            let migrated = migrate_legacy_singbox_config(&raw_config_content)?;
+            if migrated.migrated {
+                tracing::info!(
+                    category = "SingboxInfrastructure",
+                    "Auto-migrated legacy sing-box config at runtime ({} changes)",
+                    migrated.warnings.len()
+                );
+            }
             let settings_manager = app_ref.state::<SettingsManager>();
             let proxy_settings = load_proxy_settings(&settings_manager);
             let managed_endpoints = load_managed_endpoints(&settings_manager);
             let custom_rules = load_custom_rules(&settings_manager);
-            let config_content = apply_proxy_settings_to_config(&raw_config_content, &proxy_settings)?;
+            let config_content =
+                apply_proxy_settings_to_config(&migrated.config_json, &proxy_settings)?;
             let config_content = apply_endpoints_to_config(&config_content, &managed_endpoints)?;
             let config_content = apply_custom_rules_to_config(&config_content, &custom_rules)?;
             let (config_content, delay_probe) = nodes::inject_delay_probe_into_config(&config_content)?;

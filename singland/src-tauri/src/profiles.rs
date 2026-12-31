@@ -2,6 +2,7 @@ use crate::clash_converter::{
     convert_clash_yaml_to_singbox, is_likely_singbox_json, try_convert_clash_yaml, ConversionStats,
 };
 use crate::config::AppConfig;
+use crate::singbox_migrator::migrate_legacy_singbox_config;
 use chrono::Utc;
 use notify::{RecommendedWatcher, RecursiveMode};
 use notify_debouncer_mini::{new_debouncer, DebounceEventResult, Debouncer};
@@ -235,7 +236,13 @@ pub(crate) fn import_profile_file_into_dir(
 
     let (final_content, detected_format, warnings, stats) = if is_likely_singbox_json(&raw_content)
     {
-        (raw_content, "singbox".to_string(), Vec::new(), None)
+        let migrated = migrate_legacy_singbox_config(&raw_content)?;
+        (
+            migrated.config_json,
+            "singbox".to_string(),
+            migrated.warnings,
+            None,
+        )
     } else if matches!(ext.as_str(), "yaml" | "yml") {
         let converted = convert_clash_yaml_to_singbox(&raw_content)?;
         (
@@ -386,6 +393,33 @@ mod tests {
         let invalid_src = base.join("garbage.txt");
         fs::write(&invalid_src, "not json and not clash").unwrap();
         assert!(import_profile_file_into_dir(invalid_src.to_str().unwrap(), &profiles_dir).is_err());
+
+        let legacy_sb = base.join("legacy-sb.json");
+        fs::write(
+            &legacy_sb,
+            r#"{
+                "dns": {
+                    "servers": [
+                        { "tag": "local", "address": "https://223.5.5.5/dns-query", "detour": "direct" }
+                    ],
+                    "rules": [
+                        { "outbound": ["any"], "server": "local" }
+                    ]
+                },
+                "outbounds": [{ "type": "direct", "tag": "direct" }]
+            }"#,
+        )
+        .unwrap();
+        let legacy_res =
+            import_profile_file_into_dir(legacy_sb.to_str().unwrap(), &profiles_dir).unwrap();
+        assert_eq!(legacy_res.detected_format, "singbox");
+        assert!(!legacy_res.warnings.is_empty());
+        let migrated_json: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&legacy_res.path).unwrap()).unwrap();
+        assert_eq!(migrated_json["dns"]["servers"][0]["type"], "https");
+        assert_eq!(migrated_json["dns"]["servers"][0]["server"], "223.5.5.5");
+        assert!(migrated_json["dns"]["servers"][0].get("detour").is_none());
+        assert_eq!(migrated_json["route"]["default_domain_resolver"], "local");
 
         let _ = fs::remove_dir_all(&base);
     }

@@ -4,6 +4,7 @@ use crate::clash_converter::{
 use crate::config::AppConfig;
 use crate::deep_link::percent_decode_utf8;
 use crate::profiles::{resolve_profile_path, write_file_atomic};
+use crate::singbox_migrator::migrate_legacy_singbox_config;
 use chrono::Utc;
 use reqwest::header::{HeaderMap, CONTENT_DISPOSITION, USER_AGENT};
 use serde::{Deserialize, Serialize};
@@ -309,8 +310,13 @@ async fn fetch_and_convert_subscription(
         ProfileFormat::Singbox => {
             let resp = download_subscription_body(parsed_url, singbox_ua).await?;
             validate_subscription_json(&resp.body_text)?;
-            let body = resp.body_text.clone();
-            Ok((body, "singbox".to_string(), Vec::new(), resp))
+            let migrated = migrate_legacy_singbox_config(&resp.body_text)?;
+            Ok((
+                migrated.config_json,
+                "singbox".to_string(),
+                migrated.warnings,
+                resp,
+            ))
         }
         ProfileFormat::Clash => {
             let resp = download_subscription_body(parsed_url, clash_ua).await?;
@@ -320,8 +326,13 @@ async fn fetch_and_convert_subscription(
         ProfileFormat::Auto => {
             let primary = download_subscription_body(parsed_url, singbox_ua).await?;
             if is_likely_singbox_json(&primary.body_text) {
-                let body = primary.body_text.clone();
-                return Ok((body, "singbox".to_string(), Vec::new(), primary));
+                let migrated = migrate_legacy_singbox_config(&primary.body_text)?;
+                return Ok((
+                    migrated.config_json,
+                    "singbox".to_string(),
+                    migrated.warnings,
+                    primary,
+                ));
             }
             if let Some((singbox_json, warnings)) =
                 try_convert_clash_off_thread(primary.body_text.clone()).await?
@@ -350,8 +361,13 @@ async fn fetch_and_convert_subscription(
                 ));
             }
             if is_likely_singbox_json(&fallback.body_text) {
-                let body = fallback.body_text.clone();
-                return Ok((body, "singbox".to_string(), Vec::new(), fallback));
+                let migrated = migrate_legacy_singbox_config(&fallback.body_text)?;
+                return Ok((
+                    migrated.config_json,
+                    "singbox".to_string(),
+                    migrated.warnings,
+                    fallback,
+                ));
             }
 
             Err(
@@ -504,5 +520,63 @@ mod tests {
         assert!(validate_subscription_json(r#"{"inbounds":[]}"#).is_ok());
         assert!(validate_subscription_json("not json").is_err());
         assert!(validate_subscription_json("[1,2,3]").is_err());
+    }
+
+    #[tokio::test]
+    async fn auto_format_migrates_legacy_singbox_dns_subscription() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut buf = [0u8; 4096];
+            let _ = stream.read(&mut buf).await.unwrap();
+            let body = r#"{
+                "dns": {
+                    "servers": [
+                        { "tag": "remote", "address": "https://1.1.1.1/dns-query", "detour": "Proxy" },
+                        { "tag": "local", "address": "https://223.5.5.5/dns-query", "detour": "direct" },
+                        { "tag": "block", "address": "rcode://success" }
+                    ],
+                    "rules": [
+                        { "outbound": ["any"], "server": "local" }
+                    ]
+                },
+                "outbounds": [
+                    { "type": "selector", "tag": "Proxy", "outbounds": ["direct"] },
+                    { "type": "direct", "tag": "direct" }
+                ]
+            }"#;
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                body.len(),
+                body
+            );
+            stream.write_all(resp.as_bytes()).await.unwrap();
+        });
+
+        let url = Url::parse(&format!("http://{addr}/sub")).unwrap();
+        let (json_text, detected, warnings, _resp) = fetch_and_convert_subscription(
+            &url,
+            ProfileFormat::Auto,
+            "sing-box/1.14.12 Singland/0.1.0",
+            "clash.meta/1.18.0 Singland/0.1.0",
+        )
+        .await
+        .expect("should migrate legacy sing-box subscription");
+
+        assert_eq!(detected, "singbox");
+        assert!(!warnings.is_empty());
+        let parsed: serde_json::Value = serde_json::from_str(&json_text).unwrap();
+        assert_eq!(parsed["dns"]["servers"].as_array().unwrap().len(), 2);
+        assert_eq!(parsed["dns"]["servers"][0]["type"], "https");
+        assert_eq!(parsed["dns"]["servers"][0]["server"], "1.1.1.1");
+        assert_eq!(parsed["dns"]["servers"][1]["type"], "https");
+        assert!(parsed["dns"]["servers"][1].get("detour").is_none());
+        assert_eq!(parsed["route"]["default_domain_resolver"], "local");
+        server.await.unwrap();
     }
 }

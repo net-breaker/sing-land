@@ -14,6 +14,7 @@ mod proxy_settings;
 mod rules;
 mod settings;
 mod singbox;
+mod singbox_migrator;
 mod subscriptions;
 mod system_proxy;
 mod tray;
