@@ -226,9 +226,10 @@ export class ProfilesService implements OnDestroy {
         this.logger.info("Profile file changed, will reload");
         await this.verifyProfile(selected);
         this.profileHotReloadedSubject.next(selected);
-      } catch (err: any) {
-        this.logger.error("Profile hot reload failed", err?.message ?? String(err));
-        this.notificationProvider.notification(this.i18n.t("profiles.notify.hotReloadFailed"), err?.message ?? String(err));
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        this.logger.error("Profile hot reload failed", message);
+        this.notificationProvider.notification(this.i18n.t("profiles.notify.hotReloadFailed"), message);
       }
     });
     if (this.destroyed) {
@@ -296,9 +297,9 @@ export class ProfilesService implements OnDestroy {
     const content = await invoke<string>("read_text_file", { path: profile.path });
     try {
       JSON.parse(content);
-    } catch (err: any) {
-      const message = (err?.message ?? String(err)).split("\n")[0];
-      throw new Error(message);
+    } catch (err: unknown) {
+      const message = (err instanceof Error ? err.message : String(err)).split("\n")[0];
+      throw new Error(message, { cause: err });
     }
   }
 
@@ -368,10 +369,10 @@ export class ProfilesService implements OnDestroy {
               body
             );
           }
-        } catch (err: any) {
+        } catch (err: unknown) {
           this.notificationProvider.notification(
             this.i18n.t("profiles.notify.addProfileFailed"),
-            err?.message ?? String(err)
+            err instanceof Error ? err.message : String(err)
           );
         }
       }
@@ -476,7 +477,7 @@ export class ProfilesService implements OnDestroy {
           lastUpdateError: message
         });
       }
-      throw new Error(message);
+      throw new Error(message, { cause: err });
     } finally {
       this.setUpdating(id, false);
     }

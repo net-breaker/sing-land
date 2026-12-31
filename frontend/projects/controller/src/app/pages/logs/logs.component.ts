@@ -79,10 +79,10 @@ export class LogsComponent {
         this.i18n.t("logs.notify.exportSuccessTitle"),
         this.i18n.t("logs.notify.exportSuccessBody", { path: targetPath })
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
       await this.notificationProvider.notification(
         this.i18n.t("logs.notify.exportFailed"),
-        err?.message ?? String(err)
+        err instanceof Error ? err.message : String(err)
       );
     } finally {
       this.exporting.set(false);

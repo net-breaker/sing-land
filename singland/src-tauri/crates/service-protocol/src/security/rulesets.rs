@@ -65,7 +65,7 @@ pub(super) fn ruleset_dir_fingerprint(dir: &Path, is_safe: fn(&str) -> bool) -> 
         let data = fs::read(&path).ok()?;
         hasher.update(name.as_bytes());
         hasher.update([0u8]);
-        hasher.update(&(data.len() as u64).to_le_bytes());
+        hasher.update((data.len() as u64).to_le_bytes());
         hasher.update(&data);
     }
     Some(hex_encode(&hasher.finalize()))
@@ -250,7 +250,8 @@ pub(super) fn apply_builtin_rule_sets(root: &mut Value, runtime_dir: &Path) {
         return;
     };
 
-    let dirs: &[(&str, &Path, fn(&str) -> bool)] = &[
+    type RulesetDirSpec<'a> = (&'a str, &'a Path, fn(&str) -> bool);
+    let dirs: &[RulesetDirSpec<'_>] = &[
         (GEOIP_DIR_NAME, &geoip_dir, is_safe_geoip_filename),
         (GEOSITE_DIR_NAME, &geosite_dir, is_safe_geosite_filename),
     ];

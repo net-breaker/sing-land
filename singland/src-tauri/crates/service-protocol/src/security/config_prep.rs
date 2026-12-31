@@ -54,14 +54,13 @@ pub fn inspect_config_privileges(config_json: &str) -> PrivilegeRequirement {
                         }
                     }
                 }
-                "tailscale" => {
+                "tailscale"
                     if endpoint
                         .get("system_interface")
                         .and_then(|v| v.as_bool())
-                        .unwrap_or(false)
-                    {
-                        push_unique(&mut reasons, "tailscale_system_interface");
-                    }
+                        .unwrap_or(false) =>
+                {
+                    push_unique(&mut reasons, "tailscale_system_interface");
                 }
                 _ => {}
             }

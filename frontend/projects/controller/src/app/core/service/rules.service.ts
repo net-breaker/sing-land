@@ -343,8 +343,8 @@ export class RulesService implements OnDestroy {
         return;
       }
       this.unlistenCustomChanged = unlisten;
-    } catch (err: any) {
-      this.logger.warn("Failed to listen for rules://custom-changed:", err?.message ?? String(err));
+    } catch (err: unknown) {
+      this.logger.warn("Failed to listen for rules://custom-changed:", err instanceof Error ? err.message : String(err));
     }
   }
 
@@ -360,8 +360,8 @@ export class RulesService implements OnDestroy {
     try {
       const rules = await invoke<CustomRule[]>("get_custom_rules");
       this.customRules.set(Array.isArray(rules) ? rules : []);
-    } catch (err: any) {
-      this.logger.warn("Failed to load custom rules:", err?.message ?? String(err));
+    } catch (err: unknown) {
+      this.logger.warn("Failed to load custom rules:", err instanceof Error ? err.message : String(err));
     }
   }
 
@@ -386,9 +386,9 @@ export class RulesService implements OnDestroy {
       if (generation !== this.overviewLoadGeneration) return;
       this.profileOverview.set(overview);
       this.profileOverviewError.set(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (generation !== this.overviewLoadGeneration) return;
-      const message = err?.message ?? String(err);
+      const message = err instanceof Error ? err.message : String(err);
       this.profileOverview.set(null);
       this.profileOverviewError.set(message);
       this.logger.warn("Failed to inspect active profile rules:", message);
@@ -436,8 +436,8 @@ export class RulesService implements OnDestroy {
         this.error.set(null);
         this.loading.set(false);
         return;
-      } catch (err: any) {
-        lastError = err?.message ?? String(err);
+      } catch (err: unknown) {
+        lastError = err instanceof Error ? err.message : String(err);
       }
     }
 
@@ -488,8 +488,8 @@ export class RulesService implements OnDestroy {
       if (this.singboxService.currentStatus === "running") {
         try {
           await this.singboxService.reloadActiveProfile();
-        } catch (err: any) {
-          const message = err?.message ?? String(err);
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : String(err);
           this.logger.error("Failed to reload sing-box after saving custom rules:", message);
           await this.notificationProvider.notification(
             this.i18n.t("rules.notify.applyFailed"),
@@ -501,8 +501,8 @@ export class RulesService implements OnDestroy {
 
       this.showSavedFeedback();
       return true;
-    } catch (err: any) {
-      const message = err?.message ?? String(err);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
       this.logger.error("Failed to save custom rules:", message);
       await this.notificationProvider.notification(this.i18n.t("rules.notify.saveFailed"), message);
       return false;
@@ -535,7 +535,7 @@ export class RulesService implements OnDestroy {
     }
 
     const outbounds = this.quickRuleOutbounds();
-    let action: CustomRuleAction = "route";
+    let action: CustomRuleAction;
     let outbound = "";
 
     if (params.preset === "reject") {

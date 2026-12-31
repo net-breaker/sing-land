@@ -22,7 +22,10 @@ export class UtilsService {
         this.filePath = fromQuery;
         return this.filePath;
       }
-      throw new Error(`No file path found for editor window (${err instanceof Error ? err.message : String(err)})`);
+      throw new Error(
+        `No file path found for editor window (${err instanceof Error ? err.message : String(err)})`,
+        { cause: err }
+      );
     }
   }
 }

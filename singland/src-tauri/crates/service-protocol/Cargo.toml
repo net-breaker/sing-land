@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 description = "Shared IPC protocol, transport, and security helpers for Singland privileged service"
 
+[lints]
+workspace = true
+
 [dependencies]
 chrono = "0.4"
 getrandom = "0.3"

@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 description = "Independent privileged daemon service for Singland"
 
+[lints]
+workspace = true
+
 [[bin]]
 name = "singland-service"
 path = "src/main.rs"

@@ -432,8 +432,8 @@ export class NodesService implements OnDestroy {
           void this.testAllDelays({ silent: true });
         }
         return;
-      } catch (err: any) {
-        lastError = err?.message ?? String(err);
+      } catch (err: unknown) {
+        lastError = err instanceof Error ? err.message : String(err);
       }
     }
 
@@ -470,9 +470,9 @@ export class NodesService implements OnDestroy {
       }
 
       this.persistNodeSelection(groupName, nodeName);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (generation !== this.loadGeneration) return;
-      const message = err?.message ?? String(err);
+      const message = err instanceof Error ? err.message : String(err);
       this.logger.error("Failed to select node:", groupName, nodeName, message);
       await this.notificationProvider.notification(this.i18n.t("nodes.notify.selectFailed"), message);
     } finally {
@@ -496,10 +496,10 @@ export class NodesService implements OnDestroy {
       if (generation !== this.loadGeneration) return;
 
       this.updateNodeDelay(nodeName, delay ?? 0);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (generation !== this.loadGeneration) return;
       this.updateNodeDelay(nodeName, 0);
-      this.logger.warn("Test node delay failed:", nodeName, err?.message ?? String(err));
+      this.logger.warn("Test node delay failed:", nodeName, err instanceof Error ? err.message : String(err));
     } finally {
       if (generation === this.loadGeneration) {
         this.releaseTestingNodes([nodeName]);
@@ -614,9 +614,9 @@ export class NodesService implements OnDestroy {
       } catch {
         // Keep the already-updated delay map if silent refresh fails.
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (generation !== this.loadGeneration) return;
-      const message = err?.message ?? String(err);
+      const message = err instanceof Error ? err.message : String(err);
       this.logger.warn("Test group delay failed:", options?.label ?? "batch", message);
       if (!options?.silent) {
         await this.notificationProvider.notification(this.i18n.t("nodes.notify.delayFailed"), message);
@@ -718,8 +718,8 @@ export class NodesService implements OnDestroy {
           now: savedNode
         };
         changed = true;
-      } catch (err: any) {
-        this.logger.warn("Failed to restore saved node selection:", groupName, savedNode, err?.message ?? String(err));
+      } catch (err: unknown) {
+        this.logger.warn("Failed to restore saved node selection:", groupName, savedNode, err instanceof Error ? err.message : String(err));
       }
     }
 
