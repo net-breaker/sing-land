@@ -36,46 +36,48 @@
         </div>
       }
 
-      <div class="overview-grid">
-        <app-home-traffic-chart
-          [samples]="connectionsService.speedHistory()"
-          [downloadSpeed]="connectionsService.downloadSpeed()"
-          [uploadSpeed]="connectionsService.uploadSpeed()"
-          [running]="isRunning()"
-        />
+      @if (isRunning()) {
+        <div class="overview-grid">
+          <app-home-traffic-chart
+            [samples]="connectionsService.speedHistory()"
+            [downloadSpeed]="connectionsService.downloadSpeed()"
+            [uploadSpeed]="connectionsService.uploadSpeed()"
+            [running]="isRunning()"
+          />
 
-        <div class="kpi-grid">
-          <div class="kpi-tile aether-card">
-            <div class="kpi-label">{{ "home.metrics.downloadTotal" | t }}</div>
-            <div class="kpi-value">{{ formatBytes(connectionsService.downloadTotal()) }}</div>
-            <div class="kpi-sub kpi-down">↓ {{ formatSpeed(connectionsService.downloadSpeed()) }}</div>
-          </div>
-
-          <div class="kpi-tile aether-card">
-            <div class="kpi-label">{{ "home.metrics.uploadTotal" | t }}</div>
-            <div class="kpi-value">{{ formatBytes(connectionsService.uploadTotal()) }}</div>
-            <div class="kpi-sub kpi-up">↑ {{ formatSpeed(connectionsService.uploadSpeed()) }}</div>
-          </div>
-
-          <a class="kpi-tile kpi-tile-link aether-card" routerLink="/connections">
-            <div class="kpi-label">
-              <span>{{ "home.metrics.activeConnections" | t }}</span>
-              <app-icon name="connections" [size]="13" />
+          <div class="kpi-grid">
+            <div class="kpi-tile aether-card">
+              <div class="kpi-label">{{ "home.metrics.downloadTotal" | t }}</div>
+              <div class="kpi-value">{{ formatBytes(connectionsService.downloadTotal()) }}</div>
+              <div class="kpi-sub kpi-down">↓ {{ formatSpeed(connectionsService.downloadSpeed()) }}</div>
             </div>
-            <div class="kpi-value">{{ activeConnectionsDisplay() }}</div>
-            <div class="kpi-sub">{{ "home.metrics.viewConnections" | t }}</div>
-          </a>
 
-          <div class="kpi-tile aether-card">
-            <div class="kpi-label">
-              <span>{{ "home.metrics.memory" | t }}</span>
-              <app-icon name="activity" [size]="13" />
+            <div class="kpi-tile aether-card">
+              <div class="kpi-label">{{ "home.metrics.uploadTotal" | t }}</div>
+              <div class="kpi-value">{{ formatBytes(connectionsService.uploadTotal()) }}</div>
+              <div class="kpi-sub kpi-up">↑ {{ formatSpeed(connectionsService.uploadSpeed()) }}</div>
             </div>
-            <div class="kpi-value">{{ memoryDisplay() }}</div>
-            <div class="kpi-sub">{{ "home.metrics.coreMemory" | t }}</div>
+
+            <a class="kpi-tile kpi-tile-link aether-card" routerLink="/connections">
+              <div class="kpi-label">
+                <span>{{ "home.metrics.activeConnections" | t }}</span>
+                <app-icon name="connections" [size]="13" />
+              </div>
+              <div class="kpi-value">{{ activeConnectionsDisplay() }}</div>
+              <div class="kpi-sub">{{ "home.metrics.viewConnections" | t }}</div>
+            </a>
+
+            <div class="kpi-tile aether-card">
+              <div class="kpi-label">
+                <span>{{ "home.metrics.memory" | t }}</span>
+                <app-icon name="activity" [size]="13" />
+              </div>
+              <div class="kpi-value">{{ memoryDisplay() }}</div>
+              <div class="kpi-sub">{{ "home.metrics.coreMemory" | t }}</div>
+            </div>
           </div>
         </div>
-      </div>
+      }
 
       <div class="section-group">
         <div class="section-head">
