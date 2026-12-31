@@ -61,7 +61,6 @@ export const es: TranslationSchema = {
     },
     settings: {
       title: "Ajustes rápidos de proxy",
-      more: "Más ajustes",
       systemProxyShort: "Enrutar tráfico del sistema por proxy local",
       tunShort: "Capturar todo el tráfico mediante interfaz virtual",
       portShort: "Puerto local HTTP y SOCKS",

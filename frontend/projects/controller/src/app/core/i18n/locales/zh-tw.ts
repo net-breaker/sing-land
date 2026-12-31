@@ -61,7 +61,6 @@ export const zhTW: TranslationSchema = {
     },
     settings: {
       title: "代理設定",
-      more: "更多參數",
       systemProxyShort: "自動設定系統代理",
       tunShort: "透過虛擬網卡接管全部流量",
       portShort: "本機 HTTP / SOCKS 連接埠",

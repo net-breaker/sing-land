@@ -61,7 +61,6 @@ export const ar: TranslationSchema = {
     },
     settings: {
       title: "إعدادات الوكيل السريعة",
-      more: "المزيد من الإعدادات",
       systemProxyShort: "توجيه حركة النظام عبر الوكيل المحلي",
       tunShort: "التقاط جميع حركة البيانات عبر واجهة افتراضية",
       portShort: "منفذ HTTP وSOCKS المحلي",

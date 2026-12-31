@@ -72,16 +72,11 @@ export class SettingComponent implements OnInit {
   readonly themes = THEME_PREFERENCES;
   readonly tunStacks = TUN_STACKS;
 
-  readonly proxyMode = this.proxySettingsService.mode;
-  readonly portInput = signal<string>(String(DEFAULT_PROXY_SETTINGS.port));
-  readonly allowLan = signal<boolean>(DEFAULT_PROXY_SETTINGS.allowLan);
-  readonly systemProxy = this.proxySettingsService.systemProxy;
   readonly tunEnabled = signal<boolean>(DEFAULT_PROXY_SETTINGS.tun.enabled);
   readonly tunStack = signal<TunStack>(DEFAULT_PROXY_SETTINGS.tun.stack);
   readonly tunStrictRoute = signal<boolean>(DEFAULT_PROXY_SETTINGS.tun.strictRoute);
   readonly mtuInput = signal<string>(String(DEFAULT_PROXY_SETTINGS.tun.mtu));
 
-  private portFocused = false;
   private mtuFocused = false;
 
   constructor() {
@@ -106,23 +101,20 @@ export class SettingComponent implements OnInit {
     }))
   ]);
 
-  readonly parsedPort = computed(() => parseStrictInt(this.portInput(), 1, 65535));
-  readonly portInvalid = computed(() => this.parsedPort() === null);
-
   readonly parsedMtu = computed(() => parseStrictInt(this.mtuInput(), 1280, 65535));
   readonly mtuInvalid = computed(() => this.parsedMtu() === null);
 
   readonly draftSettings = computed<ProxySettings | null>(() => {
-    const port = this.parsedPort();
     const mtu = this.parsedMtu();
-    if (port === null || mtu === null) {
+    if (mtu === null) {
       return null;
     }
+    const current = this.proxySettingsService.settings();
     return {
-      mode: this.proxyMode(),
-      port,
-      allowLan: this.allowLan(),
-      systemProxy: this.systemProxy(),
+      mode: current.mode,
+      port: current.port,
+      allowLan: current.allowLan,
+      systemProxy: current.systemProxy,
       tun: {
         enabled: this.tunEnabled(),
         stack: this.tunStack(),
@@ -186,29 +178,6 @@ export class SettingComponent implements OnInit {
     input.checked = saved.includePrerelease;
   }
 
-  onPortFocus(): void {
-    this.portFocused = true;
-  }
-
-  onPortBlur(): void {
-    this.portFocused = false;
-    this.onNumberCommit();
-  }
-
-  onPortInput(event: Event): void {
-    const input = event.target as HTMLInputElement | null;
-    if (!input) return;
-    this.portInput.set(input.value);
-    this.scheduleAutoApply(INPUT_DEBOUNCE_MS);
-  }
-
-  onAllowLanChange(event: Event): void {
-    const input = event.target as HTMLInputElement | null;
-    if (!input) return;
-    this.allowLan.set(input.checked);
-    this.scheduleAutoApply(TOGGLE_DEBOUNCE_MS);
-  }
-
   onTunEnabledChange(event: Event): void {
     const input = event.target as HTMLInputElement | null;
     if (!input) return;
@@ -255,7 +224,6 @@ export class SettingComponent implements OnInit {
   }
 
   onResetDefaults(): void {
-    this.portFocused = false;
     this.mtuFocused = false;
     this.syncDraftFromSettings(DEFAULT_PROXY_SETTINGS);
     this.proxySettingsService.scheduleApply(DEFAULT_PROXY_SETTINGS, 0);
@@ -276,10 +244,6 @@ export class SettingComponent implements OnInit {
   }
 
   private syncDraftFromSettings(source: ProxySettings): void {
-    if (!this.portFocused) {
-      this.portInput.set(String(source.port));
-    }
-    this.allowLan.set(source.allowLan);
     this.tunEnabled.set(source.tun.enabled);
     this.tunStack.set(source.tun.stack);
     this.tunStrictRoute.set(source.tun.strictRoute);

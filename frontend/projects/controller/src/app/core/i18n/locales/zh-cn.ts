@@ -61,7 +61,6 @@ export const zhCN: TranslationSchema = {
     },
     settings: {
       title: "代理设置",
-      more: "更多参数",
       systemProxyShort: "自动配置系统代理",
       tunShort: "通过虚拟网卡接管全部流量",
       portShort: "本地 HTTP / SOCKS 端口",

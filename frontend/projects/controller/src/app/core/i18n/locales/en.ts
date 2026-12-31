@@ -59,7 +59,6 @@ export const en = {
     },
     settings: {
       title: "Quick Proxy Settings",
-      more: "More settings",
       systemProxyShort: "Route OS traffic via local proxy",
       tunShort: "Capture all traffic via virtual interface",
       portShort: "Local HTTP & SOCKS port",

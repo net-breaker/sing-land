@@ -61,7 +61,6 @@ export const hi: TranslationSchema = {
     },
     settings: {
       title: "त्वरित प्रॉक्सी सेटिंग्स",
-      more: "अधिक सेटिंग्स",
       systemProxyShort: "स्थानीय प्रॉक्सी से सिस्टम ट्रैफ़िक रूट करें",
       tunShort: "वर्चुअल इंटरफ़ेस से सभी ट्रैफ़िक कैप्चर करें",
       portShort: "स्थानीय HTTP और SOCKS पोर्ट",
