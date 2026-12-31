@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
-import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -46,6 +46,7 @@ interface DeepLinkImportPayload {
 })
 export class AppComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
   private readonly singboxService = inject(SingboxService);
   private readonly profilesService = inject(ProfilesService);
   private readonly notificationProvider = inject(NotificationProvider);
@@ -150,6 +151,22 @@ export class AppComponent {
 
     void this.initWindowState();
     void this.initDeepLinks();
+    void this.initExternalNavigation();
+  }
+
+  private async initExternalNavigation(): Promise<void> {
+    try {
+      const unlisten = await listen<string>("app://navigate", (event) => {
+        if (typeof event.payload === "string" && event.payload.startsWith("/")) {
+          void this.router.navigateByUrl(event.payload);
+        }
+      });
+      this.destroyRef.onDestroy(() => {
+        unlisten();
+      });
+    } catch {
+      // Ignore outside Tauri runtime
+    }
   }
 
   async onToggleSingbox(event: Event): Promise<void> {

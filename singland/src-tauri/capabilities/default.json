@@ -25,6 +25,7 @@
     "dialog:allow-save",
     "opener:allow-open-url",
     "notification:default",
+    "clipboard-manager:allow-write-text",
     "os:default",
     "window-state:default",
     "deep-link:default",

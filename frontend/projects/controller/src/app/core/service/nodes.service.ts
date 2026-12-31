@@ -233,6 +233,7 @@ export class NodesService implements OnDestroy {
 
   constructor() {
     this.initDelayResultListener();
+    this.initSelectionChangedListener();
 
     this.profilesService.profileSelectedChanged$.subscribe((profile) => {
       this.activeProfile = profile;
@@ -280,11 +281,45 @@ export class NodesService implements OnDestroy {
 
   private destroyed = false;
   private unlistenDelayResult?: UnlistenFn;
+  private unlistenSelectionChanged?: UnlistenFn;
 
   ngOnDestroy(): void {
     this.destroyed = true;
     this.unlistenDelayResult?.();
     this.unlistenDelayResult = undefined;
+    this.unlistenSelectionChanged?.();
+    this.unlistenSelectionChanged = undefined;
+  }
+
+  private initSelectionChangedListener(): void {
+    try {
+      void listen<{ group: string; node: string }>("nodes://selection-changed", (event) => {
+        const payload = event.payload;
+        if (!payload?.group || !payload?.node) return;
+        const currentRaw = this.rawProxiesSignal();
+        if (currentRaw[payload.group]) {
+          this.rawProxiesSignal.set({
+            ...currentRaw,
+            [payload.group]: {
+              ...currentRaw[payload.group],
+              now: payload.node
+            }
+          });
+        }
+      })
+        .then((unlisten) => {
+          if (this.destroyed) {
+            unlisten();
+            return;
+          }
+          this.unlistenSelectionChanged = unlisten;
+        })
+        .catch(() => {
+          // Ignore outside Tauri runtime
+        });
+    } catch {
+      // Ignore outside Tauri runtime
+    }
   }
 
   private initDelayResultListener(): void {

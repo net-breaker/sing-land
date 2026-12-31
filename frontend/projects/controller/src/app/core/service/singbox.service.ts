@@ -48,6 +48,11 @@ export class SingboxService {
         return;
       }
 
+      if (this.profilesService.consumeExternalAlreadyRestarted(profile.id)) {
+        this.logger.info("Profile switched & restarted from backend:", profile.id);
+        return;
+      }
+
       if (!this.isActive()) {
         this.logger.info("Profile selected changed while sing-box is stopped:", profile.id);
         return;

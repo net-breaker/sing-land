@@ -164,8 +164,111 @@
 
 .section-head {
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
   padding: 0 2px;
+}
+
+.dev-copy-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dev-shell-seg {
+  .seg-btn {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+}
+
+.dev-copy-btn {
+  &.is-copied {
+    color: var(--good);
+    border-color: var(--good);
+  }
+}
+
+.lan-share-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 4px 8px 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-item);
+  background: var(--pane);
+  border: 1px solid var(--line-subtle);
+}
+
+.lan-share-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.lan-share-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.lan-share-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lan-share-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.lan-share-endpoint-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.lan-share-endpoint {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.lan-share-iface,
+.lan-share-more {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--card-bg, rgba(128, 128, 128, 0.1));
+}
+
+.lan-share-muted {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.lan-share-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
 }
 
 .section-label {

@@ -67,6 +67,33 @@ export const ar: TranslationSchema = {
       portShort: "منفذ HTTP وSOCKS المحلي",
       allowLanShort: "السماح لأجهزة الشبكة المحلية بالاتصال"
     },
+    devTools: {
+      shellAriaLabel: "تنسيق أوامر الطرفية",
+      copyProxyCmd: "نسخ أمر الطرفية",
+      copied: "تم النسخ"
+    },
+    lanShare: {
+      inlineLabel: "عنوان وكيل الشبكة المحلية",
+      copy: "نسخ",
+      openGuide: "QR والدليل",
+      modalTitle: "دليل المشاركة على الشبكة المحلية",
+      modalSubtitle: "وصّل الهواتف أو الأجهزة اللوحية أو منصات الألعاب على نفس الشبكة المحلية بـ Singland.",
+      coreStoppedWarning: "نواة sing-box متوقفة حاليًا. شغّل النواة قبل الاتصال من الأجهزة الأخرى.",
+      recommended: "أساسي",
+      ipLabel: "الخادم / عنوان IP",
+      portLabel: "المنفذ",
+      formats: {
+        http: "HTTP",
+        socks5: "SOCKS5",
+        hostPort: "IP:المنفذ"
+      },
+      stepsTitle: "خطوات الإعداد السريع",
+      stepsIos: "الإعدادات → Wi-Fi → (i) → تكوين الوكيل → يدوي، ثم أدخل الخادم والمنفذ.",
+      stepsAndroid: "Wi-Fi → تفاصيل الشبكة → تعديل → الوكيل → يدوي، ثم أدخل اسم المضيف والمنفذ.",
+      stepsConsole: "إعدادات الشبكة → خادم الوكيل → تشغيل، ثم أدخل العنوان والمنفذ.",
+      firewallHint: "إذا تعذر اتصال الأجهزة، فتأكد من أن جدار الحماية يسمح بالاتصالات الواردة على هذا المنفذ.",
+      noAddressFound: "لم يتم العثور على عنوان IPv4 نشط للشبكة المحلية."
+    },
     profiles: {
       title: "ملفات التعريف"
     }
@@ -492,6 +519,35 @@ export const ar: TranslationSchema = {
       allowLanDesc: "السماح للأجهزة الأخرى على شبكتك المحلية بالاتصال عبر منفذ الوكيل",
       systemProxyTitle: "وكيل النظام",
       systemProxyDesc: "تهيئة وكيل النظام تلقائياً وتجاوز العناوين المحلية وعناوين LAN"
+    },
+    systemProxy: {
+      title: "وكيل النظام",
+      bypassTitle: "قائمة التجاوز المخصصة",
+      bypassDesc: "أضف نطاقات أو عناوين IP إضافية لتجاوز وكيل النظام. يتم تجاوز الشبكات المحلية والخاصة تلقائيًا.",
+      viewBuiltin: "عرض القواعد المدمجة",
+      hideBuiltin: "إخفاء القواعد المدمجة",
+      builtinLabel: "يتم تجاوزها تلقائيًا دائمًا:",
+      bypassPlaceholder: "*.corp.internal\ngitlab.example.com\n100.64.*",
+      bypassHint: "أدخل نطاقًا أو عنوان IP واحدًا في كل سطر (يُقبل أيضًا الفاصلة أو الفاصلة المنقوطة). يُطبّق فورًا دون إعادة تشغيل sing-box."
+    },
+    shortcuts: {
+      title: "الاختصارات العامة",
+      recording: "اضغط المفاتيح...",
+      notSet: "غير محدد",
+      notifyTitle: "عرض إشعار عند التفعيل",
+      notifyDesc: "عرض إشعار سطح مكتب عند تبديل إعداد باستخدام اختصار عام.",
+      actions: {
+        toggleSystemProxy: "تبديل وكيل النظام",
+        toggleTun: "تبديل وضع TUN",
+        toggleMode: "التبديل بين القواعد والشامل",
+        toggleCore: "تشغيل / إيقاف النواة"
+      },
+      descriptions: {
+        toggleSystemProxy: "تمكين وكيل النظام أو تعطيله سريعًا من أي مكان.",
+        toggleTun: "تمكين وضع واجهة TUN الافتراضية أو تعطيله سريعًا.",
+        toggleMode: "التبديل السريع بين وضع القواعد والوضع الشامل.",
+        toggleCore: "تشغيل نواة sing-box أو إيقافها."
+      }
     },
     tun: {
       title: "وضع TUN",

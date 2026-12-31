@@ -130,6 +130,8 @@ export class ProfilesService implements OnDestroy {
   private initialized = false;
   private destroyed = false;
   private unlistenFileChanged?: UnlistenFn;
+  private unlistenExternalSelected?: UnlistenFn;
+  private externalAlreadyRestartedId: string | null = null;
   private refreshSub?: Subscription;
   private autoUpdateSub?: Subscription;
 
@@ -156,6 +158,8 @@ export class ProfilesService implements OnDestroy {
     this.autoUpdateSub = undefined;
     this.unlistenFileChanged?.();
     this.unlistenFileChanged = undefined;
+    this.unlistenExternalSelected?.();
+    this.unlistenExternalSelected = undefined;
   }
 
   async init(): Promise<void> {
@@ -166,6 +170,7 @@ export class ProfilesService implements OnDestroy {
     this.profileSelectedChangedBehaviorSubject.next(this.selectedProfile);
 
     await this.hotReloadFileProfileWhenChanged();
+    await this.listenExternalProfileSelected();
     if (this.destroyed) return;
     this.refreshSub = interval(60000).subscribe(() => {
       // repeat every 1 minute
@@ -231,6 +236,39 @@ export class ProfilesService implements OnDestroy {
       return;
     }
     this.unlistenFileChanged = unlisten;
+  }
+
+  private async listenExternalProfileSelected(): Promise<void> {
+    try {
+      const unlisten = await listen<{ id: string; alreadyRestarted: boolean }>(
+        "profiles://external-selected",
+        (event) => {
+          const payload = event.payload;
+          if (!payload?.id) return;
+          const profile = this.getProfiles().find((p) => p.id === payload.id);
+          if (!profile) return;
+          if (payload.alreadyRestarted) {
+            this.externalAlreadyRestartedId = profile.id;
+          }
+          this.profileSelectedChangedBehaviorSubject.next(profile);
+        }
+      );
+      if (this.destroyed) {
+        unlisten();
+        return;
+      }
+      this.unlistenExternalSelected = unlisten;
+    } catch {
+      // Ignore outside Tauri runtime
+    }
+  }
+
+  consumeExternalAlreadyRestarted(profileId: string): boolean {
+    if (this.externalAlreadyRestartedId === profileId) {
+      this.externalAlreadyRestartedId = null;
+      return true;
+    }
+    return false;
   }
 
   get profilesDirectory(): string {

@@ -65,6 +65,33 @@ export const en = {
       portShort: "Local HTTP & SOCKS port",
       allowLanShort: "Allow devices on LAN to connect"
     },
+    devTools: {
+      shellAriaLabel: "Terminal shell format",
+      copyProxyCmd: "Copy Terminal Cmd",
+      copied: "Copied"
+    },
+    lanShare: {
+      inlineLabel: "LAN Proxy Endpoint",
+      copy: "Copy",
+      openGuide: "QR & Guide",
+      modalTitle: "LAN Sharing Guide",
+      modalSubtitle: "Connect phones, tablets, or consoles on the same local network to Singland.",
+      coreStoppedWarning: "sing-box is currently stopped. Start the core before connecting from other devices.",
+      recommended: "Primary",
+      ipLabel: "Server / IP Address",
+      portLabel: "Port",
+      formats: {
+        http: "HTTP",
+        socks5: "SOCKS5",
+        hostPort: "IP:Port"
+      },
+      stepsTitle: "Quick Setup",
+      stepsIos: "Settings → Wi-Fi → (i) → Configure Proxy → Manual, then enter Server & Port.",
+      stepsAndroid: "Wi-Fi → Network details → Edit → Proxy → Manual, then enter Hostname & Port.",
+      stepsConsole: "Network Settings → Proxy Server → On, then enter Address & Port.",
+      firewallHint: "If devices cannot connect, ensure your OS firewall allows incoming traffic on this port.",
+      noAddressFound: "No active LAN IPv4 address detected."
+    },
     profiles: {
       title: "Profiles"
     }
@@ -490,6 +517,35 @@ export const en = {
       allowLanDesc: "Allow other devices on your local network to connect through the proxy port",
       systemProxyTitle: "System Proxy",
       systemProxyDesc: "Automatically configure the system proxy and bypass local and LAN addresses"
+    },
+    systemProxy: {
+      title: "System Proxy",
+      bypassTitle: "Custom Bypass List",
+      bypassDesc: "Append extra domains or IPs that should bypass the OS system proxy. Local and private networks are always bypassed automatically.",
+      viewBuiltin: "View built-in rules",
+      hideBuiltin: "Hide built-in rules",
+      builtinLabel: "Always bypassed automatically:",
+      bypassPlaceholder: "*.corp.internal\ngitlab.example.com\n100.64.*",
+      bypassHint: "Enter one domain, wildcard, or IP per line (comma or semicolon separated also accepted). Applies immediately without restarting sing-box."
+    },
+    shortcuts: {
+      title: "Global Shortcuts",
+      recording: "Press keys...",
+      notSet: "Not set",
+      notifyTitle: "Show notification on trigger",
+      notifyDesc: "Display a desktop notification when a global shortcut toggles a setting.",
+      actions: {
+        toggleSystemProxy: "Toggle System Proxy",
+        toggleTun: "Toggle TUN Mode",
+        toggleMode: "Switch Rule / Global Mode",
+        toggleCore: "Start / Stop Core"
+      },
+      descriptions: {
+        toggleSystemProxy: "Quickly enable or disable the OS system proxy from anywhere.",
+        toggleTun: "Quickly enable or disable TUN virtual interface mode.",
+        toggleMode: "Toggle between Rule mode and Global mode.",
+        toggleCore: "Start or stop the sing-box core."
+      }
     },
     tun: {
       title: "TUN Mode",

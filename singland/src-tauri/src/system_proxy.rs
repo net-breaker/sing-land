@@ -8,11 +8,13 @@
 //!    (`LocalSystem` on Windows / `root` on Linux), where `sing-box`'s own `set_system_proxy`
 //!    would otherwise target the wrong user session or lack bypass configuration.
 
+use std::collections::HashSet;
+use std::net::Ipv4Addr;
 use std::sync::Mutex;
 
 /// Maximum `ProxyOverride` string length enforced by Windows WinINet / Internet Settings.
-#[cfg_attr(not(test), allow(dead_code))]
 pub const WINDOWS_PROXY_OVERRIDE_MAX_LEN: usize = 2064;
+const MAX_BYPASS_ENTRY_LEN: usize = 256;
 
 /// Standard Windows `ProxyOverride` entries (WinINet / WinHTTP wildcard syntax,
 /// semicolon-separated) covering local and private networks only.
@@ -116,24 +118,195 @@ pub const LINUX_BYPASS_ENTRIES: &[&str] = &[
     "*.internal",
 ];
 
+pub fn validate_custom_bypass_entry(raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("Bypass entry cannot be empty".to_string());
+    }
+    if trimmed.len() > MAX_BYPASS_ENTRY_LEN {
+        return Err(format!(
+            "Bypass entry '{trimmed}' exceeds maximum length ({MAX_BYPASS_ENTRY_LEN} characters)"
+        ));
+    }
+    if trimmed.chars().any(|c| {
+        c.is_control()
+            || c.is_whitespace()
+            || matches!(c, ';' | ',' | '\'' | '"' | '\\')
+    }) {
+        return Err(format!(
+            "Bypass entry '{trimmed}' contains invalid characters (whitespace, quotes, backslashes, commas, or semicolons are not allowed)"
+        ));
+    }
+    Ok(trimmed.to_string())
+}
+
+pub fn normalize_custom_bypass_list(entries: &[String]) -> Result<Vec<String>, String> {
+    let mut normalized = Vec::with_capacity(entries.len());
+    let mut seen = HashSet::new();
+
+    for raw in entries {
+        if raw.trim().is_empty() {
+            continue;
+        }
+        let valid = validate_custom_bypass_entry(raw)?;
+        let key = valid.to_ascii_lowercase();
+        if seen.insert(key) {
+            normalized.push(valid);
+        }
+    }
+    Ok(normalized)
+}
+
+pub fn sanitize_custom_bypass_list(entries: &[String]) -> Vec<String> {
+    let mut sanitized = Vec::with_capacity(entries.len());
+    let mut seen = HashSet::new();
+
+    for raw in entries {
+        if let Ok(valid) = validate_custom_bypass_entry(raw) {
+            let key = valid.to_ascii_lowercase();
+            if seen.insert(key) {
+                sanitized.push(valid);
+            }
+        }
+    }
+    sanitized
+}
+
 #[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn normalize_windows_bypass_entry(entry: &str) -> Result<String, String> {
+    let valid = validate_custom_bypass_entry(entry)?;
+    if valid.eq_ignore_ascii_case("<local>") {
+        return Ok("<local>".to_string());
+    }
+    if let Some((ip_part, prefix_part)) = valid.split_once('/') {
+        if let (Ok(ipv4), Ok(prefix)) = (ip_part.parse::<Ipv4Addr>(), prefix_part.parse::<u8>()) {
+            let [a, b, c, d] = ipv4.octets();
+            return match prefix {
+                8 => Ok(format!("{a}.*")),
+                16 => Ok(format!("{a}.{b}.*")),
+                24 => Ok(format!("{a}.{b}.{c}.*")),
+                32 => Ok(format!("{a}.{b}.{c}.{d}")),
+                _ => Err(format!(
+                    "Windows system proxy does not support CIDR '{valid}'; use wildcard syntax (e.g. '{a}.{b}.*') or /8, /16, /24"
+                )),
+            };
+        }
+        return Err(format!(
+            "Windows system proxy does not support CIDR notation '{valid}'; use wildcard patterns instead"
+        ));
+    }
+    if valid.contains(':') && !(valid.starts_with('[') && valid.ends_with(']')) {
+        return Ok(format!("[{valid}]"));
+    }
+    Ok(valid)
+}
+
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+pub fn build_windows_bypass_string(custom: &[String]) -> Result<String, String> {
+    let mut merged: Vec<String> = Vec::with_capacity(WINDOWS_BYPASS_ENTRIES.len() + custom.len());
+    let mut seen: HashSet<String> = HashSet::new();
+
+    for &builtin in WINDOWS_BYPASS_ENTRIES {
+        if builtin.eq_ignore_ascii_case("<local>") {
+            continue;
+        }
+        if seen.insert(builtin.to_ascii_lowercase()) {
+            merged.push(builtin.to_string());
+        }
+    }
+
+    for raw in custom {
+        if raw.trim().is_empty() {
+            continue;
+        }
+        let adapted = normalize_windows_bypass_entry(raw)?;
+        if adapted.eq_ignore_ascii_case("<local>") {
+            continue;
+        }
+        if seen.insert(adapted.to_ascii_lowercase()) {
+            merged.push(adapted);
+        }
+    }
+
+    merged.push("<local>".to_string());
+    let joined = merged.join(";");
+    if joined.len() > WINDOWS_PROXY_OVERRIDE_MAX_LEN {
+        return Err(format!(
+            "System proxy bypass list is too long for Windows ({} / {} characters); remove some custom entries",
+            joined.len(),
+            WINDOWS_PROXY_OVERRIDE_MAX_LEN
+        ));
+    }
+    Ok(joined)
+}
+
+#[cfg(test)]
 pub fn windows_bypass_string() -> String {
-    WINDOWS_BYPASS_ENTRIES.join(";")
+    build_windows_bypass_string(&[]).expect("built-in Windows bypass entries must be valid")
+}
+
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+pub fn build_macos_bypass_entries(custom: &[String]) -> Vec<String> {
+    let mut merged: Vec<String> = Vec::with_capacity(MACOS_BYPASS_ENTRIES.len() + custom.len());
+    let mut seen: HashSet<String> = HashSet::new();
+
+    for &builtin in MACOS_BYPASS_ENTRIES {
+        if seen.insert(builtin.to_ascii_lowercase()) {
+            merged.push(builtin.to_string());
+        }
+    }
+    for item in sanitize_custom_bypass_list(custom) {
+        if seen.insert(item.to_ascii_lowercase()) {
+            merged.push(item);
+        }
+    }
+    merged
+}
+
+#[cfg_attr(not(any(all(unix, not(target_os = "macos")), test)), allow(dead_code))]
+pub fn build_linux_bypass_entries(custom: &[String]) -> Vec<String> {
+    let mut merged: Vec<String> = Vec::with_capacity(LINUX_BYPASS_ENTRIES.len() + custom.len());
+    let mut seen: HashSet<String> = HashSet::new();
+
+    for &builtin in LINUX_BYPASS_ENTRIES {
+        if seen.insert(builtin.to_ascii_lowercase()) {
+            merged.push(builtin.to_string());
+        }
+    }
+    for item in sanitize_custom_bypass_list(custom) {
+        if seen.insert(item.to_ascii_lowercase()) {
+            merged.push(item);
+        }
+    }
+    merged
+}
+
+#[cfg_attr(not(any(all(unix, not(target_os = "macos")), test)), allow(dead_code))]
+pub fn build_linux_gnome_ignore_hosts_gvariant(custom: &[String]) -> String {
+    let entries = build_linux_bypass_entries(custom);
+    let quoted: Vec<String> = entries.iter().map(|entry| format!("'{entry}'")).collect();
+    format!("[{}]", quoted.join(", "))
 }
 
 #[cfg_attr(not(any(all(unix, not(target_os = "macos")), test)), allow(dead_code))]
 pub fn linux_gnome_ignore_hosts_gvariant() -> String {
-    let quoted: Vec<String> = LINUX_BYPASS_ENTRIES
-        .iter()
-        .map(|entry| format!("'{entry}'"))
-        .collect();
-    format!("[{}]", quoted.join(", "))
+    build_linux_gnome_ignore_hosts_gvariant(&[])
+}
+
+pub fn validate_custom_bypass_for_current_os(entries: &[String]) -> Result<Vec<String>, String> {
+    let normalized = normalize_custom_bypass_list(entries)?;
+    #[cfg(windows)]
+    {
+        let _ = build_windows_bypass_string(&normalized)?;
+    }
+    Ok(normalized)
 }
 
 #[derive(Default)]
 struct AppliedState {
     enabled: bool,
     port: Option<u16>,
+    custom_bypass: Vec<String>,
 }
 
 /// Tracks whether Singland currently owns the OS system proxy so it is cleanly enabled,
@@ -144,15 +317,17 @@ pub struct SystemProxyGuard {
 }
 
 impl SystemProxyGuard {
-    pub fn enable(&self, port: u16) -> Result<(), String> {
+    pub fn enable(&self, port: u16, custom_bypass: &[String]) -> Result<(), String> {
         let mut guard = self.state.lock().map_err(|e| e.to_string())?;
-        enable_os_system_proxy("127.0.0.1", port)?;
+        enable_os_system_proxy("127.0.0.1", port, custom_bypass)?;
         guard.enabled = true;
         guard.port = Some(port);
+        guard.custom_bypass = custom_bypass.to_vec();
         tracing::info!(
             category = "SystemProxy",
-            "Enabled OS system proxy at 127.0.0.1:{} with automatic bypass addresses",
-            port
+            "Enabled OS system proxy at 127.0.0.1:{} with automatic bypass addresses (+{} custom)",
+            port,
+            custom_bypass.len()
         );
         Ok(())
     }
@@ -167,6 +342,7 @@ impl SystemProxyGuard {
         disable_os_system_proxy()?;
         guard.enabled = false;
         guard.port = None;
+        guard.custom_bypass.clear();
         tracing::info!(category = "SystemProxy", "Disabled OS system proxy");
         Ok(())
     }
@@ -180,7 +356,7 @@ fn to_wide_null(s: &str) -> Vec<u16> {
 }
 
 #[cfg(windows)]
-fn enable_os_system_proxy(host: &str, port: u16) -> Result<(), String> {
+fn enable_os_system_proxy(host: &str, port: u16, custom_bypass: &[String]) -> Result<(), String> {
     use std::ptr;
     use windows_sys::Win32::Foundation::ERROR_SUCCESS;
     use windows_sys::Win32::Networking::WinInet::{
@@ -190,6 +366,8 @@ fn enable_os_system_proxy(host: &str, port: u16) -> Result<(), String> {
         RegCloseKey, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE,
         REG_DWORD, REG_SZ,
     };
+
+    let bypass_value = build_windows_bypass_string(custom_bypass)?;
 
     const SUBKEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
     let subkey_w = to_wide_null(SUBKEY);
@@ -228,7 +406,6 @@ fn enable_os_system_proxy(host: &str, port: u16) -> Result<(), String> {
             return Err(format!("Failed to set ProxyServer (error {rc})"));
         }
 
-        let bypass_value = windows_bypass_string();
         let bypass_name = to_wide_null("ProxyOverride");
         let bypass_w = to_wide_null(&bypass_value);
         let rc = unsafe {
@@ -370,11 +547,12 @@ fn list_macos_network_services() -> Result<Vec<String>, String> {
 }
 
 #[cfg(target_os = "macos")]
-fn enable_os_system_proxy(host: &str, port: u16) -> Result<(), String> {
+fn enable_os_system_proxy(host: &str, port: u16, custom_bypass: &[String]) -> Result<(), String> {
     use std::process::Command;
 
     let port_str = port.to_string();
     let services = list_macos_network_services()?;
+    let merged_bypass = build_macos_bypass_entries(custom_bypass);
     let mut configured = 0usize;
 
     for service in &services {
@@ -402,8 +580,8 @@ fn enable_os_system_proxy(host: &str, port: u16) -> Result<(), String> {
                 .args(["-setsocksfirewallproxystate", service, "on"])
                 .status();
 
-            let mut bypass_args = vec!["-setproxybypassdomains", service];
-            bypass_args.extend(MACOS_BYPASS_ENTRIES.iter().copied());
+            let mut bypass_args: Vec<&str> = vec!["-setproxybypassdomains", service];
+            bypass_args.extend(merged_bypass.iter().map(String::as_str));
             let _ = Command::new("networksetup").args(bypass_args).status();
             configured += 1;
         }
@@ -435,11 +613,12 @@ fn disable_os_system_proxy() -> Result<(), String> {
 }
 
 #[cfg(all(unix, not(target_os = "macos")))]
-fn enable_os_system_proxy(host: &str, port: u16) -> Result<(), String> {
+fn enable_os_system_proxy(host: &str, port: u16, custom_bypass: &[String]) -> Result<(), String> {
     use std::process::Command;
 
     let port_str = port.to_string();
-    let ignore_gvariant = linux_gnome_ignore_hosts_gvariant();
+    let ignore_gvariant = build_linux_gnome_ignore_hosts_gvariant(custom_bypass);
+    let linux_bypass_csv = build_linux_bypass_entries(custom_bypass).join(",");
     let mut applied_any = false;
 
     // GNOME / GTK desktop environments
@@ -494,7 +673,7 @@ fn enable_os_system_proxy(host: &str, port: u16) -> Result<(), String> {
         if kde_ok {
             let http_url = format!("http://{host}:{port}");
             let socks_url = format!("socks://{host}:{port}");
-            let bypass_csv = LINUX_BYPASS_ENTRIES.join(",");
+            let bypass_csv = &linux_bypass_csv;
             let _ = Command::new(kwrite)
                 .args([
                     "--file",
@@ -722,5 +901,60 @@ mod tests {
                 "Missing expected macOS bypass entry: {required}"
             );
         }
+    }
+
+    #[test]
+    fn custom_bypass_merges_validates_and_respects_platform_rules() {
+        let custom = vec![
+            "*.corp.internal".to_string(),
+            "LOCALHOST".to_string(),
+            "10.20.0.0/16".to_string(),
+            "fd12::1".to_string(),
+            "gitlab.example.com".to_string(),
+            "gitlab.example.com".to_string(),
+        ];
+
+        let win = build_windows_bypass_string(&custom).unwrap();
+        let win_entries: Vec<&str> = win.split(';').collect();
+        assert_eq!(win_entries.last().copied(), Some("<local>"));
+        assert!(win_entries.contains(&"*.corp.internal"));
+        assert!(win_entries.contains(&"10.20.*"));
+        assert!(win_entries.contains(&"[fd12::1]"));
+        assert!(win_entries.contains(&"gitlab.example.com"));
+        assert_eq!(
+            win_entries
+                .iter()
+                .filter(|e| e.eq_ignore_ascii_case("localhost"))
+                .count(),
+            1
+        );
+        assert_eq!(
+            win_entries
+                .iter()
+                .filter(|e| e.eq_ignore_ascii_case("gitlab.example.com"))
+                .count(),
+            1
+        );
+
+        let mac = build_macos_bypass_entries(&custom);
+        assert!(mac.contains(&"*.corp.internal".to_string()));
+        assert!(mac.contains(&"10.20.0.0/16".to_string()));
+
+        let linux = build_linux_gnome_ignore_hosts_gvariant(&custom);
+        assert!(linux.contains("'*.corp.internal'"));
+        assert!(linux.contains("'10.20.0.0/16'"));
+    }
+
+    #[test]
+    fn custom_bypass_rejects_invalid_chars_unsupported_windows_cidr_and_overflow() {
+        assert!(validate_custom_bypass_entry("bad host").is_err());
+        assert!(validate_custom_bypass_entry("bad'host").is_err());
+        assert!(validate_custom_bypass_entry("bad;host").is_err());
+        assert!(build_windows_bypass_string(&["10.20.0.0/12".to_string()]).is_err());
+
+        let too_many: Vec<String> = (0..120)
+            .map(|i| format!("service-{i:03}.very-long-internal-domain.example.com"))
+            .collect();
+        assert!(build_windows_bypass_string(&too_many).is_err());
     }
 }

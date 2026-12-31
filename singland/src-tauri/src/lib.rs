@@ -3,9 +3,11 @@ mod clash_converter;
 mod config;
 mod connections;
 mod deep_link;
+mod dev_tools;
 mod editor;
 mod endpoints;
 mod i18n;
+mod lan_share;
 mod logger;
 mod nodes;
 mod privileged_service;
@@ -13,6 +15,7 @@ mod profiles;
 mod proxy_settings;
 mod rules;
 mod settings;
+mod shortcuts;
 mod singbox;
 mod singbox_migrator;
 mod subscriptions;
@@ -27,8 +30,10 @@ use i18n::I18nState;
 use privileged_service::PrivilegedServiceClient;
 use profiles::ProfileWatcherState;
 use settings::SettingsManager;
+use shortcuts::ShortcutManagerState;
 use singbox::SingboxManager;
 use tauri::Manager;
+use tray::TrayState;
 use updater::UpdaterManager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -63,6 +68,14 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, shortcut, event| {
+                    shortcuts::handle_shortcut_event(app, shortcut, event.state());
+                })
+                .build(),
+        )
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
@@ -94,9 +107,12 @@ pub fn run() {
                 profile_watcher,
             ))));
             app.manage(deep_link::PendingDeepLinkState::default());
+            app.manage(TrayState::default());
+            app.manage(ShortcutManagerState::default());
 
             window::setup_main_window(app.handle())?;
             tray::setup_tray(app.handle())?;
+            shortcuts::setup_shortcuts(app.handle());
             deep_link::setup_deep_link(app);
             updater::spawn_background_checker(app.handle().clone());
 
@@ -113,6 +129,16 @@ pub fn run() {
             proxy_settings::save_proxy_settings,
             proxy_settings::set_proxy_mode,
             proxy_settings::set_system_proxy,
+            proxy_settings::set_tun_enabled,
+            dev_tools::get_terminal_proxy_command,
+            dev_tools::copy_terminal_proxy_command,
+            dev_tools::get_terminal_shell_preference,
+            dev_tools::set_terminal_shell_preference,
+            lan_share::get_lan_share_info,
+            lan_share::generate_qr_svg_path,
+            shortcuts::get_shortcut_settings,
+            shortcuts::save_shortcut_settings,
+            shortcuts::set_shortcuts_paused,
             i18n::get_language,
             i18n::set_language,
             logger::log_message,

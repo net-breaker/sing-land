@@ -67,6 +67,33 @@ export const es: TranslationSchema = {
       portShort: "Puerto local HTTP y SOCKS",
       allowLanShort: "Permitir conexiones desde la LAN"
     },
+    devTools: {
+      shellAriaLabel: "Formato de terminal",
+      copyProxyCmd: "Copiar comando",
+      copied: "Copiado"
+    },
+    lanShare: {
+      inlineLabel: "Proxy en red local",
+      copy: "Copiar",
+      openGuide: "QR y guía",
+      modalTitle: "Guía para compartir en LAN",
+      modalSubtitle: "Conecta teléfonos, tabletas o consolas en la misma red local a Singland.",
+      coreStoppedWarning: "sing-box está detenido. Inicia el núcleo antes de conectar desde otros dispositivos.",
+      recommended: "Principal",
+      ipLabel: "Servidor / Dirección IP",
+      portLabel: "Puerto",
+      formats: {
+        http: "HTTP",
+        socks5: "SOCKS5",
+        hostPort: "IP:Puerto"
+      },
+      stepsTitle: "Configuración rápida",
+      stepsIos: "Ajustes → Wi-Fi → (i) → Configurar proxy → Manual, e introduce Servidor y Puerto.",
+      stepsAndroid: "Wi-Fi → Detalles de red → Editar → Proxy → Manual, e introduce Host y Puerto.",
+      stepsConsole: "Ajustes de red → Servidor proxy → Activado, e introduce Dirección y Puerto.",
+      firewallHint: "Si otros dispositivos no pueden conectarse, verifica que el firewall permita tráfico entrante en este puerto.",
+      noAddressFound: "No se detectó ninguna dirección IPv4 de LAN activa."
+    },
     profiles: {
       title: "Perfiles"
     }
@@ -492,6 +519,35 @@ export const es: TranslationSchema = {
       allowLanDesc: "Permitir que otros dispositivos de tu red local se conecten a través del puerto proxy",
       systemProxyTitle: "Proxy del sistema",
       systemProxyDesc: "Configurar automáticamente el proxy del sistema y omitir direcciones locales y de LAN"
+    },
+    systemProxy: {
+      title: "Proxy del sistema",
+      bypassTitle: "Lista personalizada de exclusiones",
+      bypassDesc: "Añade dominios o direcciones IP que deban omitir el proxy del sistema. Las redes locales y privadas siempre se omiten automáticamente.",
+      viewBuiltin: "Ver reglas integradas",
+      hideBuiltin: "Ocultar reglas integradas",
+      builtinLabel: "Excluidas automáticamente:",
+      bypassPlaceholder: "*.corp.internal\ngitlab.example.com\n100.64.*",
+      bypassHint: "Escribe un dominio, comodín o IP por línea (también se aceptan comas o puntos y comas). Se aplica al instante sin reiniciar sing-box."
+    },
+    shortcuts: {
+      title: "Atajos globales",
+      recording: "Pulsa teclas...",
+      notSet: "Sin asignar",
+      notifyTitle: "Mostrar notificación al activar",
+      notifyDesc: "Muestra una notificación de escritorio cuando un atajo global cambia un ajuste.",
+      actions: {
+        toggleSystemProxy: "Alternar proxy del sistema",
+        toggleTun: "Alternar modo TUN",
+        toggleMode: "Alternar modo Reglas / Global",
+        toggleCore: "Iniciar / Detener núcleo"
+      },
+      descriptions: {
+        toggleSystemProxy: "Activa o desactiva rápidamente el proxy del sistema desde cualquier ventana.",
+        toggleTun: "Activa o desactiva rápidamente el modo de interfaz virtual TUN.",
+        toggleMode: "Cambia entre el modo Reglas y el modo Global.",
+        toggleCore: "Inicia o detiene el núcleo de sing-box."
+      }
     },
     tun: {
       title: "Modo TUN",

@@ -67,6 +67,33 @@ export const hi: TranslationSchema = {
       portShort: "स्थानीय HTTP और SOCKS पोर्ट",
       allowLanShort: "LAN डिवाइस को कनेक्ट करने दें"
     },
+    devTools: {
+      shellAriaLabel: "टर्मिनल शेल फ़ॉर्मेट",
+      copyProxyCmd: "टर्मिनल कमांड कॉपी करें",
+      copied: "कॉपी किया गया"
+    },
+    lanShare: {
+      inlineLabel: "LAN प्रॉक्सी पता",
+      copy: "कॉपी",
+      openGuide: "QR और गाइड",
+      modalTitle: "LAN शेयरिंग गाइड",
+      modalSubtitle: "एक ही लोकल नेटवर्क पर फ़ोन, टैबलेट या कंसोल को Singland से कनेक्ट करें।",
+      coreStoppedWarning: "sing-box अभी बंद है। अन्य डिवाइस से कनेक्ट करने से पहले कोर शुरू करें।",
+      recommended: "मुख्य",
+      ipLabel: "सर्वर / IP पता",
+      portLabel: "पोर्ट",
+      formats: {
+        http: "HTTP",
+        socks5: "SOCKS5",
+        hostPort: "IP:पोर्ट"
+      },
+      stepsTitle: "त्वरित सेटअप",
+      stepsIos: "सेटिंग्स → Wi-Fi → (i) → प्रॉक्सी कॉन्फ़िगर करें → मैनुअल, फिर सर्वर और पोर्ट दर्ज करें।",
+      stepsAndroid: "Wi-Fi → नेटवर्क विवरण → संपादित करें → प्रॉक्सी → मैनुअल, फिर होस्टनाम और पोर्ट दर्ज करें।",
+      stepsConsole: "नेटवर्क सेटिंग्स → प्रॉक्सी सर्वर → चालू, फिर पता और पोर्ट दर्ज करें।",
+      firewallHint: "यदि डिवाइस कनेक्ट न हो पाएँ, तो सुनिश्चित करें कि फ़ायरवॉल इस पोर्ट पर इनकमिंग ट्रैफ़िक की अनुमति देता है।",
+      noAddressFound: "कोई सक्रिय LAN IPv4 पता नहीं मिला।"
+    },
     profiles: {
       title: "प्रोफ़ाइल"
     }
@@ -492,6 +519,35 @@ export const hi: TranslationSchema = {
       allowLanDesc: "अपने स्थानीय नेटवर्क के अन्य उपकरणों को प्रॉक्सी पोर्ट के माध्यम से कनेक्ट होने की अनुमति दें",
       systemProxyTitle: "सिस्टम प्रॉक्सी",
       systemProxyDesc: "स्वचालित रूप से सिस्टम प्रॉक्सी कॉन्फ़िगर करें और स्थानीय व LAN पतों को बायपास करें"
+    },
+    systemProxy: {
+      title: "सिस्टम प्रॉक्सी",
+      bypassTitle: "कस्टम बायपास सूची",
+      bypassDesc: "सिस्टम प्रॉक्सी को बायपास करने के लिए अतिरिक्त डोमेन या IP जोड़ें। स्थानीय और निजी नेटवर्क हमेशा स्वतः बायपास रहते हैं।",
+      viewBuiltin: "अंतर्निहित नियम देखें",
+      hideBuiltin: "अंतर्निहित नियम छिपाएँ",
+      builtinLabel: "हमेशा स्वतः बायपास:",
+      bypassPlaceholder: "*.corp.internal\ngitlab.example.com\n100.64.*",
+      bypassHint: "प्रति पंक्ति एक डोमेन, वाइल्डकार्ड या IP दर्ज करें (कॉमा या सेमीकोलन भी मान्य है)। sing-box रीस्टार्ट किए बिना तुरंत लागू होता है।"
+    },
+    shortcuts: {
+      title: "ग्लोबल शॉर्टकट",
+      recording: "कुंजियाँ दबाएँ...",
+      notSet: "सेट नहीं",
+      notifyTitle: "ट्रिगर पर सूचना दिखाएँ",
+      notifyDesc: "ग्लोबल शॉर्टकट से सेटिंग बदलने पर डेस्कटॉप सूचना दिखाएँ।",
+      actions: {
+        toggleSystemProxy: "सिस्टम प्रॉक्सी टॉगल करें",
+        toggleTun: "TUN मोड टॉगल करें",
+        toggleMode: "नियम / ग्लोबल मोड बदलें",
+        toggleCore: "कोर शुरू / बंद करें"
+      },
+      descriptions: {
+        toggleSystemProxy: "कहीं से भी सिस्टम प्रॉक्सी तुरंत चालू या बंद करें।",
+        toggleTun: "TUN वर्चुअल इंटरफ़ेस मोड तुरंत चालू या बंद करें।",
+        toggleMode: "नियम मोड और ग्लोबल मोड के बीच स्विच करें।",
+        toggleCore: "sing-box कोर को शुरू या बंद करें।"
+      }
     },
     tun: {
       title: "TUN मोड",

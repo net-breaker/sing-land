@@ -1,8 +1,9 @@
+use crate::tray;
 use serde_json::{Map, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::State;
+use tauri::{AppHandle, State};
 
 pub struct SettingsManager {
     file_path: PathBuf,
@@ -136,18 +137,38 @@ pub fn get_all_settings(settings: State<'_, SettingsManager>) -> Value {
     settings.get_all()
 }
 
+fn should_refresh_tray_for_setting(key: &str) -> bool {
+    key == "profile"
+        || key.starts_with("profile.")
+        || key == "singbox.enabled"
+        || key == "developer.terminalShell"
+}
+
 #[tauri::command]
 pub fn set_setting(
     key: String,
     value: Value,
+    app: AppHandle,
     settings: State<'_, SettingsManager>,
 ) -> Result<(), String> {
-    settings.set(&key, value)
+    settings.set(&key, value)?;
+    if should_refresh_tray_for_setting(&key) {
+        let _ = tray::update_tray_menu_current(&app);
+    }
+    Ok(())
 }
 
 #[tauri::command]
-pub fn delete_setting(key: String, settings: State<'_, SettingsManager>) -> Result<(), String> {
-    settings.delete(&key)
+pub fn delete_setting(
+    key: String,
+    app: AppHandle,
+    settings: State<'_, SettingsManager>,
+) -> Result<(), String> {
+    settings.delete(&key)?;
+    if should_refresh_tray_for_setting(&key) {
+        let _ = tray::update_tray_menu_current(&app);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

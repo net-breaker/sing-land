@@ -67,6 +67,33 @@ export const zhTW: TranslationSchema = {
       portShort: "本機 HTTP / SOCKS 連接埠",
       allowLanShort: "允許同區域網路裝置連線"
     },
+    devTools: {
+      shellAriaLabel: "終端機命令格式",
+      copyProxyCmd: "複製終端機代理命令",
+      copied: "已複製"
+    },
+    lanShare: {
+      inlineLabel: "區域網路代理位址",
+      copy: "複製",
+      openGuide: "QR Code 與引導",
+      modalTitle: "區域網路共享引導",
+      modalSubtitle: "讓同一區域網路內的手機、平板或遊戲機連線至本機代理。",
+      coreStoppedWarning: "sing-box 核心目前未執行，請先啟動核心再從其他裝置連線。",
+      recommended: "推薦",
+      ipLabel: "伺服器 / IP 位址",
+      portLabel: "連接埠",
+      formats: {
+        http: "HTTP",
+        socks5: "SOCKS5",
+        hostPort: "IP:連接埠"
+      },
+      stepsTitle: "設定步驟",
+      stepsIos: "設定 → Wi-Fi → 點擊目前網路旁的 (i) → 設定代理伺服器 → 手動，填入伺服器與連接埠。",
+      stepsAndroid: "Wi-Fi → 網路詳細資料 → 編輯 → Proxy → 手動，填入主機名稱與連接埠。",
+      stepsConsole: "網路設定 → 代理伺服器 → 開啟，填入 IP 位址與連接埠。",
+      firewallHint: "若區網裝置無法連線，請確認系統防火牆已允許此連接埠的連入流量。",
+      noAddressFound: "未偵測到可用的區域網路 IPv4 位址。"
+    },
     profiles: {
       title: "設定檔"
     }
@@ -491,6 +518,35 @@ export const zhTW: TranslationSchema = {
       allowLanDesc: "允許同一區域網路內的其他裝置透過本機代理連接埠連線",
       systemProxyTitle: "系統代理",
       systemProxyDesc: "自動將系統代理設為本機代理連接埠，並自動略過本機與區域網路位址"
+    },
+    systemProxy: {
+      title: "系統代理",
+      bypassTitle: "自訂略過清單",
+      bypassDesc: "在內建本機/私網略過規則之外，追加不經由系統代理的自訂網域或 IP。",
+      viewBuiltin: "檢視內建規則",
+      hideBuiltin: "隱藏內建規則",
+      builtinLabel: "一律自動略過的位址：",
+      bypassPlaceholder: "*.corp.internal\ngitlab.example.com\n100.64.*",
+      bypassHint: "每行輸入一個網域、萬用字元或 IP（亦支援逗號或分號分隔）。儲存後立即生效，無需重啟 sing-box 核心。"
+    },
+    shortcuts: {
+      title: "全域快速鍵",
+      recording: "請按下快速鍵...",
+      notSet: "未設定",
+      notifyTitle: "觸發時顯示系統通知",
+      notifyDesc: "按下全域快速鍵切換狀態後，顯示系統通知確認結果。",
+      actions: {
+        toggleSystemProxy: "切換系統代理",
+        toggleTun: "切換 TUN 模式",
+        toggleMode: "切換規則 / 全域模式",
+        toggleCore: "啟動 / 停止核心"
+      },
+      descriptions: {
+        toggleSystemProxy: "在任意視窗快速開啟或關閉系統代理。",
+        toggleTun: "快速開啟或關閉 TUN 虛擬網卡模式。",
+        toggleMode: "在規則模式與全域模式之間快速切換。",
+        toggleCore: "快速啟動或停止 sing-box 核心。"
+      }
     },
     tun: {
       title: "TUN 模式",

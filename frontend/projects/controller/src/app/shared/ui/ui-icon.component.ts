@@ -38,6 +38,10 @@ export type UiIconName =
   | "shield"
   | "arrow-up"
   | "arrow-down"
+  | "terminal"
+  | "qrcode"
+  | "wifi"
+  | "keyboard"
   | "win-minimize"
   | "win-maximize"
   | "win-restore"
@@ -211,6 +215,24 @@ export type UiIconName =
         }
         @case ("arrow-down") {
           <path d="M10 4.75v10.5M5.75 11 10 15.25 14.25 11" />
+        }
+        @case ("terminal") {
+          <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2.25" />
+          <path d="M6.25 8.25 9 10.5 6.25 12.75M10.75 12.75h3" />
+        }
+        @case ("qrcode") {
+          <rect x="3.25" y="3.25" width="5" height="5" rx="1" />
+          <rect x="11.75" y="3.25" width="5" height="5" rx="1" />
+          <rect x="3.25" y="11.75" width="5" height="5" rx="1" />
+          <path d="M11.75 11.75h1.5v1.5h-1.5zM15.25 11.75h1.5v1.5h-1.5zM13.5 13.5h1.5v1.5h-1.5zM11.75 15.25h1.5v1.5h-1.5zM15.25 15.25h1.5v1.5h-1.5z" fill="currentColor" stroke="none" />
+        }
+        @case ("wifi") {
+          <path d="M3.25 7.75a10 10 0 0 1 13.5 0M5.75 10.75a6.5 6.5 0 0 1 8.5 0M8.25 13.75a2.75 2.75 0 0 1 3.5 0" />
+          <circle cx="10" cy="16.25" r="0.9" fill="currentColor" stroke="none" />
+        }
+        @case ("keyboard") {
+          <rect x="2.5" y="4.75" width="15" height="10.5" rx="2.25" />
+          <path d="M5.5 8.25h1M8.5 8.25h1M11.5 8.25h1M14.5 8.25h0.5M5.5 11h1M8.5 11h1M11.5 11h1M7 13.25h6" />
         }
         @case ("win-minimize") {
           <path d="M4.5 10h11" />

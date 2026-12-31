@@ -1,13 +1,36 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { SettingInfrastructure } from "../setting.infrastructure";
+
+interface ExternalSettingChangedPayload {
+  key: string;
+  value: unknown;
+}
 
 export class SettingInfrastructureImpl implements SettingInfrastructure {
   private cache: Record<string, unknown> = {};
   private writeQueue: Promise<void> = Promise.resolve();
+  private listeningExternal = false;
 
   async init(): Promise<void> {
     const data = await invoke<Record<string, unknown>>("get_all_settings");
     this.cache = data && typeof data === "object" ? data : {};
+    if (!this.listeningExternal) {
+      this.listeningExternal = true;
+      try {
+        await listen<ExternalSettingChangedPayload>("settings://external-changed", (event) => {
+          const payload = event.payload;
+          if (!payload?.key) return;
+          if (payload.value === null || payload.value === undefined) {
+            this.deleteDotValue(payload.key);
+          } else {
+            this.setDotValue(payload.key, structuredClone(payload.value));
+          }
+        });
+      } catch {
+        // Ignore outside Tauri runtime
+      }
+    }
   }
 
   getSingboxInstalledVersion(): string | undefined {

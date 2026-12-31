@@ -124,6 +124,140 @@
       </div>
 
       <div class="section-group">
+        <div class="section-label">{{ "settings.systemProxy.title" | t }}</div>
+        <div class="settings-card aether-card">
+          <div class="setting-row setting-row-stacked">
+            <div class="setting-row-head">
+              <div class="setting-info">
+                <label class="setting-title" for="setting-bypass-list">
+                  {{ "settings.systemProxy.bypassTitle" | t }}
+                </label>
+                <div class="setting-desc">{{ "settings.systemProxy.bypassDesc" | t }}</div>
+              </div>
+              <div class="bypass-actions">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-ghost"
+                  (click)="toggleBuiltinBypass()"
+                >
+                  {{
+                    (showBuiltinBypass()
+                      ? "settings.systemProxy.hideBuiltin"
+                      : "settings.systemProxy.viewBuiltin") | t
+                  }}
+                </button>
+                @if (parsedBypass().length > 0) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost"
+                    (click)="onClearBypass()"
+                  >
+                    {{ "common.clear" | t }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            @if (showBuiltinBypass()) {
+              <div class="builtin-bypass-box">
+                <div class="builtin-bypass-label">{{ "settings.systemProxy.builtinLabel" | t }}</div>
+                <code class="builtin-bypass-code"
+                  >localhost, *.localhost, 127.*, ::1, 10.*, 172.16-31.*, 192.168.*, 169.254.*, fe80::*, fc*/fd*, *.local, *.lan, *.home.arpa, *.internal</code
+                >
+              </div>
+            }
+
+            <textarea
+              id="setting-bypass-list"
+              class="field-input bypass-textarea"
+              rows="4"
+              spellcheck="false"
+              [value]="bypassInput()"
+              [placeholder]="'settings.systemProxy.bypassPlaceholder' | t"
+              (focus)="onBypassFocus()"
+              (input)="onBypassInput($event)"
+              (blur)="onBypassBlur()"
+            ></textarea>
+            <div class="setting-hint">{{ "settings.systemProxy.bypassHint" | t }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-group">
+        <div class="section-label">{{ "settings.shortcuts.title" | t }}</div>
+        <div class="settings-card aether-card">
+          @for (action of shortcutActions; track action) {
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title">{{ shortcutActionLabel(action) }}</span>
+                <div class="setting-desc">
+                  {{ shortcutDescLabel(action) }}
+                </div>
+              </div>
+              <div class="setting-control shortcut-control">
+                <button
+                  type="button"
+                  class="shortcut-recorder"
+                  [class.is-recording]="recordingShortcut() === action"
+                  [class.is-empty]="!shortcutValue(action)"
+                  [disabled]="devTools.savingShortcuts()"
+                  (click)="startRecordingShortcut(action)"
+                  (keydown)="onShortcutKeyDown(action, $event)"
+                  (blur)="stopRecordingShortcut()"
+                >
+                  @if (recordingShortcut() === action) {
+                    <span class="shortcut-recording-text">{{
+                      "settings.shortcuts.recording" | t
+                    }}</span>
+                  } @else if (shortcutTokens(action).length > 0) {
+                    <span class="shortcut-caps">
+                      @for (token of shortcutTokens(action); track $index) {
+                        <kbd class="kbd-cap">{{ token }}</kbd>
+                      }
+                    </span>
+                  } @else {
+                    <span class="shortcut-placeholder">{{ "settings.shortcuts.notSet" | t }}</span>
+                  }
+                </button>
+                @if (shortcutValue(action)) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-icon btn-sm"
+                    [disabled]="devTools.savingShortcuts()"
+                    [attr.aria-label]="'common.clear' | t"
+                    (click)="clearShortcut(action, $event)"
+                  >
+                    <app-icon name="close" [size]="13" />
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-title" for="setting-shortcut-notify">
+                {{ "settings.shortcuts.notifyTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.shortcuts.notifyDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch">
+                <input
+                  id="setting-shortcut-notify"
+                  type="checkbox"
+                  [checked]="devTools.shortcuts().notifyOnTrigger"
+                  [disabled]="devTools.savingShortcuts()"
+                  (change)="onShortcutNotifyChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-group">
         <div class="section-label">{{ "settings.tun.title" | t }}</div>
         <div class="settings-card aether-card">
           <div class="setting-row">

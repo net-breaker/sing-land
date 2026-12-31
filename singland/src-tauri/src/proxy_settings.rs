@@ -1,6 +1,7 @@
 use crate::nodes;
 use crate::settings::SettingsManager;
-use crate::singbox::SingboxManager;
+use crate::singbox::{self, SingboxManager};
+use crate::system_proxy::{sanitize_custom_bypass_list, validate_custom_bypass_for_current_os};
 use crate::tray;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -99,6 +100,8 @@ pub struct ProxySettings {
     #[serde(default = "default_system_proxy")]
     pub system_proxy: bool,
     #[serde(default)]
+    pub system_proxy_bypass: Vec<String>,
+    #[serde(default)]
     pub tun: TunSettings,
 }
 
@@ -109,6 +112,7 @@ impl Default for ProxySettings {
             port: DEFAULT_PROXY_PORT,
             allow_lan: DEFAULT_ALLOW_LAN,
             system_proxy: DEFAULT_SYSTEM_PROXY,
+            system_proxy_bypass: Vec::new(),
             tun: TunSettings::default(),
         }
     }
@@ -126,6 +130,7 @@ impl ProxySettings {
         if self.port == 0 {
             return Err("Proxy port must be between 1 and 65535".to_string());
         }
+        validate_custom_bypass_for_current_os(&self.system_proxy_bypass)?;
         if !VALID_TUN_STACKS.contains(&self.tun.stack.as_str()) {
             return Err(format!(
                 "Invalid TUN stack '{}'; expected one of: {}",
@@ -150,6 +155,7 @@ impl ProxySettings {
         if self.port == 0 {
             self.port = DEFAULT_PROXY_PORT;
         }
+        self.system_proxy_bypass = sanitize_custom_bypass_list(&self.system_proxy_bypass);
         if !VALID_TUN_STACKS.contains(&self.tun.stack.as_str()) {
             self.tun.stack = DEFAULT_TUN_STACK.to_string();
         }
@@ -173,10 +179,12 @@ pub fn persist_proxy_settings(
     proxy: &ProxySettings,
 ) -> Result<ProxySettings, String> {
     proxy.validate()?;
+    let normalized_bypass = validate_custom_bypass_for_current_os(&proxy.system_proxy_bypass)?;
     let normalized = ProxySettings {
         mode: normalize_proxy_mode(&proxy.mode)
             .unwrap_or(DEFAULT_PROXY_MODE)
             .to_string(),
+        system_proxy_bypass: normalized_bypass,
         ..proxy.clone()
     };
     let value = serde_json::to_value(&normalized).map_err(|e| e.to_string())?;
@@ -753,6 +761,36 @@ pub async fn apply_system_proxy_change(
     Ok(current)
 }
 
+pub async fn apply_tun_enabled_change(
+    app: &AppHandle,
+    enabled: bool,
+) -> Result<ProxySettings, String> {
+    let settings = app.state::<SettingsManager>();
+    let singbox = app.state::<SingboxManager>();
+    let current = load_proxy_settings(&settings);
+
+    if current.tun.enabled == enabled {
+        let _ = tray::update_tray_menu_current(app);
+        return Ok(current);
+    }
+
+    let mut next = current.clone();
+    next.tun.enabled = enabled;
+    let saved = persist_proxy_settings(&settings, &next)?;
+    let _ = tray::update_tray_menu_current(app);
+    let _ = app.emit("proxy://settings-changed", &saved);
+
+    let status = singbox.status().await;
+    if matches!(
+        status.as_str(),
+        "running" | "starting" | "installing" | "restarting"
+    ) {
+        singbox::restart_active_profile(app).await?;
+    }
+
+    Ok(saved)
+}
+
 #[tauri::command]
 pub fn get_proxy_settings(settings: State<'_, SettingsManager>) -> ProxySettings {
     load_proxy_settings(&settings)
@@ -772,6 +810,14 @@ pub async fn set_system_proxy(
     app: AppHandle,
 ) -> Result<ProxySettings, String> {
     apply_system_proxy_change(&app, enabled).await
+}
+
+#[tauri::command]
+pub async fn set_tun_enabled(
+    enabled: bool,
+    app: AppHandle,
+) -> Result<ProxySettings, String> {
+    apply_tun_enabled_change(&app, enabled).await
 }
 
 #[tauri::command]
@@ -804,7 +850,11 @@ pub async fn save_proxy_settings(
         let _ = singbox.disable_system_proxy(true);
     }
 
-    if previous.mode != saved.mode || previous.system_proxy != saved.system_proxy {
+    if previous.mode != saved.mode
+        || previous.system_proxy != saved.system_proxy
+        || previous.port != saved.port
+        || previous.tun.enabled != saved.tun.enabled
+    {
         let _ = tray::update_tray_menu_current(&app);
     }
     let _ = app.emit("proxy://settings-changed", &saved);
@@ -863,6 +913,7 @@ mod tests {
             port: 10809,
             allow_lan: true,
             system_proxy: true,
+            system_proxy_bypass: Vec::new(),
             tun: TunSettings {
                 enabled: false,
                 ..TunSettings::default()
@@ -924,6 +975,7 @@ mod tests {
             port: 8888,
             allow_lan: false,
             system_proxy: false,
+            system_proxy_bypass: Vec::new(),
             tun: TunSettings {
                 enabled: true,
                 stack: "gvisor".to_string(),
@@ -972,6 +1024,7 @@ mod tests {
             port: 7890,
             allow_lan: false,
             system_proxy: false,
+            system_proxy_bypass: Vec::new(),
             tun: TunSettings {
                 enabled: true,
                 stack: "mixed".to_string(),
@@ -1107,6 +1160,7 @@ mod tests {
             port: 10808,
             allow_lan: true,
             system_proxy: true,
+            system_proxy_bypass: vec!["*.corp.internal".to_string(), "100.64.*".to_string()],
             tun: TunSettings {
                 enabled: true,
                 stack: "system".to_string(),
@@ -1166,6 +1220,7 @@ mod tests {
                 port: 10809,
                 allow_lan: true,
                 system_proxy: true,
+                system_proxy_bypass: Vec::new(),
                 tun: TunSettings {
                     enabled: true,
                     stack: "mixed".to_string(),
@@ -1178,6 +1233,7 @@ mod tests {
                 port: 7891,
                 allow_lan: false,
                 system_proxy: false,
+                system_proxy_bypass: Vec::new(),
                 tun: TunSettings {
                     enabled: true,
                     stack: "gvisor".to_string(),

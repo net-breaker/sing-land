@@ -1,4 +1,6 @@
-use crate::singbox::{ClashApiEndpoint, SingboxManager};
+use crate::settings::SettingsManager;
+use crate::singbox::{self, ClashApiEndpoint, SingboxManager};
+use crate::tray;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use singland_service_protocol::security::generate_secure_secret;
@@ -7,7 +9,7 @@ use std::net::{SocketAddr, TcpListener};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::sync::Semaphore;
@@ -967,11 +969,17 @@ async fn run_batch_delay_tests(
     Ok(delays)
 }
 
-#[tauri::command]
-pub async fn get_proxies(
-    manager: State<'_, SingboxManager>,
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NodeSelectionChangedEvent {
+    group: String,
+    node: String,
+}
+
+pub async fn fetch_proxies_for_manager(
+    manager: &SingboxManager,
 ) -> Result<ProxiesResponseDto, String> {
-    let ep = resolve_endpoint(&manager).await?;
+    let ep = resolve_endpoint(manager).await?;
     let proxies = fetch_proxies_map(&ep).await?;
     Ok(ProxiesResponseDto {
         proxies,
@@ -979,15 +987,16 @@ pub async fn get_proxies(
     })
 }
 
-#[tauri::command]
-pub async fn select_proxy(
-    group: String,
-    node: String,
-    manager: State<'_, SingboxManager>,
+pub async fn select_proxy_internal(
+    app: &AppHandle,
+    group: &str,
+    node: &str,
+    persist_and_emit: bool,
 ) -> Result<(), String> {
+    let manager = app.state::<SingboxManager>();
     let ep = resolve_endpoint(&manager).await?;
     let client = shared_clash_client()?;
-    let url = build_api_url(&ep.base_url, &["proxies", &group], &[])?;
+    let url = build_api_url(&ep.base_url, &["proxies", group], &[])?;
 
     let req = apply_auth(
         client.put(url).timeout(Duration::from_secs(5)),
@@ -1000,7 +1009,55 @@ pub async fn select_proxy(
         return Err(extract_error_message(response).await);
     }
 
+    if persist_and_emit {
+        if !ep.cache_file_enabled {
+            let settings = app.state::<SettingsManager>();
+            if let Some(selected_id) = settings.get_string("profile.selected") {
+                let mut saved = settings
+                    .get_value("profile.selectedNodes")
+                    .and_then(|v| v.as_object().cloned())
+                    .unwrap_or_default();
+                let profile_entry = saved
+                    .entry(selected_id)
+                    .or_insert_with(|| Value::Object(Map::new()));
+                if !profile_entry.is_object() {
+                    *profile_entry = Value::Object(Map::new());
+                }
+                if let Some(obj) = profile_entry.as_object_mut() {
+                    obj.insert(group.to_string(), Value::String(node.to_string()));
+                }
+                let next_val = Value::Object(saved);
+                let _ = settings.set("profile.selectedNodes", next_val.clone());
+                singbox::emit_external_setting_changed(app, "profile.selectedNodes", next_val);
+            }
+        }
+        let _ = app.emit(
+            "nodes://selection-changed",
+            NodeSelectionChangedEvent {
+                group: group.to_string(),
+                node: node.to_string(),
+            },
+        );
+    }
+
+    tray::on_node_selected(app, group, node);
     Ok(())
+}
+
+#[tauri::command]
+pub async fn get_proxies(
+    manager: State<'_, SingboxManager>,
+) -> Result<ProxiesResponseDto, String> {
+    fetch_proxies_for_manager(&manager).await
+}
+
+#[tauri::command]
+pub async fn select_proxy(
+    group: String,
+    node: String,
+    app: AppHandle,
+) -> Result<(), String> {
+    select_proxy_internal(&app, &group, &node, false).await
 }
 
 #[tauri::command]

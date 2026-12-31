@@ -82,6 +82,41 @@
       <div class="section-group">
         <div class="section-head">
           <span class="section-label">{{ "home.settings.title" | t }}</span>
+
+          <div class="dev-copy-bar">
+            <div class="seg-bar dev-shell-seg" role="radiogroup" [attr.aria-label]="'home.devTools.shellAriaLabel' | t">
+              @for (shell of terminalShells; track shell) {
+                <button
+                  type="button"
+                  class="seg-btn"
+                  role="radio"
+                  [attr.aria-checked]="devTools.preferredShell() === shell"
+                  [class.active]="devTools.preferredShell() === shell"
+                  (click)="onSelectTerminalShell(shell)"
+                >
+                  {{ shellLabel(shell) }}
+                </button>
+              }
+            </div>
+            <button
+              type="button"
+              class="btn btn-sm dev-copy-btn"
+              [class.is-copied]="devTools.copiedTerminalFeedback()"
+              [appTooltip]="terminalCommandPreview()"
+              appTooltipPlacement="top"
+              (click)="onCopyTerminalCommand()"
+            >
+              <app-icon
+                [name]="devTools.copiedTerminalFeedback() ? 'check' : 'terminal'"
+                [size]="13"
+              />
+              <span>{{
+                (devTools.copiedTerminalFeedback()
+                  ? "home.devTools.copied"
+                  : "home.devTools.copyProxyCmd") | t
+              }}</span>
+            </button>
+          </div>
         </div>
 
         <div class="quick-settings-card aether-card">
@@ -194,12 +229,69 @@
               </label>
             </div>
           </div>
+
+          @if (allowLan()) {
+            <div class="lan-share-strip">
+              <div class="lan-share-left">
+                <span class="lan-share-icon">
+                  <app-icon name="wifi" [size]="14" />
+                </span>
+                <div class="lan-share-info">
+                  <span class="lan-share-label">{{ "home.lanShare.inlineLabel" | t }}</span>
+                  @if (primaryLanAddress(); as addr) {
+                    <div class="lan-share-endpoint-row">
+                      <code class="lan-share-endpoint">{{ primaryLanEndpoint() }}</code>
+                      <span class="lan-share-iface">{{ addr.interfaceName }}</span>
+                      @if (lanAddresses().length > 1) {
+                        <span class="lan-share-more">+{{ lanAddresses().length - 1 }}</span>
+                      }
+                    </div>
+                  } @else if (devTools.loadingLanInfo()) {
+                    <span class="lan-share-muted">{{ "common.loading" | t }}</span>
+                  } @else {
+                    <span class="lan-share-muted">{{ "home.lanShare.noAddressFound" | t }}</span>
+                  }
+                </div>
+              </div>
+
+              <div class="lan-share-actions">
+                @if (primaryLanEndpoint()) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost"
+                    (click)="onCopyPrimaryLanEndpoint()"
+                  >
+                    <app-icon [name]="lanCopied() ? 'check' : 'copy'" [size]="13" />
+                    <span>{{ (lanCopied() ? "home.devTools.copied" : "home.lanShare.copy") | t }}</span>
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  (click)="openLanShareModal()"
+                >
+                  <app-icon name="qrcode" [size]="13" />
+                  <span>{{ "home.lanShare.openGuide" | t }}</span>
+                </button>
+              </div>
+            </div>
+          }
         </div>
       </div>
 
       <app-home-profiles-card (addProfile)="selectProfileFiles()" />
     </div>
   </div>
+
+  <app-lan-share-modal
+    [open]="lanModalOpen()"
+    [port]="effectivePort()"
+    [coreRunning]="isRunning()"
+    [addresses]="lanAddresses()"
+    [loading]="devTools.loadingLanInfo()"
+    (closed)="closeLanShareModal()"
+    (refreshRequested)="refreshLanInfo()"
+  />
 
   @if (dragging()) {
     <div class="drop-overlay">

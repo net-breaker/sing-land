@@ -28,9 +28,18 @@ import {
 } from "src/app/core/service/proxy-settings.service";
 import { SingboxService } from "src/app/core/service/singbox.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
+import { UiTooltipDirective } from "@singland/shared";
+import {
+  DeveloperToolsService,
+  TERMINAL_SHELLS,
+  TerminalShell,
+  formatTerminalProxyCommandLocal,
+  terminalShellLabel
+} from "src/app/core/service/developer-tools.service";
 import { formatTrafficBytes, formatTrafficSpeed } from "src/app/shared/utils/traffic-format.util";
 import { HomeProfilesCardComponent } from "./home-profiles-card/home-profiles-card.component";
 import { HomeTrafficChartComponent } from "./home-traffic-chart/home-traffic-chart.component";
+import { LanShareModalComponent } from "./lan-share-modal/lan-share-modal.component";
 
 const TOGGLE_DEBOUNCE_MS = 350;
 const INPUT_DEBOUNCE_MS = 650;
@@ -53,8 +62,10 @@ function parseStrictPort(raw: string): number | null {
     RouterLink,
     TranslatePipe,
     UiIconComponent,
+    UiTooltipDirective,
     HomeTrafficChartComponent,
-    HomeProfilesCardComponent
+    HomeProfilesCardComponent,
+    LanShareModalComponent
   ],
   templateUrl: "./home.component.html",
   styleUrls: ["./home.component.less"],
@@ -68,8 +79,11 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   readonly connectionsService = inject(ConnectionsService);
   readonly proxySettingsService = inject(ProxySettingsService);
+  readonly devTools = inject(DeveloperToolsService);
 
   readonly proxyModes = PROXY_MODES;
+  readonly terminalShells = TERMINAL_SHELLS;
+  readonly shellLabel = terminalShellLabel;
   readonly formatBytes = formatTrafficBytes;
   readonly formatSpeed = formatTrafficSpeed;
 
@@ -77,9 +91,12 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly portInput = signal<string>(String(DEFAULT_PROXY_SETTINGS.port));
   readonly allowLan = signal<boolean>(DEFAULT_PROXY_SETTINGS.allowLan);
   readonly tunEnabled = signal<boolean>(DEFAULT_PROXY_SETTINGS.tun.enabled);
+  readonly lanModalOpen = signal(false);
+  readonly lanCopied = signal(false);
 
   private portFocused = false;
   private unlistenDragDrop?: UnlistenFn;
+  private lanCopiedTimer?: ReturnType<typeof setTimeout>;
 
   readonly status = toSignal<SingboxStatus, SingboxStatus>(
     this.singboxService.singboxStatusChanged$,
@@ -129,6 +146,23 @@ export class HomeComponent implements OnInit, OnDestroy {
     return String(this.connectionsService.activeConnections().length);
   });
 
+  readonly effectivePort = computed<number>(
+    () => this.parsedPort() ?? this.proxySettingsService.settings().port
+  );
+
+  readonly terminalCommandPreview = computed<string>(() =>
+    formatTerminalProxyCommandLocal(this.devTools.preferredShell(), this.effectivePort())
+  );
+
+  readonly lanAddresses = computed(() => this.devTools.lanInfo()?.addresses ?? []);
+
+  readonly primaryLanAddress = computed(() => this.lanAddresses()[0] ?? null);
+
+  readonly primaryLanEndpoint = computed<string>(() => {
+    const primary = this.primaryLanAddress();
+    return primary ? `${primary.ip}:${this.effectivePort()}` : "";
+  });
+
   constructor() {
     const releaseConnections = this.connectionsService.activate();
     this.destroyRef.onDestroy(releaseConnections);
@@ -141,6 +175,12 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.allowLan.set(current.allowLan);
       this.tunEnabled.set(current.tun.enabled);
     });
+
+    effect(() => {
+      if (this.allowLan()) {
+        void this.devTools.refreshLanShareInfo();
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -150,6 +190,9 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.unlistenDragDrop?.();
+    if (this.lanCopiedTimer) {
+      clearTimeout(this.lanCopiedTimer);
+    }
   }
 
   modeLabel(mode: ProxyMode): string {
@@ -181,6 +224,46 @@ export class HomeComponent implements OnInit, OnDestroy {
     if (!input) return;
     this.allowLan.set(input.checked);
     this.scheduleQuickApply(TOGGLE_DEBOUNCE_MS);
+  }
+
+  onSelectTerminalShell(shell: TerminalShell): void {
+    void this.devTools.setTerminalShellPreference(shell);
+  }
+
+  onCopyTerminalCommand(): void {
+    void this.devTools.copyTerminalProxyCommand(
+      this.devTools.preferredShell(),
+      this.effectivePort()
+    );
+  }
+
+  async onCopyPrimaryLanEndpoint(): Promise<void> {
+    const value = this.primaryLanEndpoint();
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      this.lanCopied.set(true);
+      if (this.lanCopiedTimer) clearTimeout(this.lanCopiedTimer);
+      this.lanCopiedTimer = setTimeout(() => {
+        this.lanCopied.set(false);
+        this.lanCopiedTimer = undefined;
+      }, 1600);
+    } catch {
+      // Clipboard may be unavailable when unfocused
+    }
+  }
+
+  openLanShareModal(): void {
+    this.lanModalOpen.set(true);
+    void this.devTools.refreshLanShareInfo();
+  }
+
+  closeLanShareModal(): void {
+    this.lanModalOpen.set(false);
+  }
+
+  refreshLanInfo(): void {
+    void this.devTools.refreshLanShareInfo();
   }
 
   onPortFocus(): void {
@@ -226,6 +309,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       port,
       allowLan: this.allowLan(),
       systemProxy: base.systemProxy,
+      systemProxyBypass: base.systemProxyBypass,
       tun: {
         ...base.tun,
         enabled: this.tunEnabled()

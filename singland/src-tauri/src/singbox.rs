@@ -149,7 +149,9 @@ impl SingboxManager {
     ) -> Result<(), String> {
         let is_running = self.status().await == "running";
         if is_running && settings.system_proxy {
-            self.inner.system_proxy.enable(settings.port)
+            self.inner
+                .system_proxy
+                .enable(settings.port, &settings.system_proxy_bypass)
         } else {
             self.inner.system_proxy.disable(force_disable)
         }
@@ -295,6 +297,7 @@ fn emit_status(app: &AppHandle, status: &str) {
         status
     );
     let _ = app.emit("singbox://status", status);
+    crate::tray::on_core_status_changed(app, status);
 }
 
 fn emit_backend(app: &AppHandle, backend: &str) {
@@ -763,7 +766,9 @@ fn start_singbox_internal(
 
 async fn apply_system_proxy_after_start(inner: &Arc<SingboxInner>, proxy_settings: &ProxySettings) {
     let res = if proxy_settings.system_proxy {
-        inner.system_proxy.enable(proxy_settings.port)
+        inner
+            .system_proxy
+            .enable(proxy_settings.port, &proxy_settings.system_proxy_bypass)
     } else {
         inner.system_proxy.disable(false)
     };
@@ -1160,6 +1165,158 @@ pub fn parse_singbox_log_line(line: &str) -> SingboxLog {
 #[cfg(test)]
 pub fn parse_external_controller(raw: &str) -> Result<String, String> {
     proto_parse_external_controller(raw)
+}
+
+#[derive(Debug, Clone)]
+pub struct SavedProfileInfo {
+    pub id: String,
+    pub name: String,
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ExternalSettingChangedPayload {
+    key: String,
+    value: Value,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ExternalProfileSelectedPayload {
+    id: String,
+    already_restarted: bool,
+}
+
+pub fn list_saved_profiles(settings: &SettingsManager) -> Vec<SavedProfileInfo> {
+    let Some(Value::Array(items)) = settings.get_value("profile.all") else {
+        return Vec::new();
+    };
+
+    items
+        .into_iter()
+        .filter_map(|item| {
+            let id = item.get("id")?.as_str()?.trim().to_string();
+            let name = item.get("name")?.as_str()?.trim().to_string();
+            let path = item.get("path")?.as_str()?.trim().to_string();
+            if id.is_empty() || path.is_empty() {
+                return None;
+            }
+            Some(SavedProfileInfo {
+                id,
+                name: if name.is_empty() {
+                    "profile".to_string()
+                } else {
+                    name
+                },
+                path,
+            })
+        })
+        .collect()
+}
+
+pub fn resolve_selected_profile(settings: &SettingsManager) -> Option<SavedProfileInfo> {
+    let selected_id = settings.get_string("profile.selected")?;
+    list_saved_profiles(settings)
+        .into_iter()
+        .find(|p| p.id == selected_id)
+}
+
+fn verify_profile_file(config: &AppConfig, raw_path: &str) -> Result<String, String> {
+    let resolved = crate::profiles::resolve_profile_path(raw_path, &config.profiles_directory, false)?;
+    let content = fs::read_to_string(&resolved)
+        .map_err(|e| format!("Failed to read profile {}: {e}", resolved.display()))?;
+    serde_json::from_str::<Value>(&content)
+        .map_err(|e| format!("Invalid profile JSON: {e}"))?;
+    Ok(resolved.to_string_lossy().to_string())
+}
+
+pub fn emit_external_setting_changed(app: &AppHandle, key: &str, value: Value) {
+    let _ = app.emit(
+        "settings://external-changed",
+        ExternalSettingChangedPayload {
+            key: key.to_string(),
+            value,
+        },
+    );
+}
+
+pub async fn start_selected_profile(app: &AppHandle) -> Result<(), String> {
+    let settings = app.state::<SettingsManager>();
+    let config = app.state::<AppConfig>();
+    let singbox = app.state::<SingboxManager>();
+
+    let profile = resolve_selected_profile(&settings)
+        .ok_or_else(|| "NO_PROFILE_SELECTED".to_string())?;
+    let verified_path = verify_profile_file(&config, &profile.path)?;
+
+    singbox.start(app.clone(), verified_path).await?;
+    settings.set("singbox.enabled", Value::Bool(true))?;
+    emit_external_setting_changed(app, "singbox.enabled", Value::Bool(true));
+    Ok(())
+}
+
+pub async fn stop_core_and_persist(app: &AppHandle) -> Result<(), String> {
+    let settings = app.state::<SettingsManager>();
+    let singbox = app.state::<SingboxManager>();
+
+    singbox.stop(app).await?;
+    settings.set("singbox.enabled", Value::Bool(false))?;
+    emit_external_setting_changed(app, "singbox.enabled", Value::Bool(false));
+    Ok(())
+}
+
+pub async fn restart_active_profile(app: &AppHandle) -> Result<(), String> {
+    let settings = app.state::<SettingsManager>();
+    let config = app.state::<AppConfig>();
+    let singbox = app.state::<SingboxManager>();
+
+    let path = if let Some(current) = singbox.current_profile_path().await {
+        current
+    } else if let Some(selected) = resolve_selected_profile(&settings) {
+        selected.path
+    } else {
+        return Err("NO_PROFILE_SELECTED".to_string());
+    };
+
+    let verified_path = verify_profile_file(&config, &path)?;
+    singbox.restart(app.clone(), verified_path).await
+}
+
+pub async fn select_profile_from_backend(app: &AppHandle, profile_id: &str) -> Result<(), String> {
+    let settings = app.state::<SettingsManager>();
+    let config = app.state::<AppConfig>();
+    let singbox = app.state::<SingboxManager>();
+
+    let profile = list_saved_profiles(&settings)
+        .into_iter()
+        .find(|p| p.id == profile_id)
+        .ok_or_else(|| "Profile not found".to_string())?;
+    let verified_path = verify_profile_file(&config, &profile.path)?;
+
+    settings.set("profile.selected", Value::String(profile.id.clone()))?;
+    emit_external_setting_changed(app, "profile.selected", Value::String(profile.id.clone()));
+
+    let status = singbox.status().await;
+    let is_active = matches!(
+        status.as_str(),
+        "running" | "starting" | "installing" | "restarting"
+    );
+
+    let _ = app.emit(
+        "profiles://external-selected",
+        ExternalProfileSelectedPayload {
+            id: profile.id.clone(),
+            already_restarted: is_active,
+        },
+    );
+    let _ = crate::tray::update_tray_menu_current(app);
+
+    if is_active {
+        singbox.restart(app.clone(), verified_path).await?;
+    }
+
+    Ok(())
 }
 
 #[tauri::command]

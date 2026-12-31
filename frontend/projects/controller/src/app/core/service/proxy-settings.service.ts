@@ -24,6 +24,7 @@ export interface ProxySettings {
   port: number;
   allowLan: boolean;
   systemProxy: boolean;
+  systemProxyBypass: string[];
   tun: TunSettings;
 }
 
@@ -37,6 +38,7 @@ export const DEFAULT_PROXY_SETTINGS: ProxySettings = {
   port: 7890,
   allowLan: false,
   systemProxy: false,
+  systemProxyBypass: [],
   tun: {
     enabled: false,
     stack: "mixed",
@@ -55,12 +57,20 @@ function normalizeProxyMode(value: unknown): ProxyMode {
   return DEFAULT_PROXY_SETTINGS.mode;
 }
 
+function normalizeBypassList(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.filter((item): item is string => typeof item === "string");
+}
+
 export function cloneProxySettings(source: ProxySettings): ProxySettings {
   return {
     mode: normalizeProxyMode(source.mode),
     port: source.port,
     allowLan: source.allowLan,
     systemProxy: source.systemProxy,
+    systemProxyBypass: normalizeBypassList(source.systemProxyBypass),
     tun: {
       enabled: source.tun.enabled,
       stack: source.tun.stack,
@@ -71,6 +81,16 @@ export function cloneProxySettings(source: ProxySettings): ProxySettings {
 }
 
 export function areProxySettingsEqual(a: ProxySettings, b: ProxySettings): boolean {
+  const bypassA = a.systemProxyBypass ?? [];
+  const bypassB = b.systemProxyBypass ?? [];
+  if (bypassA.length !== bypassB.length) {
+    return false;
+  }
+  for (let i = 0; i < bypassA.length; i++) {
+    if (bypassA[i] !== bypassB[i]) {
+      return false;
+    }
+  }
   return (
     a.mode === b.mode &&
     a.port === b.port &&

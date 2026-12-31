@@ -67,6 +67,33 @@ export const zhCN: TranslationSchema = {
       portShort: "本地 HTTP / SOCKS 端口",
       allowLanShort: "允许同局域网设备连接"
     },
+    devTools: {
+      shellAriaLabel: "终端命令格式",
+      copyProxyCmd: "复制终端代理命令",
+      copied: "已复制"
+    },
+    lanShare: {
+      inlineLabel: "局域网代理地址",
+      copy: "复制",
+      openGuide: "二维码与引导",
+      modalTitle: "局域网共享引导",
+      modalSubtitle: "将同一局域网内的手机、平板或游戏机接入本机代理。",
+      coreStoppedWarning: "sing-box 内核尚未运行，请先启动内核后再从其他设备连接。",
+      recommended: "推荐",
+      ipLabel: "服务器 / IP 地址",
+      portLabel: "端口",
+      formats: {
+        http: "HTTP",
+        socks5: "SOCKS5",
+        hostPort: "IP:端口"
+      },
+      stepsTitle: "配置步骤",
+      stepsIos: "设置 → 无线局域网 → 点击当前 Wi-Fi 右侧 (i) → 配置代理 → 手动，填写服务器与端口。",
+      stepsAndroid: "WLAN → 当前网络详情 → 编辑 → 代理 → 手动，填写主机名与端口。",
+      stepsConsole: "网络设置 → 代理服务器 → 开启，填写 IP 地址与端口。",
+      firewallHint: "如果局域网设备无法连接，请检查系统防火墙是否放行该监听端口。",
+      noAddressFound: "未检测到可用的局域网 IPv4 地址。"
+    },
     profiles: {
       title: "配置文件"
     }
@@ -491,6 +518,35 @@ export const zhCN: TranslationSchema = {
       allowLanDesc: "允许同一局域网内的其他设备通过本地代理端口连接",
       systemProxyTitle: "系统代理",
       systemProxyDesc: "自动将系统代理设置为本地代理端口，并自动忽略本地与局域网地址"
+    },
+    systemProxy: {
+      title: "系统代理",
+      bypassTitle: "自定义绕过列表",
+      bypassDesc: "在内置本地/私网绕过规则的基础上，追加不走系统代理的自定义域名或 IP。",
+      viewBuiltin: "查看内置规则",
+      hideBuiltin: "收起内置规则",
+      builtinLabel: "始终自动绕过的地址：",
+      bypassPlaceholder: "*.corp.internal\ngitlab.example.com\n100.64.*",
+      bypassHint: "每行填写一个域名、通配符或 IP（也支持逗号或分号分隔）。保存后实时生效，无需重启 sing-box 内核。"
+    },
+    shortcuts: {
+      title: "全局快捷键",
+      recording: "请按下快捷键...",
+      notSet: "未设置",
+      notifyTitle: "触发时显示系统通知",
+      notifyDesc: "按下全局快捷键切换状态后，弹出系统通知反馈结果。",
+      actions: {
+        toggleSystemProxy: "切换系统代理",
+        toggleTun: "切换 TUN 模式",
+        toggleMode: "切换规则 / 全局模式",
+        toggleCore: "启停 sing-box 内核"
+      },
+      descriptions: {
+        toggleSystemProxy: "在任意窗口快速开启或关闭系统代理。",
+        toggleTun: "快速开启或关闭 TUN 虚拟网卡模式。",
+        toggleMode: "在规则模式与全局模式之间快速切换。",
+        toggleCore: "快速启动或停止 sing-box 内核。"
+      }
     },
     tun: {
       title: "TUN 模式",
