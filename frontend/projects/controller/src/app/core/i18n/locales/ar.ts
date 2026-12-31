@@ -267,6 +267,7 @@ export const ar: TranslationSchema = {
       disabled: "معطّل",
       missingTarget: "الهدف غير موجود في ملف التعريف",
       builtinGeoip: "GeoIP مدمج",
+      builtinGeosite: "Geosite مدمج",
       inlineRulesCount: "{{count}} قواعد",
       noCondition: "مطابقة الكل"
     },

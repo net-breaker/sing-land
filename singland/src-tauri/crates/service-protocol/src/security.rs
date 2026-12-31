@@ -1,4 +1,4 @@
-use crate::paths::GEOIP_DIR_NAME;
+use crate::paths::{GEOIP_DIR_NAME, GEOSITE_DIR_NAME};
 use crate::protocol::ClashApiInfo;
 use crate::{MAX_CONFIG_BYTES, TOKEN_HEX_LEN};
 use serde::{Deserialize, Serialize};
@@ -65,9 +65,26 @@ pub fn is_safe_geoip_filename(name: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
 }
 
-/// Computes a deterministic SHA-256 fingerprint over all regular `geoip-*.srs` files in `dir`.
-/// Returns `None` if the directory does not exist or contains no valid `.srs` files.
-pub fn geoip_dir_fingerprint(dir: &Path) -> Option<String> {
+/// Validates a bundled Geosite rule-set filename (`geosite-<name>.srs`) to prevent path traversal.
+/// Allows `!` and `@` used by upstream SagerNet/sing-geosite names (e.g. `geosite-geolocation-!cn.srs`,
+/// `geosite-apple@cn.srs`).
+pub fn is_safe_geosite_filename(name: &str) -> bool {
+    if name.len() > 128 {
+        return false;
+    }
+    let lower = name.to_ascii_lowercase();
+    if !lower.starts_with("geosite-") || !lower.ends_with(".srs") {
+        return false;
+    }
+    let stem = &name["geosite-".len()..name.len() - ".srs".len()];
+    !stem.is_empty()
+        && !stem.contains("..")
+        && stem
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'!' | b'@'))
+}
+
+fn ruleset_dir_fingerprint(dir: &Path, is_safe: fn(&str) -> bool) -> Option<String> {
     let entries = fs::read_dir(dir).ok()?;
     let mut files: Vec<(String, PathBuf)> = Vec::new();
     for entry in entries.flatten() {
@@ -81,7 +98,7 @@ pub fn geoip_dir_fingerprint(dir: &Path) -> Option<String> {
         let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
             continue;
         };
-        if is_safe_geoip_filename(name) {
+        if is_safe(name) {
             files.push((name.to_string(), path));
         }
     }
@@ -101,24 +118,39 @@ pub fn geoip_dir_fingerprint(dir: &Path) -> Option<String> {
     Some(hex_encode(&hasher.finalize()))
 }
 
-/// Copies all regular `geoip-*.srs` files from `src_dir` into `dst_dir` atomically,
-/// rejecting symlinks and removing stale `.srs` files no longer present in `src_dir`.
-pub fn sync_geoip_dir(src_dir: &Path, dst_dir: &Path) -> Result<usize, String> {
+/// Computes a deterministic SHA-256 fingerprint over all regular `geoip-*.srs` files in `dir`.
+/// Returns `None` if the directory does not exist or contains no valid `.srs` files.
+pub fn geoip_dir_fingerprint(dir: &Path) -> Option<String> {
+    ruleset_dir_fingerprint(dir, is_safe_geoip_filename)
+}
+
+/// Computes a deterministic SHA-256 fingerprint over all regular `geosite-*.srs` files in `dir`.
+/// Returns `None` if the directory does not exist or contains no valid `.srs` files.
+pub fn geosite_dir_fingerprint(dir: &Path) -> Option<String> {
+    ruleset_dir_fingerprint(dir, is_safe_geosite_filename)
+}
+
+fn sync_ruleset_dir(
+    src_dir: &Path,
+    dst_dir: &Path,
+    kind_label: &str,
+    is_safe: fn(&str) -> bool,
+) -> Result<usize, String> {
     let src_meta = fs::symlink_metadata(src_dir)
-        .map_err(|e| format!("Cannot inspect geoip source dir {}: {e}", src_dir.display()))?;
+        .map_err(|e| format!("Cannot inspect {kind_label} source dir {}: {e}", src_dir.display()))?;
     if !src_meta.file_type().is_dir() {
         return Err(format!(
-            "GeoIP source path must be a regular directory (symlinks are not allowed): {}",
+            "{kind_label} source path must be a regular directory (symlinks are not allowed): {}",
             src_dir.display()
         ));
     }
 
     fs::create_dir_all(dst_dir)
-        .map_err(|e| format!("Failed to create geoip directory {}: {e}", dst_dir.display()))?;
+        .map_err(|e| format!("Failed to create {kind_label} directory {}: {e}", dst_dir.display()))?;
 
     let mut synced_names = BTreeSet::new();
     let entries = fs::read_dir(src_dir)
-        .map_err(|e| format!("Failed to read geoip source dir {}: {e}", src_dir.display()))?;
+        .map_err(|e| format!("Failed to read {kind_label} source dir {}: {e}", src_dir.display()))?;
 
     for entry in entries.flatten() {
         let src_path = entry.path();
@@ -131,7 +163,7 @@ pub fn sync_geoip_dir(src_dir: &Path, dst_dir: &Path) -> Result<usize, String> {
         let Some(name) = src_path.file_name().and_then(|n| n.to_str()) else {
             continue;
         };
-        if !is_safe_geoip_filename(name) {
+        if !is_safe(name) {
             continue;
         }
 
@@ -139,7 +171,7 @@ pub fn sync_geoip_dir(src_dir: &Path, dst_dir: &Path) -> Result<usize, String> {
         let tmp_path = dst_dir.join(format!("{name}.tmp"));
         fs::copy(&src_path, &tmp_path).map_err(|e| {
             format!(
-                "Failed to copy geoip rule-set {} to {}: {e}",
+                "Failed to copy {kind_label} rule-set {} to {}: {e}",
                 src_path.display(),
                 tmp_path.display()
             )
@@ -156,7 +188,7 @@ pub fn sync_geoip_dir(src_dir: &Path, dst_dir: &Path) -> Result<usize, String> {
         }
         fs::rename(&tmp_path, &dst_path).map_err(|e| {
             format!(
-                "Failed to install geoip rule-set {} into {}: {e}",
+                "Failed to install {kind_label} rule-set {} into {}: {e}",
                 tmp_path.display(),
                 dst_path.display()
             )
@@ -178,36 +210,60 @@ pub fn sync_geoip_dir(src_dir: &Path, dst_dir: &Path) -> Result<usize, String> {
     Ok(synced_names.len())
 }
 
-fn extract_geoip_filename_from_url(url: &str) -> Option<&str> {
-    let without_query = url.split(['?', '#']).next()?;
-    let segment = without_query.rsplit('/').next()?;
-    is_safe_geoip_filename(segment).then_some(segment)
+/// Copies all regular `geoip-*.srs` files from `src_dir` into `dst_dir` atomically,
+/// rejecting symlinks and removing stale `.srs` files no longer present in `src_dir`.
+pub fn sync_geoip_dir(src_dir: &Path, dst_dir: &Path) -> Result<usize, String> {
+    sync_ruleset_dir(src_dir, dst_dir, "geoip", is_safe_geoip_filename)
 }
 
-fn resolve_builtin_geoip_filename(
-    geoip_dir: &Path,
+/// Copies all regular `geosite-*.srs` files from `src_dir` into `dst_dir` atomically,
+/// rejecting symlinks and removing stale `.srs` files no longer present in `src_dir`.
+pub fn sync_geosite_dir(src_dir: &Path, dst_dir: &Path) -> Result<usize, String> {
+    sync_ruleset_dir(src_dir, dst_dir, "geosite", is_safe_geosite_filename)
+}
+
+fn decode_url_filename_segment(segment: &str) -> String {
+    segment
+        .replace("%21", "!")
+        .replace("%40", "@")
+}
+
+fn extract_safe_filename_from_url(url: &str, is_safe: fn(&str) -> bool) -> Option<String> {
+    let without_query = url.split(['?', '#']).next()?;
+    let segment = without_query.rsplit('/').next()?;
+    let decoded = decode_url_filename_segment(segment);
+    is_safe(&decoded).then(|| decoded.to_ascii_lowercase())
+}
+
+fn resolve_builtin_ruleset_filename(
+    dir: &Path,
     url: Option<&str>,
     tag: Option<&str>,
+    is_safe: fn(&str) -> bool,
 ) -> Option<String> {
+    if !dir.is_dir() {
+        return None;
+    }
     let mut candidates: Vec<String> = Vec::new();
     if let Some(u) = url {
-        if let Some(name) = extract_geoip_filename_from_url(u) {
-            candidates.push(name.to_ascii_lowercase());
+        if let Some(name) = extract_safe_filename_from_url(u, is_safe) {
+            candidates.push(name);
         }
     }
     if let Some(t) = tag.map(str::trim).filter(|s| !s.is_empty()) {
-        let candidate = if t.to_ascii_lowercase().ends_with(".srs") {
-            t.to_ascii_lowercase()
+        let lower = t.to_ascii_lowercase();
+        let candidate = if lower.ends_with(".srs") {
+            lower
         } else {
-            format!("{}.srs", t.to_ascii_lowercase())
+            format!("{lower}.srs")
         };
-        if is_safe_geoip_filename(&candidate) && !candidates.contains(&candidate) {
+        if is_safe(&candidate) && !candidates.contains(&candidate) {
             candidates.push(candidate);
         }
     }
 
     for name in candidates {
-        let full = geoip_dir.join(&name);
+        let full = dir.join(&name);
         if let Ok(meta) = fs::symlink_metadata(&full) {
             if meta.file_type().is_file() {
                 return Some(name);
@@ -217,16 +273,18 @@ fn resolve_builtin_geoip_filename(
     None
 }
 
-/// Wires bundled GeoIP `.srs` rule-sets located under `<runtime_dir>/geoip/` into the runtime
-/// sing-box config without modifying the original user profile on disk:
-/// - For `remote` rule-sets matching a bundled `geoip-*.srs` with no explicit `initial_path`,
-///   injects `"initial_path": "geoip/<file>.srs"` so startup succeeds immediately even offline
-///   or when the proxy is not yet ready, while keeping background remote updates working.
-/// - For `local` rule-sets referencing a bare bundled filename (e.g. `"geoip-cn.srs"`) when that
-///   file does not exist directly under `runtime_dir`, resolves it to `"geoip/<file>.srs"`.
-fn apply_builtin_geoip_rule_sets(root: &mut Value, runtime_dir: &Path) {
+/// Wires bundled GeoIP (`<runtime_dir>/geoip/`) and Geosite (`<runtime_dir>/geosite/`) `.srs`
+/// rule-sets into the runtime sing-box config without modifying the original user profile on disk:
+/// - For `remote` rule-sets matching a bundled `geoip-*.srs` or `geosite-*.srs` with no explicit
+///   `initial_path`, injects `"initial_path": "<dir>/<file>.srs"` so startup succeeds immediately
+///   even offline or when the proxy is not yet ready, while keeping background remote updates working.
+/// - For `local` rule-sets referencing a bare bundled filename (e.g. `"geoip-cn.srs"` or
+///   `"geosite-cn.srs"`) when that file does not exist directly under `runtime_dir`, resolves it
+///   to `"<dir>/<file>.srs"`.
+fn apply_builtin_rule_sets(root: &mut Value, runtime_dir: &Path) {
     let geoip_dir = runtime_dir.join(GEOIP_DIR_NAME);
-    if !geoip_dir.is_dir() {
+    let geosite_dir = runtime_dir.join(GEOSITE_DIR_NAME);
+    if !geoip_dir.is_dir() && !geosite_dir.is_dir() {
         return;
     }
 
@@ -238,6 +296,11 @@ fn apply_builtin_geoip_rule_sets(root: &mut Value, runtime_dir: &Path) {
     else {
         return;
     };
+
+    let dirs: &[(&str, &Path, fn(&str) -> bool)] = &[
+        (GEOIP_DIR_NAME, &geoip_dir, is_safe_geoip_filename),
+        (GEOSITE_DIR_NAME, &geosite_dir, is_safe_geosite_filename),
+    ];
 
     for rs in rule_sets {
         let Some(obj) = rs.as_object_mut() else {
@@ -255,27 +318,38 @@ fn apply_builtin_geoip_rule_sets(root: &mut Value, runtime_dir: &Path) {
                 }
                 let url = obj.get("url").and_then(Value::as_str);
                 let tag = obj.get("tag").and_then(Value::as_str);
-                if let Some(file_name) = resolve_builtin_geoip_filename(&geoip_dir, url, tag) {
-                    obj.insert(
-                        "initial_path".to_string(),
-                        Value::String(format!("{GEOIP_DIR_NAME}/{file_name}")),
-                    );
+                for (dir_name, dir_path, is_safe) in dirs {
+                    if let Some(file_name) =
+                        resolve_builtin_ruleset_filename(dir_path, url, tag, *is_safe)
+                    {
+                        obj.insert(
+                            "initial_path".to_string(),
+                            Value::String(format!("{dir_name}/{file_name}")),
+                        );
+                        break;
+                    }
                 }
             }
             "local" => {
-                let Some(path_str) = obj.get("path").and_then(Value::as_str).map(str::to_string) else {
+                let Some(path_str) = obj.get("path").and_then(Value::as_str).map(str::to_string)
+                else {
                     continue;
                 };
-                if is_safe_geoip_filename(&path_str) && !runtime_dir.join(&path_str).exists() {
-                    let candidate = geoip_dir.join(&path_str);
-                    if fs::symlink_metadata(&candidate)
-                        .map(|m| m.file_type().is_file())
-                        .unwrap_or(false)
-                    {
-                        obj.insert(
-                            "path".to_string(),
-                            Value::String(format!("{GEOIP_DIR_NAME}/{path_str}")),
-                        );
+                if !runtime_dir.join(&path_str).exists() {
+                    for (dir_name, dir_path, is_safe) in dirs {
+                        if is_safe(&path_str) {
+                            let candidate = dir_path.join(&path_str);
+                            if fs::symlink_metadata(&candidate)
+                                .map(|m| m.file_type().is_file())
+                                .unwrap_or(false)
+                            {
+                                obj.insert(
+                                    "path".to_string(),
+                                    Value::String(format!("{dir_name}/{path_str}")),
+                                );
+                                break;
+                            }
+                        }
                     }
                 }
             }
@@ -509,7 +583,7 @@ pub fn prepare_runtime_config_json(
         })
     };
 
-    apply_builtin_geoip_rule_sets(&mut root, runtime_dir);
+    apply_builtin_rule_sets(&mut root, runtime_dir);
 
     fs::create_dir_all(runtime_dir).map_err(|e| e.to_string())?;
     let runtime_config_path = runtime_dir.join("runtime-config.json");
@@ -736,5 +810,87 @@ mod tests {
         assert!(rule_sets[3].get("initial_path").is_none());
 
         let _ = fs::remove_dir_all(&runtime_dir);
+    }
+
+    #[test]
+    fn validates_syncs_and_injects_builtin_geosite_rule_sets() {
+        assert!(is_safe_geosite_filename("geosite-cn.srs"));
+        assert!(is_safe_geosite_filename("geosite-geolocation-!cn.srs"));
+        assert!(is_safe_geosite_filename("geosite-apple@cn.srs"));
+        assert!(!is_safe_geosite_filename("../geosite-cn.srs"));
+        assert!(!is_safe_geosite_filename("geoip-cn.srs"));
+        assert!(!is_safe_geosite_filename("geosite-.srs"));
+
+        let base = std::env::temp_dir().join(format!(
+            "singland-geosite-test-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let src = base.join("src");
+        let runtime_dir = base.join("runtime");
+        let geosite_dir = runtime_dir.join(GEOSITE_DIR_NAME);
+        fs::create_dir_all(&src).unwrap();
+        fs::write(src.join("geosite-cn.srs"), b"site-cn").unwrap();
+        fs::write(src.join("geosite-geolocation-!cn.srs"), b"site-not-cn").unwrap();
+        fs::write(src.join("geosite-apple@cn.srs"), b"site-apple-cn").unwrap();
+        fs::write(src.join("ignored.txt"), b"nope").unwrap();
+
+        let count = sync_geosite_dir(&src, &geosite_dir).unwrap();
+        assert_eq!(count, 3);
+        assert_eq!(geosite_dir_fingerprint(&src), geosite_dir_fingerprint(&geosite_dir));
+
+        let raw = r#"{
+            "outbounds": [],
+            "route": {
+                "rule_set": [
+                    {
+                        "type": "remote",
+                        "tag": "geosite-cn",
+                        "format": "binary",
+                        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-cn.srs"
+                    },
+                    {
+                        "type": "remote",
+                        "tag": "non-cn",
+                        "format": "binary",
+                        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-geolocation-%21cn.srs"
+                    },
+                    {
+                        "type": "local",
+                        "tag": "apple-cn",
+                        "format": "binary",
+                        "path": "geosite-apple@cn.srs"
+                    },
+                    {
+                        "type": "remote",
+                        "tag": "geosite-unknown",
+                        "format": "binary",
+                        "url": "https://example.com/geosite-unknown.srs"
+                    }
+                ]
+            }
+        }"#;
+
+        let (cfg_path, _) = prepare_runtime_config_json(raw, &runtime_dir).unwrap();
+        let parsed: Value = serde_json::from_str(&fs::read_to_string(&cfg_path).unwrap()).unwrap();
+        let rule_sets = parsed["route"]["rule_set"].as_array().unwrap();
+
+        assert_eq!(
+            rule_sets[0]["initial_path"].as_str(),
+            Some("geosite/geosite-cn.srs")
+        );
+        assert_eq!(
+            rule_sets[1]["initial_path"].as_str(),
+            Some("geosite/geosite-geolocation-!cn.srs")
+        );
+        assert_eq!(
+            rule_sets[2]["path"].as_str(),
+            Some("geosite/geosite-apple@cn.srs")
+        );
+        assert!(rule_sets[3].get("initial_path").is_none());
+
+        let _ = fs::remove_dir_all(&base);
     }
 }

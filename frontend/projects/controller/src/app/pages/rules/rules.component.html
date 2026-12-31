@@ -435,6 +435,9 @@
                         @if (rs.builtinGeoip) {
                           <span class="status-pill good">{{ "rules.badges.builtinGeoip" | t }}</span>
                         }
+                        @if (rs.builtinGeosite) {
+                          <span class="status-pill good">{{ "rules.badges.builtinGeosite" | t }}</span>
+                        }
                       </div>
 
                       @if (rs.url || rs.path) {

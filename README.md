@@ -33,7 +33,7 @@
 ## Features
 
 - **Lightweight Cross-Platform Shell** — Built on Tauri v2 and Rust for low memory usage and native integration across Windows, macOS (with native sidebar vibrancy), and Linux.
-- **Managed `sing-box` Core & Built-in GeoIP** — Bundles `sing-box` (`v1.14.12`) and official `SagerNet/sing-geoip` `.srs` rule-sets, handles automatic binary/resource extraction and upgrades, gracefully terminates on exit, and automatically wires bundled GeoIP files as local/initial fallbacks.
+- **Managed `sing-box` Core & Built-in GeoIP / Geosite** — Bundles `sing-box` (`v1.14.12`), official `SagerNet/sing-geoip`, and curated core `SagerNet/sing-geosite` `.srs` rule-sets, handles automatic binary/resource extraction and upgrades, gracefully terminates on exit, and automatically wires bundled rule-sets as local/initial fallbacks.
 - **Simple Profile Management** — Import JSON profiles via file picker or **drag-and-drop**, switch active profiles with one click, and manage configurations effortlessly.
 - **Live Hot Reload** — Watches active profile files on disk and automatically reloads `sing-box` whenever changes are saved.
 - **Built-in Monaco Code Editor** — Open any file profile in a dedicated JSON editor window powered by Monaco Editor, complete with dark theme, minimap, `Cmd/Ctrl+S` save shortcuts, external file-change sync, and unsaved-changes prompts.
@@ -85,7 +85,7 @@ At runtime, Singland stores user configuration, profiles, extracted core binarie
 ├── data/profiles/   # Stored JSON profiles
 ├── log/             # Application and sing-box logs
 ├── setting/         # Persisted application settings (config.json)
-└── sing-box/        # Extracted sing-box runtime binary, working directory & built-in geoip/ rule-sets
+└── sing-box/        # Extracted sing-box runtime binary, working directory & built-in geoip/ + geosite/ rule-sets
 ```
 
 </details>
@@ -127,17 +127,17 @@ git clone https://github.com/net-breaker/sing-land.git
 cd sing-land
 ```
 
-### 2. Download the `sing-box` Core Binary & GeoIP Rule-Sets
+### 2. Download the `sing-box` Core Binary & GeoIP / Geosite Rule-Sets
 
 Download the `sing-box` release matching `"singbox-version"` in [`singland/resources/config/default.json`](singland/resources/config/default.json) (currently `1.14.12`) from [SagerNet/sing-box Releases](https://github.com/SagerNet/sing-box/releases), and place the binary into `singland/resources/sing-box/`:
 
 - **Windows:** `singland/resources/sing-box/sing-box.exe`
 - **macOS / Linux:** `singland/resources/sing-box/sing-box`
 
-Then download the bundled GeoIP `.srs` rule-sets into `singland/resources/geoip/`:
+Then download the bundled GeoIP and core Geosite `.srs` rule-sets into `singland/resources/geoip/` and `singland/resources/geosite/`:
 
 ```bash
-npm --prefix singland run download:geoip
+npm --prefix singland run download:rulesets
 ```
 
 ### 3. Install Dependencies
@@ -184,6 +184,7 @@ Singland is made possible by [sing-box](https://github.com/SagerNet/sing-box) an
 
 - [sing-box](https://github.com/SagerNet/sing-box) — Universal proxy platform core
 - [sing-geoip](https://github.com/SagerNet/sing-geoip) — Official GeoIP rule-sets (`.srs`) bundled with Singland
+- [sing-geosite](https://github.com/SagerNet/sing-geosite) — Curated core Geosite rule-sets (`.srs`) bundled with Singland
 - [Tauri](https://github.com/tauri-apps/tauri) — Cross-platform desktop application framework
 - [Angular](https://github.com/angular/angular) — Frontend application framework
 - [Monaco Editor](https://github.com/microsoft/monaco-editor) — Code editor powering the built-in JSON profile editor

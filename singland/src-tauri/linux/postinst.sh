@@ -17,16 +17,18 @@ find_resource_dir() {
 }
 
 if RES_DIR="$(find_resource_dir)"; then
+  EXTRA_ARGS=""
   if [ -d "$RES_DIR/geoip" ]; then
-    "$RES_DIR/service/singland-service" install \
-      --singbox-src "$RES_DIR/sing-box/sing-box" \
-      --geoip-src "$RES_DIR/geoip" \
-      --default-config "$RES_DIR/config/default.json" || true
-  else
-    "$RES_DIR/service/singland-service" install \
-      --singbox-src "$RES_DIR/sing-box/sing-box" \
-      --default-config "$RES_DIR/config/default.json" || true
+    EXTRA_ARGS="$EXTRA_ARGS --geoip-src $RES_DIR/geoip"
   fi
+  if [ -d "$RES_DIR/geosite" ]; then
+    EXTRA_ARGS="$EXTRA_ARGS --geosite-src $RES_DIR/geosite"
+  fi
+  # shellcheck disable=SC2086
+  "$RES_DIR/service/singland-service" install \
+    --singbox-src "$RES_DIR/sing-box/sing-box" \
+    $EXTRA_ARGS \
+    --default-config "$RES_DIR/config/default.json" || true
 fi
 
 exit 0

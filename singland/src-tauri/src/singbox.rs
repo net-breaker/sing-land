@@ -18,7 +18,8 @@ use singland_service_protocol::protocol::{
 #[cfg(test)]
 use singland_service_protocol::security::parse_external_controller as proto_parse_external_controller;
 use singland_service_protocol::security::{
-    geoip_dir_fingerprint, inspect_config_privileges, prepare_runtime_config_json, sync_geoip_dir,
+    geoip_dir_fingerprint, geosite_dir_fingerprint, inspect_config_privileges,
+    prepare_runtime_config_json, sync_geoip_dir, sync_geosite_dir,
 };
 use std::fs;
 use std::future::Future;
@@ -276,6 +277,41 @@ fn ensure_geoip_installed(
     Ok(())
 }
 
+fn ensure_geosite_installed(
+    app: &AppHandle,
+    config: &AppConfig,
+    force_refresh: bool,
+) -> Result<(), String> {
+    let Some(expected_hash) = geosite_dir_fingerprint(&config.resource_geosite_dir) else {
+        tracing::debug!(
+            category = "SingboxInfrastructure",
+            "No bundled Geosite rule-sets found at {}; skipping sync",
+            config.resource_geosite_dir.display()
+        );
+        return Ok(());
+    };
+
+    let settings = app.state::<SettingsManager>();
+    let installed_hash = settings.get_string("geosite-sha256");
+    let runtime_hash = geosite_dir_fingerprint(&config.geosite_directory);
+
+    if force_refresh
+        || installed_hash.as_deref() != Some(expected_hash.as_str())
+        || runtime_hash.as_deref() != Some(expected_hash.as_str())
+    {
+        let count = sync_geosite_dir(&config.resource_geosite_dir, &config.geosite_directory)?;
+        tracing::info!(
+            category = "SingboxInfrastructure",
+            "Synchronized {} bundled Geosite rule-set files into {}",
+            count,
+            config.geosite_directory.display()
+        );
+        settings.set("geosite-sha256", Value::String(expected_hash))?;
+    }
+
+    Ok(())
+}
+
 fn ensure_singbox_installed(app: &AppHandle, config: &AppConfig) -> Result<PathBuf, String> {
     let runtime_path = singbox_runtime_path(config);
     let settings = app.state::<SettingsManager>();
@@ -320,6 +356,7 @@ fn ensure_singbox_installed(app: &AppHandle, config: &AppConfig) -> Result<PathB
     }
 
     ensure_geoip_installed(app, config, upgraded)?;
+    ensure_geosite_installed(app, config, upgraded)?;
 
     Ok(runtime_path)
 }

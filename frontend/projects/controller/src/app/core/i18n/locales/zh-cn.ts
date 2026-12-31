@@ -267,6 +267,7 @@ export const zhCN: TranslationSchema = {
       disabled: "已禁用",
       missingTarget: "当前配置无此目标",
       builtinGeoip: "内置 GeoIP",
+      builtinGeosite: "内置 Geosite",
       inlineRulesCount: "{{count}} 条规则",
       noCondition: "匹配全部"
     },

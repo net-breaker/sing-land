@@ -185,6 +185,10 @@ fn main() -> ExitCode {
                         Ok(v) => opts.geoip_src = Some(PathBuf::from(v)),
                         Err(e) => return report_cli_error(opts.result_file.as_deref(), e),
                     },
+                    "--geosite-src" => match next_arg(&mut args, "--geosite-src") {
+                        Ok(v) => opts.geosite_src = Some(PathBuf::from(v)),
+                        Err(e) => return report_cli_error(opts.result_file.as_deref(), e),
+                    },
                     "--default-config" => match next_arg(&mut args, "--default-config") {
                         Ok(v) => opts.default_config = Some(PathBuf::from(v)),
                         Err(e) => return report_cli_error(opts.result_file.as_deref(), e),

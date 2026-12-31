@@ -33,7 +33,7 @@
 ## 功能特性
 
 - **轻量级跨平台桌面壳** — 基于 Tauri v2 与 Rust 构建，内存占用低，深度适配 Windows、macOS（支持原生侧边栏毛玻璃效果）与 Linux。
-- **托管 `sing-box` 核心与内置 GeoIP** — 内置 `sing-box`（`v1.14.12`）及官方 `SagerNet/sing-geoip` `.srs` 规则集，自动完成二进制与资源释放和升级、退出时优雅终止进程，并自动将内置 GeoIP 文件配置为本地/初始回退规则集。
+- **托管 `sing-box` 核心与内置 GeoIP / Geosite** — 内置 `sing-box`（`v1.14.12`）、官方 `SagerNet/sing-geoip` 及常用核心 `SagerNet/sing-geosite` `.srs` 规则集，自动完成二进制与资源释放和升级、退出时优雅终止进程，并自动将内置规则集配置为本地/初始回退规则集。
 - **简洁的配置管理** — 支持通过文件选择器或**拖放**导入 JSON 配置文件，一键切换当前启用的配置，轻松管理多份配置。
 - **实时热重载** — 自动监听磁盘上当前启用的配置文件变更，保存后即时重载 `sing-box`。
 - **内置 Monaco 代码编辑器** — 为任意配置文件打开独立的 Monaco Editor JSON 编辑窗口，支持暗色主题、代码缩略图、`Cmd/Ctrl+S` 快捷保存、外部变更同步及未保存提醒。
@@ -85,7 +85,7 @@ Singland 运行时会将用户设置、配置文件、释放的核心二进制�
 ├── data/profiles/   # 已导入的 JSON 配置文件
 ├── log/             # 应用与 sing-box 运行日志
 ├── setting/         # 持久化应用配置（config.json）
-└── sing-box/        # 释放的 sing-box 可执行文件、工作目录与内置 geoip/ 规则集
+└── sing-box/        # 释放的 sing-box 可执行文件、工作目录与内置 geoip/、geosite/ 规则集
 ```
 
 </details>
@@ -127,17 +127,17 @@ git clone https://github.com/net-breaker/sing-land.git
 cd sing-land
 ```
 
-### 2. 下载 `sing-box` 核心二进制与 GeoIP 规则集
+### 2. 下载 `sing-box` 核心二进制与 GeoIP / Geosite 规则集
 
 从 [SagerNet/sing-box Releases](https://github.com/SagerNet/sing-box/releases) 下载与 [`singland/resources/config/default.json`](singland/resources/config/default.json) 中 `"singbox-version"` 字段（当前为 `1.14.12`）一致的 `sing-box` 版本，并将二进制文件放置到 `singland/resources/sing-box/`：
 
 - **Windows：** `singland/resources/sing-box/sing-box.exe`
 - **macOS / Linux：** `singland/resources/sing-box/sing-box`
 
-随后下载内置 GeoIP `.srs` 规则集至 `singland/resources/geoip/`：
+随后下载内置 GeoIP 与核心 Geosite `.srs` 规则集至 `singland/resources/geoip/` 和 `singland/resources/geosite/`：
 
 ```bash
-npm --prefix singland run download:geoip
+npm --prefix singland run download:rulesets
 ```
 
 ### 3. 安装依赖
@@ -184,6 +184,7 @@ Singland 得益于 [sing-box](https://github.com/SagerNet/sing-box) 以及众多
 
 - [sing-box](https://github.com/SagerNet/sing-box) — 通用代理平台核心
 - [sing-geoip](https://github.com/SagerNet/sing-geoip) — 内置分发的官方 GeoIP 规则集（`.srs`）
+- [sing-geosite](https://github.com/SagerNet/sing-geosite) — 内置分发的常用核心 Geosite 规则集（`.srs`）
 - [Tauri](https://github.com/tauri-apps/tauri) — 跨平台轻量级桌面应用框架
 - [Angular](https://github.com/angular/angular) — 前端应用框架
 - [Monaco Editor](https://github.com/microsoft/monaco-editor) — 驱动内置 JSON 配置编辑器的代码编辑器

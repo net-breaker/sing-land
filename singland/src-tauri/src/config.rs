@@ -14,11 +14,13 @@ pub struct AppConfig {
     pub logger_directory: PathBuf,
     pub singbox_directory: PathBuf,
     pub geoip_directory: PathBuf,
+    pub geosite_directory: PathBuf,
     pub profiles_directory: PathBuf,
     pub setting_directory: PathBuf,
     pub service_directory: PathBuf,
     pub resource_singbox_path: PathBuf,
     pub resource_geoip_dir: PathBuf,
+    pub resource_geosite_dir: PathBuf,
     pub resource_service_path: PathBuf,
     pub platform: String,
     pub arch: String,
@@ -34,6 +36,7 @@ pub struct AppConfigDto {
     pub logger_directory: String,
     pub singbox_directory: String,
     pub geoip_directory: String,
+    pub geosite_directory: String,
     pub profiles_directory: String,
     pub setting_directory: String,
     pub platform: String,
@@ -58,6 +61,9 @@ impl AppConfig {
         )?;
         let geoip_directory = ensure_dir(
             &singbox_directory.join(singland_service_protocol::paths::GEOIP_DIR_NAME),
+        )?;
+        let geosite_directory = ensure_dir(
+            &singbox_directory.join(singland_service_protocol::paths::GEOSITE_DIR_NAME),
         )?;
         let profiles_directory = ensure_dir(
             &app_home.join(
@@ -84,6 +90,7 @@ impl AppConfig {
         };
         let resource_singbox_path = resolve_resource_singbox_path(app, singbox_bin);
         let resource_geoip_dir = resolve_resource_geoip_dir(app);
+        let resource_geosite_dir = resolve_resource_geosite_dir(app);
         let service_bin = singland_service_protocol::paths::service_binary_name();
         let resource_service_path = resolve_resource_service_path(app, service_bin);
 
@@ -95,11 +102,13 @@ impl AppConfig {
             logger_directory,
             singbox_directory,
             geoip_directory,
+            geosite_directory,
             profiles_directory,
             setting_directory,
             service_directory,
             resource_singbox_path,
             resource_geoip_dir,
+            resource_geosite_dir,
             resource_service_path,
             platform: node_compat_platform().to_string(),
             arch: std::env::consts::ARCH.to_string(),
@@ -115,6 +124,7 @@ impl AppConfig {
             logger_directory: self.logger_directory.to_string_lossy().to_string(),
             singbox_directory: self.singbox_directory.to_string_lossy().to_string(),
             geoip_directory: self.geoip_directory.to_string_lossy().to_string(),
+            geosite_directory: self.geosite_directory.to_string_lossy().to_string(),
             profiles_directory: self.profiles_directory.to_string_lossy().to_string(),
             setting_directory: self.setting_directory.to_string_lossy().to_string(),
             platform: self.platform.clone(),
@@ -172,50 +182,59 @@ fn resolve_default_config_path(app: &AppHandle) -> Result<PathBuf, Box<dyn std::
     Err("Could not locate default.json configuration file".into())
 }
 
+fn to_absolute_path(path: PathBuf) -> PathBuf {
+    std::path::absolute(&path).unwrap_or(path)
+}
+
 fn resolve_resource_singbox_path(app: &AppHandle, bin_name: &str) -> PathBuf {
     if let Ok(path) = app
         .path()
         .resolve(format!("sing-box/{bin_name}"), BaseDirectory::Resource)
     {
         if path.exists() {
-            return path;
+            return to_absolute_path(path);
         }
     }
 
     let dev_candidates = [
         PathBuf::from(format!("../resources/sing-box/{bin_name}")),
         PathBuf::from(format!("resources/sing-box/{bin_name}")),
-        PathBuf::from(format!("resources/sing-box/{bin_name}")),
     ];
     for candidate in dev_candidates {
         if candidate.exists() {
-            return candidate;
+            return to_absolute_path(candidate);
         }
     }
 
-    PathBuf::from(format!("../resources/sing-box/{bin_name}"))
+    to_absolute_path(PathBuf::from(format!("../resources/sing-box/{bin_name}")))
 }
 
 fn resolve_resource_geoip_dir(app: &AppHandle) -> PathBuf {
-    let dir_name = singland_service_protocol::paths::GEOIP_DIR_NAME;
+    resolve_resource_ruleset_dir(app, singland_service_protocol::paths::GEOIP_DIR_NAME)
+}
+
+fn resolve_resource_geosite_dir(app: &AppHandle) -> PathBuf {
+    resolve_resource_ruleset_dir(app, singland_service_protocol::paths::GEOSITE_DIR_NAME)
+}
+
+fn resolve_resource_ruleset_dir(app: &AppHandle, dir_name: &str) -> PathBuf {
     if let Ok(path) = app.path().resolve(dir_name, BaseDirectory::Resource) {
         if path.is_dir() {
-            return path;
+            return to_absolute_path(path);
         }
     }
 
     let dev_candidates = [
         PathBuf::from(format!("../resources/{dir_name}")),
         PathBuf::from(format!("resources/{dir_name}")),
-        PathBuf::from(format!("resources/{dir_name}")),
     ];
     for candidate in dev_candidates {
         if candidate.is_dir() {
-            return candidate;
+            return to_absolute_path(candidate);
         }
     }
 
-    PathBuf::from(format!("../resources/{dir_name}"))
+    to_absolute_path(PathBuf::from(format!("../resources/{dir_name}")))
 }
 
 fn resolve_resource_service_path(app: &AppHandle, bin_name: &str) -> PathBuf {
@@ -224,7 +243,7 @@ fn resolve_resource_service_path(app: &AppHandle, bin_name: &str) -> PathBuf {
         .resolve(format!("service/{bin_name}"), BaseDirectory::Resource)
     {
         if path.exists() {
-            return path;
+            return to_absolute_path(path);
         }
     }
 
@@ -237,6 +256,7 @@ fn resolve_resource_service_path(app: &AppHandle, bin_name: &str) -> PathBuf {
     }
 
     candidates.extend([
+        PathBuf::from(format!("../resources/service/{bin_name}")),
         PathBuf::from(format!("target/debug/{bin_name}")),
         PathBuf::from(format!("target/release/{bin_name}")),
         PathBuf::from(format!("resources/service/{bin_name}")),
@@ -247,11 +267,11 @@ fn resolve_resource_service_path(app: &AppHandle, bin_name: &str) -> PathBuf {
 
     for candidate in candidates {
         if candidate.is_file() {
-            return candidate;
+            return to_absolute_path(candidate);
         }
     }
 
-    PathBuf::from(format!("resources/service/{bin_name}"))
+    to_absolute_path(PathBuf::from(format!("../resources/service/{bin_name}")))
 }
 
 #[tauri::command]

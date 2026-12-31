@@ -267,6 +267,7 @@ export const es: TranslationSchema = {
       disabled: "Desactivado",
       missingTarget: "Destino no está en el perfil",
       builtinGeoip: "GeoIP integrado",
+      builtinGeosite: "Geosite integrado",
       inlineRulesCount: "{{count}} reglas",
       noCondition: "Coincide con todo"
     },

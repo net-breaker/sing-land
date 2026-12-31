@@ -33,6 +33,7 @@ pub struct CoreManager {
     singbox_version: String,
     singbox_sha256: Option<String>,
     geoip_sha256: Option<String>,
+    geosite_sha256: Option<String>,
     lifecycle_lock: Mutex<()>,
     state: Mutex<CoreState>,
     recent_logs: Mutex<VecDeque<SingboxLogEntry>>,
@@ -48,6 +49,7 @@ impl CoreManager {
         singbox_version: String,
         singbox_sha256: Option<String>,
         geoip_sha256: Option<String>,
+        geosite_sha256: Option<String>,
     ) -> Arc<Self> {
         let (event_tx, _) = broadcast::channel(EVENT_CHANNEL_CAPACITY);
 
@@ -66,6 +68,7 @@ impl CoreManager {
             singbox_version,
             singbox_sha256,
             geoip_sha256,
+            geosite_sha256,
             lifecycle_lock: Mutex::new(()),
             state: Mutex::new(CoreState {
                 status: "stopped".to_string(),
@@ -95,6 +98,10 @@ impl CoreManager {
 
     pub fn geoip_sha256(&self) -> Option<&str> {
         self.geoip_sha256.as_deref()
+    }
+
+    pub fn geosite_sha256(&self) -> Option<&str> {
+        self.geosite_sha256.as_deref()
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<DaemonEvent> {

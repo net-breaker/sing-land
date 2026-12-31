@@ -13,12 +13,14 @@
     "build:service:dev": "node ./scripts/build-service.mjs --debug",
     "build:arch-pkg": "node ./scripts/build-arch-pkg.mjs",
     "download:geoip": "node ./scripts/download-geoip.mjs",
+    "download:geosite": "node ./scripts/download-geosite.mjs",
+    "download:rulesets": "npm run download:geoip && npm run download:geosite",
     "stage": "node ./scripts/stage-dist.mjs",
     "prepare:dist": "concurrently -n controller,editor \"npm run build:controller\" \"npm run build:editor\" && npm run stage",
     "dev:frontend": "concurrently -k -n controller,editor \"npm --prefix ../frontend run start:controller\" \"npm --prefix ../frontend run start:editor\"",
-    "dev": "npm run download:geoip && npm run build:service:dev && tauri dev --config src-tauri/tauri.dev.conf.json",
+    "dev": "npm run download:rulesets && npm run build:service:dev && tauri dev --config src-tauri/tauri.dev.conf.json",
     "start": "npm run dev",
-    "build": "npm run download:geoip && npm run build:service && npm run prepare:dist && tauri build",
+    "build": "npm run download:rulesets && npm run build:service && npm run prepare:dist && tauri build",
     "tauri": "tauri"
   },
   "devDependencies": {

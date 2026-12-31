@@ -267,6 +267,7 @@ export const hi: TranslationSchema = {
       disabled: "अक्षम",
       missingTarget: "लक्ष्य प्रोफ़ाइल में नहीं है",
       builtinGeoip: "अंतर्निहित GeoIP",
+      builtinGeosite: "अंतर्निहित Geosite",
       inlineRulesCount: "{{count}} नियम",
       noCondition: "सभी से मेल"
     },

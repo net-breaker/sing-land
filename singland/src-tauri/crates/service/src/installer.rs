@@ -3,8 +3,8 @@ use serde::Serialize;
 use singland_service_protocol::paths;
 use singland_service_protocol::protocol::ServiceMetadata;
 use singland_service_protocol::security::{
-    generate_secure_secret, geoip_dir_fingerprint, is_valid_windows_sid, sha256_file,
-    sync_geoip_dir,
+    generate_secure_secret, geoip_dir_fingerprint, geosite_dir_fingerprint, is_valid_windows_sid,
+    sha256_file, sync_geoip_dir, sync_geosite_dir,
 };
 use singland_service_protocol::{SERVICE_VERSION, TOKEN_HEX_LEN};
 use std::fs;
@@ -15,6 +15,7 @@ pub struct InstallOptions {
     pub singbox_src: Option<PathBuf>,
     pub singbox_version: String,
     pub geoip_src: Option<PathBuf>,
+    pub geosite_src: Option<PathBuf>,
     pub default_config: Option<PathBuf>,
     pub token_out: Option<PathBuf>,
     pub owner_sid: Option<String>,
@@ -113,8 +114,19 @@ pub fn install_service(opts: &InstallOptions) -> Result<(), String> {
         );
     }
 
+    let installed_geosite_dir = paths::service_geosite_dir();
+    if let Some(geosite_src) = resolve_geosite_source(opts, singbox_src) {
+        let count = sync_geosite_dir(&geosite_src, &installed_geosite_dir)?;
+        tracing::info!(
+            "Synchronized {} bundled Geosite rule-set files into {}",
+            count,
+            installed_geosite_dir.display()
+        );
+    }
+
     let singbox_sha256 = sha256_file(&installed_singbox_bin)?;
     let geoip_sha256 = geoip_dir_fingerprint(&installed_geoip_dir);
+    let geosite_sha256 = geosite_dir_fingerprint(&installed_geosite_dir);
     let singbox_version = resolve_singbox_version(opts, &installed_singbox_bin);
 
     // Preserve an existing valid secret token on upgrade so running sessions stay consistent,
@@ -138,6 +150,7 @@ pub fn install_service(opts: &InstallOptions) -> Result<(), String> {
         singbox_version,
         singbox_sha256: Some(singbox_sha256),
         geoip_sha256,
+        geosite_sha256,
         owner_sid: opts.owner_sid.clone(),
         owner_uid: opts.owner_uid,
         owner_gid: opts.owner_gid,
@@ -199,6 +212,19 @@ fn resolve_geoip_source(opts: &InstallOptions, singbox_src: &Path) -> Option<Pat
         .parent()
         .and_then(|p| p.parent())
         .map(|p| p.join(paths::GEOIP_DIR_NAME));
+    sibling.filter(|p| p.is_dir())
+}
+
+fn resolve_geosite_source(opts: &InstallOptions, singbox_src: &Path) -> Option<PathBuf> {
+    if let Some(explicit) = opts.geosite_src.as_deref() {
+        if explicit.is_dir() {
+            return Some(explicit.to_path_buf());
+        }
+    }
+    let sibling = singbox_src
+        .parent()
+        .and_then(|p| p.parent())
+        .map(|p| p.join(paths::GEOSITE_DIR_NAME));
     sibling.filter(|p| p.is_dir())
 }
 

@@ -267,6 +267,7 @@ export const zhTW: TranslationSchema = {
       disabled: "已停用",
       missingTarget: "目前設定檔無此目標",
       builtinGeoip: "內建 GeoIP",
+      builtinGeosite: "內建 Geosite",
       inlineRulesCount: "{{count}} 條規則",
       noCondition: "符合全部"
     },

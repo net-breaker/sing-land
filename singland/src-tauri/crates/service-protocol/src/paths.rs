@@ -92,6 +92,7 @@ pub fn installed_singbox_binary_path() -> PathBuf {
 }
 
 pub const GEOIP_DIR_NAME: &str = "geoip";
+pub const GEOSITE_DIR_NAME: &str = "geosite";
 
 pub fn service_runtime_dir() -> PathBuf {
     service_data_dir().join("runtime")
@@ -99,6 +100,10 @@ pub fn service_runtime_dir() -> PathBuf {
 
 pub fn service_geoip_dir() -> PathBuf {
     service_runtime_dir().join(GEOIP_DIR_NAME)
+}
+
+pub fn service_geosite_dir() -> PathBuf {
+    service_runtime_dir().join(GEOSITE_DIR_NAME)
 }
 
 pub fn service_log_dir() -> PathBuf {

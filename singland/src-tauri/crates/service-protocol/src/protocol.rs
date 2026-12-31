@@ -30,6 +30,8 @@ pub struct ServiceMetadata {
     #[serde(default)]
     pub geoip_sha256: Option<String>,
     #[serde(default)]
+    pub geosite_sha256: Option<String>,
+    #[serde(default)]
     pub owner_sid: Option<String>,
     #[serde(default)]
     pub owner_uid: Option<u32>,
@@ -81,6 +83,8 @@ pub enum ServerResponse {
         singbox_sha256: Option<String>,
         #[serde(default)]
         geoip_sha256: Option<String>,
+        #[serde(default)]
+        geosite_sha256: Option<String>,
         pid: u32,
     },
     Status(ServiceStatusPayload),

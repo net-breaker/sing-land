@@ -42,6 +42,7 @@
       "../resources/config/default.json": "config/default.json",
       "../resources/sing-box": "sing-box",
       "../resources/geoip": "geoip",
+      "../resources/geosite": "geosite",
       "../resources/service": "service",
       "../icons/logo-32.png": "icons/logo-32.png"
     },

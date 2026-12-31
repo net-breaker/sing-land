@@ -265,6 +265,7 @@ export const en = {
       disabled: "Disabled",
       missingTarget: "Target not in profile",
       builtinGeoip: "Built-in GeoIP",
+      builtinGeosite: "Built-in Geosite",
       inlineRulesCount: "{{count}} rules",
       noCondition: "Match all"
     },

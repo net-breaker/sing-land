@@ -111,8 +111,10 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Download GeoIP rule-sets
-        run: npm run download:geoip -- --force
+      - name: Download GeoIP & Geosite rule-sets
+        run: |
+          npm run download:geoip -- --force
+          npm run download:geosite -- --force
         working-directory: ./singland
 
       - name: Build Tauri app

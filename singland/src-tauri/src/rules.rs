@@ -9,7 +9,7 @@ use crate::singbox::SingboxManager;
 use regex::Regex;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
-use singland_service_protocol::security::is_safe_geoip_filename;
+use singland_service_protocol::security::{is_safe_geoip_filename, is_safe_geosite_filename};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::net::IpAddr;
@@ -108,6 +108,7 @@ pub struct RuleSetInfoDto {
     pub update_interval: String,
     pub rules_count: usize,
     pub builtin_geoip: bool,
+    pub builtin_geosite: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -526,7 +527,13 @@ pub fn apply_custom_rules_to_config(
     serde_json::to_string_pretty(&root).map_err(|e| e.to_string())
 }
 
-fn has_bundled_geoip_match(geoip_dir: &Path, url: &str, path: &str, tag: &str) -> bool {
+fn has_bundled_ruleset_match(
+    dir: &Path,
+    url: &str,
+    path: &str,
+    tag: &str,
+    is_safe: fn(&str) -> bool,
+) -> bool {
     let mut candidates = Vec::new();
     for raw in [url, path] {
         if let Some(segment) = raw
@@ -534,8 +541,9 @@ fn has_bundled_geoip_match(geoip_dir: &Path, url: &str, path: &str, tag: &str) -
             .next()
             .and_then(|s| s.rsplit('/').next())
         {
-            if is_safe_geoip_filename(segment) {
-                candidates.push(segment.to_ascii_lowercase());
+            let decoded = segment.replace("%21", "!").replace("%40", "@");
+            if is_safe(&decoded) {
+                candidates.push(decoded.to_ascii_lowercase());
             }
         }
     }
@@ -547,19 +555,18 @@ fn has_bundled_geoip_match(geoip_dir: &Path, url: &str, path: &str, tag: &str) -
         } else {
             format!("{lower}.srs")
         };
-        if is_safe_geoip_filename(&candidate) && !candidates.contains(&candidate) {
+        if is_safe(&candidate) && !candidates.contains(&candidate) {
             candidates.push(candidate);
         }
     }
 
-    candidates
-        .iter()
-        .any(|name| geoip_dir.join(name).is_file())
+    candidates.iter().any(|name| dir.join(name).is_file())
 }
 
 fn parse_profile_overview_json(
     raw_json: &str,
     geoip_dir: &Path,
+    geosite_dir: &Path,
 ) -> Result<ProfileRulesOverviewDto, String> {
     let root: Value = serde_json::from_str(raw_json)
         .map_err(|e| format!("Invalid sing-box JSON profile: {e}"))?;
@@ -685,7 +692,21 @@ fn parse_profile_overview_json(
                 .map(Vec::len)
                 .unwrap_or(0);
             let builtin_geoip = (rule_set_type == "remote" || rule_set_type == "local")
-                && has_bundled_geoip_match(geoip_dir, &url, &path, &tag);
+                && has_bundled_ruleset_match(
+                    geoip_dir,
+                    &url,
+                    &path,
+                    &tag,
+                    is_safe_geoip_filename,
+                );
+            let builtin_geosite = (rule_set_type == "remote" || rule_set_type == "local")
+                && has_bundled_ruleset_match(
+                    geosite_dir,
+                    &url,
+                    &path,
+                    &tag,
+                    is_safe_geosite_filename,
+                );
 
             rule_sets.push(RuleSetInfoDto {
                 tag,
@@ -697,6 +718,7 @@ fn parse_profile_overview_json(
                 update_interval,
                 rules_count,
                 builtin_geoip,
+                builtin_geosite,
             });
         }
     }
@@ -743,7 +765,12 @@ pub fn get_profile_rules_overview(
     } else {
         &config.resource_geoip_dir
     };
-    parse_profile_overview_json(&content, geoip_dir)
+    let geosite_dir = if config.geosite_directory.is_dir() {
+        &config.geosite_directory
+    } else {
+        &config.resource_geosite_dir
+    };
+    parse_profile_overview_json(&content, geoip_dir, geosite_dir)
 }
 
 #[tauri::command]
@@ -931,13 +958,17 @@ mod tests {
         })
         .to_string();
 
-        let overview = parse_profile_overview_json(&raw, Path::new("/nonexistent")).unwrap();
+        let overview =
+            parse_profile_overview_json(&raw, Path::new("/nonexistent"), Path::new("/nonexistent"))
+                .unwrap();
         assert_eq!(overview.final_outbound, "Proxy");
         assert_eq!(overview.profile_rules_count, 2);
         assert_eq!(overview.outbounds.len(), 2); // dns-out excluded
         assert_eq!(overview.rule_sets.len(), 2);
         assert_eq!(overview.rule_sets[0].tag, "geoip-cn");
         assert_eq!(overview.rule_sets[0].download_detour, "Proxy");
+        assert!(!overview.rule_sets[0].builtin_geoip);
+        assert!(!overview.rule_sets[0].builtin_geosite);
         assert_eq!(overview.rule_sets[1].rules_count, 1);
     }
 

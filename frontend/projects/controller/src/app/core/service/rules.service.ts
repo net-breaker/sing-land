@@ -69,6 +69,7 @@ export interface RuleSetInfoDto {
   updateInterval: string;
   rulesCount: number;
   builtinGeoip: boolean;
+  builtinGeosite: boolean;
 }
 
 export interface OutboundSummaryDto {

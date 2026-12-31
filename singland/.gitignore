@@ -5,6 +5,8 @@ src-tauri/gen/
 
 resources/geoip/*
 !resources/geoip/.gitkeep
+resources/geosite/*
+!resources/geosite/.gitkeep
 resources/service/*
 !resources/service/.gitkeep
 resources/sing-box/*
