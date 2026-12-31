@@ -3,141 +3,62 @@
     <div class="page-title-group">
       <h1>{{ "nodes.title" | t }}</h1>
     </div>
-
     <div class="page-actions">
-      @if (activeTab() === "runtime") {
-        <div
-          class="seg-bar mode-seg-bar"
-          role="radiogroup"
-          [attr.aria-label]="'nodes.mode.ariaLabel' | t"
-        >
-          @for (item of proxyModes; track item) {
-            <button
-              type="button"
-              class="seg-btn"
-              role="radio"
-              [attr.aria-checked]="proxySettingsService.mode() === item"
-              [class.active]="proxySettingsService.mode() === item"
-              [disabled]="proxySettingsService.switchingMode()"
-              (click)="setProxyMode(item)"
-            >
-              {{ modeLabel(item) }}
-            </button>
-          }
-        </div>
-
-        <button
-          type="button"
-          class="btn btn-sm"
-          [class.btn-loading]="nodesService.testingAll()"
-          [disabled]="nodesService.connectionState() !== 'ready' || nodesService.groups().length === 0 || nodesService.testingAll()"
-          (click)="nodesService.testAllDelays()"
-        >
-          <app-icon class="btn-label" name="bolt" [size]="14" />
-          <span class="btn-label">{{ "nodes.actions.testAll" | t }}</span>
-        </button>
-        <button
-          type="button"
-          class="btn btn-sm"
-          [disabled]="nodesService.connectionState() === 'stopped' || nodesService.loading()"
-          (click)="nodesService.refresh()"
-        >
-          <app-icon name="refresh" [size]="14" [class.spin]="nodesService.loading()" />
-          <span>{{ "nodes.actions.refresh" | t }}</span>
-        </button>
-      } @else {
-        @if (nodesService.savingOutbound()) {
-          <span class="status-pill info">
-            <span class="inline-spinner" aria-hidden="true"></span>
-            {{ "nodes.config.applying" | t }}
-          </span>
-        } @else if (nodesService.savedOutboundFeedback()) {
-          <span class="status-pill good">
-            <app-icon name="check" [size]="12" />
-            {{ "nodes.config.saved" | t }}
-          </span>
+      <div
+        class="seg-bar mode-seg-bar"
+        role="radiogroup"
+        [attr.aria-label]="'nodes.mode.ariaLabel' | t"
+      >
+        @for (item of proxyModes; track item) {
+          <button
+            type="button"
+            class="seg-btn"
+            role="radio"
+            [attr.aria-checked]="proxySettingsService.mode() === item"
+            [class.active]="proxySettingsService.mode() === item"
+            [disabled]="proxySettingsService.switchingMode()"
+            (click)="setProxyMode(item)"
+          >
+            {{ modeLabel(item) }}
+          </button>
         }
+      </div>
 
-        <button
-          type="button"
-          class="btn btn-sm btn-primary"
-          [disabled]="!nodesService.selectedProfile() || nodesService.savingOutbound()"
-          (click)="openAddModal()"
-        >
-          <app-icon name="plus" [size]="14" />
-          <span>{{ "nodes.actions.addNode" | t }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-sm"
-          [disabled]="!nodesService.selectedProfile()"
-          (click)="openInExternalEditor()"
-        >
-          <app-icon name="code" [size]="14" />
-          <span>{{ "nodes.actions.openEditor" | t }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-sm btn-icon"
-          [appTooltip]="'nodes.actions.refresh' | t"
-          appTooltipPlacement="bottom"
-          [attr.aria-label]="'nodes.actions.refresh' | t"
-          [disabled]="!nodesService.selectedProfile() || nodesService.profileOutboundsLoading()"
-          (click)="nodesService.loadProfileOutbounds()"
-        >
-          <app-icon name="refresh" [size]="14" [class.spin]="nodesService.profileOutboundsLoading()" />
-        </button>
-      }
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-loading]="nodesService.testingAll()"
+        [disabled]="nodesService.connectionState() !== 'ready' || nodesService.groups().length === 0 || nodesService.testingAll()"
+        (click)="nodesService.testAllDelays()"
+      >
+        <app-icon class="btn-label" name="bolt" [size]="14" />
+        <span class="btn-label">{{ "nodes.actions.testAll" | t }}</span>
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm"
+        [disabled]="nodesService.connectionState() === 'stopped' || nodesService.loading()"
+        (click)="nodesService.refresh()"
+      >
+        <app-icon name="refresh" [size]="14" [class.spin]="nodesService.loading()" />
+        <span>{{ "nodes.actions.refresh" | t }}</span>
+      </button>
     </div>
   </header>
 
-  <div class="nodes-toolbar">
-    <div class="seg-bar nodes-tab-bar" role="tablist" [attr.aria-label]="'nodes.tabs.ariaLabel' | t">
-      <button
-        type="button"
-        class="seg-btn"
-        role="tab"
-        [attr.aria-selected]="activeTab() === 'runtime'"
-        [class.active]="activeTab() === 'runtime'"
-        (click)="setTab('runtime')"
-      >
-        <span>{{ "nodes.tabs.runtime" | t }}</span>
-        @if (nodesService.connectionState() === "ready" && nodesService.groups().length > 0) {
-          <span class="seg-count">{{ nodesService.groups().length }}</span>
-        }
-      </button>
-      <button
-        type="button"
-        class="seg-btn"
-        role="tab"
-        [attr.aria-selected]="activeTab() === 'config'"
-        [class.active]="activeTab() === 'config'"
-        (click)="setTab('config')"
-      >
-        <span>{{ "nodes.tabs.config" | t }}</span>
-        @if (nodesService.selectedProfile()) {
-          <span class="seg-count">{{ nodesService.profileOutbounds().length }}</span>
-        }
-      </button>
-    </div>
-
-    @if (
-      (activeTab() === "runtime" && nodesService.connectionState() === "ready" && nodesService.groups().length > 0) ||
-      (activeTab() === "config" && nodesService.selectedProfile() && nodesService.profileOutbounds().length > 0)
-    ) {
+  @if (nodesService.connectionState() === "ready" && nodesService.groups().length > 0) {
+    <div class="nodes-toolbar">
       <div class="nodes-search">
         <app-icon class="search-icon" name="search" [size]="14" />
         <input
           type="text"
           class="field-input search-input"
-          [value]="currentSearchValue()"
-          [placeholder]="(activeTab() === 'runtime' ? 'nodes.searchPlaceholder' : 'nodes.config.searchPlaceholder') | t"
-          [attr.aria-label]="(activeTab() === 'runtime' ? 'nodes.searchPlaceholder' : 'nodes.config.searchPlaceholder') | t"
+          [value]="searchQuery()"
+          [placeholder]="'nodes.searchPlaceholder' | t"
+          [attr.aria-label]="'nodes.searchPlaceholder' | t"
           (input)="onSearchInput($event)"
         />
-        @if (currentSearchValue()) {
+        @if (searchQuery()) {
           <button
             type="button"
             class="search-clear"
@@ -149,396 +70,174 @@
         }
       </div>
 
-      @if (activeTab() === "runtime") {
-        <div class="seg-bar" role="tablist" [attr.aria-label]="'nodes.sort.ariaLabel' | t">
-          <button
-            type="button"
-            class="seg-btn"
-            role="tab"
-            [attr.aria-selected]="sortMode() === 'default'"
-            [class.active]="sortMode() === 'default'"
-            (click)="setSortMode('default')"
-          >
-            {{ "nodes.sort.default" | t }}
-          </button>
-          <button
-            type="button"
-            class="seg-btn"
-            role="tab"
-            [attr.aria-selected]="sortMode() === 'latency'"
-            [class.active]="sortMode() === 'latency'"
-            (click)="setSortMode('latency')"
-          >
-            {{ "nodes.sort.latency" | t }}
-          </button>
-        </div>
-      } @else {
-        <app-select
-          class="filter-select"
-          variant="toolbar"
-          [options]="categoryFilterOptions()"
-          [value]="categoryFilter()"
-          [ariaLabel]="'nodes.config.filterAriaLabel' | t"
-          (valueChange)="onCategoryFilterChange($event)"
-        />
-      }
-    }
-  </div>
+      <div class="seg-bar" role="tablist" [attr.aria-label]="'nodes.sort.ariaLabel' | t">
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          [attr.aria-selected]="sortMode() === 'default'"
+          [class.active]="sortMode() === 'default'"
+          (click)="setSortMode('default')"
+        >
+          {{ "nodes.sort.default" | t }}
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          [attr.aria-selected]="sortMode() === 'latency'"
+          [class.active]="sortMode() === 'latency'"
+          (click)="setSortMode('latency')"
+        >
+          {{ "nodes.sort.latency" | t }}
+        </button>
+      </div>
+    </div>
+  }
 
   <div class="page-body">
-    @if (activeTab() === "runtime") {
-      @switch (nodesService.connectionState()) {
-        @case ("stopped") {
-          <div class="nodes-state aether-card">
-            <div class="state-icon">
-              <app-icon name="nodes" [size]="22" />
-            </div>
-            <div class="state-title">{{ "nodes.empty.stoppedTitle" | t }}</div>
-            <div class="state-hint">{{ "nodes.empty.stoppedHint" | t }}</div>
-            <div class="state-actions">
-              <a class="btn btn-primary" routerLink="/home">{{ "nodes.empty.goHome" | t }}</a>
-              @if (nodesService.selectedProfile()) {
-                <button type="button" class="btn" (click)="setTab('config')">
-                  <app-icon name="edit" [size]="14" />
-                  <span>{{ "nodes.tabs.config" | t }}</span>
-                </button>
-              }
-            </div>
-          </div>
-        }
-
-        @case ("connecting") {
-          <div class="nodes-state aether-card">
-            <div class="state-spinner" aria-hidden="true"></div>
-            <div class="state-title">{{ "nodes.empty.connectingTitle" | t }}</div>
-            <div class="state-hint">{{ "nodes.empty.connectingHint" | t }}</div>
-          </div>
-        }
-
-        @case ("error") {
-          <div class="nodes-state aether-card">
-            <div class="state-icon state-icon-warn">
-              <app-icon name="warning" [size]="22" />
-            </div>
-            <div class="state-title">{{ "nodes.empty.errorTitle" | t }}</div>
-            <div class="state-hint">{{ nodesService.error() || ("nodes.empty.errorHint" | t) }}</div>
-            <button type="button" class="btn btn-primary" (click)="nodesService.refresh()">
-              {{ "nodes.actions.retry" | t }}
-            </button>
-          </div>
-        }
-
-        @case ("ready") {
-          @if (nodesService.groups().length === 0) {
-            <div class="nodes-state aether-card">
-              <div class="state-icon">
-                <app-icon name="nodes" [size]="22" />
-              </div>
-              <div class="state-title">{{ "nodes.empty.noGroupsTitle" | t }}</div>
-              <div class="state-hint">{{ "nodes.empty.noGroupsHint" | t }}</div>
-              @if (nodesService.selectedProfile()) {
-                <button type="button" class="btn btn-primary" (click)="setTab('config')">
-                  <app-icon name="edit" [size]="14" />
-                  <span>{{ "nodes.tabs.config" | t }}</span>
-                </button>
-              }
-            </div>
-          } @else if (searchQuery() && !hasAnyMatch()) {
-            <div class="nodes-state aether-card">
-              <div class="state-icon">
-                <app-icon name="search" [size]="20" />
-              </div>
-              <div class="state-title">{{ "nodes.empty.noSearchResultsTitle" | t }}</div>
-              <div class="state-hint">{{ "nodes.empty.noSearchResultsHint" | t }}</div>
-              <button type="button" class="btn" (click)="clearSearch()">{{ "common.clear" | t }}</button>
-            </div>
-          } @else {
-            <div class="groups-stack">
-              @if (proxySettingsService.mode() === "direct") {
-                <div class="mode-notice-banner" role="status">
-                  <app-icon name="about" [size]="15" />
-                  <span>{{ "nodes.mode.directNotice" | t }}</span>
-                </div>
-              }
-
-              @for (group of displayGroups(); track group.name) {
-                @if (!searchQuery() || group.filteredNodes.length > 0) {
-                  <section
-                    class="group-card aether-card"
-                    [class.collapsed]="group.collapsed"
-                    [class.group-card-global]="isGlobalActiveGroup(group.name)"
-                  >
-                    <div
-                      class="group-header"
-                      role="button"
-                      tabindex="0"
-                      [attr.aria-expanded]="!group.collapsed"
-                      (click)="toggleGroup(group.name)"
-                      (keydown.enter)="toggleGroup(group.name)"
-                      (keydown.space)="$event.preventDefault(); toggleGroup(group.name)"
-                    >
-                      <div class="group-head-left">
-                        <span class="group-chevron" [class.collapsed]="group.collapsed">
-                          <app-icon name="chevron-down" [size]="15" />
-                        </span>
-                        <span class="group-name" [appTooltip]="group.name" [appTooltipWhenTruncated]="true">{{ group.name }}</span>
-                        @if (isGlobalActiveGroup(group.name)) {
-                          <span class="status-pill good">{{ "nodes.mode.globalBadge" | t }}</span>
-                        }
-                        <span class="status-pill" [class]="groupTypeTone(group.type)">{{ group.type }}</span>
-                        @if (group.now) {
-                          <span
-                            class="group-current"
-                            [appTooltip]="group.resolvedNow ? group.now + ' → ' + group.resolvedNow : group.now"
-                            [appTooltipWhenTruncated]="true"
-                          >
-                            {{ group.now }}
-                            @if (group.resolvedNow) {
-                              <span class="group-current-arrow">→</span>
-                              <span class="group-current-leaf">{{ group.resolvedNow }}</span>
-                            }
-                          </span>
-                        }
-                      </div>
-
-                      <div class="group-head-right">
-                        <span class="status-pill muted">
-                          {{ (group.filteredNodes.length === 1 ? "nodes.countOne" : "nodes.countOther") | t: { count: group.filteredNodes.length } }}
-                        </span>
-                        @if (canEditTag(group.name)) {
-                          <button
-                            type="button"
-                            class="btn btn-sm btn-ghost btn-icon group-edit-btn"
-                            [appTooltip]="'nodes.actions.editConfig' | t"
-                            [attr.aria-label]="'nodes.actions.editConfig' | t"
-                            (click)="openEditModalByTag(group.name, $event)"
-                          >
-                            <app-icon name="edit" [size]="13" />
-                          </button>
-                        }
-                        <button
-                          type="button"
-                          class="btn btn-sm btn-ghost group-test-btn"
-                          [appTooltip]="'nodes.actions.testGroup' | t"
-                          [disabled]="nodesService.testingGroups().has(group.name) || nodesService.testingAll()"
-                          (click)="testGroupDelay($event, group.name)"
-                        >
-                          @if (nodesService.testingGroups().has(group.name)) {
-                            <span class="inline-spinner" aria-hidden="true"></span>
-                          } @else {
-                            <app-icon name="bolt" [size]="14" />
-                          }
-                          <span>{{ "nodes.actions.test" | t }}</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    @if (!group.collapsed) {
-                      <div class="nodes-grid">
-                        @for (node of group.filteredNodes; track node.name) {
-                          <app-node-tile
-                            [node]="node"
-                            [active]="group.now === node.name"
-                            [selectable]="group.selectable"
-                            [switching]="nodesService.switchingGroup() === group.name"
-                            [testing]="isNodeTesting(group.name, node.name)"
-                            [editable]="canEditTag(node.name)"
-                            (selectNode)="selectNode(group, node)"
-                            (testDelay)="testNodeDelay(node.name)"
-                            (editConfig)="openEditModalByTag(node.name)"
-                          />
-                        }
-                      </div>
-                    }
-                  </section>
-                }
-              }
-            </div>
-          }
-        }
-      }
-    } @else {
-      <!-- Node Config Tab -->
-      @if (!nodesService.selectedProfile()) {
+    @switch (nodesService.connectionState()) {
+      @case ("stopped") {
         <div class="nodes-state aether-card">
           <div class="state-icon">
             <app-icon name="nodes" [size]="22" />
           </div>
-          <div class="state-title">{{ "nodes.config.noProfileTitle" | t }}</div>
-          <div class="state-hint">{{ "nodes.config.noProfileHint" | t }}</div>
+          <div class="state-title">{{ "nodes.empty.stoppedTitle" | t }}</div>
+          <div class="state-hint">{{ "nodes.empty.stoppedHint" | t }}</div>
           <a class="btn btn-primary" routerLink="/home">{{ "nodes.empty.goHome" | t }}</a>
         </div>
-      } @else if (nodesService.profileOutboundsError(); as errMsg) {
+      }
+
+      @case ("connecting") {
+        <div class="nodes-state aether-card">
+          <div class="state-spinner" aria-hidden="true"></div>
+          <div class="state-title">{{ "nodes.empty.connectingTitle" | t }}</div>
+          <div class="state-hint">{{ "nodes.empty.connectingHint" | t }}</div>
+        </div>
+      }
+
+      @case ("error") {
         <div class="nodes-state aether-card">
           <div class="state-icon state-icon-warn">
             <app-icon name="warning" [size]="22" />
           </div>
-          <div class="state-title">{{ "nodes.config.loadErrorTitle" | t }}</div>
-          <div class="state-hint">{{ errMsg }}</div>
-          <div class="state-actions">
-            <button type="button" class="btn btn-primary" (click)="nodesService.loadProfileOutbounds()">
-              {{ "nodes.actions.retry" | t }}
-            </button>
-            <button type="button" class="btn" (click)="openInExternalEditor()">
-              <app-icon name="code" [size]="14" />
-              <span>{{ "nodes.actions.openEditor" | t }}</span>
-            </button>
-          </div>
-        </div>
-      } @else if (nodesService.profileOutbounds().length === 0) {
-        <div class="nodes-state aether-card">
-          <div class="state-icon">
-            <app-icon name="nodes" [size]="22" />
-          </div>
-          <div class="state-title">{{ "nodes.config.emptyTitle" | t }}</div>
-          <div class="state-hint">{{ "nodes.config.emptyHint" | t }}</div>
-          <button type="button" class="btn btn-primary" (click)="openAddModal()">
-            <app-icon name="plus" [size]="14" />
-            <span>{{ "nodes.actions.addNode" | t }}</span>
+          <div class="state-title">{{ "nodes.empty.errorTitle" | t }}</div>
+          <div class="state-hint">{{ nodesService.error() || ("nodes.empty.errorHint" | t) }}</div>
+          <button type="button" class="btn btn-primary" (click)="nodesService.refresh()">
+            {{ "nodes.actions.retry" | t }}
           </button>
         </div>
-      } @else {
-        <div class="config-stack">
-          @if (isRemoteProfile()) {
-            <div class="mode-notice-banner notice-warn" role="status">
-              <app-icon name="warning" [size]="15" />
-              <span>{{ "nodes.config.remoteWarning" | t }}</span>
-            </div>
-          }
+      }
 
-          @if (filteredProfileOutbounds().length === 0) {
-            <div class="nodes-state aether-card">
-              <div class="state-icon">
-                <app-icon name="search" [size]="20" />
+      @case ("ready") {
+        @if (nodesService.groups().length === 0) {
+          <div class="nodes-state aether-card">
+            <div class="state-icon">
+              <app-icon name="nodes" [size]="22" />
+            </div>
+            <div class="state-title">{{ "nodes.empty.noGroupsTitle" | t }}</div>
+            <div class="state-hint">{{ "nodes.empty.noGroupsHint" | t }}</div>
+          </div>
+        } @else if (searchQuery() && !hasAnyMatch()) {
+          <div class="nodes-state aether-card">
+            <div class="state-icon">
+              <app-icon name="search" [size]="20" />
+            </div>
+            <div class="state-title">{{ "nodes.empty.noSearchResultsTitle" | t }}</div>
+            <div class="state-hint">{{ "nodes.empty.noSearchResultsHint" | t }}</div>
+            <button type="button" class="btn" (click)="clearSearch()">{{ "common.clear" | t }}</button>
+          </div>
+        } @else {
+          <div class="groups-stack">
+            @if (proxySettingsService.mode() === "direct") {
+              <div class="mode-notice-banner" role="status">
+                <app-icon name="about" [size]="15" />
+                <span>{{ "nodes.mode.directNotice" | t }}</span>
               </div>
-              <div class="state-title">{{ "nodes.empty.noSearchResultsTitle" | t }}</div>
-              <div class="state-hint">{{ "nodes.empty.noSearchResultsHint" | t }}</div>
-              <button type="button" class="btn" (click)="clearSearch(); onCategoryFilterChange('all')">
-                {{ "common.clear" | t }}
-              </button>
-            </div>
-          } @else {
-            <div class="outbounds-card aether-card">
-              <div class="outbounds-list">
-                @for (item of filteredProfileOutbounds(); track item.index + ':' + item.tag) {
-                  <div class="outbound-row">
-                    <div class="outbound-main">
-                      <div class="outbound-head">
-                        <span class="outbound-tag" [appTooltip]="item.tag" [appTooltipWhenTruncated]="true">
-                          {{ item.tag || ("common.unknown" | t) }}
-                        </span>
-                        <span class="status-pill" [class]="outboundTypeTone(item)">
-                          {{ item.outboundType || ("common.unknown" | t) }}
-                        </span>
-                        @if (item.tlsEnabled) {
-                          <span class="meta-chip">TLS</span>
-                        }
-                        @if (item.transportType) {
-                          <span class="meta-chip">{{ item.transportType }}</span>
-                        }
-                        @if (item.detour) {
-                          <span class="meta-chip meta-chip-detour" [appTooltip]="item.detour">
-                            via {{ item.detour }}
-                          </span>
-                        }
-                        @if (item.category === "group") {
-                          <span class="status-pill muted">
-                            {{ (item.members.length === 1 ? "nodes.countOne" : "nodes.countOther") | t: { count: item.members.length } }}
-                          </span>
-                        }
-                      </div>
+            }
 
-                      @if (item.category === "proxy" && formatEndpointAddress(item); as addr) {
-                        <div class="outbound-sub mono" [appTooltip]="addr" [appTooltipWhenTruncated]="true">
-                          {{ addr }}
-                        </div>
-                      } @else if (item.category === "group" && formatMembersPreview(item); as preview) {
-                        <div class="outbound-sub" [appTooltip]="item.members.join(', ')" [appTooltipWhenTruncated]="true">
-                          {{ preview }}
-                        </div>
+            @for (group of displayGroups(); track group.name) {
+              @if (!searchQuery() || group.filteredNodes.length > 0) {
+                <section
+                  class="group-card aether-card"
+                  [class.collapsed]="group.collapsed"
+                  [class.group-card-global]="isGlobalActiveGroup(group.name)"
+                >
+                  <div
+                    class="group-header"
+                    role="button"
+                    tabindex="0"
+                    [attr.aria-expanded]="!group.collapsed"
+                    (click)="toggleGroup(group.name)"
+                    (keydown.enter)="toggleGroup(group.name)"
+                    (keydown.space)="$event.preventDefault(); toggleGroup(group.name)"
+                  >
+                    <div class="group-head-left">
+                      <span class="group-chevron" [class.collapsed]="group.collapsed">
+                        <app-icon name="chevron-down" [size]="15" />
+                      </span>
+                      <span class="group-name" [appTooltip]="group.name" [appTooltipWhenTruncated]="true">{{ group.name }}</span>
+                      @if (isGlobalActiveGroup(group.name)) {
+                        <span class="status-pill good">{{ "nodes.mode.globalBadge" | t }}</span>
+                      }
+                      <span class="status-pill" [class]="groupTypeTone(group.type)">{{ group.type }}</span>
+                      @if (group.now) {
+                        <span
+                          class="group-current"
+                          [appTooltip]="group.resolvedNow ? group.now + ' → ' + group.resolvedNow : group.now"
+                          [appTooltipWhenTruncated]="true"
+                        >
+                          {{ group.now }}
+                          @if (group.resolvedNow) {
+                            <span class="group-current-arrow">→</span>
+                            <span class="group-current-leaf">{{ group.resolvedNow }}</span>
+                          }
+                        </span>
                       }
                     </div>
 
-                    <div class="outbound-actions">
+                    <div class="group-head-right">
+                      <span class="status-pill muted">
+                        {{ (group.filteredNodes.length === 1 ? "nodes.countOne" : "nodes.countOther") | t: { count: group.filteredNodes.length } }}
+                      </span>
                       <button
                         type="button"
-                        class="btn btn-sm btn-ghost"
-                        [disabled]="nodesService.savingOutbound()"
-                        (click)="openEditModal(item)"
+                        class="btn btn-sm btn-ghost group-test-btn"
+                        [appTooltip]="'nodes.actions.testGroup' | t"
+                        [disabled]="nodesService.testingGroups().has(group.name) || nodesService.testingAll()"
+                        (click)="testGroupDelay($event, group.name)"
                       >
-                        <app-icon name="edit" [size]="13" />
-                        <span>{{ "common.edit" | t }}</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-ghost btn-icon"
-                        [appTooltip]="'nodes.actions.locateInEditor' | t"
-                        [attr.aria-label]="'nodes.actions.locateInEditor' | t"
-                        (click)="openInExternalEditor(item.tag)"
-                      >
-                        <app-icon name="code" [size]="14" />
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-ghost btn-icon"
-                        [appTooltip]="'nodes.actions.duplicate' | t"
-                        [attr.aria-label]="'nodes.actions.duplicate' | t"
-                        [disabled]="nodesService.savingOutbound()"
-                        (click)="openDuplicateModal(item)"
-                      >
-                        <app-icon name="copy" [size]="14" />
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-ghost btn-icon btn-delete-node"
-                        [appTooltip]="'common.delete' | t"
-                        [attr.aria-label]="'common.delete' | t"
-                        [disabled]="nodesService.savingOutbound()"
-                        (click)="requestDelete(item)"
-                      >
-                        <app-icon name="trash" [size]="14" />
+                        @if (nodesService.testingGroups().has(group.name)) {
+                          <span class="inline-spinner" aria-hidden="true"></span>
+                        } @else {
+                          <app-icon name="bolt" [size]="14" />
+                        }
+                        <span>{{ "nodes.actions.test" | t }}</span>
                       </button>
                     </div>
                   </div>
-                }
-              </div>
-            </div>
-          }
-        </div>
+
+                  @if (!group.collapsed) {
+                    <div class="nodes-grid">
+                      @for (node of group.filteredNodes; track node.name) {
+                        <app-node-tile
+                          [node]="node"
+                          [active]="group.now === node.name"
+                          [selectable]="group.selectable"
+                          [switching]="nodesService.switchingGroup() === group.name"
+                          [testing]="isNodeTesting(group.name, node.name)"
+                          (selectNode)="selectNode(group, node)"
+                          (testDelay)="testNodeDelay(node.name)"
+                        />
+                      }
+                    </div>
+                  }
+                </section>
+              }
+            }
+          </div>
+        }
       }
     }
   </div>
 </section>
-
-<app-node-editor-modal
-  [open]="editorOpen()"
-  [editingOutbound]="editingOutbound()"
-  [initialRawJson]="duplicateRawJson()"
-  [profileOutbounds]="nodesService.profileOutbounds()"
-  [profileEndpoints]="nodesService.profileEndpoints()"
-  [saving]="nodesService.savingOutbound()"
-  [submitError]="editorSubmitError()"
-  (submitted)="onEditorSubmit($event)"
-  (cancelled)="closeEditorModal()"
-  (openExternalEditor)="openInExternalEditor($event)"
-/>
-
-<app-modal
-  [open]="deleteTarget() !== null"
-  [title]="'nodes.deleteModal.title' | t"
-  [subtitle]="'nodes.deleteModal.subtitle' | t"
-  [okDanger]="true"
-  [okText]="'common.delete' | t"
-  [okLoading]="nodesService.savingOutbound()"
-  width="420px"
-  (confirmed)="confirmDelete()"
-  (cancelled)="cancelDelete()"
->
-  @if (deleteTarget(); as target) {
-    <p class="confirm-copy">
-      {{ "nodes.deleteModal.confirmPrefix" | t }}
-      <strong>{{ target.tag }}</strong>
-      {{ "nodes.deleteModal.confirmSuffix" | t }}
-    </p>
-  }
-</app-modal>

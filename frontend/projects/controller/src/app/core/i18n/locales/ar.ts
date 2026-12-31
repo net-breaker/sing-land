@@ -165,23 +165,13 @@ export const ar: TranslationSchema = {
     selected: "محدد",
     countOne: "عقدة واحدة ({{count}})",
     countOther: "{{count}} عُقد",
-    tabs: {
-      ariaLabel: "عرض العُقد",
-      runtime: "اختيار العقدة",
-      config: "إعدادات العُقد"
-    },
     actions: {
       testAll: "اختبار الكل",
       test: "اختبار",
       testGroup: "اختبار زمن استجابة المجموعة",
       testNode: "اختبار زمن استجابة العقدة",
       refresh: "تحديث",
-      retry: "إعادة المحاولة",
-      addNode: "إضافة عقدة",
-      openEditor: "فتح المحرر",
-      editConfig: "تعديل إعدادات العقدة",
-      locateInEditor: "تحديد الموقع في المحرر",
-      duplicate: "نسخ العقدة"
+      retry: "إعادة المحاولة"
     },
     sort: {
       ariaLabel: "ترتيب العُقد",
@@ -199,89 +189,6 @@ export const ar: TranslationSchema = {
     delay: {
       timeout: "انتهت المهلة"
     },
-    config: {
-      applying: "جارٍ الحفظ...",
-      saved: "تم الحفظ",
-      searchPlaceholder: "ابحث بالوسم أو البروتوكول أو الخادم أو المجموعة...",
-      filterAriaLabel: "تصفية فئة العُقد",
-      filterAll: "الكل",
-      filterProxy: "عُقد الوكيل",
-      filterGroup: "المجموعات",
-      filterBuiltin: "مدمج",
-      noProfileTitle: "لم يتم اختيار ملف تعريف",
-      noProfileHint: "اختر أو استورد ملف تعريف من الصفحة الرئيسية لإدارة إعدادات العُقد.",
-      loadErrorTitle: "تعذّر تحميل إعدادات العُقد",
-      emptyTitle: "لا توجد مخارج معرّفة",
-      emptyHint: "أضف عقدة وكيل أو مجموعة مخارج إلى ملف التعريف النشط.",
-      remoteWarning: "هذا ملف اشتراك بعيد. قد يتم استبدال التعديلات اليدوية عند التحديث القادم للاشتراك."
-    },
-    editor: {
-      addTitle: "إضافة عقدة",
-      editTitle: "تعديل إعدادات العقدة",
-      addSubtitle: "أضف عقدة مخرج أو مجموعة إلى ملف التعريف النشط.",
-      modeAriaLabel: "وضع التحرير",
-      modeForm: "نموذج",
-      modeJson: "JSON خام",
-      formatJson: "تنسيق JSON",
-      openExternal: "تحديد في المحرر",
-      typeLabel: "البروتوكول / النوع",
-      tagLabel: "الوسم (tag)",
-      tagPlaceholder: "مثال: Tokyo-01",
-      sectionServer: "الخادم وبيانات الاعتماد",
-      serverLabel: "الخادم",
-      portLabel: "المنفذ",
-      securityLabel: "الأمان",
-      methodLabel: "خوارزمية التشفير",
-      passwordLabel: "كلمة المرور",
-      usernameLabel: "اسم المستخدم",
-      congestionLabel: "التحكم في الازدحام",
-      showSecret: "إظهار كلمة المرور",
-      hideSecret: "إخفاء كلمة المرور",
-      tlsDesc: "تفعيل تشفير TLS لهذا المخرج.",
-      tlsInsecureLabel: "السماح بغير الآمن",
-      tlsInsecureDesc: "تخطي التحقق من شهادة TLS للخادم.",
-      sectionTransport: "النقل",
-      transportTypeLabel: "بروتوكول النقل",
-      transportNone: "بدون (TCP)",
-      groupMembersLabel: "أعضاء المجموعة",
-      selectAllProxies: "تحديد كل الوكلاء",
-      searchMembersPlaceholder: "تصفية الأعضاء...",
-      defaultMemberLabel: "الاختيار الافتراضي",
-      defaultAuto: "العضو الأول (افتراضي)",
-      testUrlLabel: "رابط الاختبار",
-      intervalLabel: "الفاصل الزمني",
-      toleranceLabel: "التسامح (مللي ثانية)",
-      sectionRouting: "التوجيه والمجموعات",
-      detourLabel: "وكيل سابق (detour)",
-      detourNone: "بدون (مباشر)",
-      joinGroupsLabel: "تضمين في المجموعات",
-      joinGroupsHint: "اختر المجموعات التي يجب أن تتضمن هذه العقدة.",
-      preserveAdvancedHint: "يتم الحفاظ تلقائياً على الحقول المتقدمة (مثل Reality وuTLS وMultiplex) ويمكن تعديلها في تبويب JSON خام.",
-      jsonHint: "عدّل كائن JSON الخاص بـ sing-box مباشرة. الحفظ يحدّث ملف التعريف النشط ويعيد تحميل sing-box.",
-      typeGroupSelector: "مجموعة يدوية",
-      typeGroupUrltest: "اختيار تلقائي",
-      typeBuiltinDirect: "مباشر",
-      typeBuiltinBlock: "حظر",
-      errors: {
-        tagRequired: "يرجى إدخال وسم للعقدة.",
-        tagExists: "يوجد مخرج بنفس الوسم بالفعل.",
-        typeRequired: "يرجى اختيار نوع البروتوكول.",
-        serverRequired: "يرجى إدخال عنوان الخادم.",
-        invalidPort: "يجب أن يكون المنفذ عدداً صحيحاً بين 1 و65535.",
-        uuidRequired: "يرجى إدخال UUID.",
-        passwordRequired: "يرجى إدخال كلمة المرور.",
-        groupMembersRequired: "يرجى اختيار عضو واحد على الأقل للمجموعة.",
-        groupSelfRef: "لا يمكن للمجموعة الإشارة إلى نفسها كعضو.",
-        jsonMustBeObject: "يجب أن تكون إعدادات المخرج كائن JSON.",
-        invalidJson: "خطأ في صيغة JSON: {{message}}"
-      }
-    },
-    deleteModal: {
-      title: "حذف المخرج",
-      subtitle: "سيؤدي هذا إلى إزالة المخرج من ملف التعريف النشط وتنظيف الإشارات في المجموعات.",
-      confirmPrefix: "هل أنت متأكد من حذف ",
-      confirmSuffix: "؟"
-    },
     empty: {
       stoppedTitle: "خدمة الوكيل غير قيد التشغيل",
       stoppedHint: "اختر ملف تعريف وفعّله من الصفحة الرئيسية أولاً.",
@@ -298,8 +205,7 @@ export const ar: TranslationSchema = {
     notify: {
       selectFailed: "فشل تبديل العقدة",
       delayFailed: "فشل اختبار زمن الاستجابة",
-      modeSwitchFailed: "فشل تبديل وضع الوكيل",
-      deleteFailed: "فشل حذف المخرج"
+      modeSwitchFailed: "فشل تبديل وضع الوكيل"
     }
   },
   rules: {
