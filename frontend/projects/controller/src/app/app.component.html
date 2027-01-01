@@ -63,51 +63,64 @@
     <nav class="nav-list" [attr.aria-label]="'nav.ariaLabel' | t">
       <a class="nav-item" routerLink="/home" routerLinkActive="active">
         <span class="nav-badge nav-badge-blue">
-          <app-icon name="home" [size]="15" />
+          <app-icon name="home" [size]="14" />
         </span>
         <span class="nav-label">{{ "nav.home" | t }}</span>
       </a>
+      <a class="nav-item" routerLink="/profiles" routerLinkActive="active">
+        <span class="nav-badge nav-badge-violet">
+          <app-icon name="profiles" [size]="14" />
+        </span>
+        <span class="nav-label">{{ "nav.profiles" | t }}</span>
+      </a>
       <a class="nav-item" routerLink="/nodes" routerLinkActive="active">
         <span class="nav-badge nav-badge-emerald">
-          <app-icon name="nodes" [size]="15" />
+          <app-icon name="nodes" [size]="14" />
         </span>
         <span class="nav-label">{{ "nav.nodes" | t }}</span>
       </a>
       <a class="nav-item" routerLink="/rules" routerLinkActive="active">
         <span class="nav-badge nav-badge-rose">
-          <app-icon name="rules" [size]="15" />
+          <app-icon name="rules" [size]="14" />
         </span>
         <span class="nav-label">{{ "nav.rules" | t }}</span>
       </a>
+
+      <div class="nav-divider" aria-hidden="true"></div>
+
       <a class="nav-item" routerLink="/connections" routerLinkActive="active">
         <span class="nav-badge nav-badge-cyan">
-          <app-icon name="connections" [size]="15" />
+          <app-icon name="connections" [size]="14" />
         </span>
         <span class="nav-label">{{ "nav.connections" | t }}</span>
       </a>
       <a class="nav-item" routerLink="/logs" routerLinkActive="active">
         <span class="nav-badge nav-badge-amber">
-          <app-icon name="logs" [size]="15" />
+          <app-icon name="logs" [size]="14" />
         </span>
         <span class="nav-label">{{ "nav.logs" | t }}</span>
       </a>
+
       <div class="nav-divider" aria-hidden="true"></div>
-      <a class="nav-item" routerLink="/dns" routerLinkActive="active">
-        <span class="nav-badge nav-badge-teal">
-          <app-icon name="globe" [size]="15" />
-        </span>
-        <span class="nav-label">{{ "nav.dns" | t }}</span>
-      </a>
+
       <a class="nav-item" routerLink="/endpoints" routerLinkActive="active">
         <span class="nav-badge nav-badge-indigo">
-          <app-icon name="endpoints" [size]="15" />
+          <app-icon name="endpoints" [size]="14" />
         </span>
         <span class="nav-label">{{ "nav.endpoints" | t }}</span>
       </a>
+      <a class="nav-item" routerLink="/dns" routerLinkActive="active">
+        <span class="nav-badge nav-badge-teal">
+          <app-icon name="globe" [size]="14" />
+        </span>
+        <span class="nav-label">{{ "nav.dns" | t }}</span>
+      </a>
+
       <div class="nav-divider" aria-hidden="true"></div>
+
       <a class="nav-item" routerLink="/setting" routerLinkActive="active">
         <span class="nav-badge nav-badge-slate">
-          <app-icon name="settings" [size]="15" />
+          <app-icon name="settings" [size]="14" />
         </span>
         <span class="nav-label">{{ "nav.settings" | t }}</span>
       </a>
@@ -128,32 +141,53 @@
           <span class="core-status-text">{{ statusLabel() }}</span>
         </div>
 
-        <label
-          class="toggle-switch toggle-switch-sm toggle-switch-good singbox-switch"
-          [class.is-busy]="singboxBusy()"
-          [class.is-disabled]="switchDisabled()"
-          [appTooltip]="switchTooltip()"
-          appTooltipPlacement="top"
-        >
-          <input
-            type="checkbox"
-            [checked]="switchChecked()"
-            [disabled]="switchDisabled()"
-            [attr.aria-label]="switchTooltip()"
-            (change)="onToggleSingbox($event)"
-          />
-          <span class="toggle-track"></span>
-        </label>
+        <div class="core-controls">
+          @if (canRestart()) {
+            <button
+              type="button"
+              class="core-restart-btn"
+              [disabled]="singboxBusy()"
+              [appTooltip]="'nav.singboxRestart' | t"
+              appTooltipPlacement="top"
+              [attr.aria-label]="'nav.singboxRestart' | t"
+              (click)="onRestartSingbox()"
+            >
+              <app-icon name="refresh" [size]="13" />
+            </button>
+          }
+
+          <label
+            class="toggle-switch toggle-switch-sm toggle-switch-good singbox-switch"
+            [class.is-busy]="singboxBusy()"
+            [class.is-disabled]="switchDisabled()"
+            [appTooltip]="switchTooltip()"
+            appTooltipPlacement="top"
+          >
+            <input
+              type="checkbox"
+              [checked]="switchChecked()"
+              [disabled]="switchDisabled()"
+              [attr.aria-label]="switchTooltip()"
+              (change)="onToggleSingbox($event)"
+            />
+            <span class="toggle-track"></span>
+          </label>
+        </div>
       </div>
 
       @if (selectedProfile(); as profile) {
-        <div class="core-profile" [appTooltip]="profile.name" appTooltipPlacement="top">
+        <a
+          class="core-profile core-profile-link"
+          routerLink="/profiles"
+          [appTooltip]="profile.name"
+          appTooltipPlacement="top"
+        >
           {{ profile.name }}
-        </div>
+        </a>
       } @else {
-        <div class="core-profile is-empty">
+        <a class="core-profile core-profile-link is-empty" routerLink="/profiles">
           {{ "nav.singboxNoProfile" | t }}
-        </div>
+        </a>
       }
     </div>
   </aside>
@@ -196,9 +230,21 @@
       }
     </header>
 
-    <main class="stage">
+    <main class="stage" [class.blur]="draggingFile()">
       <router-outlet></router-outlet>
     </main>
+
+    @if (draggingFile()) {
+      <div class="drop-overlay">
+        <div class="drop-box aether-card">
+          <div class="drop-icon">
+            <app-icon name="upload" [size]="24" />
+          </div>
+          <div class="drop-title">{{ "profiles.drop.title" | t }}</div>
+          <div class="drop-hint">{{ "profiles.drop.hint" | t }}</div>
+        </div>
+      </div>
+    }
   </div>
 
   <app-update-modal />

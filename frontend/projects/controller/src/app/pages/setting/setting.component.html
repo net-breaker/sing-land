@@ -16,19 +16,6 @@
           {{ "settings.actions.saved" | t }}
         </span>
       }
-
-      <button
-        type="button"
-        class="btn btn-sm"
-        [disabled]="
-          isDefault() ||
-          proxySettingsService.applying() ||
-          proxySettingsService.togglingSystemProxy()
-        "
-        (click)="onResetDefaults()"
-      >
-        {{ "settings.actions.resetDefaults" | t }}
-      </button>
     </div>
   </header>
 
@@ -47,27 +34,15 @@
         </div>
       }
 
-      <div class="hero-card aether-card">
-        <div class="hero-icon">
-          <img src="assets/logo.svg" alt="Singland" />
-        </div>
-        <div class="hero-info">
-          <div class="hero-title-row">
-            <h2>Singland</h2>
-            <span class="status-pill info">v{{ version }}</span>
-          </div>
-          <p class="hero-desc">
-            {{ "settings.appDescription" | t }}
-          </p>
-        </div>
-      </div>
-
+      <!-- 1. General -->
       <div
         class="section-group"
         data-bookmark-id="general"
         [class.is-highlighted]="highlightedSection() === 'general'"
       >
-        <div class="section-label">{{ "settings.general.title" | t }}</div>
+        <div class="section-head-row">
+          <div class="section-label">{{ "settings.general.title" | t }}</div>
+        </div>
         <div class="settings-card aether-card">
           <div class="setting-row">
             <div class="setting-info">
@@ -185,82 +160,109 @@
               </div>
             </div>
           }
+        </div>
+      </div>
 
-          @if (devTools.cliStatus().supported) {
-            <div class="setting-row">
-              <div class="setting-info">
-                <div class="cli-title-row">
-                  <span class="setting-title">{{ "settings.general.cliTitle" | t }}</span>
-                  @if (devTools.cliStatus().installed) {
-                    <span class="status-pill good">
-                      <app-icon name="check" [size]="11" />
-                      {{ "settings.general.cliInstalled" | t }}
-                    </span>
-                  } @else if (devTools.cliStatus().needsUpdate) {
-                    <span class="status-pill warn">
-                      {{ "settings.general.cliNeedsUpdate" | t }}
-                    </span>
-                  } @else {
-                    <span class="status-pill">
-                      {{ "settings.general.cliNotInstalled" | t }}
-                    </span>
-                  }
-                </div>
-                <div class="setting-desc">{{ "settings.general.cliDesc" | t }}</div>
-                @if (!devTools.cliStatus().binaryAvailable) {
-                  <div class="setting-error">{{ "settings.general.cliBinaryMissing" | t }}</div>
-                } @else if (devTools.cliStatus().installedPath ?? devTools.cliStatus().targetPath; as cliPath) {
-                  <code class="cli-path-hint">{{ cliPath }}</code>
-                }
-              </div>
-              <div class="setting-control cli-actions">
-                @if (!devTools.cliStatus().installed) {
+      <!-- 2. Proxy & System Proxy -->
+      <div
+        class="section-group"
+        data-bookmark-id="proxy"
+        [class.is-highlighted]="highlightedSection() === 'proxy'"
+      >
+        <div class="section-head-row">
+          <div class="section-label">{{ "settings.proxySection.title" | t }}</div>
+          <button
+            type="button"
+            class="btn btn-sm btn-ghost section-reset-btn"
+            [disabled]="
+              isProxySectionDefault() ||
+              proxySettingsService.applying() ||
+              proxySettingsService.togglingSystemProxy() ||
+              proxySettingsService.switchingMode()
+            "
+            (click)="openResetModal('proxy')"
+          >
+            {{ "settings.actions.resetDefaults" | t }}
+          </button>
+        </div>
+
+        <div class="settings-card aether-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title">{{ "settings.proxy.modeTitle" | t }}</span>
+              <div class="setting-desc">{{ "settings.proxy.modeDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <div
+                class="seg-bar"
+                role="radiogroup"
+                [attr.aria-label]="'settings.proxy.modeAriaLabel' | t"
+              >
+                @for (item of proxyModes; track item) {
                   <button
                     type="button"
-                    class="btn btn-sm btn-primary"
-                    [disabled]="devTools.cliBusy() || !devTools.cliStatus().binaryAvailable"
-                    (click)="onInstallCliTool()"
+                    class="seg-btn"
+                    role="radio"
+                    [attr.aria-checked]="proxySettingsService.mode() === item"
+                    [class.active]="proxySettingsService.mode() === item"
+                    [disabled]="proxySettingsService.switchingMode()"
+                    (click)="onProxyModeSelect(item)"
                   >
-                    @if (devTools.cliBusy()) {
-                      <span class="inline-spinner" aria-hidden="true"></span>
-                      {{ "settings.general.cliInstalling" | t }}
-                    } @else {
-                      <app-icon name="terminal" [size]="13" />
-                      {{
-                        (devTools.cliStatus().needsUpdate
-                          ? "settings.general.cliUpdate"
-                          : "settings.general.cliInstall") | t
-                      }}
-                    }
-                  </button>
-                }
-                @if (devTools.cliStatus().installed || devTools.cliStatus().needsUpdate) {
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-ghost"
-                    [disabled]="devTools.cliBusy()"
-                    (click)="onUninstallCliTool()"
-                  >
-                    {{
-                      (devTools.cliBusy() && devTools.cliStatus().installed
-                        ? "settings.general.cliRemoving"
-                        : "settings.general.cliUninstall") | t
-                    }}
+                    {{ modeLabel(item) }}
                   </button>
                 }
               </div>
             </div>
-          }
-        </div>
-      </div>
+          </div>
 
-      <div
-        class="section-group"
-        data-bookmark-id="system-proxy"
-        [class.is-highlighted]="highlightedSection() === 'system-proxy'"
-      >
-        <div class="section-label">{{ "settings.systemProxy.title" | t }}</div>
-        <div class="settings-card aether-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-title" for="setting-proxy-port">
+                {{ "settings.proxy.portTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.proxy.portDesc" | t }}</div>
+              @if (portInvalid()) {
+                <div class="setting-error">{{ "settings.proxy.portError" | t }}</div>
+              }
+            </div>
+            <div class="setting-control">
+              <input
+                id="setting-proxy-port"
+                type="text"
+                inputmode="numeric"
+                class="field-input number-input"
+                [class.invalid]="portInvalid()"
+                [attr.aria-invalid]="portInvalid()"
+                [value]="portInput()"
+                placeholder="7890"
+                (focus)="onPortFocus()"
+                (input)="onPortInput($event)"
+                (blur)="onPortBlur()"
+                (keydown.enter)="onNumberCommit()"
+              />
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-title" for="setting-allow-lan">
+                {{ "settings.proxy.allowLanTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.proxy.allowLanDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch">
+                <input
+                  id="setting-allow-lan"
+                  type="checkbox"
+                  [checked]="allowLan()"
+                  (change)="onAllowLanChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+
           <div class="setting-row">
             <div class="setting-info">
               <label class="setting-title" for="setting-system-proxy-enabled">
@@ -339,12 +341,24 @@
         </div>
       </div>
 
+      <!-- 3. TUN Mode -->
       <div
         class="section-group"
         data-bookmark-id="tun"
         [class.is-highlighted]="highlightedSection() === 'tun'"
       >
-        <div class="section-label">{{ "settings.tun.title" | t }}</div>
+        <div class="section-head-row">
+          <div class="section-label">{{ "settings.tun.title" | t }}</div>
+          <button
+            type="button"
+            class="btn btn-sm btn-ghost section-reset-btn"
+            [disabled]="isTunSectionDefault() || proxySettingsService.applying()"
+            (click)="openResetModal('tun')"
+          >
+            {{ "settings.actions.resetDefaults" | t }}
+          </button>
+        </div>
+
         <div class="settings-card aether-card">
           <div class="setting-row">
             <div class="setting-info">
@@ -446,12 +460,16 @@
         </div>
       </div>
 
+      <!-- 4. Shortcuts & Developer Tools -->
       <div
         class="section-group"
-        data-bookmark-id="shortcuts"
-        [class.is-highlighted]="highlightedSection() === 'shortcuts'"
+        data-bookmark-id="tools"
+        [class.is-highlighted]="highlightedSection() === 'tools'"
       >
-        <div class="section-label">{{ "settings.shortcuts.title" | t }}</div>
+        <div class="section-head-row">
+          <div class="section-label">{{ "settings.tools.title" | t }}</div>
+        </div>
+
         <div class="settings-card aether-card">
           @for (action of shortcutActions; track action) {
             <div class="setting-row">
@@ -500,16 +518,166 @@
               </div>
             </div>
           }
+
+          @if (devTools.cliStatus().supported) {
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="cli-title-row">
+                  <span class="setting-title">{{ "settings.general.cliTitle" | t }}</span>
+                  @if (devTools.cliStatus().installed) {
+                    <span class="status-pill good">
+                      <app-icon name="check" [size]="11" />
+                      {{ "settings.general.cliInstalled" | t }}
+                    </span>
+                  } @else if (devTools.cliStatus().needsUpdate) {
+                    <span class="status-pill warn">
+                      {{ "settings.general.cliNeedsUpdate" | t }}
+                    </span>
+                  } @else {
+                    <span class="status-pill muted">
+                      {{ "settings.general.cliNotInstalled" | t }}
+                    </span>
+                  }
+                </div>
+                <div class="setting-desc">{{ "settings.general.cliDesc" | t }}</div>
+                @if (!devTools.cliStatus().binaryAvailable) {
+                  <div class="setting-error">{{ "settings.general.cliBinaryMissing" | t }}</div>
+                } @else if (devTools.cliStatus().installedPath ?? devTools.cliStatus().targetPath; as cliPath) {
+                  <code class="cli-path-hint">{{ cliPath }}</code>
+                }
+              </div>
+              <div class="setting-control cli-actions">
+                @if (!devTools.cliStatus().installed) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    [disabled]="devTools.cliBusy() || !devTools.cliStatus().binaryAvailable"
+                    (click)="onInstallCliTool()"
+                  >
+                    @if (devTools.cliBusy()) {
+                      <span class="inline-spinner" aria-hidden="true"></span>
+                      {{ "settings.general.cliInstalling" | t }}
+                    } @else {
+                      <app-icon name="terminal" [size]="13" />
+                      {{
+                        (devTools.cliStatus().needsUpdate
+                          ? "settings.general.cliUpdate"
+                          : "settings.general.cliInstall") | t
+                      }}
+                    }
+                  </button>
+                }
+                @if (devTools.cliStatus().installed || devTools.cliStatus().needsUpdate) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost"
+                    [disabled]="devTools.cliBusy()"
+                    (click)="onUninstallCliTool()"
+                  >
+                    {{
+                      (devTools.cliBusy() && devTools.cliStatus().installed
+                        ? "settings.general.cliRemoving"
+                        : "settings.general.cliUninstall") | t
+                    }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
         </div>
       </div>
 
+      <!-- 5. Updates & About -->
       <div
         class="section-group"
-        data-bookmark-id="updates"
-        [class.is-highlighted]="highlightedSection() === 'updates'"
+        data-bookmark-id="about"
+        [class.is-highlighted]="highlightedSection() === 'about'"
       >
-        <div class="section-label">{{ "settings.updates.title" | t }}</div>
+        <div class="section-head-row">
+          <div class="section-label">{{ "settings.about.title" | t }}</div>
+        </div>
+
         <div class="settings-card aether-card">
+          <div class="setting-row about-row">
+            <div class="about-brand">
+              <div class="about-icon">
+                <img src="assets/logo.svg" alt="Singland" />
+              </div>
+              <div class="about-info">
+                <div class="about-title-row">
+                  <span class="about-name">Singland</span>
+                  <span class="status-pill info">v{{ version }}</span>
+                  @if (singboxVersion && singboxVersion !== "unknown") {
+                    <span class="status-pill muted">
+                      {{ "settings.about.coreVersion" | t: { version: singboxVersion } }}
+                    </span>
+                  }
+                </div>
+                <div class="about-meta">
+                  @if (updateStatusText(); as statusText) {
+                    <span [class]="updateStatusClass()">{{ statusText }}</span>
+                  } @else {
+                    <span>{{ "settings.appDescription" | t }}</span>
+                  }
+                  @if (updaterService.state().lastCheckedAt; as lastChecked) {
+                    <span class="about-meta-sep">·</span>
+                    <span>
+                      {{ "updater.lastChecked" | t: { time: (lastChecked | durationTime) } }}
+                    </span>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="setting-control about-actions">
+              @if (updaterService.isReadyToInstall() && updaterService.state().available; as avail) {
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  (click)="updaterService.openModal()"
+                >
+                  <app-icon name="refresh" [size]="13" />
+                  <span>{{ "updater.actions.restartToVersion" | t: { version: avail.version } }}</span>
+                </button>
+              } @else if (updaterService.isDownloading()) {
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  (click)="updaterService.openModal()"
+                >
+                  <span class="inline-spinner" aria-hidden="true"></span>
+                  <span>
+                    @if (updaterService.progressPercent(); as pct) {
+                      {{ "updater.actions.downloadingProgress" | t: { percent: pct } }}
+                    } @else {
+                      {{ "updater.actions.downloading" | t }}
+                    }
+                  </span>
+                </button>
+              } @else if (updaterService.hasAvailableUpdate() && updaterService.state().available; as avail) {
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  (click)="updaterService.openModal()"
+                >
+                  <app-icon name="download" [size]="13" />
+                  <span>{{ "updater.actions.updateToVersion" | t: { version: avail.version } }}</span>
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  [class.btn-loading]="updaterService.isChecking()"
+                  [disabled]="updaterService.isBusy()"
+                  (click)="onCheckForUpdates()"
+                >
+                  <app-icon class="btn-label" name="refresh" [size]="13" />
+                  <span class="btn-label">{{ "updater.actions.checkForUpdates" | t }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
           <div class="setting-row">
             <div class="setting-info">
               <label class="setting-title" for="setting-auto-check-updates">
@@ -587,3 +755,17 @@
     (selectItem)="jumpToSection($event)"
   />
 </section>
+
+<app-modal
+  [open]="resetModalScope() !== null"
+  [title]="resetModalTitle()"
+  [subtitle]="resetModalSubtitle()"
+  [okText]="'settings.actions.resetDefaults' | t"
+  [cancelText]="'common.cancel' | t"
+  [okDanger]="true"
+  width="420px"
+  (confirmed)="confirmScopedReset()"
+  (cancelled)="closeResetModal()"
+>
+  <p class="reset-modal-copy">{{ resetModalBody() }}</p>
+</app-modal>

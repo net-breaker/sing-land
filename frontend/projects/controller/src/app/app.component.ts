@@ -3,6 +3,7 @@ import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { I18nService } from "./core/i18n/i18n.service";
 import { formatError, isPrivilegeRequiredError } from "./core/utils/error.util";
@@ -58,6 +59,7 @@ export class AppComponent {
   readonly version: string;
   readonly status = signal<SingboxStatus>("stopped");
   readonly maximized = signal(false);
+  readonly draggingFile = signal(false);
 
   private readonly deepLinkQueue = signal<DeepLinkImportPayload[]>([]);
   readonly currentDeepLink = computed<DeepLinkImportPayload | null>(
@@ -67,6 +69,7 @@ export class AppComponent {
   readonly deepLinkError = signal<string | null>(null);
 
   private readonly toggling = signal(false);
+  private readonly restarting = signal(false);
   private readonly pendingTarget = signal<boolean | null>(null);
   private readonly profiles = toSignal(this.profilesService.profiles$, {
     initialValue: this.profilesService.getProfiles()
@@ -85,12 +88,15 @@ export class AppComponent {
     const s = this.status();
     return (
       this.toggling() ||
+      this.restarting() ||
       s === "starting" ||
       s === "installing" ||
       s === "restarting" ||
       s === "stopping"
     );
   });
+
+  readonly canRestart = computed(() => this.status() === "running" && !this.singboxBusy());
 
   readonly statusTone = computed<"good" | "info" | "muted">(() => {
     if (this.singboxBusy()) return "info";
@@ -99,7 +105,7 @@ export class AppComponent {
 
   readonly statusLabel = computed<string>(() => {
     const s = this.status();
-    if (s === "restarting") {
+    if (this.restarting() || s === "restarting") {
       return this.i18n.t("home.status.restarting");
     }
     if (s === "starting" || s === "installing") {
@@ -123,7 +129,13 @@ export class AppComponent {
       return pending;
     }
     const s = this.status();
-    return s === "running" || s === "starting" || s === "installing" || s === "restarting";
+    return (
+      this.restarting() ||
+      s === "running" ||
+      s === "starting" ||
+      s === "installing" ||
+      s === "restarting"
+    );
   });
 
   readonly switchDisabled = computed(() => {
@@ -153,6 +165,7 @@ export class AppComponent {
     void this.initWindowState();
     void this.initDeepLinks();
     void this.initExternalNavigation();
+    void this.initDragDrop();
   }
 
   private async initExternalNavigation(): Promise<void> {
@@ -167,6 +180,49 @@ export class AppComponent {
       });
     } catch {
       // Ignore outside Tauri runtime
+    }
+  }
+
+  private async initDragDrop(): Promise<void> {
+    try {
+      const unlisten = await getCurrentWebview().onDragDropEvent((event) => {
+        if (event.payload.type === "enter" || event.payload.type === "over") {
+          this.draggingFile.set(true);
+        } else if (event.payload.type === "drop") {
+          this.draggingFile.set(false);
+          const droppedPaths = [...event.payload.paths];
+          if (droppedPaths.length > 0) {
+            setTimeout(() => {
+              void this.profilesService.addProfileFiles(droppedPaths);
+            }, 0);
+          }
+        } else {
+          this.draggingFile.set(false);
+        }
+      });
+      this.destroyRef.onDestroy(() => {
+        unlisten();
+      });
+    } catch {
+      // Ignore outside Tauri webview
+    }
+  }
+
+  async onRestartSingbox(): Promise<void> {
+    if (!this.canRestart()) return;
+    this.restarting.set(true);
+    try {
+      await this.singboxService.restart();
+    } catch (err: unknown) {
+      const message = formatError(err);
+      if (!isPrivilegeRequiredError(err)) {
+        await this.notificationProvider.notification(
+          this.i18n.t("nav.singboxRestartFailed"),
+          message
+        );
+      }
+    } finally {
+      this.restarting.set(false);
     }
   }
 

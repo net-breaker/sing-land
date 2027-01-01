@@ -14,13 +14,20 @@ import {
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { RouterLink } from "@angular/router";
-import { UnlistenFn } from "@tauri-apps/api/event";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { open } from "@tauri-apps/plugin-dialog";
+import { UiTooltipDirective } from "@singland/shared";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { SingboxStatus } from "src/app/core/infrastructure/singbox.infrastructure";
 import { ConnectionsService } from "src/app/core/service/connections.service";
+import {
+  DeveloperToolsService,
+  TERMINAL_SHELLS,
+  TerminalShell,
+  formatTerminalProxyCommandLocal,
+  terminalShellHint,
+  terminalShellLabel
+} from "src/app/core/service/developer-tools.service";
+import { NodesService, ProxyGroup } from "src/app/core/service/nodes.service";
 import { ProfilesService } from "src/app/core/service/profiles.service";
 import {
   DEFAULT_PROXY_SETTINGS,
@@ -30,23 +37,8 @@ import {
   ProxySettingsService
 } from "src/app/core/service/proxy-settings.service";
 import { SingboxService } from "src/app/core/service/singbox.service";
-import { BookmarkScrollController } from "src/app/shared/ui/bookmark-scroll.controller";
-import {
-  BookmarkDockItem,
-  UiBookmarkDockComponent
-} from "src/app/shared/ui/ui-bookmark-dock.component";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
-import { UiTooltipDirective } from "@singland/shared";
-import {
-  DeveloperToolsService,
-  TERMINAL_SHELLS,
-  TerminalShell,
-  formatTerminalProxyCommandLocal,
-  terminalShellHint,
-  terminalShellLabel
-} from "src/app/core/service/developer-tools.service";
 import { formatTrafficBytes, formatTrafficSpeed } from "src/app/shared/utils/traffic-format.util";
-import { HomeProfilesCardComponent } from "./home-profiles-card/home-profiles-card.component";
 import { HomeTrafficChartComponent } from "./home-traffic-chart/home-traffic-chart.component";
 import { LanShareModalComponent } from "./lan-share-modal/lan-share-modal.component";
 
@@ -65,16 +57,23 @@ function parseStrictPort(raw: string): number | null {
   return parsed;
 }
 
+interface ActiveNodeSummary {
+  display: string;
+  tooltip: string;
+  testTarget: string;
+  delay?: number;
+  delayTone: "good" | "warn" | "bad" | "muted";
+  testing: boolean;
+}
+
 @Component({
   selector: "app-home",
   imports: [
     RouterLink,
     TranslatePipe,
-    UiBookmarkDockComponent,
     UiIconComponent,
     UiTooltipDirective,
     HomeTrafficChartComponent,
-    HomeProfilesCardComponent,
     LanShareModalComponent
   ],
   templateUrl: "./home.component.html",
@@ -88,14 +87,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   private readonly singboxService = inject(SingboxService);
 
   readonly connectionsService = inject(ConnectionsService);
+  readonly nodesService = inject(NodesService);
   readonly proxySettingsService = inject(ProxySettingsService);
   readonly devTools = inject(DeveloperToolsService);
 
-  @ViewChild("scrollPane") private scrollPaneRef?: ElementRef<HTMLElement>;
   @ViewChild("shellPickerRef") private shellPickerRef?: ElementRef<HTMLElement>;
-
-  private readonly bookmarkScroll = new BookmarkScrollController();
-  readonly highlightedSection = this.bookmarkScroll.highlightedId;
 
   readonly proxyModes = PROXY_MODES;
   readonly terminalShells = TERMINAL_SHELLS;
@@ -104,7 +100,6 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly formatBytes = formatTrafficBytes;
   readonly formatSpeed = formatTrafficSpeed;
 
-  readonly dragging = signal(false);
   readonly shellMenuOpen = signal(false);
   readonly portInput = signal<string>(String(DEFAULT_PROXY_SETTINGS.port));
   readonly allowLan = signal<boolean>(DEFAULT_PROXY_SETTINGS.allowLan);
@@ -113,10 +108,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly lanCopied = signal(false);
 
   private portFocused = false;
-  private unlistenDragDrop?: UnlistenFn;
   private lanCopiedTimer?: ReturnType<typeof setTimeout>;
-  private shellHoverOpenTimer?: ReturnType<typeof setTimeout>;
-  private shellHoverCloseTimer?: ReturnType<typeof setTimeout>;
 
   readonly status = toSignal<SingboxStatus, SingboxStatus>(
     this.singboxService.singboxStatusChanged$,
@@ -125,8 +117,14 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly profiles = toSignal(this.profilesService.profiles$, {
     initialValue: this.profilesService.getProfiles()
   });
-  readonly selectedProfile = toSignal(this.profilesService.profileSelectedChanged$, {
+  private readonly selectedProfileEvent = toSignal(this.profilesService.profileSelectedChanged$, {
     initialValue: this.profilesService.selectedProfile
+  });
+
+  readonly selectedProfile = computed(() => {
+    const selected = this.selectedProfileEvent();
+    if (!selected) return undefined;
+    return this.profiles().find((profile) => profile.id === selected.id) ?? selected;
   });
 
   readonly isRunning = computed<boolean>(() => this.status() === "running");
@@ -149,6 +147,61 @@ export class HomeComponent implements OnInit, OnDestroy {
     if (s === "starting" || s === "installing") return this.i18n.t("home.status.starting");
     if (s === "stopping") return this.i18n.t("home.status.stopping");
     return this.i18n.t("home.status.stopped");
+  });
+
+  readonly primaryGroup = computed<ProxyGroup | null>(() => {
+    const groups = this.nodesService.groups();
+    if (groups.length === 0) return null;
+    if (this.proxySettingsService.mode() === "global") {
+      return groups.find((g) => g.name === "GLOBAL") ?? groups[0];
+    }
+    return groups.find((g) => g.selectable && g.name !== "GLOBAL") ?? groups[0];
+  });
+
+  readonly activeNodeSummary = computed<ActiveNodeSummary | null>(() => {
+    const group = this.primaryGroup();
+    if (!group || !group.now) return null;
+
+    const display = group.resolvedNow ? `${group.now} → ${group.resolvedNow}` : group.now;
+    const testTarget = group.resolvedNow ?? group.now;
+
+    // Look up latency of active node (prefer leaf node delay if nested)
+    let delay: number | undefined;
+    const directChild = group.nodes.find((n) => n.name === group.now);
+    delay = directChild?.delay;
+    if (group.resolvedNow) {
+      for (const g of this.nodesService.groups()) {
+        const leaf = g.nodes.find((n) => n.name === group.resolvedNow);
+        if (leaf?.delay !== undefined) {
+          delay = leaf.delay;
+          break;
+        }
+      }
+    }
+
+    let delayTone: "good" | "warn" | "bad" | "muted" = "muted";
+    if (delay !== undefined) {
+      if (delay <= 0) {
+        delayTone = "bad";
+      } else if (delay < 200) {
+        delayTone = "good";
+      } else if (delay < 500) {
+        delayTone = "warn";
+      } else {
+        delayTone = "bad";
+      }
+    }
+
+    const testing = this.nodesService.testingNodes().has(testTarget);
+
+    return {
+      display,
+      tooltip: `${group.name} · ${display}`,
+      testTarget,
+      delay,
+      delayTone,
+      testing
+    };
   });
 
   readonly parsedPort = computed(() => parseStrictPort(this.portInput()));
@@ -185,42 +238,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     return primary ? `${primary.ip}:${this.effectivePort()}` : "";
   });
 
-  readonly bookmarkItems = computed<BookmarkDockItem[]>(() => {
-    const items: BookmarkDockItem[] = [];
-    if (this.showOverview()) {
-      items.push({
-        id: "overview",
-        label: this.i18n.t("home.traffic.title"),
-        subtitle: this.statusLabel(),
-        dot: this.isRunning()
-      });
-    }
-    items.push(
-      {
-        id: "settings",
-        label: this.i18n.t("home.settings.title"),
-        subtitle: `${this.modeLabel(this.proxySettingsService.mode())} · :${this.effectivePort()}`
-      },
-      {
-        id: "profiles",
-        label: this.i18n.t("home.profiles.title"),
-        subtitle: this.selectedProfile()?.name ?? this.i18n.t("profiles.empty.title"),
-        badge: this.profiles().length
-      }
-    );
-    return items;
-  });
-
-  readonly bookmarkSectionIds = computed<string[]>(() =>
-    this.bookmarkItems().map((item) => item.id)
-  );
-
-  readonly activeBookmarkId = computed<string | null>(() =>
-    this.bookmarkScroll.resolveActive(this.bookmarkSectionIds())
-  );
-
-  readonly showBookmarkDock = computed<boolean>(() => this.bookmarkItems().length > 1);
-
   constructor() {
     const releaseConnections = this.connectionsService.activate();
     this.destroyRef.onDestroy(releaseConnections);
@@ -243,13 +260,9 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     void this.proxySettingsService.load();
-    this.bindDragDropEvent();
   }
 
   ngOnDestroy(): void {
-    this.unlistenDragDrop?.();
-    this.bookmarkScroll.destroy();
-    this.clearShellHoverTimers();
     if (this.lanCopiedTimer) {
       clearTimeout(this.lanCopiedTimer);
     }
@@ -271,19 +284,16 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
   }
 
-  jumpToSection(sectionId: string): void {
-    this.bookmarkScroll.jumpTo(this.scrollPaneRef?.nativeElement, sectionId);
-  }
-
   onBodyScroll(): void {
-    this.bookmarkScroll.onScroll(this.scrollPaneRef?.nativeElement, this.bookmarkSectionIds());
     if (this.shellMenuOpen()) {
       this.closeShellMenu();
     }
   }
 
-  onBodyManualInteract(): void {
-    this.bookmarkScroll.onManualInteract();
+  onTestActiveNodeDelay(event: MouseEvent, nodeName: string): void {
+    event.preventDefault();
+    event.stopPropagation();
+    void this.nodesService.testNodeDelay(nodeName);
   }
 
   modeLabel(mode: ProxyMode): string {
@@ -321,37 +331,8 @@ export class HomeComponent implements OnInit, OnDestroy {
     return formatTerminalProxyCommandLocal(shell, this.effectivePort());
   }
 
-  onShellPickerPointerEnter(event: PointerEvent): void {
-    if (event.pointerType === "touch") return;
-    if (this.shellHoverCloseTimer) {
-      clearTimeout(this.shellHoverCloseTimer);
-      this.shellHoverCloseTimer = undefined;
-    }
-    if (!this.shellMenuOpen() && !this.shellHoverOpenTimer) {
-      this.shellHoverOpenTimer = setTimeout(() => {
-        this.shellHoverOpenTimer = undefined;
-        this.shellMenuOpen.set(true);
-      }, 180);
-    }
-  }
-
-  onShellPickerPointerLeave(event: PointerEvent): void {
-    if (event.pointerType === "touch") return;
-    if (this.shellHoverOpenTimer) {
-      clearTimeout(this.shellHoverOpenTimer);
-      this.shellHoverOpenTimer = undefined;
-    }
-    if (this.shellMenuOpen() && !this.shellHoverCloseTimer) {
-      this.shellHoverCloseTimer = setTimeout(() => {
-        this.shellHoverCloseTimer = undefined;
-        this.shellMenuOpen.set(false);
-      }, 200);
-    }
-  }
-
   onToggleShellMenu(event: Event): void {
     event.stopPropagation();
-    this.clearShellHoverTimers();
     this.shellMenuOpen.update((open) => !open);
   }
 
@@ -370,19 +351,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   private closeShellMenu(): void {
-    this.clearShellHoverTimers();
     this.shellMenuOpen.set(false);
-  }
-
-  private clearShellHoverTimers(): void {
-    if (this.shellHoverOpenTimer) {
-      clearTimeout(this.shellHoverOpenTimer);
-      this.shellHoverOpenTimer = undefined;
-    }
-    if (this.shellHoverCloseTimer) {
-      clearTimeout(this.shellHoverCloseTimer);
-      this.shellHoverCloseTimer = undefined;
-    }
   }
 
   async onCopyPrimaryLanEndpoint(): Promise<void> {
@@ -432,20 +401,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.proxySettingsService.scheduleApply(next, 0);
   }
 
-  async selectProfileFiles(): Promise<void> {
-    const selected = await open({
-      multiple: true,
-      filters: [
-        { name: "sing-box / clash", extensions: ["json", "yaml", "yml"] },
-        { name: "sing-box", extensions: ["json"] },
-        { name: "clash", extensions: ["yaml", "yml"] }
-      ]
-    });
-    if (!selected) return;
-    const paths = Array.isArray(selected) ? selected : [selected];
-    await this.profilesService.addProfileFiles(paths);
-  }
-
   private buildDraftSettings(): ProxySettings | null {
     const port = this.parsedPort();
     if (port === null) {
@@ -473,30 +428,5 @@ export class HomeComponent implements OnInit, OnDestroy {
       return;
     }
     this.proxySettingsService.scheduleApply(draft, debounceMs);
-  }
-
-  private bindDragDropEvent(): void {
-    getCurrentWebview()
-      .onDragDropEvent((event) => {
-        if (event.payload.type === "enter" || event.payload.type === "over") {
-          this.dragging.set(true);
-        } else if (event.payload.type === "drop") {
-          this.dragging.set(false);
-          const droppedPaths = [...event.payload.paths];
-          if (droppedPaths.length > 0) {
-            setTimeout(() => {
-              void this.profilesService.addProfileFiles(droppedPaths);
-            }, 0);
-          }
-        } else {
-          this.dragging.set(false);
-        }
-      })
-      .then((unlisten) => {
-        this.unlistenDragDrop = unlisten;
-      })
-      .catch(() => {
-        // ignore outside Tauri webview
-      });
   }
 }

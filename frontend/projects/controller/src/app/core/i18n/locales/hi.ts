@@ -18,19 +18,22 @@ export const hi: TranslationSchema = {
   },
   nav: {
     ariaLabel: "मुख्य नेविगेशन",
-    home: "होम",
+    home: "अवलोकन",
+    profiles: "प्रोफ़ाइल",
     nodes: "नोड्स",
     rules: "नियम",
     connections: "कनेक्शन",
     logs: "लॉग्स",
     dns: "DNS",
-    endpoints: "एंडपॉइंट्स",
+    endpoints: "मेश",
     settings: "सेटिंग्स",
     singboxStart: "sing-box शुरू करें",
     singboxStop: "sing-box रोकें",
+    singboxRestart: "sing-box पुनः आरंभ करें",
     singboxNoProfile: "पहले एक प्रोफ़ाइल चुनें",
     singboxStartFailed: "sing-box शुरू करने में विफल",
-    singboxStopFailed: "sing-box रोकने में विफल"
+    singboxStopFailed: "sing-box रोकने में विफल",
+    singboxRestartFailed: "sing-box पुनः आरंभ करने में विफल"
   },
   window: {
     minimize: "छोटा करें",
@@ -39,7 +42,7 @@ export const hi: TranslationSchema = {
     close: "बंद करें"
   },
   home: {
-    title: "होम",
+    title: "अवलोकन",
     status: {
       running: "चल रहा है",
       starting: "शुरू हो रहा है...",
@@ -61,8 +64,19 @@ export const hi: TranslationSchema = {
       memory: "मेमोरी उपयोग",
       coreMemory: "sing-box कोर"
     },
+    summary: {
+      currentProfile: "सक्रिय प्रोफ़ाइल",
+      noProfile: "कोई प्रोफ़ाइल चयनित नहीं",
+      manageProfiles: "प्रबंधित करें",
+      currentNode: "सक्रिय नोड",
+      directMode: "डायरेक्ट मोड",
+      switchNode: "नोड्स"
+    },
     settings: {
       title: "त्वरित प्रॉक्सी सेटिंग्स",
+      moreSettings: "सभी प्रॉक्सी सेटिंग्स",
+      openSystemProxySettings: "सिस्टम प्रॉक्सी और बायपास सेटिंग्स",
+      openTunSettings: "TUN उन्नत सेटिंग्स",
       systemProxyShort: "स्थानीय प्रॉक्सी से सिस्टम ट्रैफ़िक रूट करें",
       tunShort: "वर्चुअल इंटरफ़ेस से सभी ट्रैफ़िक कैप्चर करें",
       portShort: "स्थानीय HTTP और SOCKS पोर्ट",
@@ -105,7 +119,8 @@ export const hi: TranslationSchema = {
   profiles: {
     title: "प्रोफ़ाइल",
     actions: {
-      add: "जोड़ें"
+      add: "जोड़ें",
+      importLocal: "फ़ाइल आयात करें"
     },
     status: {
       importing: "आयात हो रहा है...",
@@ -163,6 +178,7 @@ export const hi: TranslationSchema = {
       intervalLabel: "अपडेट अंतराल",
       hoursUnit: "घंटे",
       updateNow: "सदस्यता अपडेट करें",
+      updateAll: "सभी अपडेट करें",
       editSettings: "सदस्यता सेटिंग्स",
       expireLabel: "समाप्ति {{date}}",
       errorUrlRequired: "कृपया सदस्यता URL दर्ज करें",
@@ -170,7 +186,11 @@ export const hi: TranslationSchema = {
       errorIntervalRange: "अंतराल 1 से 720 घंटे के बीच होना चाहिए",
       importSuccessTitle: "सदस्यता आयात की गई",
       updateSuccessTitle: "सदस्यता अपडेट की गई",
-      updateFailedTitle: "सदस्यता अपडेट विफल"
+      updateFailedTitle: "सदस्यता अपडेट विफल",
+      updateAllSuccessTitle: "सभी सदस्यताएँ अपडेट की गईं",
+      updateAllSuccessBody: "{{count}} सदस्यता(एँ) सफलतापूर्वक अपडेट की गईं।",
+      updateAllPartialTitle: "कुछ सदस्यता अपडेट विफल रहे",
+      updateAllPartialBody: "{{succeeded}} सफल, {{failed}} विफल।"
     },
     notify: {
       openEditorFailed: "एडिटर खोलने में विफल",
@@ -227,6 +247,7 @@ export const hi: TranslationSchema = {
       stoppedTitle: "प्रॉक्सी सेवा नहीं चल रही है",
       stoppedHint: "पहले होम पृष्ठ पर एक प्रोफ़ाइल चुनें और सक्रिय करें।",
       goHome: "होम पर जाएँ",
+      goProfiles: "प्रोफ़ाइल पर जाएँ",
       connectingTitle: "sing-box से कनेक्ट हो रहा है...",
       connectingHint: "प्रॉक्सी समूह और उपलब्ध नोड्स लोड हो रहे हैं।",
       errorTitle: "नोड्स लोड करने में असमर्थ",
@@ -397,6 +418,7 @@ export const hi: TranslationSchema = {
       stoppedTitle: "प्रॉक्सी सेवा नहीं चल रही है",
       stoppedHint: "लाइव सक्रिय रूटिंग नियमों की जाँच के लिए होम से sing-box शुरू करें।",
       goHome: "होम पर जाएँ",
+      goProfiles: "प्रोफ़ाइल पर जाएँ",
       connectingTitle: "sing-box से कनेक्ट हो रहा है...",
       connectingHint: "sing-box से सक्रिय रूटिंग नियम लोड हो रहे हैं।",
       errorTitle: "सक्रिय नियम लोड करने में असमर्थ",
@@ -408,7 +430,7 @@ export const hi: TranslationSchema = {
       noRuleSetsTitle: "कोई रूल सेट कॉन्फ़िगर नहीं है",
       noRuleSetsHint: "सक्रिय प्रोफ़ाइल में route.rule_set के अंतर्गत कोई प्रविष्टि परिभाषित नहीं है।",
       noProfileTitle: "कोई सक्रिय प्रोफ़ाइल चयनित नहीं",
-      noProfileHint: "इसके कॉन्फ़िगर किए गए रूल सेट देखने के लिए होम पृष्ठ पर एक प्रोफ़ाइल चुनें।",
+      noProfileHint: "इसके कॉन्फ़िगर किए गए रूल सेट देखने के लिए प्रोफ़ाइल पृष्ठ पर एक प्रोफ़ाइल चुनें।",
       noSearchResultsTitle: "कोई मिलान करने वाला परिणाम नहीं",
       noSearchResultsHint: "अपना फ़िल्टर या खोज शब्द बदलने या साफ़ करने का प्रयास करें।"
     },
@@ -538,6 +560,7 @@ export const hi: TranslationSchema = {
       stoppedTitle: "प्रॉक्सी सेवा नहीं चल रही है",
       stoppedHint: "पहले होम पृष्ठ पर एक प्रोफ़ाइल चुनें और सक्रिय करें।",
       goHome: "होम पर जाएँ",
+      goProfiles: "प्रोफ़ाइल पर जाएँ",
       connectingTitle: "sing-box से कनेक्ट हो रहा है...",
       connectingHint: "लाइव नेटवर्क कनेक्शन लोड हो रहे हैं।",
       errorTitle: "कनेक्शन लोड करने में असमर्थ",
@@ -763,6 +786,24 @@ export const hi: TranslationSchema = {
         clearCacheFailedTitle: "cache.db साफ़ करने में विफल"
       }
     },
+    proxySection: {
+      title: "प्रॉक्सी और सिस्टम प्रॉक्सी"
+    },
+    tools: {
+      title: "शॉर्टकट और टूल"
+    },
+    about: {
+      title: "अपडेट और परिचय",
+      coreVersion: "sing-box v{{version}}"
+    },
+    resetModal: {
+      proxyTitle: "प्रॉक्सी सेटिंग्स रीसेट करें",
+      proxySubtitle: "केवल प्रॉक्सी मोड, पोर्ट, LAN शेयरिंग, सिस्टम प्रॉक्सी और बायपास सूची रीसेट करेगा।",
+      proxyBody: "TUN मोड, थीम, शॉर्टकट और अपडेट सेटिंग्स प्रभावित नहीं होंगी। क्या जारी रखें?",
+      tunTitle: "TUN मोड सेटिंग्स रीसेट करें",
+      tunSubtitle: "केवल TUN टॉगल, नेटवर्क स्टैक, स्ट्रिक्ट रूट और MTU रीसेट करेगा।",
+      tunBody: "प्रॉक्सी पोर्ट, सिस्टम प्रॉक्सी, बायपास सूची और अन्य सेटिंग्स प्रभावित नहीं होंगी। क्या जारी रखें?"
+    },
     updates: {
       title: "अपडेट्स",
       autoCheckTitle: "स्वचालित अपडेट जाँच",
@@ -784,7 +825,7 @@ export const hi: TranslationSchema = {
     }
   },
   endpoints: {
-    title: "एंडपॉइंट्स",
+    title: "मेश नेटवर्क",
     subtitle: "नेटिव sing-box Tailscale और WireGuard मेश एंडपॉइंट्स जो प्रॉक्सी रूटिंग के साथ बिना टकराव के काम करते हैं।",
     searchPlaceholder: "टैग, पीयर, होस्टनेम, कंट्रोल URL या नोट खोजें...",
     tabs: {

@@ -1,7 +1,14 @@
 <section class="page-shell">
   <header class="page-head">
-    <div class="page-title-group">
+    <div class="page-title-group rules-title-row">
       <h1>{{ "rules.title" | t }}</h1>
+      @if (finalOutboundBadge(); as finalBadge) {
+        <span
+          class="status-pill info stat-final-pill"
+          [appTooltip]="finalBadge"
+          [appTooltipWhenTruncated]="true"
+        >{{ finalBadge }}</span>
+      }
     </div>
     <div class="page-actions">
       @if (rulesService.savingCustomRules()) {
@@ -35,39 +42,6 @@
       </button>
     </div>
   </header>
-
-  <div class="rules-stats">
-    <div class="stat-tile aether-card">
-      <div class="stat-label">{{ "rules.stats.activeRules" | t }}</div>
-      <div class="stat-value">
-        {{ rulesService.connectionState() === "ready" ? rulesService.activeRules().length : "--" }}
-      </div>
-    </div>
-
-    <div class="stat-tile aether-card">
-      <div class="stat-label">{{ "rules.stats.customRules" | t }}</div>
-      <div class="stat-value-row">
-        <span class="stat-value">{{ rulesService.enabledCustomRulesCount() }}</span>
-        <span class="stat-sub">/ {{ rulesService.customRules().length }}</span>
-      </div>
-    </div>
-
-    <div class="stat-tile aether-card">
-      <div class="stat-label">
-        <span>{{ "rules.stats.ruleSets" | t }}</span>
-        @if (finalOutboundBadge(); as finalBadge) {
-          <span
-            class="status-pill info stat-final-pill"
-            [appTooltip]="finalBadge"
-            [appTooltipWhenTruncated]="true"
-          >{{ finalBadge }}</span>
-        }
-      </div>
-      <div class="stat-value">
-        {{ rulesService.hasSelectedProfile() ? rulesService.ruleSets().length : "--" }}
-      </div>
-    </div>
-  </div>
 
   <div class="rules-toolbar">
     <div class="seg-bar" role="tablist" [attr.aria-label]="'rules.tabs.ariaLabel' | t">
@@ -398,11 +372,11 @@
         @if (!rulesService.hasSelectedProfile()) {
           <div class="rules-state aether-card">
             <div class="state-icon">
-              <app-icon name="home" [size]="22" />
+              <app-icon name="profiles" [size]="22" />
             </div>
             <div class="state-title">{{ "rules.empty.noProfileTitle" | t }}</div>
             <div class="state-hint">{{ "rules.empty.noProfileHint" | t }}</div>
-            <a class="btn btn-primary" routerLink="/home">{{ "rules.empty.goHome" | t }}</a>
+            <a class="btn btn-primary" routerLink="/profiles">{{ "rules.empty.goProfiles" | t }}</a>
           </div>
         } @else if (rulesService.profileOverviewError(); as err) {
           <div class="rules-state aether-card">

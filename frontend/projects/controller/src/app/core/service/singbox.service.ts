@@ -109,6 +109,16 @@ export class SingboxService {
     this.setPersistedEnabled(false);
   }
 
+  async restart(): Promise<void> {
+    const selected = this.profilesService.selectedProfile;
+    if (!selected) {
+      throw new Error("NO_PROFILE_SELECTED");
+    }
+    await this.profilesService.verifyProfile(selected);
+    await this.singboxManager.startSingbox(selected.path);
+    this.setPersistedEnabled(true);
+  }
+
   async reloadActiveProfile(): Promise<void> {
     if (!this.isActive()) return;
     const selected = this.profilesService.selectedProfile;

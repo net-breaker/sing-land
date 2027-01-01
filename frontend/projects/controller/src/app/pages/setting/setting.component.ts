@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   OnDestroy,
   OnInit,
@@ -10,6 +11,8 @@ import {
   inject,
   signal
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { ActivatedRoute } from "@angular/router";
 import { invoke } from "@tauri-apps/api/core";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { LanguagePreference } from "src/app/core/i18n/i18n.types";
@@ -22,19 +25,22 @@ import {
 } from "src/app/core/service/developer-tools.service";
 import {
   DEFAULT_PROXY_SETTINGS,
+  PROXY_MODES,
+  ProxyMode,
   ProxySettings,
   ProxySettingsService,
-  TunStack,
-  areProxySettingsEqual
+  TunStack
 } from "src/app/core/service/proxy-settings.service";
 import { THEME_PREFERENCES, ThemePreference, ThemeService } from "src/app/core/service/theme.service";
 import { UpdaterService } from "src/app/core/service/updater.service";
+import { DurationTimePipe } from "src/app/pipe/duration-time.pipe";
 import { BookmarkScrollController } from "src/app/shared/ui/bookmark-scroll.controller";
 import {
   BookmarkDockItem,
   UiBookmarkDockComponent
 } from "src/app/shared/ui/ui-bookmark-dock.component";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
+import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
 import {
   formatAcceleratorTokens,
@@ -45,6 +51,9 @@ import {
 
 export type TrayMenuStyle = "panel" | "native";
 const TRAY_MENU_STYLES: readonly TrayMenuStyle[] = ["panel", "native"];
+
+type SettingsSectionId = "general" | "proxy" | "tun" | "tools" | "about";
+type ResetScope = "proxy" | "tun";
 
 interface TrayMenuStyleDto {
   style: TrayMenuStyle;
@@ -85,14 +94,34 @@ function parseStrictInt(raw: string, min: number, max: number): number | null {
   return parsed;
 }
 
+function normalizeSectionId(raw: string | null): SettingsSectionId | null {
+  if (!raw) return null;
+  if (raw === "system-proxy") return "proxy";
+  if (raw === "shortcuts") return "tools";
+  if (raw === "updates") return "about";
+  if (raw === "general" || raw === "proxy" || raw === "tun" || raw === "tools" || raw === "about") {
+    return raw;
+  }
+  return null;
+}
+
 @Component({
   selector: "app-setting",
-  imports: [TranslatePipe, UiBookmarkDockComponent, UiIconComponent, UiSelectComponent],
+  imports: [
+    DurationTimePipe,
+    TranslatePipe,
+    UiBookmarkDockComponent,
+    UiIconComponent,
+    UiModalComponent,
+    UiSelectComponent
+  ],
   templateUrl: "./setting.component.html",
   styleUrls: ["./setting.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SettingComponent implements OnInit, OnDestroy {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
   private readonly configManager = inject(ConfigManager);
   readonly i18n = inject(I18nService);
   readonly themeService = inject(ThemeService);
@@ -107,13 +136,16 @@ export class SettingComponent implements OnInit, OnDestroy {
   readonly highlightedSection = this.bookmarkScroll.highlightedId;
 
   readonly version = this.configManager.version;
+  readonly singboxVersion = this.configManager.singboxVersionInPackage;
   readonly platform = this.configManager.platform;
   readonly shortcutActions = SHORTCUT_ACTION_KEYS;
+  readonly proxyModes = PROXY_MODES;
 
   readonly applying = computed(
     () =>
       this.proxySettingsService.applying() ||
       this.proxySettingsService.togglingSystemProxy() ||
+      this.proxySettingsService.switchingMode() ||
       this.autostartService.updating() ||
       this.updaterService.updatingSettings() ||
       this.devTools.savingShortcuts() ||
@@ -145,6 +177,8 @@ export class SettingComponent implements OnInit, OnDestroy {
   readonly trayHoverCardUpdating = signal<boolean>(false);
   readonly tunStacks = TUN_STACKS;
 
+  readonly portInput = signal<string>(String(DEFAULT_PROXY_SETTINGS.port));
+  readonly allowLan = signal<boolean>(DEFAULT_PROXY_SETTINGS.allowLan);
   readonly tunEnabled = signal<boolean>(DEFAULT_PROXY_SETTINGS.tun.enabled);
   readonly tunStack = signal<TunStack>(DEFAULT_PROXY_SETTINGS.tun.stack);
   readonly tunStrictRoute = signal<boolean>(DEFAULT_PROXY_SETTINGS.tun.strictRoute);
@@ -152,7 +186,9 @@ export class SettingComponent implements OnInit, OnDestroy {
   readonly bypassInput = signal<string>("");
   readonly showBuiltinBypass = signal<boolean>(false);
   readonly recordingShortcut = signal<ShortcutActionKey | null>(null);
+  readonly resetModalScope = signal<ResetScope | null>(null);
 
+  private portFocused = false;
   private mtuFocused = false;
   private bypassFocused = false;
 
@@ -160,6 +196,15 @@ export class SettingComponent implements OnInit, OnDestroy {
     effect(() => {
       const current = this.proxySettingsService.settings();
       this.syncDraftFromSettings(current);
+    });
+
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const target = normalizeSectionId(params.get("section"));
+      if (target) {
+        setTimeout(() => {
+          this.jumpToSection(target);
+        }, 60);
+      }
     });
   }
 
@@ -178,20 +223,23 @@ export class SettingComponent implements OnInit, OnDestroy {
     }))
   ]);
 
+  readonly parsedPort = computed(() => parseStrictInt(this.portInput(), 1, 65535));
+  readonly portInvalid = computed(() => this.parsedPort() === null);
   readonly parsedMtu = computed(() => parseStrictInt(this.mtuInput(), 1280, 65535));
   readonly mtuInvalid = computed(() => this.parsedMtu() === null);
   readonly parsedBypass = computed(() => parseBypassTextarea(this.bypassInput()));
 
   readonly draftSettings = computed<ProxySettings | null>(() => {
+    const port = this.parsedPort();
     const mtu = this.parsedMtu();
-    if (mtu === null) {
+    if (port === null || mtu === null) {
       return null;
     }
     const current = this.proxySettingsService.settings();
     return {
       mode: current.mode,
-      port: current.port,
-      allowLan: current.allowLan,
+      port,
+      allowLan: this.allowLan(),
       systemProxy: current.systemProxy,
       systemProxyBypass: this.parsedBypass(),
       tun: {
@@ -208,6 +256,7 @@ export class SettingComponent implements OnInit, OnDestroy {
     const configuredShortcuts = this.shortcutActions.filter((key) => !!shortcuts[key]).length;
     const systemProxyOn = this.proxySettingsService.systemProxy();
     const bypassCount = this.parsedBypass().length;
+    const effectivePort = this.parsedPort() ?? this.proxySettingsService.settings().port;
     const tunOn = this.tunEnabled();
 
     return [
@@ -217,11 +266,9 @@ export class SettingComponent implements OnInit, OnDestroy {
         subtitle: `${this.themeLabel(this.themeService.preference())} · ${this.i18n.getLocaleLabel(this.i18n.locale())}`
       },
       {
-        id: "system-proxy",
-        label: this.i18n.t("settings.systemProxy.title"),
-        subtitle: this.i18n.t(
-          systemProxyOn ? "settings.dns.status.enabled" : "settings.dns.status.disabled"
-        ),
+        id: "proxy",
+        label: this.i18n.t("settings.proxySection.title"),
+        subtitle: `${this.modeLabel(this.proxySettingsService.mode())} · :${effectivePort}`,
         badge: bypassCount > 0 ? bypassCount : null,
         dot: systemProxyOn
       },
@@ -234,14 +281,15 @@ export class SettingComponent implements OnInit, OnDestroy {
         dot: tunOn
       },
       {
-        id: "shortcuts",
-        label: this.i18n.t("settings.shortcuts.title"),
+        id: "tools",
+        label: this.i18n.t("settings.tools.title"),
         subtitle: `${configuredShortcuts} / ${this.shortcutActions.length}`
       },
       {
-        id: "updates",
-        label: this.i18n.t("settings.updates.title"),
-        subtitle: `v${this.version}`
+        id: "about",
+        label: this.i18n.t("settings.about.title"),
+        subtitle: `v${this.version}`,
+        dot: this.updaterService.hasAvailableUpdate()
       }
     ];
   });
@@ -254,13 +302,73 @@ export class SettingComponent implements OnInit, OnDestroy {
     this.bookmarkScroll.resolveActive(this.bookmarkSectionIds())
   );
 
-  readonly isDefault = computed(() => {
-    const draft = this.draftSettings();
-    if (!draft) {
-      return false;
-    }
-    return areProxySettingsEqual(draft, DEFAULT_PROXY_SETTINGS);
+  readonly isProxySectionDefault = computed(() => {
+    const port = this.parsedPort();
+    if (port === null) return false;
+    const current = this.proxySettingsService.settings();
+    return (
+      current.mode === DEFAULT_PROXY_SETTINGS.mode &&
+      port === DEFAULT_PROXY_SETTINGS.port &&
+      this.allowLan() === DEFAULT_PROXY_SETTINGS.allowLan &&
+      current.systemProxy === DEFAULT_PROXY_SETTINGS.systemProxy &&
+      this.parsedBypass().length === 0
+    );
   });
+
+  readonly isTunSectionDefault = computed(() => {
+    const mtu = this.parsedMtu();
+    if (mtu === null) return false;
+    return (
+      this.tunEnabled() === DEFAULT_PROXY_SETTINGS.tun.enabled &&
+      this.tunStack() === DEFAULT_PROXY_SETTINGS.tun.stack &&
+      this.tunStrictRoute() === DEFAULT_PROXY_SETTINGS.tun.strictRoute &&
+      mtu === DEFAULT_PROXY_SETTINGS.tun.mtu
+    );
+  });
+
+  readonly updateStatusText = computed<string | null>(() => {
+    const state = this.updaterService.state();
+    switch (state.status) {
+      case "upToDate":
+        return this.i18n.t("updater.status.upToDate");
+      case "ready":
+        return this.i18n.t("updater.status.ready");
+      case "available":
+        return state.available
+          ? this.i18n.t("updater.badgeTooltip", { version: state.available.version })
+          : null;
+      case "error":
+        return state.error || this.i18n.t("updater.status.error");
+      default:
+        return null;
+    }
+  });
+
+  readonly updateStatusClass = computed<string>(() => {
+    const status = this.updaterService.state().status;
+    if (status === "upToDate" || status === "ready") return "about-status-good";
+    if (status === "available") return "about-status-info";
+    if (status === "error") return "about-status-bad";
+    return "";
+  });
+
+  readonly resetModalTitle = computed<string>(() =>
+    this.resetModalScope() === "tun"
+      ? this.i18n.t("settings.resetModal.tunTitle")
+      : this.i18n.t("settings.resetModal.proxyTitle")
+  );
+
+  readonly resetModalSubtitle = computed<string>(() =>
+    this.resetModalScope() === "tun"
+      ? this.i18n.t("settings.resetModal.tunSubtitle")
+      : this.i18n.t("settings.resetModal.proxySubtitle")
+  );
+
+  readonly resetModalBody = computed<string>(() =>
+    this.resetModalScope() === "tun"
+      ? this.i18n.t("settings.resetModal.tunBody")
+      : this.i18n.t("settings.resetModal.proxyBody")
+  );
 
   ngOnInit(): void {
     void this.proxySettingsService.load();
@@ -268,6 +376,7 @@ export class SettingComponent implements OnInit, OnDestroy {
     void this.loadTrayMenuStyle();
     void this.loadTrayHoverCard();
     void this.updaterService.loadSettings();
+    void this.updaterService.loadState();
     void this.devTools.loadShortcutSettings();
     void this.devTools.loadCliInstallStatus();
   }
@@ -297,6 +406,10 @@ export class SettingComponent implements OnInit, OnDestroy {
 
   themeLabel(theme: ThemePreference): string {
     return this.i18n.t(`settings.general.themes.${theme}`);
+  }
+
+  modeLabel(mode: ProxyMode): string {
+    return this.i18n.t(`settings.proxy.modes.${mode}`);
   }
 
   trayStyleLabel(style: TrayMenuStyle): string {
@@ -376,6 +489,10 @@ export class SettingComponent implements OnInit, OnDestroy {
     await this.devTools.uninstallCliTool();
   }
 
+  async onCheckForUpdates(): Promise<void> {
+    await this.updaterService.checkForUpdates(true);
+  }
+
   async onAutoCheckUpdatesChange(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement | null;
     if (!input) return;
@@ -395,6 +512,33 @@ export class SettingComponent implements OnInit, OnDestroy {
     if (!input) return;
     const saved = await this.updaterService.saveSettings({ includePrerelease: input.checked });
     input.checked = saved.includePrerelease;
+  }
+
+  onProxyModeSelect(mode: ProxyMode): void {
+    void this.proxySettingsService.setMode(mode, { showFeedback: true });
+  }
+
+  onPortFocus(): void {
+    this.portFocused = true;
+  }
+
+  onPortBlur(): void {
+    this.portFocused = false;
+    this.onNumberCommit();
+  }
+
+  onPortInput(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    this.portInput.set(input.value);
+    this.scheduleAutoApply(INPUT_DEBOUNCE_MS);
+  }
+
+  onAllowLanChange(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    this.allowLan.set(input.checked);
+    this.scheduleAutoApply(TOGGLE_DEBOUNCE_MS);
   }
 
   async onSystemProxyChange(event: Event): Promise<void> {
@@ -451,11 +595,42 @@ export class SettingComponent implements OnInit, OnDestroy {
     this.proxySettingsService.scheduleApply(draft, 0);
   }
 
-  onResetDefaults(): void {
-    this.mtuFocused = false;
-    this.bypassFocused = false;
-    this.syncDraftFromSettings(DEFAULT_PROXY_SETTINGS);
-    this.proxySettingsService.scheduleApply(DEFAULT_PROXY_SETTINGS, 0);
+  openResetModal(scope: ResetScope): void {
+    this.resetModalScope.set(scope);
+  }
+
+  closeResetModal(): void {
+    this.resetModalScope.set(null);
+  }
+
+  confirmScopedReset(): void {
+    const scope = this.resetModalScope();
+    if (!scope) return;
+    this.resetModalScope.set(null);
+
+    const current = this.proxySettingsService.settings();
+    if (scope === "proxy") {
+      this.portFocused = false;
+      this.bypassFocused = false;
+      const next: ProxySettings = {
+        ...current,
+        mode: DEFAULT_PROXY_SETTINGS.mode,
+        port: DEFAULT_PROXY_SETTINGS.port,
+        allowLan: DEFAULT_PROXY_SETTINGS.allowLan,
+        systemProxy: DEFAULT_PROXY_SETTINGS.systemProxy,
+        systemProxyBypass: []
+      };
+      this.syncDraftFromSettings(next);
+      this.proxySettingsService.scheduleApply(next, 0);
+    } else if (scope === "tun") {
+      this.mtuFocused = false;
+      const next: ProxySettings = {
+        ...current,
+        tun: { ...DEFAULT_PROXY_SETTINGS.tun }
+      };
+      this.syncDraftFromSettings(next);
+      this.proxySettingsService.scheduleApply(next, 0);
+    }
   }
 
   onBypassFocus(): void {
@@ -584,6 +759,10 @@ export class SettingComponent implements OnInit, OnDestroy {
   }
 
   private syncDraftFromSettings(source: ProxySettings): void {
+    if (!this.portFocused) {
+      this.portInput.set(String(source.port));
+    }
+    this.allowLan.set(source.allowLan);
     this.tunEnabled.set(source.tun.enabled);
     this.tunStack.set(source.tun.stack);
     this.tunStrictRoute.set(source.tun.strictRoute);

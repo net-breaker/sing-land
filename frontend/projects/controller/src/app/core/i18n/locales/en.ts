@@ -16,19 +16,22 @@ export const en = {
   },
   nav: {
     ariaLabel: "Main navigation",
-    home: "Home",
+    home: "Overview",
+    profiles: "Profiles",
     nodes: "Nodes",
     rules: "Rules",
     connections: "Connections",
     logs: "Logs",
     dns: "DNS",
-    endpoints: "Endpoints",
+    endpoints: "Mesh",
     settings: "Settings",
     singboxStart: "Start sing-box",
     singboxStop: "Stop sing-box",
+    singboxRestart: "Restart sing-box",
     singboxNoProfile: "Select a profile first",
     singboxStartFailed: "Failed to start sing-box",
-    singboxStopFailed: "Failed to stop sing-box"
+    singboxStopFailed: "Failed to stop sing-box",
+    singboxRestartFailed: "Failed to restart sing-box"
   },
   window: {
     minimize: "Minimize",
@@ -37,7 +40,7 @@ export const en = {
     close: "Close"
   },
   home: {
-    title: "Home",
+    title: "Overview",
     status: {
       running: "Running",
       starting: "Starting...",
@@ -59,8 +62,19 @@ export const en = {
       memory: "Memory Usage",
       coreMemory: "sing-box core"
     },
+    summary: {
+      currentProfile: "Active Profile",
+      noProfile: "No profile selected",
+      manageProfiles: "Manage",
+      currentNode: "Active Node",
+      directMode: "Direct Mode",
+      switchNode: "Nodes"
+    },
     settings: {
       title: "Quick Proxy Settings",
+      moreSettings: "All Proxy Settings",
+      openSystemProxySettings: "System proxy & bypass settings",
+      openTunSettings: "TUN advanced settings",
       systemProxyShort: "Route OS traffic via local proxy",
       tunShort: "Capture all traffic via virtual interface",
       portShort: "Local HTTP & SOCKS port",
@@ -103,7 +117,8 @@ export const en = {
   profiles: {
     title: "Profiles",
     actions: {
-      add: "Add"
+      add: "Add",
+      importLocal: "Import File"
     },
     status: {
       importing: "Importing...",
@@ -161,6 +176,7 @@ export const en = {
       intervalLabel: "Update interval",
       hoursUnit: "hours",
       updateNow: "Update subscription",
+      updateAll: "Update All",
       editSettings: "Subscription settings",
       expireLabel: "Expires {{date}}",
       errorUrlRequired: "Please enter a subscription URL",
@@ -168,7 +184,11 @@ export const en = {
       errorIntervalRange: "Interval must be between 1 and 720 hours",
       importSuccessTitle: "Subscription imported",
       updateSuccessTitle: "Subscription updated",
-      updateFailedTitle: "Subscription update failed"
+      updateFailedTitle: "Subscription update failed",
+      updateAllSuccessTitle: "Subscriptions updated",
+      updateAllSuccessBody: "Updated {{count}} subscription(s).",
+      updateAllPartialTitle: "Subscription update completed with errors",
+      updateAllPartialBody: "{{succeeded}} succeeded, {{failed}} failed."
     },
     notify: {
       openEditorFailed: "Open editor failed",
@@ -225,6 +245,7 @@ export const en = {
       stoppedTitle: "Proxy service is not running",
       stoppedHint: "Select and activate a profile on the Home page first.",
       goHome: "Go to Home",
+      goProfiles: "Go to Profiles",
       connectingTitle: "Connecting to sing-box...",
       connectingHint: "Loading proxy groups and available nodes.",
       errorTitle: "Unable to load nodes",
@@ -395,6 +416,7 @@ export const en = {
       stoppedTitle: "Proxy service is not running",
       stoppedHint: "Start sing-box from Home to inspect live active routing rules.",
       goHome: "Go to Home",
+      goProfiles: "Go to Profiles",
       connectingTitle: "Connecting to sing-box...",
       connectingHint: "Loading active routing rules from sing-box.",
       errorTitle: "Unable to load active rules",
@@ -406,7 +428,7 @@ export const en = {
       noRuleSetsTitle: "No rule sets configured",
       noRuleSetsHint: "The active profile does not define any entries under route.rule_set.",
       noProfileTitle: "No active profile selected",
-      noProfileHint: "Select a profile on the Home page to view its configured rule sets.",
+      noProfileHint: "Select a profile on the Profiles page to view its configured rule sets.",
       noSearchResultsTitle: "No matching results",
       noSearchResultsHint: "Try adjusting or clearing your filter or search keyword."
     },
@@ -536,6 +558,7 @@ export const en = {
       stoppedTitle: "Proxy service is not running",
       stoppedHint: "Select and activate a profile on the Home page first.",
       goHome: "Go to Home",
+      goProfiles: "Go to Profiles",
       connectingTitle: "Connecting to sing-box...",
       connectingHint: "Loading live network connections.",
       errorTitle: "Unable to load connections",
@@ -761,6 +784,24 @@ export const en = {
         clearCacheFailedTitle: "Failed to clear cache.db"
       }
     },
+    proxySection: {
+      title: "Proxy & System Proxy"
+    },
+    tools: {
+      title: "Shortcuts & Tools"
+    },
+    about: {
+      title: "Updates & About",
+      coreVersion: "sing-box v{{version}}"
+    },
+    resetModal: {
+      proxyTitle: "Reset Proxy & System Proxy",
+      proxySubtitle: "Resets proxy mode, port, LAN sharing, system proxy, and custom bypass list.",
+      proxyBody: "TUN mode, appearance, shortcuts, and update preferences will not be affected. Continue?",
+      tunTitle: "Reset TUN Mode",
+      tunSubtitle: "Resets TUN toggle, network stack, strict route, and MTU.",
+      tunBody: "Proxy port, system proxy, bypass list, and other settings will not be affected. Continue?"
+    },
     updates: {
       title: "Updates",
       autoCheckTitle: "Automatic Update Checks",
@@ -782,7 +823,7 @@ export const en = {
     }
   },
   endpoints: {
-    title: "Endpoints",
+    title: "Mesh Network",
     subtitle: "Native sing-box Tailscale & WireGuard mesh endpoints coexisting cleanly with proxy routing.",
     searchPlaceholder: "Search tag, peer, hostname, control URL, or note...",
     tabs: {

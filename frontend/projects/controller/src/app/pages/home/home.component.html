@@ -1,5 +1,5 @@
 <section class="page-shell">
-  <header class="page-head" [class.blur]="dragging()">
+  <header class="page-head">
     <div class="page-title-group home-title-row">
       <h1>{{ "home.title" | t }}</h1>
       <span class="status-pill" [class]="statusTone()">
@@ -24,17 +24,79 @@
           <span>{{ "settings.actions.saved" | t }}</span>
         </span>
       }
+
+      <div #shellPickerRef class="shell-picker" [class.is-open]="shellMenuOpen()">
+        <div class="split-btn" [class.is-copied]="devTools.copiedTerminalFeedback()">
+          <button
+            type="button"
+            class="btn btn-sm dev-copy-main"
+            [class.is-copied]="devTools.copiedTerminalFeedback()"
+            [appTooltip]="terminalCommandForShell(devTools.preferredShell())"
+            appTooltipPlacement="bottom"
+            (click)="onCopyTerminalCommand()"
+          >
+            <app-icon
+              [name]="devTools.copiedTerminalFeedback() ? 'check' : 'terminal'"
+              [size]="13"
+            />
+            <span>{{
+              (devTools.copiedTerminalFeedback()
+                ? "home.devTools.copied"
+                : "home.devTools.copyProxyCmd") | t
+            }}</span>
+            @if (!devTools.copiedTerminalFeedback()) {
+              <span class="dev-copy-shell">{{ shellLabel(devTools.preferredShell()) }}</span>
+            }
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm dev-copy-trigger"
+            [class.is-open]="shellMenuOpen()"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="shellMenuOpen()"
+            [attr.aria-label]="'home.devTools.shellAriaLabel' | t"
+            (click)="onToggleShellMenu($event)"
+          >
+            <app-icon name="chevron-down" [size]="12" />
+          </button>
+        </div>
+
+        @if (shellMenuOpen()) {
+          <div
+            class="shell-popover"
+            role="menu"
+            [attr.aria-label]="'home.devTools.shellAriaLabel' | t"
+          >
+            <div class="shell-popover-title">{{ "home.devTools.copyProxyCmd" | t }}</div>
+            @for (shell of terminalShells; track shell) {
+              <button
+                type="button"
+                class="shell-option"
+                role="menuitemradio"
+                [attr.aria-checked]="devTools.preferredShell() === shell"
+                [class.selected]="devTools.preferredShell() === shell"
+                [appTooltip]="terminalCommandForShell(shell)"
+                appTooltipPlacement="left"
+                (click)="onSelectAndCopyTerminalShell(shell)"
+              >
+                <span class="shell-option-main">
+                  <span class="shell-option-check">
+                    @if (devTools.preferredShell() === shell) {
+                      <app-icon name="check" [size]="12" />
+                    }
+                  </span>
+                  <span class="shell-option-label">{{ shellLabel(shell) }}</span>
+                </span>
+                <span class="shell-option-hint">{{ shellHint(shell) }}</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
     </div>
   </header>
 
-  <div
-    #scrollPane
-    class="page-body"
-    [class.blur]="dragging()"
-    (scroll)="onBodyScroll()"
-    (wheel)="onBodyManualInteract()"
-    (pointerdown)="onBodyManualInteract()"
-  >
+  <div class="page-body" (scroll)="onBodyScroll()">
     <div class="home-stack">
       @if (proxySettingsService.errorMessage(); as errMsg) {
         <div class="home-error-banner" role="alert">
@@ -43,133 +105,163 @@
         </div>
       }
 
-      @if (showOverview()) {
-        <div
-          class="overview-grid"
-          data-bookmark-id="overview"
-          [class.is-restarting]="isRestarting()"
-          [class.is-highlighted]="highlightedSection() === 'overview'"
-        >
-          <app-home-traffic-chart
-            [samples]="connectionsService.speedHistory()"
-            [downloadSpeed]="connectionsService.downloadSpeed()"
-            [uploadSpeed]="connectionsService.uploadSpeed()"
-            [running]="showOverview()"
-          />
-
-          <div class="kpi-grid">
-            <div class="kpi-tile aether-card">
-              <div class="kpi-label">{{ "home.metrics.downloadTotal" | t }}</div>
-              <div class="kpi-value">{{ formatBytes(connectionsService.downloadTotal()) }}</div>
-              <div class="kpi-sub kpi-down">↓ {{ formatSpeed(connectionsService.downloadSpeed()) }}</div>
-            </div>
-
-            <div class="kpi-tile aether-card">
-              <div class="kpi-label">{{ "home.metrics.uploadTotal" | t }}</div>
-              <div class="kpi-value">{{ formatBytes(connectionsService.uploadTotal()) }}</div>
-              <div class="kpi-sub kpi-up">↑ {{ formatSpeed(connectionsService.uploadSpeed()) }}</div>
-            </div>
-
-            <a class="kpi-tile kpi-tile-link aether-card" routerLink="/connections">
-              <div class="kpi-label">
-                <span>{{ "home.metrics.activeConnections" | t }}</span>
-                <app-icon name="connections" [size]="13" />
-              </div>
-              <div class="kpi-value">{{ activeConnectionsDisplay() }}</div>
-              <div class="kpi-sub">{{ "home.metrics.viewConnections" | t }}</div>
-            </a>
-
-            <div class="kpi-tile aether-card">
-              <div class="kpi-label">
-                <span>{{ "home.metrics.memory" | t }}</span>
-                <app-icon name="activity" [size]="13" />
-              </div>
-              <div class="kpi-value">{{ memoryDisplay() }}</div>
-              <div class="kpi-sub">{{ "home.metrics.coreMemory" | t }}</div>
-            </div>
+      <!-- Active Profile & Node Summary Strip -->
+      <div class="context-grid">
+        <a class="context-card aether-card" routerLink="/profiles">
+          <div class="context-icon context-icon-violet">
+            <app-icon name="profiles" [size]="16" />
           </div>
-        </div>
-      }
-
-      <div class="section-group" data-bookmark-id="settings">
-        <div class="section-head">
-          <span class="section-label">{{ "home.settings.title" | t }}</span>
-
-          <div
-            #shellPickerRef
-            class="shell-picker"
-            [class.is-open]="shellMenuOpen()"
-            (pointerenter)="onShellPickerPointerEnter($event)"
-            (pointerleave)="onShellPickerPointerLeave($event)"
-          >
-            <button
-              type="button"
-              class="btn btn-sm dev-copy-btn"
-              [class.is-copied]="devTools.copiedTerminalFeedback()"
-              [class.is-open]="shellMenuOpen()"
-              aria-haspopup="menu"
-              [attr.aria-expanded]="shellMenuOpen()"
-              (click)="onCopyTerminalCommand()"
-            >
-              <app-icon
-                [name]="devTools.copiedTerminalFeedback() ? 'check' : 'terminal'"
-                [size]="13"
-              />
-              <span>{{
-                (devTools.copiedTerminalFeedback()
-                  ? "home.devTools.copied"
-                  : "home.devTools.copyProxyCmd") | t
-              }}</span>
-              @if (!devTools.copiedTerminalFeedback()) {
-                <span class="dev-copy-shell">{{ shellLabel(devTools.preferredShell()) }}</span>
-              }
-              <span
-                class="dev-copy-chevron"
-                aria-hidden="true"
-                (click)="onToggleShellMenu($event)"
-              >
-                <app-icon name="chevron-down" [size]="12" />
-              </span>
-            </button>
-
-            @if (shellMenuOpen()) {
-              <div
-                class="shell-popover"
-                role="menu"
-                [attr.aria-label]="'home.devTools.shellAriaLabel' | t"
-              >
-                <div class="shell-popover-title">{{ "home.devTools.copyProxyCmd" | t }}</div>
-                @for (shell of terminalShells; track shell) {
-                  <button
-                    type="button"
-                    class="shell-option"
-                    role="menuitemradio"
-                    [attr.aria-checked]="devTools.preferredShell() === shell"
-                    [class.selected]="devTools.preferredShell() === shell"
-                    [appTooltip]="terminalCommandForShell(shell)"
-                    appTooltipPlacement="left"
-                    (click)="onSelectAndCopyTerminalShell(shell)"
-                  >
-                    <span class="shell-option-main">
-                      <span class="shell-option-check">
-                        @if (devTools.preferredShell() === shell) {
-                          <app-icon name="check" [size]="12" />
-                        }
-                      </span>
-                      <span class="shell-option-label">{{ shellLabel(shell) }}</span>
-                    </span>
-                    <span class="shell-option-hint">{{ shellHint(shell) }}</span>
-                  </button>
+          <div class="context-main">
+            <div class="context-label-row">
+              <span class="context-label">{{ "home.summary.currentProfile" | t }}</span>
+              <span class="status-pill muted context-count">{{ profiles().length }}</span>
+            </div>
+            @if (selectedProfile(); as profile) {
+              <div class="context-value-row">
+                <span
+                  class="context-value"
+                  [appTooltip]="profile.name"
+                  [appTooltipWhenTruncated]="true"
+                >
+                  {{ profile.name }}
+                </span>
+                @if (profile.type === "remote") {
+                  <span class="status-pill info">{{ "profiles.subscription.badge" | t }}</span>
                 }
               </div>
+            } @else {
+              <div class="context-value is-muted">{{ "home.summary.noProfile" | t }}</div>
             }
           </div>
+          <span class="context-link-hint">{{ "home.summary.manageProfiles" | t }}</span>
+        </a>
+
+        <a class="context-card aether-card" routerLink="/nodes">
+          <div class="context-icon context-icon-emerald">
+            <app-icon name="nodes" [size]="16" />
+          </div>
+          <div class="context-main">
+            <div class="context-label-row">
+              <span class="context-label">{{ "home.summary.currentNode" | t }}</span>
+              @if (primaryGroup(); as group) {
+                @if (isRunning() && proxySettingsService.mode() !== "direct") {
+                  <span class="status-pill muted context-group-pill">{{ group.name }}</span>
+                }
+              }
+            </div>
+            @if (proxySettingsService.mode() === "direct") {
+              <div class="context-value">{{ "home.summary.directMode" | t }}</div>
+            } @else if (!isRunning()) {
+              <div class="context-value is-muted">{{ "home.traffic.idle" | t }}</div>
+            } @else if (activeNodeSummary(); as nodeSummary) {
+              <div class="context-value-row">
+                <span
+                  class="context-value"
+                  [appTooltip]="nodeSummary.tooltip"
+                  [appTooltipWhenTruncated]="true"
+                >
+                  {{ nodeSummary.display }}
+                </span>
+              </div>
+            } @else {
+              <div class="context-value is-muted">--</div>
+            }
+          </div>
+
+          <div class="context-right">
+            @if (activeNodeSummary(); as nodeSummary) {
+              @if (isRunning() && proxySettingsService.mode() !== "direct") {
+                <button
+                  type="button"
+                  class="node-delay-chip"
+                  [class]="nodeSummary.delayTone"
+                  [disabled]="nodeSummary.testing"
+                  [appTooltip]="'nodes.actions.testNode' | t"
+                  appTooltipPlacement="top"
+                  (click)="onTestActiveNodeDelay($event, nodeSummary.testTarget)"
+                >
+                  @if (nodeSummary.testing) {
+                    <span class="inline-spinner" aria-hidden="true"></span>
+                  } @else if (nodeSummary.delay === undefined) {
+                    <app-icon name="bolt" [size]="12" />
+                  } @else if (nodeSummary.delay <= 0) {
+                    <span>{{ "nodes.delay.timeout" | t }}</span>
+                  } @else {
+                    <span>{{ nodeSummary.delay }} ms</span>
+                  }
+                </button>
+              }
+            }
+            <span class="context-link-hint">{{ "home.summary.switchNode" | t }}</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Real-time Traffic & KPI Overview (always rendered to prevent layout jump) -->
+      <div class="overview-grid" [class.is-restarting]="isRestarting()">
+        <app-home-traffic-chart
+          [samples]="connectionsService.speedHistory()"
+          [downloadSpeed]="connectionsService.downloadSpeed()"
+          [uploadSpeed]="connectionsService.uploadSpeed()"
+          [running]="showOverview()"
+        />
+
+        <div class="kpi-grid">
+          <div class="kpi-tile aether-card">
+            <div class="kpi-label">{{ "home.metrics.downloadTotal" | t }}</div>
+            <div class="kpi-value">
+              {{ showOverview() ? formatBytes(connectionsService.downloadTotal()) : "--" }}
+            </div>
+            <div class="kpi-sub kpi-down">
+              ↓ {{ showOverview() ? formatSpeed(connectionsService.downloadSpeed()) : "--" }}
+            </div>
+          </div>
+
+          <div class="kpi-tile aether-card">
+            <div class="kpi-label">{{ "home.metrics.uploadTotal" | t }}</div>
+            <div class="kpi-value">
+              {{ showOverview() ? formatBytes(connectionsService.uploadTotal()) : "--" }}
+            </div>
+            <div class="kpi-sub kpi-up">
+              ↑ {{ showOverview() ? formatSpeed(connectionsService.uploadSpeed()) : "--" }}
+            </div>
+          </div>
+
+          <a class="kpi-tile kpi-tile-link aether-card" routerLink="/connections">
+            <div class="kpi-label">
+              <span>{{ "home.metrics.activeConnections" | t }}</span>
+              <app-icon name="connections" [size]="13" />
+            </div>
+            <div class="kpi-value">{{ activeConnectionsDisplay() }}</div>
+            <div class="kpi-sub">{{ "home.metrics.viewConnections" | t }}</div>
+          </a>
+
+          <div class="kpi-tile aether-card">
+            <div class="kpi-label">
+              <span>{{ "home.metrics.memory" | t }}</span>
+              <app-icon name="activity" [size]="13" />
+            </div>
+            <div class="kpi-value">{{ memoryDisplay() }}</div>
+            <div class="kpi-sub">{{ "home.metrics.coreMemory" | t }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Proxy Settings -->
+      <div class="section-group">
+        <div class="section-head">
+          <span class="section-label">{{ "home.settings.title" | t }}</span>
+          <a
+            class="section-link"
+            routerLink="/setting"
+            [queryParams]="{ section: 'proxy' }"
+          >
+            <span>{{ "home.settings.moreSettings" | t }}</span>
+            <app-icon name="settings" [size]="12" />
+          </a>
         </div>
 
-        <div
-          class="quick-settings-card aether-card"
-          [class.is-highlighted]="highlightedSection() === 'settings'"
-        >
+        <div class="quick-settings-card aether-card">
           <div class="quick-row quick-row-mode">
             <div class="quick-info">
               <span class="quick-title">{{ "settings.proxy.modeTitle" | t }}</span>
@@ -199,9 +291,21 @@
           <div class="quick-controls-grid">
             <div class="quick-cell">
               <div class="quick-info">
-                <label class="quick-title" for="home-system-proxy">
-                  {{ "settings.proxy.systemProxyTitle" | t }}
-                </label>
+                <div class="quick-title-row">
+                  <label class="quick-title" for="home-system-proxy">
+                    {{ "settings.proxy.systemProxyTitle" | t }}
+                  </label>
+                  <a
+                    class="quick-gear-link"
+                    routerLink="/setting"
+                    [queryParams]="{ section: 'proxy' }"
+                    [appTooltip]="'home.settings.openSystemProxySettings' | t"
+                    appTooltipPlacement="top"
+                    [attr.aria-label]="'home.settings.openSystemProxySettings' | t"
+                  >
+                    <app-icon name="sliders" [size]="12" />
+                  </a>
+                </div>
                 <span class="quick-desc">{{ "home.settings.systemProxyShort" | t }}</span>
               </div>
               <label class="toggle-switch">
@@ -218,9 +322,21 @@
 
             <div class="quick-cell">
               <div class="quick-info">
-                <label class="quick-title" for="home-tun-enabled">
-                  {{ "settings.tun.title" | t }}
-                </label>
+                <div class="quick-title-row">
+                  <label class="quick-title" for="home-tun-enabled">
+                    {{ "settings.tun.title" | t }}
+                  </label>
+                  <a
+                    class="quick-gear-link"
+                    routerLink="/setting"
+                    [queryParams]="{ section: 'tun' }"
+                    [appTooltip]="'home.settings.openTunSettings' | t"
+                    appTooltipPlacement="top"
+                    [attr.aria-label]="'home.settings.openTunSettings' | t"
+                  >
+                    <app-icon name="sliders" [size]="12" />
+                  </a>
+                </div>
                 <span class="quick-desc">{{ "home.settings.tunShort" | t }}</span>
               </div>
               <label class="toggle-switch">
@@ -328,24 +444,8 @@
           }
         </div>
       </div>
-
-      <app-home-profiles-card
-        data-bookmark-id="profiles"
-        [highlighted]="highlightedSection() === 'profiles'"
-        (addProfile)="selectProfileFiles()"
-      />
     </div>
   </div>
-
-  @if (showBookmarkDock()) {
-    <app-bookmark-dock
-      [class.blur]="dragging()"
-      [items]="bookmarkItems()"
-      [activeId]="activeBookmarkId()"
-      [ariaLabel]="'home.bookmarks.ariaLabel' | t"
-      (selectItem)="jumpToSection($event)"
-    />
-  }
 
   <app-lan-share-modal
     [open]="lanModalOpen()"
@@ -356,16 +456,4 @@
     (closed)="closeLanShareModal()"
     (refreshRequested)="refreshLanInfo()"
   />
-
-  @if (dragging()) {
-    <div class="drop-overlay">
-      <div class="drop-box aether-card">
-        <div class="drop-icon">
-          <app-icon name="upload" [size]="24" />
-        </div>
-        <div class="drop-title">{{ "profiles.drop.title" | t }}</div>
-        <div class="drop-hint">{{ "profiles.drop.hint" | t }}</div>
-      </div>
-    </div>
-  }
 </section>

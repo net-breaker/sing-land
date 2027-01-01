@@ -74,7 +74,7 @@
           }
         </button>
 
-        <a class="btn btn-sm" routerLink="/setting">
+        <a class="btn btn-sm" routerLink="/setting" [queryParams]="{ section: 'tun' }">
           <app-icon name="settings" [size]="13" />
           <span>{{ "endpoints.tunGuide.openSettings" | t }}</span>
         </a>

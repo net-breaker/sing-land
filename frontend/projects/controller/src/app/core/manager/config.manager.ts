@@ -7,6 +7,10 @@ export class ConfigManager {
     return this.configInfrastructure.version;
   }
 
+  get singboxVersionInPackage(): string {
+    return this.configInfrastructure.singboxVersionInPackage;
+  }
+
   get profilesDirectory(): string {
     return this.configInfrastructure.profilesDirectory;
   }

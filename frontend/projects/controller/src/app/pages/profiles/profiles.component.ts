@@ -6,26 +6,25 @@ import {
   computed,
   effect,
   inject,
-  input,
-  output,
   signal,
   viewChild
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
+import { UiTooltipDirective, UiTooltipService } from "@singland/shared";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
 import { Profile, ProfilesService } from "src/app/core/service/profiles.service";
 import { DurationTimePipe } from "src/app/pipe/duration-time.pipe";
-import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
-import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import {
   SubscriptionModalComponent,
   SubscriptionModalResult
 } from "src/app/shared/subscription-modal/subscription-modal.component";
+import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
+import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { formatTrafficBytes } from "src/app/shared/utils/traffic-format.util";
-import { UiTooltipDirective, UiTooltipService } from "@singland/shared";
 import {
   ProfileRowGeometry,
   clampDragOffsetY,
@@ -34,7 +33,7 @@ import {
   computeTargetIndex
 } from "./profile-reorder.util";
 
-const DRAG_ACTIVATION_THRESHOLD_PX = 5;
+const DRAG_ACTIVATION_THRESHOLD_PX = 4;
 const AUTO_SCROLL_EDGE_PX = 44;
 const AUTO_SCROLL_MAX_STEP_PX = 10;
 
@@ -66,7 +65,8 @@ function findScrollContainer(start: HTMLElement | null): HTMLElement | null {
 }
 
 @Component({
-  selector: "app-home-profiles-card",
+  selector: "app-profiles",
+  standalone: true,
   imports: [
     DurationTimePipe,
     UiIconComponent,
@@ -75,11 +75,11 @@ function findScrollContainer(start: HTMLElement | null): HTMLElement | null {
     UiTooltipDirective,
     TranslatePipe
   ],
-  templateUrl: "./home-profiles-card.component.html",
-  styleUrls: ["./home-profiles-card.component.less"],
+  templateUrl: "./profiles.component.html",
+  styleUrls: ["./profiles.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class HomeProfilesCardComponent {
+export class ProfilesComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly profilesService = inject(ProfilesService);
   private readonly notificationProvider = inject(NotificationProvider);
@@ -88,15 +88,16 @@ export class HomeProfilesCardComponent {
   private readonly renameInput = viewChild<ElementRef<HTMLInputElement>>("renameInput");
   private readonly profilesListEl = viewChild<ElementRef<HTMLElement>>("profilesList");
 
-  readonly highlighted = input<boolean>(false);
-  readonly addProfile = output<void>();
-
   readonly profiles = toSignal(this.profilesService.profiles$, {
     initialValue: this.profilesService.getProfiles()
   });
   readonly selectedProfile = toSignal(this.profilesService.profileSelectedChanged$, {
     initialValue: this.profilesService.selectedProfile
   });
+
+  readonly remoteProfiles = computed(() =>
+    this.profiles().filter((profile) => profile.type === "remote" && Boolean(profile.url))
+  );
 
   readonly canReorder = computed(() => this.profiles().length > 1);
   readonly draggingId = signal<string | null>(null);
@@ -171,6 +172,7 @@ export class HomeProfilesCardComponent {
   };
 
   readonly selectingId = signal<string | null>(null);
+  readonly updatingAll = signal(false);
   readonly importingFiles = this.profilesService.importingFiles;
   readonly importingRemote = this.profilesService.importingRemote;
   readonly hasUpdatingSubscriptions = this.profilesService.hasUpdatingSubscriptions;
@@ -231,12 +233,65 @@ export class HomeProfilesCardComponent {
     });
   }
 
+  async selectProfileFiles(): Promise<void> {
+    const selected = await open({
+      multiple: true,
+      filters: [
+        { name: "sing-box / clash", extensions: ["json", "yaml", "yml"] },
+        { name: "sing-box", extensions: ["json"] },
+        { name: "clash", extensions: ["yaml", "yml"] }
+      ]
+    });
+    if (!selected) return;
+    const paths = Array.isArray(selected) ? selected : [selected];
+    await this.profilesService.addProfileFiles(paths);
+  }
+
+  async onUpdateAllSubscriptions(): Promise<void> {
+    if (this.updatingAll()) return;
+    const remotes = this.remoteProfiles();
+    if (remotes.length === 0) return;
+
+    this.updatingAll.set(true);
+    let succeeded = 0;
+    let failed = 0;
+    try {
+      await Promise.all(
+        remotes.map(async (profile) => {
+          try {
+            await this.profilesService.updateRemoteProfile(profile.id);
+            succeeded += 1;
+          } catch {
+            failed += 1;
+          }
+        })
+      );
+
+      if (failed === 0) {
+        await this.notificationProvider.notification(
+          this.i18n.t("profiles.subscription.updateAllSuccessTitle"),
+          this.i18n.t("profiles.subscription.updateAllSuccessBody", { count: succeeded })
+        );
+      } else {
+        await this.notificationProvider.notification(
+          this.i18n.t("profiles.subscription.updateAllPartialTitle"),
+          this.i18n.t("profiles.subscription.updateAllPartialBody", {
+            succeeded,
+            failed
+          })
+        );
+      }
+    } finally {
+      this.updatingAll.set(false);
+    }
+  }
+
   rowShiftY(index: number): number {
     if (this.draggingId() === null) return 0;
     return computeRowShiftY(index, this.dragFromIndex(), this.dragTargetIndex(), this.dragStride());
   }
 
-  onRowPointerDown(event: PointerEvent, profile: Profile, index: number): void {
+  onHandlePointerDown(event: PointerEvent, profile: Profile, index: number): void {
     if (event.button !== 0 || !event.isPrimary) return;
     if (!this.canReorder()) return;
     if (
@@ -247,10 +302,7 @@ export class HomeProfilesCardComponent {
       return;
     }
 
-    const target = event.target as HTMLElement | null;
-    if (target?.closest("button, a, input, textarea, select, [data-no-drag]")) {
-      return;
-    }
+    event.stopPropagation();
 
     const listEl = this.profilesListEl()?.nativeElement;
     if (!listEl) return;

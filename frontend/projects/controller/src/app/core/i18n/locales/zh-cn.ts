@@ -18,19 +18,22 @@ export const zhCN: TranslationSchema = {
   },
   nav: {
     ariaLabel: "主导航",
-    home: "首页",
-    nodes: "代理节点",
-    rules: "分流规则",
-    connections: "网络连接",
-    logs: "运行日志",
+    home: "概览",
+    profiles: "配置",
+    nodes: "节点",
+    rules: "规则",
+    connections: "连接",
+    logs: "日志",
     dns: "DNS",
-    endpoints: "组网端点",
-    settings: "系统设置",
+    endpoints: "组网",
+    settings: "设置",
     singboxStart: "启动 sing-box",
     singboxStop: "停止 sing-box",
+    singboxRestart: "重启 sing-box",
     singboxNoProfile: "请先选择一个配置",
     singboxStartFailed: "启动 sing-box 失败",
-    singboxStopFailed: "停止 sing-box 失败"
+    singboxStopFailed: "停止 sing-box 失败",
+    singboxRestartFailed: "重启 sing-box 失败"
   },
   window: {
     minimize: "最小化",
@@ -39,7 +42,7 @@ export const zhCN: TranslationSchema = {
     close: "关闭"
   },
   home: {
-    title: "首页",
+    title: "概览",
     status: {
       running: "运行中",
       starting: "启动中...",
@@ -61,8 +64,19 @@ export const zhCN: TranslationSchema = {
       memory: "内存占用",
       coreMemory: "sing-box 内核"
     },
+    summary: {
+      currentProfile: "当前配置",
+      noProfile: "未选择配置",
+      manageProfiles: "管理",
+      currentNode: "当前节点",
+      directMode: "直连模式",
+      switchNode: "切换"
+    },
     settings: {
       title: "代理设置",
+      moreSettings: "全部代理设置",
+      openSystemProxySettings: "系统代理与绕过设置",
+      openTunSettings: "TUN 高级设置",
       systemProxyShort: "自动配置系统代理",
       tunShort: "通过虚拟网卡接管全部流量",
       portShort: "本地 HTTP / SOCKS 端口",
@@ -105,7 +119,8 @@ export const zhCN: TranslationSchema = {
   profiles: {
     title: "配置管理",
     actions: {
-      add: "新增"
+      add: "新增",
+      importLocal: "导入本地文件"
     },
     status: {
       importing: "导入中...",
@@ -163,6 +178,7 @@ export const zhCN: TranslationSchema = {
       intervalLabel: "更新间隔",
       hoursUnit: "小时",
       updateNow: "立即更新",
+      updateAll: "全部更新",
       editSettings: "订阅设置",
       expireLabel: "到期 {{date}}",
       errorUrlRequired: "请输入订阅链接",
@@ -170,7 +186,11 @@ export const zhCN: TranslationSchema = {
       errorIntervalRange: "更新间隔须在 1 到 720 小时之间",
       importSuccessTitle: "订阅导入成功",
       updateSuccessTitle: "订阅更新成功",
-      updateFailedTitle: "订阅更新失败"
+      updateFailedTitle: "订阅更新失败",
+      updateAllSuccessTitle: "订阅已全部更新",
+      updateAllSuccessBody: "已成功更新 {{count}} 个订阅。",
+      updateAllPartialTitle: "部分订阅更新失败",
+      updateAllPartialBody: "{{succeeded}} 个更新成功，{{failed}} 个失败。"
     },
     notify: {
       openEditorFailed: "打开编辑器失败",
@@ -227,6 +247,7 @@ export const zhCN: TranslationSchema = {
       stoppedTitle: "代理服务未运行",
       stoppedHint: "请先在首页选择并启用一个配置。",
       goHome: "前往首页",
+      goProfiles: "前往配置文件",
       connectingTitle: "正在连接 sing-box...",
       connectingHint: "正在获取代理分组与可用节点列表。",
       errorTitle: "无法加载节点列表",
@@ -397,6 +418,7 @@ export const zhCN: TranslationSchema = {
       stoppedTitle: "代理服务未运行",
       stoppedHint: "请先在首页选择并启动一个配置，以查看当前生效的分流规则。",
       goHome: "前往首页",
+      goProfiles: "前往配置文件",
       connectingTitle: "正在连接 sing-box...",
       connectingHint: "正在获取当前运行中的分流规则列表。",
       errorTitle: "无法加载生效规则",
@@ -408,7 +430,7 @@ export const zhCN: TranslationSchema = {
       noRuleSetsTitle: "暂无规则集",
       noRuleSetsHint: "当前配置未在 route.rule_set 中定义任何规则集。",
       noProfileTitle: "未选择配置",
-      noProfileHint: "请先在首页选择一个配置文件以查看其中的规则集。",
+      noProfileHint: "请先在配置文件中选择一个配置以查看其中的规则集。",
       noSearchResultsTitle: "未找到匹配项",
       noSearchResultsHint: "请尝试调整筛选条件或清空搜索关键词。"
     },
@@ -538,6 +560,7 @@ export const zhCN: TranslationSchema = {
       stoppedTitle: "代理服务未运行",
       stoppedHint: "请先在首页选择并启用一个配置。",
       goHome: "前往首页",
+      goProfiles: "前往配置文件",
       connectingTitle: "正在连接 sing-box...",
       connectingHint: "正在获取实时网络连接列表。",
       errorTitle: "无法加载连接列表",
@@ -575,7 +598,7 @@ export const zhCN: TranslationSchema = {
     }
   },
   settings: {
-    title: "系统设置",
+    title: "设置",
     appDescription: "轻量级 sing-box 桌面客户端，让配置切换、编辑与日志监控更快速、更轻松。",
     actions: {
       resetDefaults: "恢复默认",
@@ -758,6 +781,24 @@ export const zhCN: TranslationSchema = {
         clearCacheFailedTitle: "清理 cache.db 失败"
       }
     },
+    proxySection: {
+      title: "代理与系统代理"
+    },
+    tools: {
+      title: "快捷键与工具"
+    },
+    about: {
+      title: "更新与关于",
+      coreVersion: "sing-box v{{version}}"
+    },
+    resetModal: {
+      proxyTitle: "恢复代理与系统代理默认设置",
+      proxySubtitle: "仅重置代理模式、端口、局域网共享、系统代理与自定义绕过列表。",
+      proxyBody: "不会影响 TUN 模式、外观、快捷键或更新设置。确定要恢复默认吗？",
+      tunTitle: "恢复 TUN 模式默认设置",
+      tunSubtitle: "仅重置 TUN 开关、协议栈、严格路由与 MTU。",
+      tunBody: "不会影响代理端口、系统代理、绕过列表或其他设置。确定要恢复默认吗？"
+    },
     updates: {
       title: "更新",
       autoCheckTitle: "自动检查更新",
@@ -779,7 +820,7 @@ export const zhCN: TranslationSchema = {
     }
   },
   endpoints: {
-    title: "组网端点",
+    title: "内网组网",
     subtitle: "原生管理 sing-box 的 Tailscale 与 WireGuard 端点，与代理分流无冲突共存。",
     searchPlaceholder: "搜索标签、对端地址、主机名、控制服务器或备注...",
     tabs: {

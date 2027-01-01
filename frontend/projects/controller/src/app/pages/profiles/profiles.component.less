@@ -1,46 +1,13 @@
 :host {
   display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.section-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.section-head {
+.profiles-title-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 2px;
-}
-
-.section-title-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.section-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.empty-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.section-label {
-  padding-left: 4px;
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
+  gap: 10px;
 }
 
 .count-pill {
@@ -59,11 +26,6 @@
 
 .profiles-card {
   padding: 6px;
-  transition: box-shadow 0.25s ease;
-
-  &.is-highlighted {
-    box-shadow: var(--card-shadow), 0 0 0 2px var(--accent);
-  }
 }
 
 .empty-dropzone {
@@ -71,17 +33,17 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 152px;
-  padding: 22px 20px;
+  gap: 8px;
+  min-height: 280px;
+  padding: 32px 24px;
   border-radius: var(--radius-item);
   border: 1.5px dashed var(--line);
   text-align: center;
 }
 
 .empty-badge {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -91,18 +53,21 @@
 }
 
 .empty-title {
-  font-size: 14.5px;
+  font-size: 15.5px;
   font-weight: 650;
   color: var(--text);
 }
 
 .empty-hint {
-  max-width: 42ch;
+  max-width: 44ch;
   font-size: 12.5px;
   color: var(--muted);
 }
 
-.empty-btn {
+.empty-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-top: 6px;
 }
 
@@ -129,13 +94,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 11px 12px;
   border-radius: var(--radius-item);
   cursor: pointer;
   user-select: none;
   outline: none;
   overflow: hidden;
-  touch-action: pan-y;
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
 
   &:hover:not(.active):not(.is-dragging) {
@@ -186,25 +150,27 @@
 
 .row-drag-handle {
   flex: none;
-  width: 18px;
-  height: 24px;
+  width: 22px;
+  height: 28px;
   margin-left: -4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  border-radius: 6px;
   color: var(--muted);
-  opacity: 0.34;
+  opacity: 0.4;
   cursor: grab;
   touch-action: none;
-  transition: opacity 0.14s ease, color 0.14s ease;
+  transition: opacity 0.14s ease, color 0.14s ease, background-color 0.14s ease;
 
   .profile-row:hover &,
   .profile-row:focus-within & {
-    opacity: 0.85;
+    opacity: 0.9;
   }
 
   &:hover {
     color: var(--text);
+    background: var(--fill);
   }
 }
 

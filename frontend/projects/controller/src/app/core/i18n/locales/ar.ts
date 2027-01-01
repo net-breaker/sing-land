@@ -18,19 +18,22 @@ export const ar: TranslationSchema = {
   },
   nav: {
     ariaLabel: "التنقل الرئيسي",
-    home: "الرئيسية",
+    home: "نظرة عامة",
+    profiles: "الملفات",
     nodes: "العُقد",
     rules: "القواعد",
     connections: "الاتصالات",
     logs: "السجلات",
     dns: "DNS",
-    endpoints: "نقاط النهاية",
+    endpoints: "الشبكة",
     settings: "الإعدادات",
     singboxStart: "تشغيل sing-box",
     singboxStop: "إيقاف sing-box",
+    singboxRestart: "إعادة تشغيل sing-box",
     singboxNoProfile: "اختر ملف تعريف أولاً",
     singboxStartFailed: "فشل تشغيل sing-box",
-    singboxStopFailed: "فشل إيقاف sing-box"
+    singboxStopFailed: "فشل إيقاف sing-box",
+    singboxRestartFailed: "فشل إعادة تشغيل sing-box"
   },
   window: {
     minimize: "تصغير",
@@ -39,7 +42,7 @@ export const ar: TranslationSchema = {
     close: "إغلاق"
   },
   home: {
-    title: "الرئيسية",
+    title: "نظرة عامة",
     status: {
       running: "قيد التشغيل",
       starting: "جارٍ التشغيل...",
@@ -61,8 +64,19 @@ export const ar: TranslationSchema = {
       memory: "استخدام الذاكرة",
       coreMemory: "نواة sing-box"
     },
+    summary: {
+      currentProfile: "الملف النشط",
+      noProfile: "لم يتم اختيار ملف",
+      manageProfiles: "إدارة",
+      currentNode: "العقدة النشطة",
+      directMode: "الوضع المباشر",
+      switchNode: "العُقد"
+    },
     settings: {
       title: "إعدادات الوكيل السريعة",
+      moreSettings: "جميع إعدادات الوكيل",
+      openSystemProxySettings: "إعدادات وكيل النظام والاستثناءات",
+      openTunSettings: "إعدادات TUN المتقدمة",
       systemProxyShort: "توجيه حركة النظام عبر الوكيل المحلي",
       tunShort: "التقاط جميع حركة البيانات عبر واجهة افتراضية",
       portShort: "منفذ HTTP وSOCKS المحلي",
@@ -105,7 +119,8 @@ export const ar: TranslationSchema = {
   profiles: {
     title: "ملفات التعريف",
     actions: {
-      add: "إضافة"
+      add: "إضافة",
+      importLocal: "استيراد ملف"
     },
     status: {
       importing: "جارٍ الاستيراد...",
@@ -163,6 +178,7 @@ export const ar: TranslationSchema = {
       intervalLabel: "فترة التحديث",
       hoursUnit: "ساعات",
       updateNow: "تحديث الاشتراك",
+      updateAll: "تحديث الكل",
       editSettings: "إعدادات الاشتراك",
       expireLabel: "ينتهي {{date}}",
       errorUrlRequired: "يرجى إدخال رابط الاشتراك",
@@ -170,7 +186,11 @@ export const ar: TranslationSchema = {
       errorIntervalRange: "يجب أن تكون الفترة بين 1 و 720 ساعة",
       importSuccessTitle: "تم استيراد الاشتراك",
       updateSuccessTitle: "تم تحديث الاشتراك",
-      updateFailedTitle: "فشل تحديث الاشتراك"
+      updateFailedTitle: "فشل تحديث الاشتراك",
+      updateAllSuccessTitle: "تم تحديث جميع الاشتراكات",
+      updateAllSuccessBody: "تم تحديث {{count}} اشتراك(ات).",
+      updateAllPartialTitle: "اكتمل تحديث الاشتراكات مع أخطاء",
+      updateAllPartialBody: "نجح {{succeeded}}، فشل {{failed}}."
     },
     notify: {
       openEditorFailed: "فشل فتح المحرر",
@@ -227,6 +247,7 @@ export const ar: TranslationSchema = {
       stoppedTitle: "خدمة الوكيل غير قيد التشغيل",
       stoppedHint: "اختر ملف تعريف وفعّله من الصفحة الرئيسية أولاً.",
       goHome: "الانتقال إلى الرئيسية",
+      goProfiles: "الانتقال إلى ملفات التعريف",
       connectingTitle: "جارٍ الاتصال بـ sing-box...",
       connectingHint: "جارٍ تحميل مجموعات الوكيل والعُقد المتاحة.",
       errorTitle: "تعذّر تحميل العُقد",
@@ -397,6 +418,7 @@ export const ar: TranslationSchema = {
       stoppedTitle: "خدمة الوكيل غير قيد التشغيل",
       stoppedHint: "شغّل sing-box من الصفحة الرئيسية لاستعراض قواعد التوجيه النشطة.",
       goHome: "الانتقال إلى الرئيسية",
+      goProfiles: "الانتقال إلى ملفات التعريف",
       connectingTitle: "جارٍ الاتصال بـ sing-box...",
       connectingHint: "جارٍ تحميل قواعد التوجيه النشطة من sing-box.",
       errorTitle: "تعذّر تحميل القواعد النشطة",
@@ -408,7 +430,7 @@ export const ar: TranslationSchema = {
       noRuleSetsTitle: "لا توجد مجموعات قواعد مهيأة",
       noRuleSetsHint: "ملف التعريف النشط لا يعرّف أي إدخالات تحت route.rule_set.",
       noProfileTitle: "لم يتم اختيار ملف تعريف نشط",
-      noProfileHint: "اختر ملف تعريف من الصفحة الرئيسية لعرض مجموعات القواعد المهيأة فيه.",
+      noProfileHint: "اختر ملف تعريف من صفحة ملفات التعريف لعرض مجموعات القواعد المهيأة فيه.",
       noSearchResultsTitle: "لا توجد نتائج مطابقة",
       noSearchResultsHint: "جرّب تعديل عامل التصفية أو مسح كلمة البحث."
     },
@@ -538,6 +560,7 @@ export const ar: TranslationSchema = {
       stoppedTitle: "خدمة الوكيل غير قيد التشغيل",
       stoppedHint: "اختر ملف تعريف وفعّله من الصفحة الرئيسية أولاً.",
       goHome: "الانتقال إلى الرئيسية",
+      goProfiles: "الانتقال إلى ملفات التعريف",
       connectingTitle: "جارٍ الاتصال بـ sing-box...",
       connectingHint: "جارٍ تحميل اتصالات الشبكة المباشرة.",
       errorTitle: "تعذّر تحميل الاتصالات",
@@ -763,6 +786,24 @@ export const ar: TranslationSchema = {
         clearCacheFailedTitle: "فشل مسح cache.db"
       }
     },
+    proxySection: {
+      title: "الوكيل ووكيل النظام"
+    },
+    tools: {
+      title: "الاختصارات والأدوات"
+    },
+    about: {
+      title: "التحديثات وحول التطبيق",
+      coreVersion: "sing-box v{{version}}"
+    },
+    resetModal: {
+      proxyTitle: "إعادة ضبط إعدادات الوكيل",
+      proxySubtitle: "يعيد ضبط وضع الوكيل والمنفذ ومشاركة LAN ووكيل النظام وقائمة التجاوز.",
+      proxyBody: "لن تتأثر إعدادات TUN والمظهر والاختصارات والتحديثات. هل تريد المتابعة؟",
+      tunTitle: "إعادة ضبط وضع TUN",
+      tunSubtitle: "يعيد ضبط مفتاح TUN ومكدس الشبكة والتوجيه الصارم وMTU.",
+      tunBody: "لن تتأثر إعدادات المنفذ ووكيل النظام وبقية الإعدادات. هل تريد المتابعة؟"
+    },
     updates: {
       title: "التحديثات",
       autoCheckTitle: "التحقق التلقائي من التحديثات",
@@ -784,7 +825,7 @@ export const ar: TranslationSchema = {
     }
   },
   endpoints: {
-    title: "نقاط النهاية",
+    title: "الشبكة الداخلية",
     subtitle: "نقاط نهاية Tailscale وWireGuard مدمجة في sing-box تعمل بانسجام تام مع توجيه الوكيل.",
     searchPlaceholder: "ابحث بالوسم أو النظير أو اسم المضيف أو رابط التحكم أو الملاحظة...",
     tabs: {

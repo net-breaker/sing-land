@@ -5,6 +5,11 @@ export const routes: Routes = [
   { path: "", pathMatch: "full", redirectTo: "/home" },
   { path: "home", component: HomeComponent },
   {
+    path: "profiles",
+    loadComponent: () =>
+      import("./pages/profiles/profiles.component").then((m) => m.ProfilesComponent)
+  },
+  {
     path: "nodes",
     loadComponent: () => import("./pages/nodes/nodes.component").then((m) => m.NodesComponent)
   },

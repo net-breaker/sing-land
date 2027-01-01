@@ -18,19 +18,22 @@ export const es: TranslationSchema = {
   },
   nav: {
     ariaLabel: "Navegación principal",
-    home: "Inicio",
+    home: "Resumen",
+    profiles: "Perfiles",
     nodes: "Nodos",
     rules: "Reglas",
     connections: "Conexiones",
     logs: "Registros",
     dns: "DNS",
-    endpoints: "Endpoints",
+    endpoints: "Red Mesh",
     settings: "Ajustes",
     singboxStart: "Iniciar sing-box",
     singboxStop: "Detener sing-box",
+    singboxRestart: "Reiniciar sing-box",
     singboxNoProfile: "Selecciona primero un perfil",
     singboxStartFailed: "No se pudo iniciar sing-box",
-    singboxStopFailed: "No se pudo detener sing-box"
+    singboxStopFailed: "No se pudo detener sing-box",
+    singboxRestartFailed: "No se pudo reiniciar sing-box"
   },
   window: {
     minimize: "Minimizar",
@@ -39,7 +42,7 @@ export const es: TranslationSchema = {
     close: "Cerrar"
   },
   home: {
-    title: "Inicio",
+    title: "Resumen",
     status: {
       running: "En ejecución",
       starting: "Iniciando...",
@@ -61,8 +64,19 @@ export const es: TranslationSchema = {
       memory: "Uso de memoria",
       coreMemory: "Núcleo sing-box"
     },
+    summary: {
+      currentProfile: "Perfil activo",
+      noProfile: "Sin perfil seleccionado",
+      manageProfiles: "Gestionar",
+      currentNode: "Nodo activo",
+      directMode: "Modo directo",
+      switchNode: "Nodos"
+    },
     settings: {
       title: "Ajustes rápidos de proxy",
+      moreSettings: "Todos los ajustes",
+      openSystemProxySettings: "Ajustes de proxy del sistema y exclusiones",
+      openTunSettings: "Ajustes avanzados de TUN",
       systemProxyShort: "Enrutar tráfico del sistema por proxy local",
       tunShort: "Capturar todo el tráfico mediante interfaz virtual",
       portShort: "Puerto local HTTP y SOCKS",
@@ -105,7 +119,8 @@ export const es: TranslationSchema = {
   profiles: {
     title: "Perfiles",
     actions: {
-      add: "Añadir"
+      add: "Añadir",
+      importLocal: "Importar archivo"
     },
     status: {
       importing: "Importando...",
@@ -163,6 +178,7 @@ export const es: TranslationSchema = {
       intervalLabel: "Intervalo de actualización",
       hoursUnit: "horas",
       updateNow: "Actualizar suscripción",
+      updateAll: "Actualizar todo",
       editSettings: "Ajustes de suscripción",
       expireLabel: "Caduca {{date}}",
       errorUrlRequired: "Introduce una URL de suscripción",
@@ -170,7 +186,11 @@ export const es: TranslationSchema = {
       errorIntervalRange: "El intervalo debe estar entre 1 y 720 horas",
       importSuccessTitle: "Suscripción importada",
       updateSuccessTitle: "Suscripción actualizada",
-      updateFailedTitle: "Error al actualizar la suscripción"
+      updateFailedTitle: "Error al actualizar la suscripción",
+      updateAllSuccessTitle: "Suscripciones actualizadas",
+      updateAllSuccessBody: "Se actualizaron {{count}} suscripción(es).",
+      updateAllPartialTitle: "Actualización finalizada con errores",
+      updateAllPartialBody: "{{succeeded}} correctas, {{failed}} con error."
     },
     notify: {
       openEditorFailed: "No se pudo abrir el editor",
@@ -227,6 +247,7 @@ export const es: TranslationSchema = {
       stoppedTitle: "El servicio proxy no está en ejecución",
       stoppedHint: "Selecciona y activa primero un perfil en la página de Inicio.",
       goHome: "Ir a Inicio",
+      goProfiles: "Ir a Perfiles",
       connectingTitle: "Conectando con sing-box...",
       connectingHint: "Cargando grupos proxy y nodos disponibles.",
       errorTitle: "No se pudieron cargar los nodos",
@@ -397,6 +418,7 @@ export const es: TranslationSchema = {
       stoppedTitle: "El servicio proxy no está en ejecución",
       stoppedHint: "Inicia sing-box desde Inicio para inspeccionar las reglas de enrutamiento activas.",
       goHome: "Ir a Inicio",
+      goProfiles: "Ir a Perfiles",
       connectingTitle: "Conectando con sing-box...",
       connectingHint: "Cargando reglas de enrutamiento activas desde sing-box.",
       errorTitle: "No se pudieron cargar las reglas activas",
@@ -408,7 +430,7 @@ export const es: TranslationSchema = {
       noRuleSetsTitle: "No hay conjuntos de reglas configurados",
       noRuleSetsHint: "El perfil activo no define ninguna entrada en route.rule_set.",
       noProfileTitle: "No hay ningún perfil activo seleccionado",
-      noProfileHint: "Selecciona un perfil en la página de Inicio para ver sus conjuntos de reglas.",
+      noProfileHint: "Selecciona un perfil en la página de Perfiles para ver sus conjuntos de reglas.",
       noSearchResultsTitle: "No se encontraron resultados",
       noSearchResultsHint: "Prueba ajustando o borrando tu filtro o búsqueda."
     },
@@ -538,6 +560,7 @@ export const es: TranslationSchema = {
       stoppedTitle: "El servicio proxy no está en ejecución",
       stoppedHint: "Selecciona y activa primero un perfil en la página de Inicio.",
       goHome: "Ir a Inicio",
+      goProfiles: "Ir a Perfiles",
       connectingTitle: "Conectando con sing-box...",
       connectingHint: "Cargando conexiones de red en tiempo real.",
       errorTitle: "No se pudieron cargar las conexiones",
@@ -763,6 +786,24 @@ export const es: TranslationSchema = {
         clearCacheFailedTitle: "No se pudo limpiar cache.db"
       }
     },
+    proxySection: {
+      title: "Proxy y proxy del sistema"
+    },
+    tools: {
+      title: "Atajos y herramientas"
+    },
+    about: {
+      title: "Actualizaciones y acerca de",
+      coreVersion: "sing-box v{{version}}"
+    },
+    resetModal: {
+      proxyTitle: "Restablecer proxy y proxy del sistema",
+      proxySubtitle: "Restablece modo proxy, puerto, acceso LAN, proxy del sistema y lista de exclusiones.",
+      proxyBody: "No afectará al modo TUN, apariencia, atajos ni actualizaciones. ¿Continuar?",
+      tunTitle: "Restablecer modo TUN",
+      tunSubtitle: "Restablece el interruptor TUN, pila de red, ruta estricta y MTU.",
+      tunBody: "No afectará al puerto proxy, proxy del sistema ni otros ajustes. ¿Continuar?"
+    },
     updates: {
       title: "Actualizaciones",
       autoCheckTitle: "Buscar actualizaciones automáticamente",
@@ -784,7 +825,7 @@ export const es: TranslationSchema = {
     }
   },
   endpoints: {
-    title: "Endpoints",
+    title: "Red Mesh",
     subtitle: "Endpoints nativos Tailscale y WireGuard en sing-box que conviven limpiamente con el enrutamiento proxy.",
     searchPlaceholder: "Buscar etiqueta, par, nombre de host, URL de control o nota...",
     tabs: {
