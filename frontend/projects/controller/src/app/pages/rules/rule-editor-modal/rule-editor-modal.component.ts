@@ -2,8 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import {
+  LocalAppCandidateDto,
+  LocalAppsService,
+  ProcessRuleType,
+  convertProcessRuleValues,
+  isCandidateSelectedInValue,
+  isProcessRuleType,
+  toggleProcessRuleValue
+} from "src/app/core/service/local-apps.service";
+import {
   CUSTOM_RULE_ACTIONS,
-  CUSTOM_RULE_TYPES,
   CustomRule,
   CustomRuleAction,
   CustomRuleType,
@@ -12,8 +20,26 @@ import {
 } from "src/app/core/service/rules.service";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
+import { LocalAppPickerComponent } from "../local-app-picker/local-app-picker.component";
 
 const CUSTOM_OUTBOUND_SENTINEL = "__custom__";
+const APP_RULE_TYPE_OPTION = "app" as const;
+
+type RuleTypeUiOption = Exclude<CustomRuleType, ProcessRuleType> | typeof APP_RULE_TYPE_OPTION;
+
+const RULE_TYPE_UI_OPTIONS: readonly RuleTypeUiOption[] = [
+  "domain_suffix",
+  "domain",
+  "domain_keyword",
+  "domain_regex",
+  "ip_cidr",
+  "source_ip_cidr",
+  "port",
+  APP_RULE_TYPE_OPTION,
+  "rule_set"
+];
+
+const PROCESS_MATCH_SCOPES: readonly ProcessRuleType[] = ["process_name", "process_path"];
 
 function splitValues(raw: string): string[] {
   return raw
@@ -62,16 +88,19 @@ function isValidCidrEntry(raw: string): boolean {
 @Component({
   selector: "app-rule-editor-modal",
   standalone: true,
-  imports: [UiModalComponent, UiSelectComponent, TranslatePipe],
+  imports: [UiModalComponent, UiSelectComponent, LocalAppPickerComponent, TranslatePipe],
   templateUrl: "./rule-editor-modal.component.html",
   styleUrls: ["./rule-editor-modal.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class RuleEditorModalComponent {
   private readonly i18n = inject(I18nService);
+  private readonly localAppsService = inject(LocalAppsService);
 
   readonly open = input<boolean>(false);
   readonly editingRule = input<CustomRule | null>(null);
+  readonly customRules = input<readonly CustomRule[]>([]);
+  readonly directOutbound = input<string>("direct");
   readonly outbounds = input<readonly OutboundSummaryDto[]>([]);
   readonly ruleSets = input<readonly RuleSetInfoDto[]>([]);
   readonly saving = input<boolean>(false);
@@ -79,16 +108,26 @@ export class RuleEditorModalComponent {
   readonly dismissed = output<void>();
   readonly submitted = output<CustomRule>();
 
-  readonly ruleTypes = CUSTOM_RULE_TYPES;
+  private readonly pickedAppPaths = new Set<string>();
+
   readonly ruleActions = CUSTOM_RULE_ACTIONS;
+  readonly processMatchScopes = PROCESS_MATCH_SCOPES;
   readonly customOutboundSentinel = CUSTOM_OUTBOUND_SENTINEL;
 
-  readonly ruleTypeSelectOptions = computed<SelectOption<CustomRuleType>[]>(() =>
-    this.ruleTypes.map((item) => ({
-      value: item,
-      label: this.ruleTypeLabel(item),
-      hint: item
-    }))
+  readonly ruleTypeSelectOptions = computed<SelectOption<RuleTypeUiOption>[]>(() =>
+    RULE_TYPE_UI_OPTIONS.map((item) =>
+      item === APP_RULE_TYPE_OPTION
+        ? {
+            value: item,
+            label: this.i18n.t("rules.form.appTypeLabel"),
+            hint: "process_name / process_path"
+          }
+        : {
+            value: item,
+            label: this.ruleTypeLabel(item),
+            hint: item
+          }
+    )
   );
 
   readonly ruleType = signal<CustomRuleType>("domain_suffix");
@@ -131,6 +170,19 @@ export class RuleEditorModalComponent {
   readonly valuePlaceholder = computed(() =>
     this.i18n.t(`rules.form.placeholders.${this.ruleType()}`)
   );
+
+  readonly valueTip = computed(() => {
+    const processType = this.activeProcessRuleType();
+    if (processType) {
+      return this.i18n.t(`rules.form.processTips.${processType}`);
+    }
+    return this.i18n.t("rules.form.valueTip");
+  });
+
+  readonly selectedUiRuleType = computed<RuleTypeUiOption>(() => {
+    const type = this.ruleType();
+    return isProcessRuleType(type) ? APP_RULE_TYPE_OPTION : type;
+  });
 
   readonly valueError = computed<string | null>(() => {
     const values = splitValues(this.value());
@@ -178,6 +230,13 @@ export class RuleEditorModalComponent {
     this.editingRule() ? this.i18n.t("rules.form.editTitle") : this.i18n.t("rules.form.addTitle")
   );
 
+  readonly activeProcessRuleType = computed<ProcessRuleType | null>(() => {
+    const type = this.ruleType();
+    return isProcessRuleType(type) ? type : null;
+  });
+
+  readonly modalWidth = computed(() => (this.activeProcessRuleType() ? "560px" : "500px"));
+
   readonly outboundSelectOptions = computed<SelectOption[]>(() => [
     ...this.outboundOptions().map((tag) => ({ value: tag, label: tag })),
     {
@@ -192,6 +251,7 @@ export class RuleEditorModalComponent {
       const rule = this.editingRule();
       const options = this.outboundOptions();
       this.showErrors.set(false);
+      this.pickedAppPaths.clear();
 
       if (rule) {
         this.ruleType.set(rule.ruleType);
@@ -234,8 +294,58 @@ export class RuleEditorModalComponent {
     return this.i18n.t(`rules.ruleAction.${action}`);
   }
 
+  processScopeLabel(scope: ProcessRuleType): string {
+    return this.i18n.t(`rules.form.processMatchScopes.${scope}`);
+  }
+
   onRuleTypeChange(value: string): void {
+    if (value === APP_RULE_TYPE_OPTION) {
+      if (!isProcessRuleType(this.ruleType())) {
+        this.ruleType.set("process_name");
+      }
+      return;
+    }
     this.ruleType.set(value as CustomRuleType);
+  }
+
+  onProcessScopeChange(nextScope: ProcessRuleType): void {
+    const prevType = this.ruleType();
+    if (prevType === nextScope) return;
+    this.ruleType.set(nextScope);
+
+    if (isProcessRuleType(prevType)) {
+      const converted = convertProcessRuleValues(
+        this.value(),
+        prevType,
+        nextScope,
+        this.localAppsService.candidates()
+      );
+      if (converted !== this.value()) {
+        this.value.set(converted);
+      }
+    }
+  }
+
+  onAppCandidateToggled(candidate: LocalAppCandidateDto): void {
+    const processType = this.activeProcessRuleType();
+    if (!processType) return;
+    const { nextValue, selected } = toggleProcessRuleValue(this.value(), processType, candidate);
+    this.value.set(nextValue);
+    if (selected && candidate.processPath) {
+      this.pickedAppPaths.add(candidate.processPath);
+    }
+  }
+
+  onAppCandidateSelected(candidate: LocalAppCandidateDto): void {
+    const processType = this.activeProcessRuleType();
+    if (!processType) return;
+    if (candidate.processPath) {
+      this.pickedAppPaths.add(candidate.processPath);
+    }
+    if (!isCandidateSelectedInValue(this.value(), processType, candidate)) {
+      const { nextValue } = toggleProcessRuleValue(this.value(), processType, candidate);
+      this.value.set(nextValue);
+    }
   }
 
   onValueInput(event: Event): void {
@@ -294,16 +404,27 @@ export class RuleEditorModalComponent {
 
     const existing = this.editingRule();
     const id = existing?.id ?? crypto.randomUUID().replace(/-/g, "");
+    const values = splitValues(this.value());
     const payload: CustomRule = {
       id,
       enabled: this.enabled(),
       ruleType: this.ruleType(),
-      value: splitValues(this.value()).join(", "),
+      value: values.join(", "),
       action: this.action(),
       outbound: this.action() === "route" ? this.effectiveOutbound() : "",
       invert: this.invert(),
       remark: this.remark().trim()
     };
+
+    if (isProcessRuleType(payload.ruleType)) {
+      const pathsToRemember = [...this.pickedAppPaths];
+      if (payload.ruleType === "process_path") {
+        pathsToRemember.push(...values);
+      }
+      if (pathsToRemember.length > 0) {
+        void this.localAppsService.rememberPickedPaths(pathsToRemember);
+      }
+    }
 
     this.submitted.emit(payload);
   }

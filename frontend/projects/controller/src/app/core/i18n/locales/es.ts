@@ -317,6 +317,16 @@ export const es: TranslationSchema = {
       editTitle: "Editar regla personalizada",
       subtitle: "Se inyecta antes de las reglas del perfil en modo Reglas sin modificar el archivo del perfil.",
       typeLabel: "Tipo de coincidencia",
+      appTypeLabel: "Aplicación",
+      processMatchByLabel: "Coincidir por",
+      processMatchScopes: {
+        process_name: "Nombre de proceso (Recomendado)",
+        process_path: "Ruta completa"
+      },
+      processTips: {
+        process_name: "Coincide por nombre del ejecutable y sigue funcionando tras actualizaciones. Separa varias entradas con comas.",
+        process_path: "Coincide solo con la ruta exacta; útil para distinguir varias versiones o entornos como node/python."
+      },
       valueLabel: "Valor de coincidencia",
       valueTip: "Separa varias entradas con comas.",
       actionLabel: "Acción",
@@ -346,6 +356,31 @@ export const es: TranslationSchema = {
         invalidCidr: "Introduce entradas IP o CIDR válidas (ej. 1.1.1.1 o 10.0.0.0/8)",
         invalidRegex: "Sintaxis de expresión regular no válida",
         outboundRequired: "Elige o introduce una salida de destino"
+      }
+    },
+    appPicker: {
+      tabsAriaLabel: "Filtro de lista de aplicaciones",
+      tabs: {
+        apps: "Apps",
+        recent: "Recientes",
+        all: "Todos"
+      },
+      searchPlaceholder: "Buscar nombre de app, proceso o ruta...",
+      browse: "Examinar...",
+      browseTooltip: "Seleccionar un ejecutable local directamente",
+      browseDialogTitle: "Seleccionar ejecutable de aplicación",
+      browseFallback: "Examinar archivo...",
+      exeFilterName: "Ejecutable",
+      appFilterName: "Aplicación",
+      loading: "Escaneando aplicaciones en ejecución...",
+      emptySearch: "No se encontraron aplicaciones coincidentes",
+      emptyRecent: "Aún no hay aplicaciones recientes",
+      emptyList: "No se detectaron procesos en ejecución",
+      badges: {
+        active: "Activa",
+        running: "En ejecución",
+        hasRule: "Con regla",
+        hasRuleTooltip: "Regla existente → {{target}}"
       }
     },
     detail: {

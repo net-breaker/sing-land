@@ -1,0 +1,175 @@
+<div class="app-picker">
+  <div class="picker-head">
+    <div
+      class="picker-tabs"
+      role="tablist"
+      [attr.aria-label]="'rules.appPicker.tabsAriaLabel' | t"
+    >
+      @for (tab of filterTabs; track tab) {
+        <button
+          type="button"
+          class="picker-tab"
+          role="tab"
+          [attr.aria-selected]="activeTab() === tab"
+          [class.active]="activeTab() === tab"
+          (click)="setTab(tab)"
+        >
+          <span>{{ tabLabel(tab) }}</span>
+          <span class="picker-tab-count">{{ tabCounts()[tab] }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="picker-actions">
+      <button
+        type="button"
+        class="picker-action-btn"
+        [disabled]="browsing()"
+        [appTooltip]="'rules.appPicker.browseTooltip' | t"
+        (click)="browseExecutable()"
+      >
+        <app-icon name="folder" [size]="13" />
+        <span>{{ "rules.appPicker.browse" | t }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="picker-icon-btn"
+        [disabled]="localAppsService.loading()"
+        [appTooltip]="'rules.actions.refresh' | t"
+        [attr.aria-label]="'rules.actions.refresh' | t"
+        (click)="refresh()"
+      >
+        <app-icon
+          name="refresh"
+          [size]="13"
+          [class.spin]="localAppsService.loading()"
+        />
+      </button>
+    </div>
+  </div>
+
+  <div class="picker-search">
+    <app-icon class="picker-search-icon" name="search" [size]="13" />
+    <input
+      type="text"
+      class="picker-search-input"
+      [value]="searchQuery()"
+      [placeholder]="'rules.appPicker.searchPlaceholder' | t"
+      [attr.aria-label]="'rules.appPicker.searchPlaceholder' | t"
+      (input)="onSearchInput($event)"
+    />
+    @if (searchQuery()) {
+      <button
+        type="button"
+        class="picker-search-clear"
+        [attr.aria-label]="'common.clear' | t"
+        (click)="clearSearch()"
+      >
+        <app-icon name="close" [size]="11" />
+      </button>
+    }
+  </div>
+
+  <div class="picker-list" role="listbox" aria-multiselectable="true">
+    @if (localAppsService.loading() && localAppsService.candidates().length === 0) {
+      <div class="picker-state">
+        <span class="picker-spinner" aria-hidden="true"></span>
+        <span>{{ "rules.appPicker.loading" | t }}</span>
+      </div>
+    } @else if (localAppsService.error(); as err) {
+      <div class="picker-state picker-state-error">
+        <app-icon name="warning" [size]="15" />
+        <span>{{ err }}</span>
+        <button type="button" class="picker-inline-link" (click)="refresh()">
+          {{ "rules.actions.retry" | t }}
+        </button>
+      </div>
+    } @else if (filteredCandidates().length === 0) {
+      <div class="picker-state">
+        <span>
+          @if (searchQuery().trim()) {
+            {{ "rules.appPicker.emptySearch" | t }}
+          } @else if (activeTab() === "recent") {
+            {{ "rules.appPicker.emptyRecent" | t }}
+          } @else {
+            {{ "rules.appPicker.emptyList" | t }}
+          }
+        </span>
+        <div class="picker-state-actions">
+          @if (searchQuery().trim()) {
+            <button type="button" class="picker-inline-link" (click)="clearSearch()">
+              {{ "common.clear" | t }}
+            </button>
+          }
+          <button
+            type="button"
+            class="picker-inline-link"
+            [disabled]="browsing()"
+            (click)="browseExecutable()"
+          >
+            {{ "rules.appPicker.browseFallback" | t }}
+          </button>
+        </div>
+      </div>
+    } @else {
+      @for (app of filteredCandidates(); track app.key) {
+        @let selected = isSelected(app);
+        @let existing = existingRule(app);
+        <button
+          type="button"
+          class="picker-row"
+          role="option"
+          [attr.aria-selected]="selected"
+          [class.is-selected]="selected"
+          (click)="onToggleCandidate(app)"
+        >
+          <app-avatar
+            [iconUrl]="iconUrl(app)"
+            [displayName]="displayName(app)"
+            size="md"
+          />
+
+          <div class="picker-row-copy">
+            <div class="picker-row-top">
+              <span class="picker-app-name">{{ displayName(app) }}</span>
+
+              @if (showProcessSub(app)) {
+                <span class="picker-proc-name">{{ app.processName }}</span>
+              }
+
+              @if (app.hasActiveConnection) {
+                <span class="picker-badge info">{{ "rules.appPicker.badges.active" | t }}</span>
+              } @else if (activeTab() === "recent" && app.isRunning) {
+                <span class="picker-badge good">{{ "rules.appPicker.badges.running" | t }}</span>
+              }
+
+              @if (existing) {
+                <span
+                  class="picker-badge warn"
+                  [appTooltip]="existingRuleTooltip(existing)"
+                >
+                  {{ "rules.appPicker.badges.hasRule" | t }}
+                </span>
+              }
+            </div>
+
+            <div
+              class="picker-app-path"
+              [appTooltip]="app.processPath"
+              [appTooltipWhenTruncated]="true"
+            >
+              {{ app.processPath }}
+            </div>
+          </div>
+
+          <span class="picker-check" [class.is-checked]="selected" aria-hidden="true">
+            @if (selected) {
+              <app-icon name="check" [size]="12" />
+            }
+          </span>
+        </button>
+      }
+    }
+  </div>
+</div>

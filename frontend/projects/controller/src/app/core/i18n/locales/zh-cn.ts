@@ -317,6 +317,16 @@ export const zhCN: TranslationSchema = {
       editTitle: "编辑自定义规则",
       subtitle: "在规则模式下优先于配置文件规则生效，不会修改原始配置文件。",
       typeLabel: "匹配类型",
+      appTypeLabel: "应用程序",
+      processMatchByLabel: "匹配方式",
+      processMatchScopes: {
+        process_name: "按进程名（推荐）",
+        process_path: "按完整路径"
+      },
+      processTips: {
+        process_name: "按进程名匹配，软件更新后依然有效（推荐）；支持使用逗号分隔多个。",
+        process_path: "仅匹配该具体路径，适合区分多版本软件或 node/python 等同名程序；支持使用逗号分隔多个。"
+      },
       valueLabel: "匹配内容",
       valueTip: "支持使用逗号分隔多个匹配项。",
       actionLabel: "命中动作",
@@ -346,6 +356,31 @@ export const zhCN: TranslationSchema = {
         invalidCidr: "请输入有效的 IP 或 CIDR（如 1.1.1.1 或 10.0.0.0/8）",
         invalidRegex: "正则表达式语法无效",
         outboundRequired: "请选择或输入目标出口"
+      }
+    },
+    appPicker: {
+      tabsAriaLabel: "本机应用列表筛选",
+      tabs: {
+        apps: "应用",
+        recent: "最近使用",
+        all: "全部进程"
+      },
+      searchPlaceholder: "搜索应用名称、进程名或路径...",
+      browse: "浏览...",
+      browseTooltip: "直接从本机选择可执行文件",
+      browseDialogTitle: "选择本机应用程序",
+      browseFallback: "浏览本地文件...",
+      exeFilterName: "可执行文件",
+      appFilterName: "应用程序",
+      loading: "正在扫描运行中的应用...",
+      emptySearch: "未找到匹配的应用",
+      emptyRecent: "暂无最近使用记录",
+      emptyList: "未检测到运行中的进程",
+      badges: {
+        active: "活跃连接",
+        running: "运行中",
+        hasRule: "已有规则",
+        hasRuleTooltip: "已有生效规则 → {{target}}"
       }
     },
     detail: {

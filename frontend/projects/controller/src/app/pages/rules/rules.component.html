@@ -305,7 +305,22 @@
                         </span>
                       }
                     </div>
-                    <div class="rule-value" [appTooltip]="rule.value" [appTooltipWhenTruncated]="true">{{ rule.value }}</div>
+                    @if (customRuleAppVisual(rule); as appVisual) {
+                      <div class="rule-value-with-app">
+                        <app-avatar
+                          [iconUrl]="appVisual.iconUrl"
+                          [displayName]="appVisual.displayName"
+                          size="xs"
+                        />
+                        <span
+                          class="rule-value"
+                          [appTooltip]="appVisual.displayName + ' · ' + rule.value"
+                          [appTooltipWhenTruncated]="false"
+                        >{{ rule.value }}</span>
+                      </div>
+                    } @else {
+                      <div class="rule-value" [appTooltip]="rule.value" [appTooltipWhenTruncated]="true">{{ rule.value }}</div>
+                    }
                     @if (rule.remark) {
                       <div class="rule-remark" [appTooltip]="rule.remark" [appTooltipWhenTruncated]="true">{{ rule.remark }}</div>
                     }
@@ -484,6 +499,8 @@
 <app-rule-editor-modal
   [open]="editorOpen()"
   [editingRule]="editingRule()"
+  [customRules]="rulesService.customRules()"
+  [directOutbound]="rulesService.quickRuleOutbounds().directOutbound"
   [outbounds]="rulesService.availableOutbounds()"
   [ruleSets]="rulesService.ruleSets()"
   [saving]="rulesService.savingCustomRules()"

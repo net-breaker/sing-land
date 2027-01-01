@@ -1,7 +1,20 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal
+} from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
+import {
+  AppMetadataService,
+  resolveAppDisplayName,
+  resolveAppIconDataUrl
+} from "src/app/core/service/app-metadata.service";
 import {
   ActiveRuleItem,
   CustomRule,
@@ -11,9 +24,11 @@ import {
   RulesService,
   classifyTargetTone
 } from "src/app/core/service/rules.service";
+import { UiAppAvatarComponent } from "src/app/shared/ui/ui-app-avatar.component";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
 import { UiTooltipDirective } from "@singland/shared";
+import { splitRuleValues } from "../connections/connection-quick-rule.util";
 import { RuleDetailModalComponent } from "./rule-detail-modal/rule-detail-modal.component";
 import { RuleEditorModalComponent } from "./rule-editor-modal/rule-editor-modal.component";
 
@@ -48,6 +63,7 @@ function matchesRuleSet(rs: RuleSetInfoDto, query: string): boolean {
   standalone: true,
   imports: [
     RouterLink,
+    UiAppAvatarComponent,
     UiIconComponent,
     UiSelectComponent,
     UiTooltipDirective,
@@ -62,6 +78,7 @@ function matchesRuleSet(rs: RuleSetInfoDto, query: string): boolean {
 export class RulesComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly i18n = inject(I18nService);
+  private readonly appMetadataService = inject(AppMetadataService);
   readonly rulesService = inject(RulesService);
 
   readonly ruleSetTypeFilters: readonly RuleSetTypeFilter[] = ["ALL", "remote", "local", "inline"];
@@ -164,6 +181,19 @@ export class RulesComponent {
   );
 
   constructor() {
+    effect(() => {
+      const paths: string[] = [];
+      for (const rule of this.rulesService.customRules()) {
+        if (rule.ruleType !== "process_path") continue;
+        for (const item of splitRuleValues(rule.value)) {
+          paths.push(item);
+        }
+      }
+      if (paths.length > 0) {
+        this.appMetadataService.ensureResolved(paths);
+      }
+    });
+
     this.destroyRef.onDestroy(() => {
       if (this.copyTimer) {
         clearTimeout(this.copyTimer);
@@ -254,6 +284,17 @@ export class RulesComponent {
 
   customRuleTypeLabel(type: CustomRuleType): string {
     return this.i18n.t(`rules.types.${type}`);
+  }
+
+  customRuleAppVisual(rule: CustomRule): { displayName: string; iconUrl: string | null } | null {
+    if (rule.ruleType !== "process_path") return null;
+    const values = splitRuleValues(rule.value);
+    if (values.length !== 1) return null;
+    const processPath = values[0];
+    const map = this.appMetadataService.metadataByPath();
+    const displayName = resolveAppDisplayName(processPath, processPath, map);
+    const iconUrl = resolveAppIconDataUrl(processPath, map);
+    return { displayName, iconUrl };
   }
 
   customRuleTargetText(rule: CustomRule): string {

@@ -27,17 +27,25 @@ pub struct AppMetadataCache {
 }
 
 impl AppMetadataCache {
-    fn get(&self, key: &str) -> Option<AppMetadataDto> {
+    pub(crate) fn get(&self, key: &str) -> Option<AppMetadataDto> {
         self.entries
             .read()
             .ok()
             .and_then(|map| map.get(key).cloned())
     }
 
-    fn insert(&self, key: String, value: AppMetadataDto) {
+    pub(crate) fn insert(&self, key: String, value: AppMetadataDto) {
         if let Ok(mut map) = self.entries.write() {
             map.insert(key, value);
         }
+    }
+
+    pub(crate) fn snapshot_values(&self) -> Vec<AppMetadataDto> {
+        self.entries
+            .read()
+            .ok()
+            .map(|map| map.values().cloned().collect())
+            .unwrap_or_default()
     }
 }
 
@@ -536,6 +544,49 @@ mod platform {
         Some(format!("data:image/png;base64,{encoded}"))
     }
 
+    pub(crate) fn resolve_bundle_executable(path: &Path) -> Option<PathBuf> {
+        if !path.is_dir()
+            || !path
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("app"))
+        {
+            return None;
+        }
+
+        let macos_dir = path.join("Contents").join("MacOS");
+        let info_plist_path = path.join("Contents").join("Info.plist");
+        if let Some(exec_name) = plist::Value::from_file(&info_plist_path)
+            .ok()
+            .and_then(|v| v.into_dictionary())
+            .and_then(|dict| {
+                dict.get("CFBundleExecutable")
+                    .and_then(plist::Value::as_string)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+            })
+        {
+            let candidate = macos_dir.join(exec_name);
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+
+        if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+            let candidate = macos_dir.join(stem);
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+
+        fs::read_dir(&macos_dir)
+            .ok()?
+            .flatten()
+            .map(|entry| entry.path())
+            .find(|candidate| candidate.is_file())
+    }
+
     pub fn resolve_one(process_path: &str) -> AppMetadataDto {
         let trimmed = process_path.trim();
         let fallback_name = fallback_display_name_from_path(trimmed);
@@ -758,6 +809,27 @@ mod platform {
         None
     }
 
+    pub(crate) fn is_known_desktop_binary(process_path: &str) -> bool {
+        let trimmed = process_path.trim();
+        if trimmed.is_empty() {
+            return false;
+        }
+        let index = desktop_index();
+        if let Some(base) = Path::new(trimmed).file_name().and_then(|s| s.to_str()) {
+            if index.contains_key(&base.to_ascii_lowercase()) {
+                return true;
+            }
+        }
+        if let Ok(canon) = fs::canonicalize(trimmed) {
+            if let Some(base) = canon.file_name().and_then(|s| s.to_str()) {
+                if index.contains_key(&base.to_ascii_lowercase()) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     pub fn resolve_one(process_path: &str) -> AppMetadataDto {
         let trimmed = process_path.trim();
         let fallback_name = fallback_display_name_from_path(trimmed);
@@ -793,6 +865,20 @@ mod platform {
             icon_data_url: None,
         }
     }
+}
+
+pub(crate) fn resolve_one_blocking(process_path: &str) -> AppMetadataDto {
+    platform::resolve_one(process_path)
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn resolve_macos_bundle_executable(path: &std::path::Path) -> Option<std::path::PathBuf> {
+    platform::resolve_bundle_executable(path)
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+pub(crate) fn is_known_desktop_binary(process_path: &str) -> bool {
+    platform::is_known_desktop_binary(process_path)
 }
 
 #[tauri::command]

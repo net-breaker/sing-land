@@ -317,6 +317,16 @@ export const ar: TranslationSchema = {
       editTitle: "تعديل قاعدة مخصصة",
       subtitle: "تُدرج قبل قواعد ملف التعريف عند التشغيل في وضع القواعد دون تعديل ملف التعريف الأصلي.",
       typeLabel: "نوع المطابقة",
+      appTypeLabel: "تطبيق",
+      processMatchByLabel: "المطابقة حسب",
+      processMatchScopes: {
+        process_name: "اسم العملية (موصى به)",
+        process_path: "المسار الكامل"
+      },
+      processTips: {
+        process_name: "يطابق حسب اسم الملف التنفيذي ويبقى صالحاً بعد تحديث التطبيقات. افصل بين القيم المتعددة بفاصلة.",
+        process_path: "يطابق المسار الدقيق فقط؛ مفيد للتمييز بين عدة إصدارات أو بيئات تشغيل مثل node/python."
+      },
       valueLabel: "قيمة المطابقة",
       valueTip: "افصل بين القيم المتعددة بفاصلة.",
       actionLabel: "الإجراء",
@@ -346,6 +356,31 @@ export const ar: TranslationSchema = {
         invalidCidr: "أدخل عناوين IP أو CIDR صالحة (مثل 1.1.1.1 أو 10.0.0.0/8)",
         invalidRegex: "صيغة التعبير النمطي غير صالحة",
         outboundRequired: "يرجى اختيار أو إدخال مخرج مستهدف"
+      }
+    },
+    appPicker: {
+      tabsAriaLabel: "تصفية قائمة التطبيقات",
+      tabs: {
+        apps: "التطبيقات",
+        recent: "الأخيرة",
+        all: "الكل"
+      },
+      searchPlaceholder: "ابحث عن اسم التطبيق أو العملية أو المسار...",
+      browse: "استعراض...",
+      browseTooltip: "اختيار ملف تنفيذي محلي مباشرة",
+      browseDialogTitle: "اختيار ملف التطبيق التنفيذي",
+      browseFallback: "استعراض ملف محلي...",
+      exeFilterName: "ملف تنفيذي",
+      appFilterName: "تطبيق",
+      loading: "جارٍ فحص التطبيقات قيد التشغيل...",
+      emptySearch: "لم يتم العثور على تطبيقات مطابقة",
+      emptyRecent: "لا توجد تطبيقات مستخدمة مؤخراً بعد",
+      emptyList: "لم يتم اكتشاف عمليات قيد التشغيل",
+      badges: {
+        active: "نشط",
+        running: "قيد التشغيل",
+        hasRule: "له قاعدة",
+        hasRuleTooltip: "قاعدة حالية → {{target}}"
       }
     },
     detail: {

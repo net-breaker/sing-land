@@ -315,6 +315,16 @@ export const en = {
       editTitle: "Edit custom rule",
       subtitle: "Injected before profile rules when running in Rule mode without editing the profile file.",
       typeLabel: "Match type",
+      appTypeLabel: "Application",
+      processMatchByLabel: "Match by",
+      processMatchScopes: {
+        process_name: "Process name (Recommended)",
+        process_path: "Full path"
+      },
+      processTips: {
+        process_name: "Matches by executable name and stays valid after app updates. Separate multiple entries with commas.",
+        process_path: "Matches only this exact file path — useful for distinguishing multiple versions or runtimes like node/python."
+      },
       valueLabel: "Match value",
       valueTip: "Separate multiple entries with commas.",
       actionLabel: "Action",
@@ -344,6 +354,31 @@ export const en = {
         invalidCidr: "Enter valid IP or CIDR entries (e.g. 1.1.1.1 or 10.0.0.0/8)",
         invalidRegex: "Invalid regular expression syntax",
         outboundRequired: "Please choose or enter a target outbound"
+      }
+    },
+    appPicker: {
+      tabsAriaLabel: "Application list filter",
+      tabs: {
+        apps: "Apps",
+        recent: "Recent",
+        all: "All processes"
+      },
+      searchPlaceholder: "Search app name, process name, or path...",
+      browse: "Browse...",
+      browseTooltip: "Pick a local executable file directly",
+      browseDialogTitle: "Select application executable",
+      browseFallback: "Browse executable...",
+      exeFilterName: "Executable",
+      appFilterName: "Application",
+      loading: "Scanning running applications...",
+      emptySearch: "No matching applications found",
+      emptyRecent: "No recently used applications yet",
+      emptyList: "No running processes detected",
+      badges: {
+        active: "Active",
+        running: "Running",
+        hasRule: "Ruled",
+        hasRuleTooltip: "Existing rule → {{target}}"
       }
     },
     detail: {

@@ -14,6 +14,7 @@ mod endpoints;
 pub use singland_core::errors;
 mod i18n;
 mod lan_share;
+mod local_apps;
 mod logger;
 mod nodes;
 mod privileged_service;
@@ -191,6 +192,9 @@ pub fn run() {
             connections::close_connection,
             connections::close_all_connections,
             app_metadata::resolve_app_metadata,
+            local_apps::list_local_apps,
+            local_apps::inspect_local_app,
+            local_apps::record_recent_app_paths,
             rules::get_rules,
             rules::get_profile_rules_overview,
             rules::get_custom_rules,

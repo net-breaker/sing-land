@@ -89,6 +89,31 @@ export class AppMetadataService {
 
   readonly metadataByPath = signal<ReadonlyMap<string, AppMetadataDto>>(new Map());
 
+  seedMetadata(entries: readonly AppMetadataDto[]): void {
+    if (entries.length === 0) return;
+
+    let changed = false;
+    const next = new Map(this.metadataByPath());
+    for (const dto of entries) {
+      const normalized = normalizeProcessPathKey(dto.processPath ?? "");
+      if (!normalized) continue;
+      this.requestedKeys.add(normalized);
+      const prev = next.get(normalized);
+      if (
+        !prev ||
+        prev.displayName !== dto.displayName ||
+        prev.iconDataUrl !== dto.iconDataUrl
+      ) {
+        next.set(normalized, dto);
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this.metadataByPath.set(next);
+    }
+  }
+
   ensureResolved(paths: readonly string[]): void {
     const toFetch: string[] = [];
     for (const raw of paths) {

@@ -317,6 +317,16 @@ export const zhTW: TranslationSchema = {
       editTitle: "編輯自訂規則",
       subtitle: "在規則模式下優先於設定檔規則生效，不會修改原始設定檔。",
       typeLabel: "符合類型",
+      appTypeLabel: "應用程式",
+      processMatchByLabel: "符合方式",
+      processMatchScopes: {
+        process_name: "依處理程序名（推薦）",
+        process_path: "依完整路徑"
+      },
+      processTips: {
+        process_name: "依處理程序名符合，軟體更新後依然有效（推薦）；支援使用逗號分隔多個。",
+        process_path: "僅符合該具體路徑，適合區分多版本軟體或 node/python 等同名程式；支援使用逗號分隔多個。"
+      },
       valueLabel: "符合內容",
       valueTip: "支援使用逗號分隔多個項目。",
       actionLabel: "命中動作",
@@ -346,6 +356,31 @@ export const zhTW: TranslationSchema = {
         invalidCidr: "請輸入有效的 IP 或 CIDR（如 1.1.1.1 或 10.0.0.0/8）",
         invalidRegex: "正規表示式語法無效",
         outboundRequired: "請選擇或輸入目標出口"
+      }
+    },
+    appPicker: {
+      tabsAriaLabel: "本機應用清單篩選",
+      tabs: {
+        apps: "應用",
+        recent: "最近使用",
+        all: "全部處理程序"
+      },
+      searchPlaceholder: "搜尋應用名稱、處理程序名或路徑...",
+      browse: "瀏覽...",
+      browseTooltip: "直接從本機選擇可執行檔",
+      browseDialogTitle: "選擇本機應用程式",
+      browseFallback: "瀏覽本機檔案...",
+      exeFilterName: "可執行檔",
+      appFilterName: "應用程式",
+      loading: "正在掃描執行中的應用...",
+      emptySearch: "找不到符合的應用",
+      emptyRecent: "尚無最近使用紀錄",
+      emptyList: "未偵測到執行中的處理程序",
+      badges: {
+        active: "作用中連線",
+        running: "執行中",
+        hasRule: "已有規則",
+        hasRuleTooltip: "已有生效規則 → {{target}}"
       }
     },
     detail: {

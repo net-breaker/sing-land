@@ -317,6 +317,16 @@ export const hi: TranslationSchema = {
       editTitle: "कस्टम नियम संपादित करें",
       subtitle: "प्रोफ़ाइल फ़ाइल को संपादित किए बिना नियम मोड में चलते समय प्रोफ़ाइल नियमों से पहले लागू किया जाता है।",
       typeLabel: "मिलान प्रकार",
+      appTypeLabel: "ऐप्लिकेशन",
+      processMatchByLabel: "मिलान तरीका",
+      processMatchScopes: {
+        process_name: "प्रोसेस नाम (अनुशंसित)",
+        process_path: "पूरा पथ"
+      },
+      processTips: {
+        process_name: "फ़ाइल नाम से मिलान करता है और ऐप अपडेट के बाद भी काम करता रहता है। एकाधिक प्रविष्टियों को अल्पविराम से अलग करें।",
+        process_path: "केवल सटीक फ़ाइल पथ से मिलान करता है — कई संस्करणों या node/python जैसे प्रोग्राम अलग करने के लिए उपयोगी।"
+      },
       valueLabel: "मिलान मान",
       valueTip: "एकाधिक प्रविष्टियों को अल्पविराम से अलग करें।",
       actionLabel: "क्रिया",
@@ -346,6 +356,31 @@ export const hi: TranslationSchema = {
         invalidCidr: "मान्य IP या CIDR प्रविष्टियाँ दर्ज करें (उदा. 1.1.1.1 या 10.0.0.0/8)",
         invalidRegex: "अमान्य रेगुलर एक्सप्रेशन सिंटैक्स",
         outboundRequired: "कृपया एक लक्ष्य आउटबाउंड चुनें या दर्ज करें"
+      }
+    },
+    appPicker: {
+      tabsAriaLabel: "ऐप्लिकेशन सूची फ़िल्टर",
+      tabs: {
+        apps: "ऐप्स",
+        recent: "हाल के",
+        all: "सभी प्रोसेस"
+      },
+      searchPlaceholder: "ऐप नाम, प्रोसेस नाम या पथ खोजें...",
+      browse: "ब्राउज़ करें...",
+      browseTooltip: "सीधे स्थानीय निष्पादन योग्य फ़ाइल चुनें",
+      browseDialogTitle: "ऐप्लिकेशन फ़ाइल चुनें",
+      browseFallback: "स्थानीय फ़ाइल चुनें...",
+      exeFilterName: "निष्पादन योग्य फ़ाइल",
+      appFilterName: "ऐप्लिकेशन",
+      loading: "चल रहे ऐप्स स्कैन हो रहे हैं...",
+      emptySearch: "कोई मेल खाने वाला ऐप नहीं मिला",
+      emptyRecent: "अभी तक कोई हालिया ऐप नहीं है",
+      emptyList: "कोई सक्रिय प्रोसेस नहीं मिला",
+      badges: {
+        active: "सक्रिय",
+        running: "चल रहा है",
+        hasRule: "नियम है",
+        hasRuleTooltip: "मौजूदा नियम → {{target}}"
       }
     },
     detail: {

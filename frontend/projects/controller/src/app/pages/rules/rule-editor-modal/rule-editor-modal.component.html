@@ -4,7 +4,7 @@
   [subtitle]="'rules.form.subtitle' | t"
   [okText]="(editingRule() ? 'common.update' : 'common.add') | t"
   [okLoading]="saving()"
-  width="500px"
+  [width]="modalWidth()"
   (cancelled)="onCancel()"
   (confirmed)="onConfirm()"
 >
@@ -16,15 +16,37 @@
       <app-select
         triggerId="rule-type-select"
         [options]="ruleTypeSelectOptions()"
-        [value]="ruleType()"
+        [value]="selectedUiRuleType()"
         (valueChange)="onRuleTypeChange($event)"
       />
     </div>
 
     <div class="form-field">
-      <label class="form-label" for="rule-value-input">
-        {{ "rules.form.valueLabel" | t }}<span class="req">*</span>
-      </label>
+      <div class="form-label-row">
+        <label class="form-label" for="rule-value-input">
+          {{ "rules.form.valueLabel" | t }}<span class="req">*</span>
+        </label>
+        @if (activeProcessRuleType(); as processRuleType) {
+          <div
+            class="scope-seg"
+            role="radiogroup"
+            [attr.aria-label]="'rules.form.processMatchByLabel' | t"
+          >
+            @for (scope of processMatchScopes; track scope) {
+              <button
+                type="button"
+                class="scope-seg-btn"
+                role="radio"
+                [attr.aria-checked]="processRuleType === scope"
+                [class.active]="processRuleType === scope"
+                (click)="onProcessScopeChange(scope)"
+              >
+                {{ processScopeLabel(scope) }}
+              </button>
+            }
+          </div>
+        }
+      </div>
       <input
         id="rule-value-input"
         type="text"
@@ -37,7 +59,7 @@
       @if (showErrors() && valueError(); as err) {
         <div class="field-tip error">{{ err }}</div>
       } @else {
-        <div class="field-tip">{{ "rules.form.valueTip" | t }}</div>
+        <div class="field-tip">{{ valueTip() }}</div>
       }
 
       @if (ruleType() === "rule_set" && ruleSets().length > 0) {
@@ -52,6 +74,18 @@
             </button>
           }
         </div>
+      }
+
+      @if (activeProcessRuleType(); as processRuleType) {
+        <app-local-app-picker
+          [ruleType]="processRuleType"
+          [currentValue]="value()"
+          [customRules]="customRules()"
+          [directOutbound]="directOutbound()"
+          [active]="open()"
+          (candidateToggled)="onAppCandidateToggled($event)"
+          (candidateSelected)="onAppCandidateSelected($event)"
+        />
       }
     </div>
 

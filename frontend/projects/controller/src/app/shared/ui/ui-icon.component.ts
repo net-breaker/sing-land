@@ -44,6 +44,7 @@ export type UiIconName =
   | "qrcode"
   | "wifi"
   | "keyboard"
+  | "folder"
   | "win-minimize"
   | "win-maximize"
   | "win-restore"
@@ -244,6 +245,9 @@ export type UiIconName =
         @case ("keyboard") {
           <rect x="2.5" y="4.75" width="15" height="10.5" rx="2.25" />
           <path d="M5.5 8.25h1M8.5 8.25h1M11.5 8.25h1M14.5 8.25h0.5M5.5 11h1M8.5 11h1M11.5 11h1M7 13.25h6" />
+        }
+        @case ("folder") {
+          <path d="M2.75 6.25a1.75 1.75 0 0 1 1.75-1.75h3.1l1.55 1.75h6.35a1.75 1.75 0 0 1 1.75 1.75v6.25a1.75 1.75 0 0 1-1.75 1.75h-11a1.75 1.75 0 0 1-1.75-1.75v-8Z" />
         }
         @case ("win-minimize") {
           <path d="M4.5 10h11" />
