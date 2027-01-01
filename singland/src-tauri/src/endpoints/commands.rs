@@ -53,7 +53,7 @@ pub fn get_endpoints_overview(
 pub async fn generate_wireguard_keypair(
     config: State<'_, AppConfig>,
 ) -> Result<WireGuardKeypairDto, String> {
-    let bin = resolve_singbox_binary(&config)?;
+    let bin = config.resolve_singbox_binary()?;
     let mut cmd = Command::new(&bin);
     cmd.args(["generate", "wg-keypair"])
         .stdin(Stdio::null())

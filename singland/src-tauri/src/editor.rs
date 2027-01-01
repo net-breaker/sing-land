@@ -287,22 +287,6 @@ pub fn toggle_editor_devtools(window: WebviewWindow) {
     }
 }
 
-fn resolve_singbox_binary(config: &AppConfig) -> Result<PathBuf, String> {
-    let bin_name = if cfg!(target_os = "windows") {
-        "sing-box.exe"
-    } else {
-        "sing-box"
-    };
-    let runtime_path = config.singbox_directory.join(bin_name);
-    if runtime_path.is_file() {
-        return Ok(runtime_path);
-    }
-    if config.resource_singbox_path.is_file() {
-        return Ok(config.resource_singbox_path.clone());
-    }
-    Err("sing-box binary not found".to_string())
-}
-
 fn build_singbox_command(bin: &Path) -> Command {
     let mut cmd = Command::new(bin);
     cmd.stdin(Stdio::null())
@@ -514,7 +498,7 @@ pub async fn get_singbox_schema(
         }
     }
 
-    let bin = resolve_singbox_binary(&config)?;
+    let bin = config.resolve_singbox_binary()?;
     let mut cmd = build_singbox_command(&bin);
     cmd.args(["schema"]);
 
@@ -570,7 +554,7 @@ pub async fn validate_editor_config(
         });
     }
 
-    let bin = resolve_singbox_binary(&config)?;
+    let bin = config.resolve_singbox_binary()?;
     let tmp = TempFileGuard::create("singland-editor-check", &content)?;
     let work_dir = &config.singbox_directory;
 
@@ -633,7 +617,7 @@ pub async fn format_editor_config(
     let parsed: Value = serde_json::from_str(&content)
         .map_err(|e| format!("Invalid JSON at line {}, column {}: {e}", e.line(), e.column()))?;
 
-    let Ok(bin) = resolve_singbox_binary(&config) else {
+    let Ok(bin) = config.resolve_singbox_binary() else {
         return serde_json::to_string_pretty(&parsed).map_err(|e| e.to_string());
     };
 
@@ -725,21 +709,18 @@ FATAL[0000] to continuing using this feature, set environment variable ENABLE_DE
     #[test]
     fn bundled_singbox_schema_check_and_format_work_if_available() {
         let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
-        let bin_name = if cfg!(target_os = "windows") {
-            "sing-box.exe"
-        } else {
-            "sing-box"
-        };
-        let singbox_bin = manifest_dir
-            .join("..")
-            .join("..")
-            .join("controller")
-            .join("resources")
-            .join("sing-box")
-            .join(bin_name);
-        if !singbox_bin.is_file() {
+        let bin_name = singland_service_protocol::paths::singbox_binary_name();
+        let candidates = [
+            manifest_dir
+                .join("..")
+                .join("resources")
+                .join("sing-box")
+                .join(bin_name),
+            singland_service_protocol::paths::installed_singbox_binary_path(),
+        ];
+        let Some(singbox_bin) = candidates.into_iter().find(|p| p.is_file()) else {
             return;
-        }
+        };
 
         let schema_out = std::process::Command::new(&singbox_bin)
             .args(["schema"])
@@ -756,6 +737,15 @@ FATAL[0000] to continuing using this feature, set environment variable ENABLE_DE
             r#"{"outbounds":[{"type":"direct","tag":"direct"}]}"#,
         )
         .unwrap();
+        let check_out = std::process::Command::new(&singbox_bin)
+            .args(["check", "-c", tmp.path().to_string_lossy().as_ref()])
+            .output()
+            .expect("run sing-box check");
+        assert!(
+            check_out.status.success(),
+            "sing-box check failed: {}",
+            String::from_utf8_lossy(&check_out.stderr)
+        );
         let fmt_out = std::process::Command::new(&singbox_bin)
             .args(["format", "-c", tmp.path().to_string_lossy().as_ref()])
             .output()

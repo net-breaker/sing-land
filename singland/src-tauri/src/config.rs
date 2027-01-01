@@ -131,6 +131,25 @@ impl AppConfig {
             arch: self.arch.clone(),
         }
     }
+
+    /// Resolves a usable `sing-box` binary across all known locations:
+    /// 1. Bundled resource binary (`resource_singbox_path`)
+    /// 2. Privileged service installed binary (`installed_singbox_binary_path`)
+    /// 3. User direct-mode runtime binary (`singbox_directory/sing-box(.exe)`)
+    /// 4. System `PATH` fallback
+    pub fn resolve_singbox_binary(&self) -> Result<PathBuf, String> {
+        let bin_name = singland_service_protocol::paths::singbox_binary_name();
+        let installed_path = singland_service_protocol::paths::installed_singbox_binary_path();
+        let runtime_path = self.singbox_directory.join(bin_name);
+        let candidates = [
+            self.resource_singbox_path.clone(),
+            installed_path,
+            runtime_path,
+        ];
+        let path_env = std::env::var_os("PATH");
+        resolve_singbox_binary_from_candidates(&candidates, bin_name, path_env.as_deref())
+            .ok_or_else(|| "sing-box binary not found".to_string())
+    }
 }
 
 /// Maps Rust OS identifier to Node.js `os.platform()` names so existing CSS classes
@@ -186,22 +205,69 @@ fn to_absolute_path(path: PathBuf) -> PathBuf {
     std::path::absolute(&path).unwrap_or(path)
 }
 
+fn is_usable_binary(path: &Path) -> bool {
+    let Ok(meta) = fs::metadata(path) else {
+        return false;
+    };
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        meta.is_file() && (meta.permissions().mode() & 0o111 != 0)
+    }
+    #[cfg(not(unix))]
+    {
+        meta.is_file()
+    }
+}
+
+fn resolve_singbox_binary_from_candidates(
+    candidates: &[PathBuf],
+    bin_name: &str,
+    path_env: Option<&std::ffi::OsStr>,
+) -> Option<PathBuf> {
+    for candidate in candidates {
+        if is_usable_binary(candidate) {
+            return Some(candidate.clone());
+        }
+    }
+
+    let path_var = path_env?;
+    for dir in std::env::split_paths(path_var) {
+        if dir.as_os_str().is_empty() {
+            continue;
+        }
+        let candidate = dir.join(bin_name);
+        if is_usable_binary(&candidate) {
+            return Some(candidate);
+        }
+    }
+
+    None
+}
+
 fn resolve_resource_singbox_path(app: &AppHandle, bin_name: &str) -> PathBuf {
     if let Ok(path) = app
         .path()
         .resolve(format!("sing-box/{bin_name}"), BaseDirectory::Resource)
     {
-        if path.exists() {
+        if path.is_file() {
             return to_absolute_path(path);
         }
     }
 
-    let dev_candidates = [
+    let mut dev_candidates = Vec::new();
+    if let Ok(current_exe) = std::env::current_exe() {
+        if let Some(dir) = current_exe.parent() {
+            dev_candidates.push(dir.join("sing-box").join(bin_name));
+        }
+    }
+    dev_candidates.extend([
         PathBuf::from(format!("../resources/sing-box/{bin_name}")),
         PathBuf::from(format!("resources/sing-box/{bin_name}")),
-    ];
+        PathBuf::from(format!("singland/resources/sing-box/{bin_name}")),
+    ]);
     for candidate in dev_candidates {
-        if candidate.exists() {
+        if candidate.is_file() {
             return to_absolute_path(candidate);
         }
     }
@@ -277,4 +343,113 @@ fn resolve_resource_service_path(app: &AppHandle, bin_name: &str) -> PathBuf {
 #[tauri::command]
 pub fn get_app_config(config: State<'_, AppConfig>) -> AppConfigDto {
     config.to_dto()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static TEST_DIR_SEQ: AtomicU64 = AtomicU64::new(1);
+
+    struct TempDirGuard(PathBuf);
+
+    impl TempDirGuard {
+        fn new(label: &str) -> Self {
+            let seq = TEST_DIR_SEQ.fetch_add(1, Ordering::Relaxed);
+            let dir = std::env::temp_dir().join(format!(
+                "singland-config-test-{label}-{}-{seq}",
+                std::process::id()
+            ));
+            fs::create_dir_all(&dir).expect("create temp test dir");
+            Self(dir)
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TempDirGuard {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn create_fake_binary(path: &Path) {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).expect("create parent dir");
+        }
+        fs::write(path, b"fake-sing-box").expect("write fake binary");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(path, fs::Permissions::from_mode(0o755))
+                .expect("chmod fake binary");
+        }
+    }
+
+    #[test]
+    fn resolve_singbox_binary_respects_priority_and_falls_back_to_installed_and_runtime() {
+        let tmp = TempDirGuard::new("priority");
+        let bin_name = singland_service_protocol::paths::singbox_binary_name();
+        let bundled = tmp.path().join("bundled").join(bin_name);
+        let installed = tmp.path().join("service").join(bin_name);
+        let runtime = tmp.path().join("runtime").join(bin_name);
+        let path_dir = tmp.path().join("path-bin");
+        let path_bin = path_dir.join(bin_name);
+        let path_env = std::env::join_paths([&path_dir]).expect("join PATH");
+
+        // Nothing exists yet
+        let candidates = [bundled.clone(), installed.clone(), runtime.clone()];
+        assert_eq!(
+            resolve_singbox_binary_from_candidates(&candidates, bin_name, Some(path_env.as_os_str())),
+            None
+        );
+
+        // Falls back to PATH when explicit candidates are missing
+        create_fake_binary(&path_bin);
+        assert_eq!(
+            resolve_singbox_binary_from_candidates(&candidates, bin_name, Some(path_env.as_os_str())),
+            Some(path_bin.clone())
+        );
+
+        // User runtime binary takes precedence over PATH
+        create_fake_binary(&runtime);
+        assert_eq!(
+            resolve_singbox_binary_from_candidates(&candidates, bin_name, Some(path_env.as_os_str())),
+            Some(runtime.clone())
+        );
+
+        // Privileged service installed binary takes precedence over user runtime binary
+        create_fake_binary(&installed);
+        assert_eq!(
+            resolve_singbox_binary_from_candidates(&candidates, bin_name, Some(path_env.as_os_str())),
+            Some(installed.clone())
+        );
+
+        // Bundled resource binary takes top precedence when present
+        create_fake_binary(&bundled);
+        assert_eq!(
+            resolve_singbox_binary_from_candidates(&candidates, bin_name, Some(path_env.as_os_str())),
+            Some(bundled)
+        );
+    }
+
+    #[test]
+    fn resolve_singbox_binary_ignores_directories_with_binary_name() {
+        let tmp = TempDirGuard::new("dir-skip");
+        let bin_name = singland_service_protocol::paths::singbox_binary_name();
+        let fake_dir = tmp.path().join("bundled").join(bin_name);
+        fs::create_dir_all(&fake_dir).expect("create dir with binary name");
+
+        let installed = tmp.path().join("service").join(bin_name);
+        create_fake_binary(&installed);
+
+        let candidates = [fake_dir, installed.clone()];
+        assert_eq!(
+            resolve_singbox_binary_from_candidates(&candidates, bin_name, None),
+            Some(installed)
+        );
+    }
 }

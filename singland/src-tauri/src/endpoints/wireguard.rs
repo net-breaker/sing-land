@@ -358,23 +358,3 @@ pub(super) fn inspect_profile_endpoints(
     Ok((profile_endpoints, outbounds))
 }
 
-pub(super) fn resolve_singbox_binary(config: &AppConfig) -> Result<std::path::PathBuf, String> {
-    let bin_name = if cfg!(target_os = "windows") {
-        "sing-box.exe"
-    } else {
-        "sing-box"
-    };
-    let runtime_path = config.singbox_directory.join(bin_name);
-    if runtime_path.is_file() {
-        return Ok(runtime_path);
-    }
-    if config.resource_singbox_path.is_file() {
-        return Ok(config.resource_singbox_path.clone());
-    }
-    Err("sing-box binary not found".to_string())
-}
-
-// ---------------------------------------------------------------------------
-// Tauri Commands
-// ---------------------------------------------------------------------------
-
