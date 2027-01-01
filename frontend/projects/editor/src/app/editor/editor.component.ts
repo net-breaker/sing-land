@@ -24,7 +24,7 @@ import { MigrationIssue, SingboxMigrationService } from "../core/singbox-migrati
 import { SingboxSchemaService } from "../core/singbox-schema.service";
 import { SINGBOX_SNIPPETS, SingboxSnippet } from "../core/singbox-snippets";
 import { UtilsService } from "../core/utils.service";
-import { SCROLLBAR_HIDE_DELAY_MS, UiTooltipDirective } from "@singland/shared";
+import { SCROLLBAR_HIDE_DELAY_MS, typedInvoke, UiTooltipDirective } from "@singland/shared";
 
 interface EditorDiagnosticDto {
   severity: "error" | "warning" | string;
@@ -500,7 +500,7 @@ export class EditorComponent implements OnInit, OnDestroy {
     const currentText = model.getValue();
     let fixed: string | null = null;
     try {
-      const migrated = await invoke<{ configJson: string; migrated: boolean }>("migrate_editor_config", {
+      const migrated = await typedInvoke("migrate_editor_config", {
         content: currentText
       });
       if (migrated.migrated && migrated.configJson !== currentText) {
