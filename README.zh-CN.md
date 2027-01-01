@@ -19,7 +19,7 @@
 
 <br />
 
-<img src="docs/images/hero.png" alt="Singland 界面预览 — 深色与浅色主题" width="100%" />
+<img src="docs/images/hero.zh-CN.png" alt="Singland 界面预览 — 深色与浅色主题" width="100%" />
 
 </div>
 
