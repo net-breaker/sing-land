@@ -2,10 +2,13 @@
 use super::*;
 
 pub async fn get_clash_mode_for_endpoint(ep: &ClashApiEndpoint) -> Result<String, String> {
-    let client = build_http_client(Duration::from_secs(5))?;
+    let client = shared_clash_client()?;
     let url = build_api_url(&ep.base_url, &["configs"], &[])?;
 
-    let req = apply_auth(client.get(url), ep.secret.as_deref());
+    let req = apply_auth(
+        client.get(url).timeout(Duration::from_secs(5)),
+        ep.secret.as_deref(),
+    );
     let response = req.send().await.map_err(|e| e.to_string())?;
 
     if !response.status().is_success() {
@@ -17,10 +20,14 @@ pub async fn get_clash_mode_for_endpoint(ep: &ClashApiEndpoint) -> Result<String
 }
 
 pub async fn set_clash_mode_for_endpoint(ep: &ClashApiEndpoint, mode: &str) -> Result<(), String> {
-    let client = build_http_client(Duration::from_secs(5))?;
+    let client = shared_clash_client()?;
     let url = build_api_url(&ep.base_url, &["configs"], &[])?;
 
-    let req = apply_auth(client.patch(url), ep.secret.as_deref()).json(&json!({ "mode": mode }));
+    let req = apply_auth(
+        client.patch(url).timeout(Duration::from_secs(5)),
+        ep.secret.as_deref(),
+    )
+    .json(&json!({ "mode": mode }));
     let response = req.send().await.map_err(|e| e.to_string())?;
 
     if !response.status().is_success() {
@@ -41,13 +48,34 @@ pub async fn set_clash_mode(manager: &SingboxManager, mode: &str) -> Result<bool
 }
 
 /// Reconciles the running sing-box Clash mode with the user's persisted mode right after
-/// startup. This ensures profiles with `experimental.cache_file.enabled = true` (which may
-/// restore an older mode from `cache.db`) still honor Singland's configured mode.
-pub async fn reconcile_clash_mode_after_start(ep: ClashApiEndpoint, expected_mode: String) {
-    const RETRY_DELAYS_MS: &[u64] = &[150, 300, 500, 800, 1200];
+/// startup. Waits for the Clash API readiness signal first so requests succeed on the first
+/// attempt without tripping Windows TCP SYN retransmission stalls.
+pub async fn reconcile_clash_mode_after_start(
+    ep: ClashApiEndpoint,
+    expected_mode: String,
+    mut ready_rx: tokio::sync::watch::Receiver<bool>,
+) {
+    if !*ready_rx.borrow() {
+        let wait_res = tokio::time::timeout(
+            Duration::from_secs(4),
+            ready_rx.wait_for(|&ready| ready),
+        )
+        .await;
+        if matches!(wait_res, Ok(Err(_))) {
+            // Core stopped before becoming ready.
+            return;
+        }
+    }
 
-    for delay_ms in RETRY_DELAYS_MS {
-        tokio::time::sleep(Duration::from_millis(*delay_ms)).await;
+    const RETRY_DELAYS_MS: &[u64] = &[0, 150, 350, 700, 1200];
+
+    for &delay_ms in RETRY_DELAYS_MS {
+        if delay_ms > 0 {
+            tokio::time::sleep(Duration::from_millis(delay_ms)).await;
+        }
+        if ready_rx.has_changed().is_err() {
+            return;
+        }
         match get_clash_mode_for_endpoint(&ep).await {
             Ok(current_mode) => {
                 if current_mode != expected_mode {
@@ -77,6 +105,7 @@ pub async fn reconcile_clash_mode_after_start(ep: ClashApiEndpoint, expected_mod
 
 pub(crate) fn build_http_client(timeout: Duration) -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
+        .connect_timeout(Duration::from_millis(500))
         .timeout(timeout)
         .no_proxy()
         .build()
@@ -135,6 +164,7 @@ pub(super) fn shared_clash_client() -> Result<&'static reqwest::Client, String> 
         return Ok(client);
     }
     let client = reqwest::Client::builder()
+        .connect_timeout(Duration::from_millis(500))
         .no_proxy()
         .pool_max_idle_per_host(16)
         .build()

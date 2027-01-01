@@ -85,6 +85,11 @@ mod tests {
         let (path, info) =
             prepare_runtime_config_json(r#"{"outbounds":[]}"#, &tmp_dir).unwrap();
         assert!(path.exists());
+        let written = fs::read_to_string(&path).unwrap();
+        assert!(
+            !written.contains('\n'),
+            "runtime-config.json should be serialized compactly for faster startup"
+        );
         let info = info.expect("clash api injected");
         assert!(info.base_url.starts_with("http://127.0.0.1:"));
         assert_eq!(info.secret.as_deref().map(str::len), Some(TOKEN_HEX_LEN));

@@ -1,7 +1,7 @@
 //! Unified sing-box configuration transformation pipeline.
 //!
-//! Parses the migrated JSON once into a `serde_json::Value`, applies all stages in place
-//! in canonical order, and serializes once at the end:
+//! Parses the raw profile JSON once into a `serde_json::Value`, applies all stages in place
+//! in canonical order, and avoids redundant re-parsing/pretty-printing:
 //!   1. Legacy sing-box config migration
 //!   2. Proxy settings (inbounds / mode / TUN)
 //!   3. DNS & FakeIP overrides
@@ -16,13 +16,15 @@ use crate::endpoints::{apply_endpoints_to_value, ManagedEndpoint};
 use crate::nodes::{self, DelayProbeConfig};
 use crate::proxy_settings::{apply_proxy_settings_to_value, ProxySettings};
 use crate::rules::{apply_custom_rules_to_value, CustomRule};
-use crate::singbox_migrator::migrate_legacy_singbox_config;
+use crate::singbox_migrator::migrate_legacy_singbox_value;
 use serde_json::Value;
+use singland_service_protocol::security::{inspect_config_privileges_value, PrivilegeRequirement};
 
-/// Result of preparing a full runtime sing-box configuration.
-pub struct RuntimeConfigOutput {
-    pub config_json: String,
+/// Result of preparing a full runtime sing-box configuration as a parsed `Value`.
+pub struct RuntimeConfigValueOutput {
+    pub root: Value,
     pub delay_probe: Option<DelayProbeConfig>,
+    pub privilege_req: PrivilegeRequirement,
     pub migrated: bool,
     pub migration_warnings: Vec<String>,
 }
@@ -34,19 +36,19 @@ pub struct DnsPreviewConfigs {
     pub effective_json: String,
 }
 
-/// Transforms a raw profile JSON string into a ready-to-run sing-box configuration
-/// using a single JSON parse + in-place `Value` mutations + single serialization.
-pub fn build_runtime_config(
+/// Transforms a raw profile JSON string into a ready-to-run sing-box `Value`
+/// using a single JSON parse + in-place mutations (no intermediate serializations).
+pub fn build_runtime_config_value(
     raw_config_json: &str,
     proxy_settings: &ProxySettings,
     dns_settings: &DnsSettings,
     managed_endpoints: &[ManagedEndpoint],
     custom_hosts: &[CustomHostEntry],
     custom_rules: &[CustomRule],
-) -> Result<RuntimeConfigOutput, String> {
-    let migrated = migrate_legacy_singbox_config(raw_config_json)?;
-    let mut root: Value = serde_json::from_str(&migrated.config_json)
+) -> Result<RuntimeConfigValueOutput, String> {
+    let mut root: Value = serde_json::from_str(raw_config_json)
         .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
+    let migrated = migrate_legacy_singbox_value(&mut root)?;
 
     apply_proxy_settings_to_value(&mut root, proxy_settings)?;
     apply_dns_settings_to_value(&mut root, dns_settings)?;
@@ -54,18 +56,19 @@ pub fn build_runtime_config(
     apply_custom_hosts_to_value(&mut root, custom_hosts)?;
     apply_custom_rules_to_value(&mut root, custom_rules)?;
     let delay_probe = nodes::inject_delay_probe_into_value(&mut root)?;
+    let privilege_req = inspect_config_privileges_value(&root);
 
-    let config_json = serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?;
-    Ok(RuntimeConfigOutput {
-        config_json,
+    Ok(RuntimeConfigValueOutput {
+        root,
         delay_probe,
+        privilege_req,
         migrated: migrated.migrated,
         migration_warnings: migrated.warnings,
     })
 }
 
 /// Builds baseline (pre-DNS-override) and effective (post-DNS-override) configurations
-/// for DNS overview inspection, using the same stage order as `build_runtime_config`.
+/// for DNS overview inspection, using the same stage order as `build_runtime_config_value`.
 pub fn build_dns_preview_configs(
     raw_config_json: &str,
     proxy_settings: &ProxySettings,
@@ -73,9 +76,9 @@ pub fn build_dns_preview_configs(
     managed_endpoints: &[ManagedEndpoint],
     custom_hosts: &[CustomHostEntry],
 ) -> Result<DnsPreviewConfigs, String> {
-    let migrated = migrate_legacy_singbox_config(raw_config_json)?;
-    let mut base_root: Value = serde_json::from_str(&migrated.config_json)
+    let mut base_root: Value = serde_json::from_str(raw_config_json)
         .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
+    let _ = migrate_legacy_singbox_value(&mut base_root)?;
 
     let _ = apply_proxy_settings_to_value(&mut base_root, proxy_settings);
 

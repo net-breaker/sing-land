@@ -52,10 +52,13 @@ pub(super) struct SingboxRuntime {
     pub(super) active_backend: String,
     pub(super) current_profile_path: Option<String>,
     pub(super) clash_api: Option<ClashApiEndpoint>,
+    pub(super) clash_api_ready_tx: Option<watch::Sender<bool>>,
+    pub(super) clash_api_ready_rx: Option<watch::Receiver<bool>>,
     pub(super) delay_probe: Option<nodes::DelayProbeConfig>,
     pub(super) stop_tx: Option<oneshot::Sender<()>>,
     pub(super) service_sub_cancel: Option<oneshot::Sender<()>>,
     pub(super) service_start_generation: u64,
+    pub(super) direct_start_generation: u64,
     pub(super) service_early_exit_generation: Option<u64>,
     pub(super) consecutive_auto_restarts: u32,
     pub(super) last_direct_started_at: Option<std::time::Instant>,
@@ -71,7 +74,7 @@ pub struct SingboxManager {
 pub(super) struct SingboxInner {
     pub(super) config: AppConfig,
     pub(super) service_client: PrivilegedServiceClient,
-    pub(super) system_proxy: SystemProxyGuard,
+    pub(super) system_proxy: Arc<SystemProxyGuard>,
     pub(super) lifecycle_lock: Mutex<()>,
     pub(super) runtime: Mutex<SingboxRuntime>,
 }
@@ -82,17 +85,20 @@ impl SingboxManager {
             inner: Arc::new(SingboxInner {
                 config,
                 service_client,
-                system_proxy: SystemProxyGuard::default(),
+                system_proxy: Arc::new(SystemProxyGuard::default()),
                 lifecycle_lock: Mutex::new(()),
                 runtime: Mutex::new(SingboxRuntime {
                     status: "stopped".to_string(),
                     active_backend: "none".to_string(),
                     current_profile_path: None,
                     clash_api: None,
+                    clash_api_ready_tx: None,
+                    clash_api_ready_rx: None,
                     delay_probe: None,
                     stop_tx: None,
                     service_sub_cancel: None,
                     service_start_generation: 0,
+                    direct_start_generation: 0,
                     service_early_exit_generation: None,
                     consecutive_auto_restarts: 0,
                     last_direct_started_at: None,
@@ -128,11 +134,14 @@ impl SingboxManager {
     ) -> Result<(), String> {
         let is_running = self.status().await == "running";
         if is_running && settings.system_proxy {
-            self.inner
-                .system_proxy
-                .enable(settings.port, &settings.system_proxy_bypass)
+            enable_system_proxy_async(
+                &self.inner,
+                settings.port,
+                settings.system_proxy_bypass.clone(),
+            )
+            .await
         } else {
-            self.inner.system_proxy.disable(force_disable)
+            disable_system_proxy_async(&self.inner, force_disable).await
         }
     }
 
@@ -146,6 +155,25 @@ impl SingboxManager {
             rt.clash_api.clone()
         } else {
             None
+        }
+    }
+
+    /// Waits briefly for the freshly-spawned `sing-box` process to announce readiness
+    /// (via its startup log or fast loopback probe) so Clash API requests avoid hitting an
+    /// unbound loopback port (which stalls ~1–2s per attempt on Windows TCP SYN retries).
+    pub async fn wait_until_clash_api_ready(&self, timeout: Duration) {
+        let ready_rx = {
+            let rt = self.inner.runtime.lock().await;
+            if rt.status != "running" {
+                return;
+            }
+            rt.clash_api_ready_rx.clone()
+        };
+        if let Some(mut rx) = ready_rx {
+            if *rx.borrow() {
+                return;
+            }
+            let _ = tokio::time::timeout(timeout, rx.wait_for(|&ready| ready)).await;
         }
     }
 
@@ -165,7 +193,7 @@ impl SingboxManager {
 
     pub async fn stop(&self, app: &AppHandle) -> Result<(), String> {
         let _lifecycle = self.inner.lifecycle_lock.lock().await;
-        stop_singbox_internal(&self.inner, app).await
+        stop_singbox_internal(&self.inner, app, false).await
     }
 
     pub async fn restart(&self, app: AppHandle, profile_path: String) -> Result<(), String> {
@@ -188,13 +216,7 @@ impl SingboxManager {
 
         let result = {
             let _lifecycle = self.inner.lifecycle_lock.lock().await;
-            match stop_singbox_internal(&self.inner, &app).await {
-                Ok(()) => {
-                    start_singbox_internal(self.inner.clone(), app.clone(), profile_path, false)
-                        .await
-                }
-                Err(err) => Err(err),
-            }
+            restart_singbox_locked(self.inner.clone(), app.clone(), profile_path).await
         };
 
         if entered_restarting.is_some() {
@@ -252,7 +274,7 @@ impl SingboxManager {
             let _lifecycle = self.inner.lifecycle_lock.lock().await;
 
             let stop_res = if entered_restarting.is_some() {
-                stop_singbox_internal(&self.inner, &app).await
+                stop_singbox_internal(&self.inner, &app, false).await
             } else {
                 Ok(())
             };
@@ -381,6 +403,8 @@ impl SingboxManager {
             rt.shutting_down = true;
             rt.restart_depth = 0;
             rt.status = "stopping".to_string();
+            rt.clash_api_ready_tx = None;
+            rt.clash_api_ready_rx = None;
             (
                 rt.active_backend.clone(),
                 rt.stop_tx.take(),

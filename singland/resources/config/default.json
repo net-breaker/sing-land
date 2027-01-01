@@ -2,7 +2,7 @@
   "singbox-version": "1.14.13",
   "logger": {
     "directory": "log",
-    "level": "all"
+    "level": "info"
   },
   "home": {
     "directory": ".singland",

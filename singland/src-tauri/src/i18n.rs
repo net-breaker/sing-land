@@ -308,7 +308,11 @@ pub fn set_language(
     app: AppHandle,
     i18n: State<'_, I18nState>,
 ) -> Result<String, String> {
-    let locale = i18n.set(Locale::from_code(&language));
+    let target = Locale::from_code(&language);
+    if i18n.current() == target {
+        return Ok(target.as_code().to_string());
+    }
+    let locale = i18n.set(target);
     tray::update_tray_menu(&app, locale).map_err(|e| e.to_string())?;
     editor::update_open_editors_locale(&app, locale);
     let _ = app.emit("app://language-changed", locale.as_code());

@@ -188,10 +188,12 @@ pub fn on_node_selected(app: &AppHandle, group: &str, node: &str) {
 
 pub(super) fn spawn_tray_nodes_fetch(app: AppHandle, generation: u64) {
     tauri::async_runtime::spawn(async move {
-        const RETRY_DELAYS_MS: &[u64] = &[150, 350, 700, 1200];
+        const RETRY_DELAYS_MS: &[u64] = &[0, 200, 500, 1000];
 
-        for delay_ms in RETRY_DELAYS_MS {
-            tokio::time::sleep(Duration::from_millis(*delay_ms)).await;
+        for &delay_ms in RETRY_DELAYS_MS {
+            if delay_ms > 0 {
+                tokio::time::sleep(Duration::from_millis(delay_ms)).await;
+            }
 
             let still_current = app
                 .try_state::<TrayState>()

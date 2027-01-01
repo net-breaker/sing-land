@@ -146,13 +146,8 @@ pub(super) fn ensure_default_domain_resolver_and_bootstrap(
     changed
 }
 
-/// Migrates a sing-box JSON configuration from legacy 1.10–1.13 formats to sing-box 1.14+.
-///
-/// If the configuration is already compatible and requires no changes, the original JSON string
-/// is returned verbatim with `migrated = false`.
-pub fn migrate_legacy_singbox_config(config_json: &str) -> Result<MigrationResult, String> {
-    let mut root: Value = serde_json::from_str(config_json)
-        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
+/// Migrates a parsed sing-box JSON `Value` in place from legacy 1.10–1.13 formats to sing-box 1.14+.
+pub fn migrate_legacy_singbox_value(root: &mut Value) -> Result<ValueMigrationResult, String> {
     let Some(root_obj) = root.as_object_mut() else {
         return Err("sing-box configuration root must be a JSON object".to_string());
     };
@@ -211,11 +206,23 @@ pub fn migrate_legacy_singbox_config(config_json: &str) -> Result<MigrationResul
         );
     }
 
-    if !migrated {
+    Ok(ValueMigrationResult { migrated, warnings })
+}
+
+/// Migrates a sing-box JSON configuration from legacy 1.10–1.13 formats to sing-box 1.14+.
+///
+/// If the configuration is already compatible and requires no changes, the original JSON string
+/// is returned verbatim with `migrated = false`.
+pub fn migrate_legacy_singbox_config(config_json: &str) -> Result<MigrationResult, String> {
+    let mut root: Value = serde_json::from_str(config_json)
+        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
+
+    let outcome = migrate_legacy_singbox_value(&mut root)?;
+    if !outcome.migrated {
         return Ok(MigrationResult {
             config_json: config_json.to_string(),
             migrated: false,
-            warnings,
+            warnings: outcome.warnings,
         });
     }
 
@@ -225,7 +232,7 @@ pub fn migrate_legacy_singbox_config(config_json: &str) -> Result<MigrationResul
     Ok(MigrationResult {
         config_json: serialized,
         migrated: true,
-        warnings,
+        warnings: outcome.warnings,
     })
 }
 

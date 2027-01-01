@@ -1,16 +1,9 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// Inspects a sing-box JSON configuration to determine whether elevated privileges
+/// Inspects a parsed sing-box JSON `Value` to determine whether elevated privileges
 /// are required (e.g., TUN, redirect, tproxy, system endpoints, or privileged ports < 1024 on Unix).
-pub fn inspect_config_privileges(config_json: &str) -> PrivilegeRequirement {
-    let Ok(root) = serde_json::from_str::<Value>(config_json) else {
-        return PrivilegeRequirement {
-            required: false,
-            reasons: Vec::new(),
-        };
-    };
-
+pub fn inspect_config_privileges_value(root: &Value) -> PrivilegeRequirement {
     let mut reasons = Vec::new();
     if let Some(inbounds) = root.get("inbounds").and_then(|v| v.as_array()) {
         for inbound in inbounds {
@@ -71,6 +64,18 @@ pub fn inspect_config_privileges(config_json: &str) -> PrivilegeRequirement {
         required: !reasons.is_empty(),
         reasons,
     }
+}
+
+/// Inspects a sing-box JSON configuration to determine whether elevated privileges
+/// are required (e.g., TUN, redirect, tproxy, system endpoints, or privileged ports < 1024 on Unix).
+pub fn inspect_config_privileges(config_json: &str) -> PrivilegeRequirement {
+    let Ok(root) = serde_json::from_str::<Value>(config_json) else {
+        return PrivilegeRequirement {
+            required: false,
+            reasons: Vec::new(),
+        };
+    };
+    inspect_config_privileges_value(&root)
 }
 
 pub(super) fn push_unique(vec: &mut Vec<String>, item: &str) {
@@ -137,25 +142,13 @@ pub(super) fn pick_free_local_port() -> Result<u16, String> {
         .map_err(|e| e.to_string())
 }
 
-/// Validates a sing-box JSON configuration payload, ensures a local Clash API controller is
-/// available, and atomically writes the sanitized runtime config into `runtime_dir`.
-///
-/// The privileged daemon ONLY runs configs written into its own protected `runtime_dir`, never
-/// directly following arbitrary user-supplied filesystem paths (preventing symlink / TOCTOU
-/// attacks).
-pub fn prepare_runtime_config_json(
-    config_json: &str,
+/// Validates an already-parsed sing-box JSON `Value`, ensures a local Clash API controller is
+/// available, wires bundled rule-sets, and atomically writes the sanitized runtime config into
+/// `runtime_dir` using compact JSON serialization.
+pub fn prepare_runtime_config_value(
+    root: &mut Value,
     runtime_dir: &Path,
 ) -> Result<(PathBuf, Option<ClashApiInfo>), String> {
-    if config_json.len() > MAX_CONFIG_BYTES {
-        return Err(format!(
-            "Configuration exceeds maximum size of {} bytes",
-            MAX_CONFIG_BYTES
-        ));
-    }
-
-    let mut root: Value =
-        serde_json::from_str(config_json).map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
     if !root.is_object() {
         return Err("sing-box configuration root must be a JSON object".to_string());
     }
@@ -225,12 +218,18 @@ pub fn prepare_runtime_config_json(
         })
     };
 
-    apply_builtin_rule_sets(&mut root, runtime_dir);
+    apply_builtin_rule_sets(root, runtime_dir);
 
     fs::create_dir_all(runtime_dir).map_err(|e| e.to_string())?;
     let runtime_config_path = runtime_dir.join("runtime-config.json");
     let tmp_path = runtime_dir.join("runtime-config.json.tmp");
-    let serialized = serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?;
+    let serialized = serde_json::to_string(root).map_err(|e| e.to_string())?;
+    if serialized.len() > MAX_CONFIG_BYTES {
+        return Err(format!(
+            "Configuration exceeds maximum size of {} bytes",
+            MAX_CONFIG_BYTES
+        ));
+    }
     fs::write(&tmp_path, serialized).map_err(|e| e.to_string())?;
 
     #[cfg(unix)]
@@ -241,5 +240,27 @@ pub fn prepare_runtime_config_json(
 
     fs::rename(&tmp_path, &runtime_config_path).map_err(|e| e.to_string())?;
     Ok((runtime_config_path, clash_api))
+}
+
+/// Validates a sing-box JSON configuration payload, ensures a local Clash API controller is
+/// available, and atomically writes the sanitized runtime config into `runtime_dir`.
+///
+/// The privileged daemon ONLY runs configs written into its own protected `runtime_dir`, never
+/// directly following arbitrary user-supplied filesystem paths (preventing symlink / TOCTOU
+/// attacks).
+pub fn prepare_runtime_config_json(
+    config_json: &str,
+    runtime_dir: &Path,
+) -> Result<(PathBuf, Option<ClashApiInfo>), String> {
+    if config_json.len() > MAX_CONFIG_BYTES {
+        return Err(format!(
+            "Configuration exceeds maximum size of {} bytes",
+            MAX_CONFIG_BYTES
+        ));
+    }
+
+    let mut root: Value =
+        serde_json::from_str(config_json).map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
+    prepare_runtime_config_value(&mut root, runtime_dir)
 }
 

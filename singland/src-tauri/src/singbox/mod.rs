@@ -15,22 +15,27 @@ use singland_service_protocol::protocol::{
     SingboxLogEntry,
 };
 #[cfg(test)]
-use singland_service_protocol::security::parse_external_controller as proto_parse_external_controller;
 use singland_service_protocol::security::{
-    clear_cache_file, geoip_dir_fingerprint, geosite_dir_fingerprint, inspect_config_privileges,
-    prepare_runtime_config_json, sync_geoip_dir, sync_geosite_dir,
+    parse_external_controller as proto_parse_external_controller, prepare_runtime_config_json,
 };
+use singland_service_protocol::security::{
+    clear_cache_file, geoip_dir_fingerprint, geosite_dir_fingerprint,
+    prepare_runtime_config_value, sync_geoip_dir, sync_geosite_dir, PrivilegeRequirement,
+};
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::future::Future;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::process::Stdio;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::net::TcpStream;
 use tokio::process::Command;
-use tokio::sync::{oneshot, Mutex, Notify};
+use tokio::sync::{oneshot, watch, Mutex, Notify};
+use url::Url;
 
 mod manager;
 pub use manager::*;

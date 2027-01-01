@@ -312,8 +312,22 @@ pub struct SystemProxyGuard {
 }
 
 impl SystemProxyGuard {
+    pub fn is_enabled(&self) -> bool {
+        self.state.lock().map(|g| g.enabled).unwrap_or(false)
+    }
+
+    pub fn is_enabled_with(&self, port: u16, custom_bypass: &[String]) -> bool {
+        self.state
+            .lock()
+            .map(|g| g.enabled && g.port == Some(port) && g.custom_bypass == custom_bypass)
+            .unwrap_or(false)
+    }
+
     pub fn enable(&self, port: u16, custom_bypass: &[String]) -> Result<(), String> {
         let mut guard = self.state.lock().map_err(|e| e.to_string())?;
+        if guard.enabled && guard.port == Some(port) && guard.custom_bypass == custom_bypass {
+            return Ok(());
+        }
         enable_os_system_proxy("127.0.0.1", port, custom_bypass)?;
         guard.enabled = true;
         guard.port = Some(port);

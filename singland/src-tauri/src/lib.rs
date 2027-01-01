@@ -97,10 +97,8 @@ pub fn run() {
             app.manage(log_guard);
 
             let settings_manager = SettingsManager::new(&app_config.setting_directory)?;
-            autostart::sync_on_startup(&settings_manager);
             let i18n_state = I18nState::new(&settings_manager);
             let service_client = PrivilegedServiceClient::new(&app_config);
-            service_client.ensure_ready_in_background(app_config.clone());
             let singbox_manager = SingboxManager::new(app_config.clone(), service_client.clone());
             let updater_manager = UpdaterManager::new(app_config.version.clone());
             let editor_manager = EditorManager::default();
@@ -142,6 +140,16 @@ pub fn run() {
             tray::setup_tray(app.handle())?;
             shortcuts::setup_shortcuts(app.handle());
             deep_link::setup_deep_link(app);
+
+            // Spawn background startup work after the window & tray are initialized so cold launch
+            // shows the UI immediately and overlaps core startup with WebView boot.
+            autostart::spawn_sync_on_startup(app.handle().clone());
+            {
+                let cfg = app.state::<AppConfig>().inner().clone();
+                app.state::<PrivilegedServiceClient>()
+                    .ensure_ready_in_background(cfg);
+            }
+            singbox::spawn_autostart_if_enabled(app.handle().clone());
             updater::spawn_background_checker(app.handle().clone());
 
             Ok(())

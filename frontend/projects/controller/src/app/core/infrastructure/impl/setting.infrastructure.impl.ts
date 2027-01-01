@@ -13,12 +13,10 @@ export class SettingInfrastructureImpl implements SettingInfrastructure {
   private listeningExternal = false;
 
   async init(): Promise<void> {
-    const data = await invoke<Record<string, unknown>>("get_all_settings");
-    this.cache = data && typeof data === "object" ? data : {};
-    if (!this.listeningExternal) {
-      this.listeningExternal = true;
-      try {
-        await listen<ExternalSettingChangedPayload>("settings://external-changed", (event) => {
+    const dataPromise = invoke<Record<string, unknown>>("get_all_settings");
+    const listenPromise = !this.listeningExternal
+      ? ((this.listeningExternal = true),
+        listen<ExternalSettingChangedPayload>("settings://external-changed", (event) => {
           const payload = event.payload;
           if (!payload?.key) return;
           if (payload.value === null || payload.value === undefined) {
@@ -26,11 +24,13 @@ export class SettingInfrastructureImpl implements SettingInfrastructure {
           } else {
             this.setDotValue(payload.key, structuredClone(payload.value));
           }
-        });
-      } catch {
-        // Ignore outside Tauri runtime
-      }
-    }
+        }).catch(() => {
+          // Ignore outside Tauri runtime
+        }))
+      : Promise.resolve();
+
+    const [data] = await Promise.all([dataPromise, listenPromise]);
+    this.cache = data && typeof data === "object" ? data : {};
   }
 
   getSingboxInstalledVersion(): string | undefined {

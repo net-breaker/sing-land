@@ -24,32 +24,34 @@ export class SingboxInfrastructureImpl implements SingboxInfrastructure {
   ) {}
 
   async init(): Promise<void> {
-    const initialStatus = await invoke<SingboxStatus>("get_singbox_status");
-    this.currentStatus = initialStatus;
-    this.singboxStatusChangedBehaviorSubject.next(initialStatus);
+    let receivedLiveStatus = false;
 
-    const unlistenStatus = await listen<SingboxStatus>("singbox://status", (event) => {
-      this.currentStatus = event.payload;
-      this.singboxStatusChangedBehaviorSubject.next(event.payload);
-    });
-
-    const unlistenLog = await listen<Log>("singbox://log", (event) => {
-      const log = event.payload;
-      this.singboxLogsBehaviorSubject.next(log);
-      if (log.level === "FATAL") {
-        this.notificationProvider.notification(this.i18n.t("common.error"), log.message);
-      }
-    });
-
-    const unlistenPrivilege = await listen<{ required: boolean; reasons: string[] }>(
-      "singbox://privilege-required",
-      () => {
+    const [initialStatus, unlistenStatus, unlistenLog, unlistenPrivilege] = await Promise.all([
+      invoke<SingboxStatus>("get_singbox_status"),
+      listen<SingboxStatus>("singbox://status", (event) => {
+        receivedLiveStatus = true;
+        this.currentStatus = event.payload;
+        this.singboxStatusChangedBehaviorSubject.next(event.payload);
+      }),
+      listen<Log>("singbox://log", (event) => {
+        const log = event.payload;
+        this.singboxLogsBehaviorSubject.next(log);
+        if (log.level === "FATAL") {
+          this.notificationProvider.notification(this.i18n.t("common.error"), log.message);
+        }
+      }),
+      listen<{ required: boolean; reasons: string[] }>("singbox://privilege-required", () => {
         this.notificationProvider.notification(
           this.i18n.t("profiles.notify.privilegeRequiredTitle"),
           this.i18n.t("profiles.notify.privilegeRequiredBody")
         );
-      }
-    );
+      })
+    ]);
+
+    if (!receivedLiveStatus) {
+      this.currentStatus = initialStatus;
+      this.singboxStatusChangedBehaviorSubject.next(initialStatus);
+    }
 
     this.unlistenFns.push(unlistenStatus, unlistenLog, unlistenPrivilege);
   }

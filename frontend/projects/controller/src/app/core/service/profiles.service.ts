@@ -170,8 +170,10 @@ export class ProfilesService implements OnDestroy {
     this.profilesBehaviorSubject.next(this.getProfiles());
     this.profileSelectedChangedBehaviorSubject.next(this.selectedProfile);
 
-    await this.hotReloadFileProfileWhenChanged();
-    await this.listenExternalProfileSelected();
+    await Promise.all([
+      this.hotReloadFileProfileWhenChanged(),
+      this.listenExternalProfileSelected()
+    ]);
     if (this.destroyed) return;
     this.refreshSub = interval(60000).subscribe(() => {
       // repeat every 1 minute

@@ -69,13 +69,14 @@ export const appConfig: ApplicationConfig = {
       const autoHideScrollbarService = inject(AutoHideScrollbarService);
 
       autoHideScrollbarService.init();
-      await configInfrastructure.init();
-      await settingInfrastructure.init();
+      await Promise.all([
+        configInfrastructure.init(),
+        settingInfrastructure.init(),
+        singboxInfrastructure.init()
+      ]);
       themeService.init();
-      await i18nService.init();
-      await singboxInfrastructure.init();
-      await profilesService.init();
       logMonitorService.init();
+      await Promise.all([i18nService.init(), profilesService.init()]);
       getLogger("APP_INITIALIZER").mark("OS information:", configInfrastructure.platform, configInfrastructure.arch);
     })
   ]

@@ -8,6 +8,12 @@ pub struct MigrationResult {
     pub warnings: Vec<String>,
 }
 
+#[derive(Debug, Clone)]
+pub struct ValueMigrationResult {
+    pub migrated: bool,
+    pub warnings: Vec<String>,
+}
+
 pub(super) const DEFAULT_FAKEIP_INET4_RANGE: &str = "198.18.0.0/15";
 
 pub(super) fn is_ip_host(host: &str) -> bool {

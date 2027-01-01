@@ -37,54 +37,64 @@ impl CachedRgba {
     }
 }
 
-struct TrayIconPalette {
-    stopped: CachedRgba,
-    running: CachedRgba,
-    busy_frames: Vec<CachedRgba>,
+struct BaseIcon {
+    width: u32,
+    height: u32,
+    rgba: Vec<u8>,
 }
 
-static TRAY_ICON_PALETTE: OnceLock<TrayIconPalette> = OnceLock::new();
+static BASE_ICON: OnceLock<BaseIcon> = OnceLock::new();
+static STOPPED_ICON: OnceLock<CachedRgba> = OnceLock::new();
+static RUNNING_ICON: OnceLock<CachedRgba> = OnceLock::new();
+static BUSY_ICONS: OnceLock<Vec<CachedRgba>> = OnceLock::new();
 
-fn build_palette() -> TrayIconPalette {
-    let base = Image::from_bytes(include_bytes!("../../../icons/logo-32.png"))
-        .expect("embedded logo-32.png must be valid PNG");
-    let width = base.width();
-    let height = base.height();
-    let base_rgba = base.rgba();
-
-    let stopped = CachedRgba {
-        width,
-        height,
-        rgba: render_stopped_icon(base_rgba, width, height),
-    };
-    let running = CachedRgba {
-        width,
-        height,
-        rgba: render_running_icon(base_rgba, width, height),
-    };
-    let busy_frames = (0..BUSY_FRAME_COUNT)
-        .map(|frame_idx| CachedRgba {
-            width,
-            height,
-            rgba: render_busy_frame(base_rgba, width, height, frame_idx),
-        })
-        .collect();
-
-    TrayIconPalette {
-        stopped,
-        running,
-        busy_frames,
-    }
+fn base_icon() -> &'static BaseIcon {
+    BASE_ICON.get_or_init(|| {
+        let base = Image::from_bytes(include_bytes!("../../../icons/logo-32.png"))
+            .expect("embedded logo-32.png must be valid PNG");
+        BaseIcon {
+            width: base.width(),
+            height: base.height(),
+            rgba: base.rgba().to_vec(),
+        }
+    })
 }
 
 pub(super) fn tray_icon_for_state(state: TrayIconState, busy_frame: usize) -> Image<'static> {
-    let palette = TRAY_ICON_PALETTE.get_or_init(build_palette);
     match state {
-        TrayIconState::Stopped => palette.stopped.to_image(),
-        TrayIconState::Running => palette.running.to_image(),
+        TrayIconState::Stopped => STOPPED_ICON
+            .get_or_init(|| {
+                let base = base_icon();
+                CachedRgba {
+                    width: base.width,
+                    height: base.height,
+                    rgba: render_stopped_icon(&base.rgba, base.width, base.height),
+                }
+            })
+            .to_image(),
+        TrayIconState::Running => RUNNING_ICON
+            .get_or_init(|| {
+                let base = base_icon();
+                CachedRgba {
+                    width: base.width,
+                    height: base.height,
+                    rgba: render_running_icon(&base.rgba, base.width, base.height),
+                }
+            })
+            .to_image(),
         TrayIconState::Busy => {
-            let idx = busy_frame % palette.busy_frames.len();
-            palette.busy_frames[idx].to_image()
+            let frames = BUSY_ICONS.get_or_init(|| {
+                let base = base_icon();
+                (0..BUSY_FRAME_COUNT)
+                    .map(|frame_idx| CachedRgba {
+                        width: base.width,
+                        height: base.height,
+                        rgba: render_busy_frame(&base.rgba, base.width, base.height, frame_idx),
+                    })
+                    .collect()
+            });
+            let idx = busy_frame % frames.len();
+            frames[idx].to_image()
         }
     }
 }

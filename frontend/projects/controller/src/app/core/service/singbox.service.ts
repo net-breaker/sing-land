@@ -41,6 +41,10 @@ export class SingboxService {
           this.logger.info("Skip auto-starting sing-box on startup (remembered switch state is off)");
           return;
         }
+        if (this.isActive()) {
+          this.logger.info("Sing-box is already starting/running from backend auto-start:", profile.id);
+          return;
+        }
         this.logger.info("Auto-starting sing-box for selected profile:", profile.id);
         void this.changeProfile(profile).catch((err) => {
           this.logger.error("Failed to start sing-box for selected profile:", err);
@@ -99,7 +103,6 @@ export class SingboxService {
     if (!selected) {
       throw new Error("NO_PROFILE_SELECTED");
     }
-    await this.profilesService.verifyProfile(selected);
     await this.singboxManager.startSingbox(selected.path);
     this.setPersistedEnabled(true);
   }
@@ -114,7 +117,6 @@ export class SingboxService {
     if (!selected) {
       throw new Error("NO_PROFILE_SELECTED");
     }
-    await this.profilesService.verifyProfile(selected);
     await this.singboxManager.startSingbox(selected.path);
     this.setPersistedEnabled(true);
   }

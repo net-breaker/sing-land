@@ -147,15 +147,15 @@ impl CoreManager {
         client_pid: Option<u32>,
     ) -> Result<Option<ClashApiInfo>, String> {
         let _lifecycle = self.lifecycle_lock.lock().await;
-        // Ensure any running instance is stopped cleanly before launching a new one.
-        self.stop_inner().await?;
-
         if !self.singbox_binary.is_file() {
             return Err(format!(
                 "Installed sing-box binary not found at {}",
                 self.singbox_binary.display()
             ));
         }
+
+        // Ensure any running instance is stopped cleanly before launching a new one.
+        self.stop_inner().await?;
 
         let (runtime_config_path, clash_api) =
             prepare_runtime_config_json(&config_json, &self.runtime_dir)?;

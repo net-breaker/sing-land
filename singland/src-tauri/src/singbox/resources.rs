@@ -27,39 +27,101 @@ pub(super) fn emit_backend(app: &AppHandle, backend: &str) {
     let _ = app.emit("singbox://backend", backend);
 }
 
-pub(super) fn ensure_geoip_installed(
+static BUNDLED_RULESET_FINGERPRINTS: OnceLock<std::sync::Mutex<HashMap<PathBuf, Option<String>>>> =
+    OnceLock::new();
+static VERIFIED_RULESET_SYNC_DIRS: OnceLock<std::sync::Mutex<HashSet<(PathBuf, PathBuf)>>> =
+    OnceLock::new();
+
+fn cached_bundled_fingerprint(
+    src_dir: &Path,
+    compute_fp: fn(&Path) -> Option<String>,
+) -> Option<String> {
+    let cache = BUNDLED_RULESET_FINGERPRINTS.get_or_init(|| std::sync::Mutex::new(HashMap::new()));
+    if let Ok(guard) = cache.lock() {
+        if let Some(cached) = guard.get(src_dir) {
+            return cached.clone();
+        }
+    }
+    let computed = compute_fp(src_dir);
+    if let Ok(mut guard) = cache.lock() {
+        guard.insert(src_dir.to_path_buf(), computed.clone());
+    }
+    computed
+}
+
+#[allow(clippy::too_many_arguments)]
+fn ensure_ruleset_installed(
     app: &AppHandle,
-    config: &AppConfig,
+    src_dir: &Path,
+    dst_dir: &Path,
+    setting_key: &str,
+    label: &str,
+    compute_fp: fn(&Path) -> Option<String>,
+    sync_fn: fn(&Path, &Path) -> Result<usize, String>,
     force_refresh: bool,
 ) -> Result<(), String> {
-    let Some(expected_hash) = geoip_dir_fingerprint(&config.resource_geoip_dir) else {
+    let verified = VERIFIED_RULESET_SYNC_DIRS.get_or_init(|| std::sync::Mutex::new(HashSet::new()));
+    let pair = (src_dir.to_path_buf(), dst_dir.to_path_buf());
+
+    if !force_refresh && dst_dir.is_dir() {
+        if let Ok(guard) = verified.lock() {
+            if guard.contains(&pair) {
+                return Ok(());
+            }
+        }
+    }
+
+    let Some(expected_hash) = cached_bundled_fingerprint(src_dir, compute_fp) else {
         tracing::debug!(
             category = "SingboxInfrastructure",
-            "No bundled GeoIP rule-sets found at {}; skipping sync",
-            config.resource_geoip_dir.display()
+            "No bundled {} rule-sets found at {}; skipping sync",
+            label,
+            src_dir.display()
         );
         return Ok(());
     };
 
     let settings = app.state::<SettingsManager>();
-    let installed_hash = settings.get_string("geoip-sha256");
-    let runtime_hash = geoip_dir_fingerprint(&config.geoip_directory);
+    let installed_hash = settings.get_string(setting_key);
+    let runtime_hash = compute_fp(dst_dir);
 
     if force_refresh
         || installed_hash.as_deref() != Some(expected_hash.as_str())
         || runtime_hash.as_deref() != Some(expected_hash.as_str())
     {
-        let count = sync_geoip_dir(&config.resource_geoip_dir, &config.geoip_directory)?;
+        let count = sync_fn(src_dir, dst_dir)?;
         tracing::info!(
             category = "SingboxInfrastructure",
-            "Synchronized {} bundled GeoIP rule-set files into {}",
+            "Synchronized {} bundled {} rule-set files into {}",
             count,
-            config.geoip_directory.display()
+            label,
+            dst_dir.display()
         );
-        settings.set("geoip-sha256", Value::String(expected_hash))?;
+        settings.set(setting_key, Value::String(expected_hash))?;
+    }
+
+    if let Ok(mut guard) = verified.lock() {
+        guard.insert(pair);
     }
 
     Ok(())
+}
+
+pub(super) fn ensure_geoip_installed(
+    app: &AppHandle,
+    config: &AppConfig,
+    force_refresh: bool,
+) -> Result<(), String> {
+    ensure_ruleset_installed(
+        app,
+        &config.resource_geoip_dir,
+        &config.geoip_directory,
+        "geoip-sha256",
+        "GeoIP",
+        geoip_dir_fingerprint,
+        sync_geoip_dir,
+        force_refresh,
+    )
 }
 
 pub(super) fn ensure_geosite_installed(
@@ -67,34 +129,103 @@ pub(super) fn ensure_geosite_installed(
     config: &AppConfig,
     force_refresh: bool,
 ) -> Result<(), String> {
-    let Some(expected_hash) = geosite_dir_fingerprint(&config.resource_geosite_dir) else {
-        tracing::debug!(
-            category = "SingboxInfrastructure",
-            "No bundled Geosite rule-sets found at {}; skipping sync",
-            config.resource_geosite_dir.display()
-        );
-        return Ok(());
+    ensure_ruleset_installed(
+        app,
+        &config.resource_geosite_dir,
+        &config.geosite_directory,
+        "geosite-sha256",
+        "Geosite",
+        geosite_dir_fingerprint,
+        sync_geosite_dir,
+        force_refresh,
+    )
+}
+
+pub(super) fn is_singbox_ready_log(message: &str) -> bool {
+    message.contains("sing-box started") || message.contains("restful api listening")
+}
+
+pub(super) async fn mark_clash_api_ready(
+    inner: &Arc<SingboxInner>,
+    backend: &str,
+    generation: u64,
+) {
+    let rt = inner.runtime.lock().await;
+    let matches_gen = match backend {
+        "service" => rt.active_backend == "service" && rt.service_start_generation == generation,
+        "direct" => rt.active_backend == "direct" && rt.direct_start_generation == generation,
+        _ => false,
+    };
+    if matches_gen {
+        if let Some(tx) = &rt.clash_api_ready_tx {
+            tx.send_replace(true);
+        }
+    }
+}
+
+/// Fallback readiness detector for profiles with `log.disabled: true` or log levels above `info`
+/// where `sing-box started` is never emitted to stdout/stderr.
+///
+/// Waits briefly so the zero-cost log signal wins in the common case; if still not ready,
+/// probes loopback TCP with a short connect timeout so Windows never stalls on multi-second
+/// SYN retransmissions.
+pub(super) fn spawn_clash_api_readiness_fallback(
+    inner: Arc<SingboxInner>,
+    endpoint: ClashApiEndpoint,
+    backend: &'static str,
+    generation: u64,
+    mut ready_rx: watch::Receiver<bool>,
+) {
+    let Ok(parsed) = Url::parse(&endpoint.base_url) else {
+        return;
+    };
+    let Some(host) = parsed.host_str().map(str::to_string) else {
+        return;
+    };
+    let Some(port) = parsed.port_or_known_default() else {
+        return;
     };
 
-    let settings = app.state::<SettingsManager>();
-    let installed_hash = settings.get_string("geosite-sha256");
-    let runtime_hash = geosite_dir_fingerprint(&config.geosite_directory);
+    tauri::async_runtime::spawn(async move {
+        if *ready_rx.borrow() {
+            return;
+        }
 
-    if force_refresh
-        || installed_hash.as_deref() != Some(expected_hash.as_str())
-        || runtime_hash.as_deref() != Some(expected_hash.as_str())
-    {
-        let count = sync_geosite_dir(&config.resource_geosite_dir, &config.geosite_directory)?;
-        tracing::info!(
-            category = "SingboxInfrastructure",
-            "Synchronized {} bundled Geosite rule-set files into {}",
-            count,
-            config.geosite_directory.display()
-        );
-        settings.set("geosite-sha256", Value::String(expected_hash))?;
-    }
+        // Give the startup log line first chance before doing any TCP probe.
+        tokio::select! {
+            _ = tokio::time::sleep(Duration::from_millis(150)) => {}
+            _ = ready_rx.wait_for(|&r| r) => return,
+        }
 
-    Ok(())
+        for _ in 0..45 {
+            if *ready_rx.borrow() {
+                return;
+            }
+            if ready_rx.has_changed().is_err() {
+                return;
+            }
+
+            let connect_res = tokio::time::timeout(
+                Duration::from_millis(150),
+                TcpStream::connect((host.as_str(), port)),
+            )
+            .await;
+
+            if matches!(connect_res, Ok(Ok(_))) {
+                mark_clash_api_ready(&inner, backend, generation).await;
+                return;
+            }
+
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_millis(80)) => {}
+                res = ready_rx.wait_for(|&r| r) => {
+                    if res.is_ok() || res.is_err() {
+                        return;
+                    }
+                }
+            }
+        }
+    });
 }
 
 pub(super) fn ensure_singbox_installed(
@@ -200,6 +331,9 @@ pub(super) async fn spawn_service_event_listener(
                     match res {
                         Ok(Some(DaemonEvent::Log(entry))) => {
                             let log = SingboxLog::from(entry);
+                            if is_singbox_ready_log(&log.message) {
+                                mark_clash_api_ready(&inner, "service", start_generation).await;
+                            }
                             observe_singbox_log(&app, &log.level, &log.message);
                             let _ = app.emit("singbox://log", &log);
                             record_singbox_log(&log);
@@ -239,6 +373,8 @@ pub(super) async fn spawn_service_event_listener(
                                         rt.status = "stopped".to_string();
                                         rt.active_backend = "none".to_string();
                                         rt.clash_api = None;
+                                        rt.clash_api_ready_tx = None;
+                                        rt.clash_api_ready_rx = None;
                                         rt.delay_probe = None;
                                         (true, rt.restart_depth == 0)
                                     }
@@ -247,7 +383,7 @@ pub(super) async fn spawn_service_event_listener(
                                 }
                             };
                             if was_service {
-                                let _ = inner.system_proxy.disable(false);
+                                let _ = disable_system_proxy_async(&inner, false).await;
                                 if should_emit {
                                     emit_status(&app, "stopped");
                                     emit_backend(&app, "none");
@@ -291,6 +427,8 @@ pub(super) async fn apply_service_status_update(
             }
         } else if new_state == "stopped" {
             rt.clash_api = None;
+            rt.clash_api_ready_tx = None;
+            rt.clash_api_ready_rx = None;
             rt.delay_probe = None;
             rt.active_backend = "none".to_string();
         }
@@ -299,7 +437,7 @@ pub(super) async fn apply_service_status_update(
 
     if changed.0 {
         if new_state == "stopped" {
-            let _ = inner.system_proxy.disable(false);
+            let _ = disable_system_proxy_async(inner, false).await;
         }
         if changed.1 {
             emit_status(app, new_state);

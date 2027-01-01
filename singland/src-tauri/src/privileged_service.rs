@@ -13,11 +13,11 @@ use singland_service_protocol::transport::{connect_ipc, IpcStream};
 use singland_service_protocol::{PROTOCOL_VERSION, SERVICE_VERSION};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::io::{BufReader, ReadHalf};
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, OnceCell};
 
 #[derive(Debug, Clone)]
 pub struct PingResult {
@@ -30,36 +30,85 @@ pub struct PingResult {
     pub pid: u32,
 }
 
+#[derive(Debug, Clone, Default)]
+struct ExpectedFingerprints {
+    singbox_sha256: Option<String>,
+    geoip_sha256: Option<String>,
+    geosite_sha256: Option<String>,
+}
+
+#[derive(Clone)]
+struct FingerprintSources {
+    resource_singbox_path: PathBuf,
+    singbox_directory: PathBuf,
+    resource_geoip_dir: PathBuf,
+    resource_geosite_dir: PathBuf,
+}
+
 #[derive(Clone)]
 pub struct PrivilegedServiceClient {
     endpoint: String,
     user_token_path: PathBuf,
     expected_singbox_version: String,
-    expected_singbox_sha256: Option<String>,
-    expected_geoip_sha256: Option<String>,
-    expected_geosite_sha256: Option<String>,
+    fingerprint_sources: FingerprintSources,
+    expected_fingerprints: Arc<OnceCell<ExpectedFingerprints>>,
     ensure_lock: Arc<Mutex<()>>,
+    ensure_epoch: Arc<AtomicU64>,
+    verified_ready: Arc<AtomicBool>,
     elevation_declined: Arc<AtomicBool>,
 }
 
 impl PrivilegedServiceClient {
     pub fn new(config: &AppConfig) -> Self {
-        let expected_singbox_sha256 = resolve_singbox_source_for_install(config)
-            .ok()
-            .and_then(|p| sha256_file(&p).ok());
-        let expected_geoip_sha256 = geoip_dir_fingerprint(&config.resource_geoip_dir);
-        let expected_geosite_sha256 = geosite_dir_fingerprint(&config.resource_geosite_dir);
-
         Self {
             endpoint: paths::default_ipc_endpoint(),
             user_token_path: config.service_directory.join("ipc.token"),
             expected_singbox_version: config.singbox_version_in_package.clone(),
-            expected_singbox_sha256,
-            expected_geoip_sha256,
-            expected_geosite_sha256,
+            fingerprint_sources: FingerprintSources {
+                resource_singbox_path: config.resource_singbox_path.clone(),
+                singbox_directory: config.singbox_directory.clone(),
+                resource_geoip_dir: config.resource_geoip_dir.clone(),
+                resource_geosite_dir: config.resource_geosite_dir.clone(),
+            },
+            expected_fingerprints: Arc::new(OnceCell::new()),
             ensure_lock: Arc::new(Mutex::new(())),
+            ensure_epoch: Arc::new(AtomicU64::new(0)),
+            verified_ready: Arc::new(AtomicBool::new(false)),
             elevation_declined: Arc::new(AtomicBool::new(false)),
         }
+    }
+
+    async fn expected_fingerprints(&self) -> &ExpectedFingerprints {
+        self.expected_fingerprints
+            .get_or_init(|| async {
+                let sources = self.fingerprint_sources.clone();
+                tokio::task::spawn_blocking(move || {
+                    let singbox_sha256 = resolve_singbox_source_paths(
+                        &sources.resource_singbox_path,
+                        &sources.singbox_directory,
+                    )
+                    .ok()
+                    .and_then(|p| sha256_file(&p).ok());
+                    let geoip_sha256 = geoip_dir_fingerprint(&sources.resource_geoip_dir);
+                    let geosite_sha256 = geosite_dir_fingerprint(&sources.resource_geosite_dir);
+                    ExpectedFingerprints {
+                        singbox_sha256,
+                        geoip_sha256,
+                        geosite_sha256,
+                    }
+                })
+                .await
+                .unwrap_or_default()
+            })
+            .await
+    }
+
+    pub fn is_verified_ready(&self) -> bool {
+        self.verified_ready.load(Ordering::Acquire)
+    }
+
+    pub fn invalidate_ready_cache(&self) {
+        self.verified_ready.store(false, Ordering::Release);
     }
 
     fn read_token(&self) -> Result<String, String> {
@@ -81,24 +130,52 @@ impl PrivilegedServiceClient {
     }
 
     async fn send_rpc(&self, request: ClientRequest) -> Result<ServerResponse, String> {
-        let token = self.read_token()?;
-        let stream = tokio::time::timeout(Duration::from_secs(3), connect_ipc(&self.endpoint))
+        let token = match self.read_token() {
+            Ok(t) => t,
+            Err(err) => {
+                self.invalidate_ready_cache();
+                return Err(err);
+            }
+        };
+        let stream = match tokio::time::timeout(Duration::from_secs(3), connect_ipc(&self.endpoint))
             .await
-            .map_err(|_| "Timed out connecting to privileged service".to_string())?
-            .map_err(|e| format!("Failed to connect to privileged service: {e}"))?;
+        {
+            Ok(Ok(stream)) => stream,
+            Ok(Err(e)) => {
+                self.invalidate_ready_cache();
+                return Err(format!("Failed to connect to privileged service: {e}"));
+            }
+            Err(_) => {
+                self.invalidate_ready_cache();
+                return Err("Timed out connecting to privileged service".to_string());
+            }
+        };
 
         let (read_half, mut write_half) = tokio::io::split(stream);
         let mut reader = BufReader::new(read_half);
 
-        write_json_line(&mut write_half, &RpcEnvelope { token, request })
-            .await
-            .map_err(|e| format!("Failed to send IPC request: {e}"))?;
+        if let Err(e) = write_json_line(&mut write_half, &RpcEnvelope { token, request }).await {
+            self.invalidate_ready_cache();
+            return Err(format!("Failed to send IPC request: {e}"));
+        }
 
-        let resp = tokio::time::timeout(Duration::from_secs(15), read_json_line(&mut reader))
+        let resp = match tokio::time::timeout(Duration::from_secs(15), read_json_line(&mut reader))
             .await
-            .map_err(|_| "Timed out waiting for privileged service response".to_string())?
-            .map_err(|e| format!("Failed to read IPC response: {e}"))?
-            .ok_or_else(|| "Privileged service closed IPC connection unexpectedly".to_string())?;
+        {
+            Ok(Ok(Some(resp))) => resp,
+            Ok(Ok(None)) => {
+                self.invalidate_ready_cache();
+                return Err("Privileged service closed IPC connection unexpectedly".to_string());
+            }
+            Ok(Err(e)) => {
+                self.invalidate_ready_cache();
+                return Err(format!("Failed to read IPC response: {e}"));
+            }
+            Err(_) => {
+                self.invalidate_ready_cache();
+                return Err("Timed out waiting for privileged service response".to_string());
+            }
+        };
 
         Ok(resp)
     }
@@ -127,7 +204,7 @@ impl PrivilegedServiceClient {
         }
     }
 
-    pub fn is_up_to_date(&self, pong: &PingResult) -> bool {
+    fn is_up_to_date_with(&self, expected: &ExpectedFingerprints, pong: &PingResult) -> bool {
         if pong.protocol_version != PROTOCOL_VERSION
             || pong.service_version != SERVICE_VERSION
             || pong.singbox_version != self.expected_singbox_version
@@ -135,24 +212,29 @@ impl PrivilegedServiceClient {
             return false;
         }
         if let (Some(expected_hash), Some(actual_hash)) = (
-            self.expected_singbox_sha256.as_deref(),
+            expected.singbox_sha256.as_deref(),
             pong.singbox_sha256.as_deref(),
         ) {
             if expected_hash != actual_hash {
                 return false;
             }
         }
-        if let Some(expected_geoip) = self.expected_geoip_sha256.as_deref() {
+        if let Some(expected_geoip) = expected.geoip_sha256.as_deref() {
             if pong.geoip_sha256.as_deref() != Some(expected_geoip) {
                 return false;
             }
         }
-        if let Some(expected_geosite) = self.expected_geosite_sha256.as_deref() {
+        if let Some(expected_geosite) = expected.geosite_sha256.as_deref() {
             if pong.geosite_sha256.as_deref() != Some(expected_geosite) {
                 return false;
             }
         }
         true
+    }
+
+    pub async fn is_up_to_date(&self, pong: &PingResult) -> bool {
+        let expected = self.expected_fingerprints().await;
+        self.is_up_to_date_with(expected, pong)
     }
 
     /// Transparently ensures the privileged daemon service and its managed `sing-box` binary
@@ -167,36 +249,58 @@ impl PrivilegedServiceClient {
         config: &AppConfig,
         force_prompt: bool,
     ) -> Result<bool, String> {
-        if let Ok(pong) = self.ping().await {
-            if self.is_up_to_date(&pong) {
+        if self.verified_ready.load(Ordering::Acquire) {
+            return Ok(true);
+        }
+
+        let epoch_before = self.ensure_epoch.load(Ordering::Acquire);
+        let (expected, first_ping) = tokio::join!(self.expected_fingerprints(), self.ping());
+        if let Ok(ref pong) = first_ping {
+            if self.is_up_to_date_with(expected, pong) {
+                self.verified_ready.store(true, Ordering::Release);
                 return Ok(true);
             }
         }
 
         let _guard = self.ensure_lock.lock().await;
 
-        // Re-check after acquiring lock in case another caller just installed/upgraded it.
-        if let Ok(pong) = self.ping().await {
-            if self.is_up_to_date(&pong) {
-                return Ok(true);
-            }
-            tracing::info!(
-                category = "PrivilegedService",
-                "Installed privileged service (pid={}) is outdated (service={} vs {}, sing-box={} vs {}, geoip_match={}, geosite_match={}); upgrading automatically",
-                pong.pid,
-                pong.service_version,
-                SERVICE_VERSION,
-                pong.singbox_version,
-                self.expected_singbox_version,
-                self.expected_geoip_sha256.is_none()
-                    || pong.geoip_sha256.as_deref() == self.expected_geoip_sha256.as_deref(),
-                self.expected_geosite_sha256.is_none()
-                    || pong.geosite_sha256.as_deref() == self.expected_geosite_sha256.as_deref()
-            );
+        if self.verified_ready.load(Ordering::Acquire) {
+            return Ok(true);
         }
 
+        // Only re-ping if another task attempted installation while we were waiting on the lock.
+        let latest_ping = if self.ensure_epoch.load(Ordering::Acquire) != epoch_before {
+            self.ping().await
+        } else {
+            first_ping
+        };
+
+        let service_reachable = match latest_ping {
+            Ok(ref pong) => {
+                if self.is_up_to_date_with(expected, pong) {
+                    self.verified_ready.store(true, Ordering::Release);
+                    return Ok(true);
+                }
+                tracing::info!(
+                    category = "PrivilegedService",
+                    "Installed privileged service (pid={}) is outdated (service={} vs {}, sing-box={} vs {}, geoip_match={}, geosite_match={}); upgrading automatically",
+                    pong.pid,
+                    pong.service_version,
+                    SERVICE_VERSION,
+                    pong.singbox_version,
+                    self.expected_singbox_version,
+                    expected.geoip_sha256.is_none()
+                        || pong.geoip_sha256.as_deref() == expected.geoip_sha256.as_deref(),
+                    expected.geosite_sha256.is_none()
+                        || pong.geosite_sha256.as_deref() == expected.geosite_sha256.as_deref()
+                );
+                true
+            }
+            Err(_) => false,
+        };
+
         if !force_prompt && self.elevation_declined.load(Ordering::SeqCst) {
-            return Ok(false);
+            return Ok(service_reachable);
         }
 
         if !config.resource_service_path.is_file() {
@@ -205,19 +309,27 @@ impl PrivilegedServiceClient {
                 "Bundled singland-service binary not found at {}; skipping auto-install",
                 config.resource_service_path.display()
             );
-            return Ok(false);
+            return Ok(service_reachable);
         }
 
+        self.ensure_epoch.fetch_add(1, Ordering::AcqRel);
         match run_elevated_install(config, self).await {
             Ok(true) => {
                 self.elevation_declined.store(false, Ordering::SeqCst);
+                self.verified_ready.store(true, Ordering::Release);
                 tracing::info!(
                     category = "PrivilegedService",
                     "Privileged service is installed and up to date"
                 );
                 Ok(true)
             }
-            Ok(false) => Err("Privileged service did not become reachable after installation".to_string()),
+            Ok(false) => {
+                if service_reachable {
+                    Ok(true)
+                } else {
+                    Err("Privileged service did not become reachable after installation".to_string())
+                }
+            }
             Err(err) => {
                 if err.contains("cancelled") {
                     self.elevation_declined.store(true, Ordering::SeqCst);
@@ -227,7 +339,11 @@ impl PrivilegedServiceClient {
                     "Automatic privileged service setup skipped/failed: {}",
                     err
                 );
-                Err(err)
+                if service_reachable {
+                    Ok(true)
+                } else {
+                    Err(err)
+                }
             }
         }
     }
@@ -256,6 +372,26 @@ impl PrivilegedServiceClient {
             ServerResponse::Started { clash_api } => Ok(clash_api),
             ServerResponse::Error { code, message } => Err(format!("{code}: {message}")),
             other => Err(format!("Unexpected start response: {:?}", other)),
+        }
+    }
+
+    pub async fn reload_core(
+        &self,
+        config_json: String,
+        profile_id: Option<String>,
+        client_pid: Option<u32>,
+    ) -> Result<Option<ClashApiInfo>, String> {
+        match self
+            .send_rpc(ClientRequest::Reload {
+                config_json,
+                profile_id,
+                client_pid,
+            })
+            .await?
+        {
+            ServerResponse::Started { clash_api } => Ok(clash_api),
+            ServerResponse::Error { code, message } => Err(format!("{code}: {message}")),
+            other => Err(format!("Unexpected reload response: {:?}", other)),
         }
     }
 
@@ -389,13 +525,14 @@ fn read_and_cleanup_result_file(path: &Path) -> Option<Result<(), String>> {
     }
 }
 
-fn resolve_singbox_source_for_install(config: &AppConfig) -> Result<PathBuf, String> {
-    if config.resource_singbox_path.is_file() {
-        return Ok(config.resource_singbox_path.clone());
+fn resolve_singbox_source_paths(
+    resource_singbox_path: &Path,
+    singbox_directory: &Path,
+) -> Result<PathBuf, String> {
+    if resource_singbox_path.is_file() {
+        return Ok(resource_singbox_path.to_path_buf());
     }
-    let runtime_bin = config
-        .singbox_directory
-        .join(paths::singbox_binary_name());
+    let runtime_bin = singbox_directory.join(paths::singbox_binary_name());
     if runtime_bin.is_file() {
         return Ok(runtime_bin);
     }
@@ -405,8 +542,12 @@ fn resolve_singbox_source_for_install(config: &AppConfig) -> Result<PathBuf, Str
     }
     Err(format!(
         "Bundled sing-box binary not found at {}",
-        config.resource_singbox_path.display()
+        resource_singbox_path.display()
     ))
+}
+
+fn resolve_singbox_source_for_install(config: &AppConfig) -> Result<PathBuf, String> {
+    resolve_singbox_source_paths(&config.resource_singbox_path, &config.singbox_directory)
 }
 
 async fn run_elevated_install(
@@ -451,7 +592,7 @@ async fn run_elevated_install(
     // Wait up to 6 seconds for the newly installed/upgraded daemon to accept IPC requests.
     for _ in 0..24 {
         if let Ok(pong) = client.ping().await {
-            if client.is_up_to_date(&pong) {
+            if client.is_up_to_date(&pong).await {
                 return Ok(true);
             }
         }
@@ -659,14 +800,25 @@ mod tests {
 
     #[test]
     fn detects_service_and_singbox_upgrade_need() {
+        let expected = ExpectedFingerprints {
+            singbox_sha256: Some("aaa".to_string()),
+            geoip_sha256: Some("ggg".to_string()),
+            geosite_sha256: Some("sss".to_string()),
+        };
         let client = PrivilegedServiceClient {
             endpoint: "test".to_string(),
             user_token_path: PathBuf::from("token"),
             expected_singbox_version: "1.14.12".to_string(),
-            expected_singbox_sha256: Some("aaa".to_string()),
-            expected_geoip_sha256: Some("ggg".to_string()),
-            expected_geosite_sha256: Some("sss".to_string()),
+            fingerprint_sources: FingerprintSources {
+                resource_singbox_path: PathBuf::new(),
+                singbox_directory: PathBuf::new(),
+                resource_geoip_dir: PathBuf::new(),
+                resource_geosite_dir: PathBuf::new(),
+            },
+            expected_fingerprints: Arc::new(OnceCell::const_new()),
             ensure_lock: Arc::new(Mutex::new(())),
+            ensure_epoch: Arc::new(AtomicU64::new(0)),
+            verified_ready: Arc::new(AtomicBool::new(false)),
             elevation_declined: Arc::new(AtomicBool::new(false)),
         };
 
@@ -679,49 +831,49 @@ mod tests {
             geosite_sha256: Some("sss".to_string()),
             pid: 100,
         };
-        assert!(client.is_up_to_date(&matching));
+        assert!(client.is_up_to_date_with(&expected, &matching));
 
         let outdated_core = PingResult {
             singbox_version: "1.14.11".to_string(),
             ..matching.clone()
         };
-        assert!(!client.is_up_to_date(&outdated_core));
+        assert!(!client.is_up_to_date_with(&expected, &outdated_core));
 
         let outdated_hash = PingResult {
             singbox_sha256: Some("bbb".to_string()),
             ..matching.clone()
         };
-        assert!(!client.is_up_to_date(&outdated_hash));
+        assert!(!client.is_up_to_date_with(&expected, &outdated_hash));
 
         let outdated_geoip = PingResult {
             geoip_sha256: Some("hhh".to_string()),
             ..matching.clone()
         };
-        assert!(!client.is_up_to_date(&outdated_geoip));
+        assert!(!client.is_up_to_date_with(&expected, &outdated_geoip));
 
         let missing_geoip = PingResult {
             geoip_sha256: None,
             ..matching.clone()
         };
-        assert!(!client.is_up_to_date(&missing_geoip));
+        assert!(!client.is_up_to_date_with(&expected, &missing_geoip));
 
         let outdated_geosite = PingResult {
             geosite_sha256: Some("ttt".to_string()),
             ..matching.clone()
         };
-        assert!(!client.is_up_to_date(&outdated_geosite));
+        assert!(!client.is_up_to_date_with(&expected, &outdated_geosite));
 
         let missing_geosite = PingResult {
             geosite_sha256: None,
             ..matching.clone()
         };
-        assert!(!client.is_up_to_date(&missing_geosite));
+        assert!(!client.is_up_to_date_with(&expected, &missing_geosite));
 
         let outdated_service = PingResult {
             service_version: "0.0.4".to_string(),
             ..matching
         };
-        assert!(!client.is_up_to_date(&outdated_service));
+        assert!(!client.is_up_to_date_with(&expected, &outdated_service));
     }
 
     #[cfg(windows)]

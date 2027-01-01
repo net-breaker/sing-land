@@ -1,8 +1,94 @@
 #[allow(unused_imports)]
 use super::*;
 
-pub(super) async fn stop_singbox_internal(inner: &Arc<SingboxInner>, app: &AppHandle) -> Result<(), String> {
-    let _ = inner.system_proxy.disable(false);
+pub(super) struct PreparedStartConfig {
+    pub(super) profile_path: String,
+    pub(super) root: Value,
+    pub(super) delay_probe: Option<nodes::DelayProbeConfig>,
+    pub(super) priv_req: PrivilegeRequirement,
+    pub(super) proxy_settings: ProxySettings,
+}
+
+pub(super) async fn enable_system_proxy_async(
+    inner: &Arc<SingboxInner>,
+    port: u16,
+    custom_bypass: Vec<String>,
+) -> Result<(), String> {
+    if inner.system_proxy.is_enabled_with(port, &custom_bypass) {
+        return Ok(());
+    }
+    let guard = Arc::clone(&inner.system_proxy);
+    tokio::task::spawn_blocking(move || guard.enable(port, &custom_bypass))
+        .await
+        .map_err(|e| format!("Failed joining system proxy enable task: {e}"))?
+}
+
+pub(super) async fn disable_system_proxy_async(
+    inner: &Arc<SingboxInner>,
+    force: bool,
+) -> Result<(), String> {
+    if !force && !inner.system_proxy.is_enabled() {
+        return Ok(());
+    }
+    let guard = Arc::clone(&inner.system_proxy);
+    tokio::task::spawn_blocking(move || guard.disable(force))
+        .await
+        .map_err(|e| format!("Failed joining system proxy disable task: {e}"))?
+}
+
+pub(super) async fn prepare_singbox_runtime_config(
+    app: &AppHandle,
+    profile_path: String,
+) -> Result<PreparedStartConfig, String> {
+    let settings_manager = app.state::<SettingsManager>();
+    let proxy_settings = load_proxy_settings(&settings_manager);
+    let dns_settings = load_dns_settings(&settings_manager);
+    let managed_endpoints = load_managed_endpoints(&settings_manager);
+    let custom_hosts = load_custom_hosts(&settings_manager);
+    let custom_rules = load_custom_rules(&settings_manager);
+
+    let path_for_task = profile_path.clone();
+    let proxy_for_task = proxy_settings.clone();
+    let built = tokio::task::spawn_blocking(move || {
+        let raw_config_content = fs::read_to_string(&path_for_task)
+            .map_err(|e| format!("Failed to read profile {path_for_task}: {e}"))?;
+        crate::config_pipeline::build_runtime_config_value(
+            &raw_config_content,
+            &proxy_for_task,
+            &dns_settings,
+            &managed_endpoints,
+            &custom_hosts,
+            &custom_rules,
+        )
+    })
+    .await
+    .map_err(|e| format!("Config pipeline worker failed: {e}"))??;
+
+    if built.migrated {
+        tracing::info!(
+            category = "SingboxInfrastructure",
+            "Auto-migrated legacy sing-box config at runtime ({} changes)",
+            built.migration_warnings.len()
+        );
+    }
+
+    Ok(PreparedStartConfig {
+        profile_path,
+        root: built.root,
+        delay_probe: built.delay_probe,
+        priv_req: built.privilege_req,
+        proxy_settings,
+    })
+}
+
+pub(super) async fn stop_singbox_internal(
+    inner: &Arc<SingboxInner>,
+    app: &AppHandle,
+    preserve_system_proxy: bool,
+) -> Result<(), String> {
+    if !preserve_system_proxy {
+        let _ = disable_system_proxy_async(inner, false).await;
+    }
     reset_runtime_hints(app);
 
     let (backend, stop_tx, notify, sub_cancel) = {
@@ -11,6 +97,8 @@ pub(super) async fn stop_singbox_internal(inner: &Arc<SingboxInner>, app: &AppHa
             return Ok(());
         }
         rt.status = "stopping".to_string();
+        rt.clash_api_ready_tx = None;
+        rt.clash_api_ready_rx = None;
         if rt.restart_depth == 0 {
             emit_status(app, "stopping");
         }
@@ -33,6 +121,8 @@ pub(super) async fn stop_singbox_internal(inner: &Arc<SingboxInner>, app: &AppHa
             rt.status = "stopped".to_string();
             rt.active_backend = "none".to_string();
             rt.clash_api = None;
+            rt.clash_api_ready_tx = None;
+            rt.clash_api_ready_rx = None;
             rt.delay_probe = None;
             rt.restart_depth == 0
         };
@@ -49,6 +139,80 @@ pub(super) async fn stop_singbox_internal(inner: &Arc<SingboxInner>, app: &AppHa
     }
 
     Ok(())
+}
+
+/// Restarts `sing-box` while holding `lifecycle_lock`:
+/// 1. Validates and builds the new runtime configuration *before* tearing down the running core.
+/// 2. Preserves OS system proxy across the restart to avoid redundant OS reconfigurations.
+/// 3. In privileged service mode, sends a single atomic `Reload` RPC instead of `Stop` + `Ping` + `Start`.
+pub(super) async fn restart_singbox_locked(
+    inner: Arc<SingboxInner>,
+    app: AppHandle,
+    profile_path: String,
+) -> Result<(), String> {
+    let prepared = prepare_singbox_runtime_config(&app, profile_path).await?;
+
+    let (was_active, prev_backend) = {
+        let rt = inner.runtime.lock().await;
+        (
+            matches!(rt.status.as_str(), "running" | "starting"),
+            rt.active_backend.clone(),
+        )
+    };
+
+    if !was_active {
+        return start_with_prepared_config(inner, app, prepared, false, false).await;
+    }
+
+    // Fast path: atomic daemon Reload when already running under the verified privileged service.
+    if prev_backend == "service" && inner.service_client.is_verified_ready() {
+        reset_runtime_hints(&app);
+        let config_json = serde_json::to_string(&prepared.root).map_err(|e| e.to_string())?;
+        let reload_res = start_via_privileged_service(
+            inner.clone(),
+            app.clone(),
+            prepared.profile_path.clone(),
+            config_json,
+            prepared.proxy_settings.clone(),
+            prepared.delay_probe.clone(),
+            true,
+        )
+        .await;
+
+        match reload_res {
+            Ok(()) => return Ok(()),
+            Err(err) => {
+                // If the daemon IPC failed (e.g. daemon restarted/stopped externally),
+                // fall back cleanly to the full readiness check + start path.
+                if !inner.service_client.is_verified_ready() {
+                    tracing::warn!(
+                        category = "SingboxInfrastructure",
+                        "Privileged service reload IPC failed ({}); falling back to full start",
+                        err
+                    );
+                    let res = start_with_prepared_config(inner.clone(), app, prepared, false, true).await;
+                    if res.is_err() {
+                        let _ = disable_system_proxy_async(&inner, false).await;
+                    }
+                    return res;
+                }
+                let _ = disable_system_proxy_async(&inner, false).await;
+                return Err(err);
+            }
+        }
+    }
+
+    // Direct mode (or unverified service): stop while preserving OS system proxy, then start.
+    if let Err(err) = stop_singbox_internal(&inner, &app, true).await {
+        let _ = disable_system_proxy_async(&inner, false).await;
+        return Err(err);
+    }
+
+    let res = start_with_prepared_config(inner.clone(), app, prepared, false, true).await;
+    if res.is_err() {
+        let _ = disable_system_proxy_async(&inner, false).await;
+    }
+    res
 }
 
 pub(super) fn start_singbox_internal(
@@ -83,114 +247,185 @@ pub(super) fn start_singbox_internal(
             emit_status(&app, "starting");
         }
 
-        let inner_ref = Arc::clone(&inner);
-        let app_ref = app.clone();
-        let result: Result<(), String> = async move {
-            let raw_config_content = fs::read_to_string(&profile_path)
-                .map_err(|e| format!("Failed to read profile {profile_path}: {e}"))?;
-            let settings_manager = app_ref.state::<SettingsManager>();
-            let proxy_settings = load_proxy_settings(&settings_manager);
-            let dns_settings = load_dns_settings(&settings_manager);
-            let managed_endpoints = load_managed_endpoints(&settings_manager);
-            let custom_hosts = load_custom_hosts(&settings_manager);
-            let custom_rules = load_custom_rules(&settings_manager);
-            let built = crate::config_pipeline::build_runtime_config(
-                &raw_config_content,
-                &proxy_settings,
-                &dns_settings,
-                &managed_endpoints,
-                &custom_hosts,
-                &custom_rules,
-            )?;
-            if built.migrated {
-                tracing::info!(
-                    category = "SingboxInfrastructure",
-                    "Auto-migrated legacy sing-box config at runtime ({} changes)",
-                    built.migration_warnings.len()
-                );
-            }
-            let config_content = built.config_json;
-            let delay_probe = built.delay_probe;
-            let priv_req = inspect_config_privileges(&config_content);
-            reset_runtime_hints(&app_ref);
-
-            // Transparently ensure the privileged daemon and its sing-box binary are installed and
-            // up to date. When installed via the OS package installer this is a silent IPC check.
-            let service_ready = match inner_ref
-                .service_client
-                .ensure_service_ready(&inner_ref.config, priv_req.required)
-                .await
-            {
-                Ok(ready) => ready,
-                Err(_) => inner_ref.service_client.ping().await.is_ok(),
-            };
-
-            if service_ready {
-                return start_via_privileged_service(
-                    inner_ref,
-                    app_ref,
-                    profile_path,
-                    config_content,
-                    proxy_settings,
-                    delay_probe,
-                )
-                .await;
-            }
-
-            // If the profile requires elevated privileges (e.g. TUN/redirect/tproxy) and the
-            // privileged daemon is unavailable, fail fast instead of spawning an unprivileged process.
-            if priv_req.required {
-                let reasons = priv_req.reasons.join(",");
-                tracing::warn!(
-                    category = "SingboxInfrastructure",
-                    "Profile requires elevated privileges ({}), but privileged service is unavailable",
-                    reasons
-                );
-                let _ = app_ref.emit("singbox://privilege-required", &priv_req);
-                return Err(crate::errors::privilege_required_error(reasons));
-            }
-
-            start_via_direct_process(
-                inner_ref,
-                app_ref,
-                profile_path,
-                config_content,
-                proxy_settings,
-                delay_probe,
-            )
-            .await
+        let result: Result<(), String> = async {
+            let prepared = prepare_singbox_runtime_config(&app, profile_path).await?;
+            start_prepared_after_starting(inner.clone(), app.clone(), prepared).await
         }
         .await;
 
         if result.is_err() {
-            let mut should_emit = false;
-            {
-                let mut rt = inner.runtime.lock().await;
-                if rt.status == "starting" {
-                    rt.status = "stopped".to_string();
-                    rt.active_backend = "none".to_string();
-                    rt.clash_api = None;
-                    rt.delay_probe = None;
-                    should_emit = rt.restart_depth == 0;
-                }
-            }
-            if should_emit {
-                emit_status(&app, "stopped");
-                emit_backend(&app, "none");
-            }
+            reset_starting_to_stopped(&inner, &app).await;
         }
 
         result
     })
 }
 
-pub(super) async fn apply_system_proxy_after_start(inner: &Arc<SingboxInner>, proxy_settings: &ProxySettings) {
+async fn start_with_prepared_config(
+    inner: Arc<SingboxInner>,
+    app: AppHandle,
+    prepared: PreparedStartConfig,
+    is_auto_restart: bool,
+    preserve_system_proxy_on_start: bool,
+) -> Result<(), String> {
+    let should_emit_starting = {
+        let mut rt = inner.runtime.lock().await;
+        if rt.status != "stopped" {
+            let current_status = rt.status.clone();
+            tracing::error!(
+                category = "SingboxInfrastructure",
+                "Singbox cannot start while status is {}",
+                current_status
+            );
+            return Err(if current_status == "running" {
+                "Singbox is already running".to_string()
+            } else {
+                format!("Singbox is currently {current_status}")
+            });
+        }
+        if !is_auto_restart {
+            rt.consecutive_auto_restarts = 0;
+        }
+        rt.status = "starting".to_string();
+        rt.restart_depth == 0
+    };
+    if should_emit_starting {
+        emit_status(&app, "starting");
+    }
+
+    let result = start_prepared_after_starting(inner.clone(), app.clone(), prepared).await;
+    if result.is_err() {
+        reset_starting_to_stopped(&inner, &app).await;
+        if preserve_system_proxy_on_start {
+            let _ = disable_system_proxy_async(&inner, false).await;
+        }
+    }
+    result
+}
+
+async fn reset_starting_to_stopped(inner: &Arc<SingboxInner>, app: &AppHandle) {
+    let should_emit = {
+        let mut rt = inner.runtime.lock().await;
+        if rt.status == "starting" {
+            rt.status = "stopped".to_string();
+            rt.active_backend = "none".to_string();
+            rt.clash_api = None;
+            rt.clash_api_ready_tx = None;
+            rt.clash_api_ready_rx = None;
+            rt.delay_probe = None;
+            rt.restart_depth == 0
+        } else {
+            false
+        }
+    };
+    if should_emit {
+        emit_status(app, "stopped");
+        emit_backend(app, "none");
+    }
+}
+
+async fn start_prepared_after_starting(
+    inner: Arc<SingboxInner>,
+    app: AppHandle,
+    prepared: PreparedStartConfig,
+) -> Result<(), String> {
+    reset_runtime_hints(&app);
+
+    // Transparently ensure the privileged daemon and its sing-box binary are installed and
+    // up to date. When already verified in this session this is an instant zero-IPC check.
+    let service_ready = inner
+        .service_client
+        .ensure_service_ready(&inner.config, prepared.priv_req.required)
+        .await
+        .unwrap_or(false);
+
+    if service_ready {
+        let config_json = serde_json::to_string(&prepared.root).map_err(|e| e.to_string())?;
+        let res = start_via_privileged_service(
+            inner.clone(),
+            app.clone(),
+            prepared.profile_path.clone(),
+            config_json,
+            prepared.proxy_settings.clone(),
+            prepared.delay_probe.clone(),
+            false,
+        )
+        .await;
+
+        // If a cached-ready service call failed due to IPC disconnect, retry once with a fresh
+        // readiness check (and allow fallback to direct mode when privileges aren't required).
+        if res.is_err() && !inner.service_client.is_verified_ready() {
+            let rechecked = inner
+                .service_client
+                .ensure_service_ready(&inner.config, prepared.priv_req.required)
+                .await
+                .unwrap_or(false);
+            if rechecked {
+                let config_json =
+                    serde_json::to_string(&prepared.root).map_err(|e| e.to_string())?;
+                return start_via_privileged_service(
+                    inner,
+                    app,
+                    prepared.profile_path,
+                    config_json,
+                    prepared.proxy_settings,
+                    prepared.delay_probe,
+                    false,
+                )
+                .await;
+            }
+            if !prepared.priv_req.required {
+                return start_via_direct_process(
+                    inner,
+                    app,
+                    prepared.profile_path,
+                    prepared.root,
+                    prepared.proxy_settings,
+                    prepared.delay_probe,
+                )
+                .await;
+            }
+        }
+        return res;
+    }
+
+    // If the profile requires elevated privileges (e.g. TUN/redirect/tproxy) and the
+    // privileged daemon is unavailable, fail fast instead of spawning an unprivileged process.
+    if prepared.priv_req.required {
+        let reasons = prepared.priv_req.reasons.join(",");
+        tracing::warn!(
+            category = "SingboxInfrastructure",
+            "Profile requires elevated privileges ({}), but privileged service is unavailable",
+            reasons
+        );
+        let _ = app.emit("singbox://privilege-required", &prepared.priv_req);
+        return Err(crate::errors::privilege_required_error(reasons));
+    }
+
+    start_via_direct_process(
+        inner,
+        app,
+        prepared.profile_path,
+        prepared.root,
+        prepared.proxy_settings,
+        prepared.delay_probe,
+    )
+    .await
+}
+
+pub(super) async fn apply_system_proxy_after_start(
+    inner: &Arc<SingboxInner>,
+    proxy_settings: &ProxySettings,
+) {
     let res = if proxy_settings.system_proxy {
-        inner
-            .system_proxy
-            .enable(proxy_settings.port, &proxy_settings.system_proxy_bypass)
+        enable_system_proxy_async(
+            inner,
+            proxy_settings.port,
+            proxy_settings.system_proxy_bypass.clone(),
+        )
+        .await
     } else {
-        inner.system_proxy.disable(false)
+        disable_system_proxy_async(inner, false).await
     };
     if let Err(err) = res {
         tracing::warn!(
@@ -208,7 +443,9 @@ pub(super) async fn start_via_privileged_service(
     config_content: String,
     proxy_settings: ProxySettings,
     delay_probe: Option<nodes::DelayProbeConfig>,
+    use_reload: bool,
 ) -> Result<(), String> {
+    let (ready_tx, ready_rx) = watch::channel(false);
     let (start_generation, should_emit_starting) = {
         let mut rt = inner.runtime.lock().await;
         rt.service_start_generation = rt.service_start_generation.wrapping_add(1);
@@ -217,6 +454,8 @@ pub(super) async fn start_via_privileged_service(
         rt.active_backend = "service".to_string();
         rt.current_profile_path = Some(profile_path.clone());
         rt.clash_api = None;
+        rt.clash_api_ready_tx = Some(ready_tx);
+        rt.clash_api_ready_rx = Some(ready_rx.clone());
         rt.delay_probe = None;
         (rt.service_start_generation, rt.restart_depth == 0)
     };
@@ -229,11 +468,19 @@ pub(super) async fn start_via_privileged_service(
     // without letting the daemon's pre-start "stopped" snapshot overwrite our "starting" state.
     spawn_service_event_listener(inner.clone(), app.clone(), false, start_generation).await;
 
-    match inner
-        .service_client
-        .start_core(config_content, Some(profile_path), Some(std::process::id()))
-        .await
-    {
+    let rpc_result = if use_reload {
+        inner
+            .service_client
+            .reload_core(config_content, Some(profile_path), Some(std::process::id()))
+            .await
+    } else {
+        inner
+            .service_client
+            .start_core(config_content, Some(profile_path), Some(std::process::id()))
+            .await
+    };
+
+    match rpc_result {
         Ok(clash_api) => {
             let endpoint = clash_api.map(ClashApiEndpoint::from);
             let (exited_early, should_emit) = {
@@ -245,6 +492,8 @@ pub(super) async fn start_via_privileged_service(
                     rt.status = "stopped".to_string();
                     rt.active_backend = "none".to_string();
                     rt.clash_api = None;
+                    rt.clash_api_ready_tx = None;
+                    rt.clash_api_ready_rx = None;
                     rt.delay_probe = None;
                     (true, rt.restart_depth == 0)
                 } else {
@@ -256,7 +505,7 @@ pub(super) async fn start_via_privileged_service(
                 }
             };
             if exited_early {
-                let _ = inner.system_proxy.disable(false);
+                let _ = disable_system_proxy_async(&inner, false).await;
                 if should_emit {
                     emit_status(&app, "stopped");
                     emit_backend(&app, "none");
@@ -265,9 +514,16 @@ pub(super) async fn start_via_privileged_service(
             }
             apply_system_proxy_after_start(&inner, &proxy_settings).await;
             if let Some(ep) = endpoint {
+                spawn_clash_api_readiness_fallback(
+                    inner.clone(),
+                    ep.clone(),
+                    "service",
+                    start_generation,
+                    ready_rx.clone(),
+                );
                 let expected_mode = proxy_settings.mode.clone();
                 tauri::async_runtime::spawn(async move {
-                    nodes::reconcile_clash_mode_after_start(ep, expected_mode).await;
+                    nodes::reconcile_clash_mode_after_start(ep, expected_mode, ready_rx).await;
                 });
             }
             if should_emit {
@@ -284,6 +540,8 @@ pub(super) async fn start_via_privileged_service(
                     rt.status = "stopped".to_string();
                     rt.active_backend = "none".to_string();
                     rt.clash_api = None;
+                    rt.clash_api_ready_tx = None;
+                    rt.clash_api_ready_rx = None;
                     rt.delay_probe = None;
                     (rt.service_sub_cancel.take(), should_emit)
                 } else {
@@ -311,7 +569,7 @@ pub(super) async fn start_via_direct_process(
     inner: Arc<SingboxInner>,
     app: AppHandle,
     profile_path: String,
-    config_content: String,
+    mut config_root: Value,
     proxy_settings: ProxySettings,
     delay_probe: Option<nodes::DelayProbeConfig>,
 ) -> Result<(), String> {
@@ -319,22 +577,38 @@ pub(super) async fn start_via_direct_process(
         let rt = inner.runtime.lock().await;
         rt.restart_depth > 0
     };
-    let singbox_path = ensure_singbox_installed(&app, &inner.config, suppress_install_status)?;
+    let app_for_prep = app.clone();
+    let config_for_prep = inner.config.clone();
     let singbox_dir = inner.config.singbox_directory.clone();
-    let (runtime_config_path, clash_api_info) =
-        prepare_runtime_config_json(&config_content, &singbox_dir)?;
+    let singbox_dir_for_prep = singbox_dir.clone();
+
+    let (singbox_path, runtime_config_path, clash_api_info) =
+        tokio::task::spawn_blocking(move || -> Result<_, String> {
+            let bin =
+                ensure_singbox_installed(&app_for_prep, &config_for_prep, suppress_install_status)?;
+            let (cfg_path, clash_info) =
+                prepare_runtime_config_value(&mut config_root, &singbox_dir_for_prep)?;
+            Ok((bin, cfg_path, clash_info))
+        })
+        .await
+        .map_err(|e| format!("Failed joining direct-mode prep task: {e}"))??;
+
     let effective_config_path = runtime_config_path.to_string_lossy().to_string();
     let clash_api = clash_api_info.map(ClashApiEndpoint::from);
+    let (ready_tx, ready_rx) = watch::channel(false);
 
-    let should_emit_starting = {
+    let (direct_generation, should_emit_starting) = {
         let mut rt = inner.runtime.lock().await;
+        rt.direct_start_generation = rt.direct_start_generation.wrapping_add(1);
         rt.status = "starting".to_string();
         rt.active_backend = "direct".to_string();
         rt.current_profile_path = Some(profile_path.clone());
         rt.clash_api = clash_api.clone();
+        rt.clash_api_ready_tx = Some(ready_tx);
+        rt.clash_api_ready_rx = Some(ready_rx.clone());
         rt.delay_probe = delay_probe;
         rt.last_direct_started_at = Some(std::time::Instant::now());
-        rt.restart_depth == 0
+        (rt.direct_start_generation, rt.restart_depth == 0)
     };
     if should_emit_starting {
         emit_status(&app, "starting");
@@ -384,6 +658,8 @@ pub(super) async fn start_via_direct_process(
                 rt.status = "stopped".to_string();
                 rt.active_backend = "none".to_string();
                 rt.clash_api = None;
+                rt.clash_api_ready_tx = None;
+                rt.clash_api_ready_rx = None;
                 rt.delay_probe = None;
                 rt.restart_depth == 0
             };
@@ -406,7 +682,7 @@ pub(super) async fn start_via_direct_process(
         tauri::async_runtime::spawn(async move {
             let mut lines = BufReader::new(stdout).lines();
             while let Ok(Some(line)) = lines.next_line().await {
-                handle_singbox_log_line(&app_clone, &inner_clone, &line).await;
+                handle_singbox_log_line(&app_clone, &inner_clone, direct_generation, &line).await;
             }
         });
     }
@@ -417,7 +693,7 @@ pub(super) async fn start_via_direct_process(
         tauri::async_runtime::spawn(async move {
             let mut lines = BufReader::new(stderr).lines();
             while let Ok(Some(line)) = lines.next_line().await {
-                handle_singbox_log_line(&app_clone, &inner_clone, &line).await;
+                handle_singbox_log_line(&app_clone, &inner_clone, direct_generation, &line).await;
             }
         });
     }
@@ -434,9 +710,16 @@ pub(super) async fn start_via_direct_process(
     };
     apply_system_proxy_after_start(&inner, &proxy_settings).await;
     if let Some(ep) = clash_api {
+        spawn_clash_api_readiness_fallback(
+            inner.clone(),
+            ep.clone(),
+            "direct",
+            direct_generation,
+            ready_rx.clone(),
+        );
         let expected_mode = proxy_settings.mode.clone();
         tauri::async_runtime::spawn(async move {
-            nodes::reconcile_clash_mode_after_start(ep, expected_mode).await;
+            nodes::reconcile_clash_mode_after_start(ep, expected_mode, ready_rx).await;
         });
     }
     if should_emit_running {
@@ -467,15 +750,18 @@ pub(super) async fn start_via_direct_process(
             }
         };
 
-        let (auto_restart_plan, should_emit_stopped) = {
+        let (auto_restart_plan, should_emit_stopped, should_disable_proxy) = {
             let mut rt = inner_supervisor.runtime.lock().await;
             let was_stopping = manual_stop || rt.status == "stopping" || rt.shutting_down;
+            let in_restart = rt.restart_depth > 0;
             rt.stop_tx = None;
             rt.clash_api = None;
+            rt.clash_api_ready_tx = None;
+            rt.clash_api_ready_rx = None;
             rt.delay_probe = None;
             rt.status = "stopped".to_string();
             rt.active_backend = "none".to_string();
-            let should_emit = rt.restart_depth == 0;
+            let should_emit = !in_restart;
             let ran_stably = rt
                 .last_direct_started_at
                 .take()
@@ -504,10 +790,12 @@ pub(super) async fn start_via_direct_process(
                     Some((attempt, delay_secs))
                 }
             };
-            (plan, should_emit)
+            (plan, should_emit, !in_restart)
         };
 
-        let _ = inner_supervisor.system_proxy.disable(false);
+        if should_disable_proxy {
+            let _ = disable_system_proxy_async(&inner_supervisor, false).await;
+        }
         if should_emit_stopped {
             emit_status(&app_supervisor, "stopped");
             emit_backend(&app_supervisor, "none");
@@ -542,4 +830,3 @@ pub(super) async fn start_via_direct_process(
 
     Ok(())
 }
-

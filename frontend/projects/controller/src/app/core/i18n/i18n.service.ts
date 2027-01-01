@@ -95,16 +95,22 @@ export class I18nService {
   readonly locale = signal<Locale>("en");
 
   async init(): Promise<void> {
-    const detected = await this.detectSystemLocale();
-    this.systemLocale.set(detected);
-
     const saved = this.settingManager.get<string>(SETTING_KEY_LANGUAGE);
     const pref = normalizeLanguagePreference(saved);
     this.preference.set(pref);
 
-    const resolved = pref === "system" ? detected : pref;
-    this.applyLocaleLocally(resolved);
-    await this.syncBackendLocale(resolved);
+    if (pref === "system") {
+      const detected = await this.detectSystemLocale();
+      this.systemLocale.set(detected);
+      this.applyLocaleLocally(detected);
+      void this.syncBackendLocale(detected);
+    } else {
+      this.applyLocaleLocally(pref);
+      void this.syncBackendLocale(pref);
+      void this.detectSystemLocale().then((detected) => {
+        this.systemLocale.set(detected);
+      });
+    }
   }
 
   setPreference(next: LanguagePreference): void {

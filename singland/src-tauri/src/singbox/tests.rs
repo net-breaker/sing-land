@@ -107,4 +107,14 @@ mod tests {
 
         let _ = fs::remove_dir_all(&tmp_dir);
     }
+
+    #[test]
+    fn detects_singbox_ready_log_messages() {
+        assert!(is_singbox_ready_log("sing-box started (0.42s)"));
+        assert!(is_singbox_ready_log(
+            "clash-api: restful api listening at 127.0.0.1:9090"
+        ));
+        assert!(!is_singbox_ready_log("inbound/mixed[mixed-in]: tcp server started"));
+        assert!(!is_singbox_ready_log("decode config: invalid json"));
+    }
 }

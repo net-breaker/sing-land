@@ -87,6 +87,9 @@ pub(super) struct ClashConfigsPayload {
 
 pub(crate) async fn resolve_endpoint(manager: &SingboxManager) -> Result<ClashApiEndpoint, String> {
     manager
+        .wait_until_clash_api_ready(Duration::from_secs(4))
+        .await;
+    manager
         .clash_api_endpoint()
         .await
         .ok_or_else(|| "Clash API is not available for the active sing-box instance".to_string())

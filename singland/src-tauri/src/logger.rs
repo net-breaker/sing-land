@@ -9,22 +9,16 @@ use tracing_subscriber::EnvFilter;
 pub struct LogGuard(#[allow(dead_code)] WorkerGuard);
 
 pub fn init_logger(log_dir: &Path, level: &str) -> LogGuard {
-    cleanup_old_logs(log_dir, 15);
+    let cleanup_dir = log_dir.to_path_buf();
+    let _ = std::thread::Builder::new()
+        .name("singland-log-cleanup".to_string())
+        .spawn(move || cleanup_old_logs(&cleanup_dir, 15));
 
     let file_appender = tracing_appender::rolling::daily(log_dir, "singland.log");
     let (non_blocking, guard) = tracing_appender::non_blocking(file_appender);
 
-    let filter_level = match level.to_lowercase().as_str() {
-        "all" | "trace" => "trace",
-        "debug" => "debug",
-        "info" => "info",
-        "warn" | "warning" => "warn",
-        "error" | "fatal" => "error",
-        _ => "info",
-    };
-
-    let env_filter =
-        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(filter_level));
+    let env_filter = EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| build_default_env_filter(level));
 
     let file_layer = tracing_subscriber::fmt::layer()
         .with_writer(non_blocking)
@@ -40,6 +34,22 @@ pub fn init_logger(log_dir: &Path, level: &str) -> LogGuard {
         .try_init();
 
     LogGuard(guard)
+}
+
+fn build_default_env_filter(level: &str) -> EnvFilter {
+    let filter_spec = match level.to_lowercase().as_str() {
+        "all" | "trace" => {
+            "info,singland_lib=trace,singland=trace,singland_core=trace,singland_service_protocol=trace,sing-box=trace"
+        }
+        "debug" => {
+            "info,singland_lib=debug,singland=debug,singland_core=debug,singland_service_protocol=debug,sing-box=debug"
+        }
+        "info" => "info",
+        "warn" | "warning" => "warn",
+        "error" | "fatal" => "error",
+        _ => "info",
+    };
+    EnvFilter::new(filter_spec)
 }
 
 fn cleanup_old_logs(log_dir: &Path, days_to_keep: u64) {

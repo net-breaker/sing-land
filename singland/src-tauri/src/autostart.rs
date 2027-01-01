@@ -11,7 +11,7 @@
 use crate::settings::SettingsManager;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 pub const AUTOSTART_SETTINGS_KEY: &str = "autostart";
 pub const AUTOSTART_ARG: &str = "--autostart";
@@ -197,6 +197,15 @@ pub fn set_os_autostart_enabled(enabled: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// Spawns `sync_on_startup` on a blocking worker thread so OS registry / LaunchAgent / XDG
+/// checks never delay window creation during app startup.
+pub fn spawn_sync_on_startup(app: AppHandle) {
+    tauri::async_runtime::spawn_blocking(move || {
+        let settings = app.state::<SettingsManager>();
+        sync_on_startup(&settings);
+    });
+}
+
 /// Keeps the OS autostart entry aligned with the current executable path on release builds
 /// (for example after moving an AppImage or upgrading the installed binary), while respecting
 /// any manual disable performed through OS settings.
@@ -215,12 +224,16 @@ pub fn sync_on_startup(settings: &SettingsManager) {
 
     #[cfg(not(debug_assertions))]
     if os_enabled {
-        if let Err(err) = set_os_autostart_enabled(true) {
-            tracing::warn!(
-                category = "Autostart",
-                "Failed to refresh OS autostart entry on startup: {}",
-                err
-            );
+        if let Ok(exe) = current_executable_path() {
+            if !os_entry_matches_exe(&exe) {
+                if let Err(err) = set_os_autostart_enabled(true) {
+                    tracing::warn!(
+                        category = "Autostart",
+                        "Failed to refresh OS autostart entry on startup: {}",
+                        err
+                    );
+                }
+            }
         }
     }
 
@@ -230,6 +243,90 @@ pub fn sync_on_startup(settings: &SettingsManager) {
         != Some(os_enabled)
     {
         let _ = settings.set(AUTOSTART_SETTINGS_KEY, Value::Bool(os_enabled));
+    }
+}
+
+#[cfg(not(debug_assertions))]
+fn os_entry_matches_exe(exe_path: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        use std::ptr;
+        use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+        use windows_sys::Win32::System::Registry::{
+            RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE,
+            REG_SZ,
+        };
+
+        let expected = format_windows_run_command(exe_path);
+        let subkey_w = to_wide_null(WINDOWS_RUN_SUBKEY);
+        let mut hkey: HKEY = ptr::null_mut();
+        let open_status = unsafe {
+            RegOpenKeyExW(
+                HKEY_CURRENT_USER,
+                subkey_w.as_ptr(),
+                0,
+                KEY_QUERY_VALUE,
+                &mut hkey,
+            )
+        };
+        if open_status != ERROR_SUCCESS {
+            return false;
+        }
+
+        let value_name = to_wide_null(WINDOWS_RUN_VALUE_NAME);
+        let mut value_type: u32 = 0;
+        let mut data_len: u32 = 0;
+        let rc = unsafe {
+            RegQueryValueExW(
+                hkey,
+                value_name.as_ptr(),
+                ptr::null_mut(),
+                &mut value_type,
+                ptr::null_mut(),
+                &mut data_len,
+            )
+        };
+        if rc != ERROR_SUCCESS || value_type != REG_SZ || data_len < 2 {
+            unsafe { RegCloseKey(hkey) };
+            return false;
+        }
+
+        let mut buf = vec![0u16; (data_len as usize).div_ceil(2)];
+        let rc2 = unsafe {
+            RegQueryValueExW(
+                hkey,
+                value_name.as_ptr(),
+                ptr::null_mut(),
+                &mut value_type,
+                buf.as_mut_ptr() as *mut u8,
+                &mut data_len,
+            )
+        };
+        unsafe { RegCloseKey(hkey) };
+        if rc2 != ERROR_SUCCESS {
+            return false;
+        }
+        let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+        let actual = String::from_utf16_lossy(&buf[..end]);
+        actual == expected
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let Ok(path) = macos_plist_path() else {
+            return false;
+        };
+        std::fs::read_to_string(path).ok().as_deref()
+            == Some(build_macos_launch_agent_plist(exe_path).as_str())
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        let Ok(path) = linux_desktop_entry_path() else {
+            return false;
+        };
+        std::fs::read_to_string(path).ok().as_deref()
+            == Some(build_linux_desktop_entry(exe_path).as_str())
     }
 }
 
