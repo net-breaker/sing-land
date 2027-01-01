@@ -54,6 +54,7 @@ fn extract_process_name(process_path: &str) -> String {
         .to_string()
 }
 
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 fn classify_windows_background_path(path: &str, has_visible_window: bool) -> bool {
     if has_visible_window {
         return false;
