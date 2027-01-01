@@ -2,12 +2,12 @@
 use super::*;
 
 pub const UPDATER_SETTINGS_KEY: &str = "updater";
-pub const GITHUB_REPO: &str = "net-breaker/sing-land";
+pub const GITHUB_REPO: &str = "anonysoul/Singland";
 pub const GITHUB_LATEST_MANIFEST_URL: &str =
-    "https://github.com/net-breaker/sing-land/releases/latest/download/latest.json";
+    "https://github.com/anonysoul/Singland/releases/latest/download/latest.json";
 pub const GITHUB_RELEASES_API_URL: &str =
-    "https://api.github.com/repos/net-breaker/sing-land/releases?per_page=15";
-pub const GITHUB_RELEASES_PAGE_URL: &str = "https://github.com/net-breaker/sing-land/releases";
+    "https://api.github.com/repos/anonysoul/Singland/releases?per_page=15";
+pub const GITHUB_RELEASES_PAGE_URL: &str = "https://github.com/anonysoul/Singland/releases";
 
 pub(super) const STARTUP_CHECK_DELAY_SECS: u64 = 15;
 pub(super) const BACKGROUND_CHECK_INTERVAL_SECS: u64 = 12 * 60 * 60;

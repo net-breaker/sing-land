@@ -6,12 +6,12 @@
 
 **现代化、轻量级的跨平台 [sing-box](https://github.com/SagerNet/sing-box) 桌面图形客户端。**
 
-[![Build Status](https://img.shields.io/github/actions/workflow/status/net-breaker/sing-land/installer.yml?branch=main&style=flat-square&label=build)](https://github.com/net-breaker/sing-land/actions/workflows/installer.yml)
-[![Release](https://img.shields.io/github/v/release/net-breaker/sing-land?include_prereleases&style=flat-square)](https://github.com/net-breaker/sing-land/releases)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/anonysoul/Singland/installer.yml?branch=main&style=flat-square&label=build)](https://github.com/anonysoul/Singland/actions/workflows/installer.yml)
+[![Release](https://img.shields.io/github/v/release/anonysoul/Singland?include_prereleases&style=flat-square)](https://github.com/anonysoul/Singland/releases)
 [![sing-box](https://img.shields.io/badge/sing--box-1.14.12-37474F?style=flat-square)](https://github.com/SagerNet/sing-box)
 [![Tauri](https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app/)
 [![Angular](https://img.shields.io/badge/Angular-22-DD0031?style=flat-square&logo=angular&logoColor=white)](https://angular.dev/)
-[![License](https://img.shields.io/github/license/net-breaker/sing-land?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/github/license/anonysoul/Singland?style=flat-square)](LICENSE)
 
 [English](README.md) · **简体中文**
 
@@ -54,7 +54,7 @@
 | **macOS**（10.15+） | `x86_64` / `arm64` | `.dmg`、`.app.tar.gz` |
 | **Linux** | `x86_64` / `arm64` | `.deb`、`.rpm`、`.AppImage`、`.pkg.tar.zst` |
 
-前往 [Releases](https://github.com/net-breaker/sing-land/releases) 页面下载安装包。
+前往 [Releases](https://github.com/anonysoul/Singland/releases) 页面下载安装包。
 
 ---
 

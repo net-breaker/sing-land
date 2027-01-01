@@ -9,7 +9,7 @@
 Singland 由两个职责清晰的核心模块与独立的文档目录组成：
 
 ```text
-sing-land/
+Singland/
 ├── docs/         # 项目文档与文档引用的图片资源（docs/images/）
 ├── frontend/     # Angular 22 多项目工作区（controller、editor、shared）
 └── singland/     # Tauri v2 桌面壳、Rust 后端、运行时资源、特权服务与打包脚本
@@ -71,8 +71,8 @@ sudo apt-get install -y \
 ### 1. 克隆仓库
 
 ```bash
-git clone https://github.com/net-breaker/sing-land.git
-cd sing-land
+git clone https://github.com/anonysoul/Singland.git
+cd Singland
 ```
 
 ### 2. 下载 `sing-box` 核心二进制与 GeoIP / Geosite 规则集

@@ -9,7 +9,7 @@
 Singland is organized into two focused packages alongside a dedicated documentation directory:
 
 ```text
-sing-land/
+Singland/
 ├── docs/         # Project documentation and referenced images (docs/images/)
 ├── frontend/     # Angular 22 multi-project workspace (controller, editor, shared)
 └── singland/     # Tauri v2 desktop shell, Rust backend, runtime resources, privileged service & bundle scripts
@@ -71,8 +71,8 @@ sudo apt-get install -y \
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/net-breaker/sing-land.git
-cd sing-land
+git clone https://github.com/anonysoul/Singland.git
+cd Singland
 ```
 
 ### 2. Download the `sing-box` Core Binary & GeoIP / Geosite Rule-Sets

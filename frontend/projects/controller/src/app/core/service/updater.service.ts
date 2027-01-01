@@ -55,7 +55,7 @@ export const DEFAULT_UPDATER_SETTINGS: UpdaterSettings = {
   skippedVersion: null
 };
 
-const GITHUB_RELEASES_URL = "https://github.com/net-breaker/sing-land/releases";
+const GITHUB_RELEASES_URL = "https://github.com/anonysoul/Singland/releases";
 
 @Injectable({
   providedIn: "root"

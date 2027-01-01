@@ -3,8 +3,8 @@
   "version": "0.2.0",
   "private": true,
   "description": "A GUI for sing-box",
-  "homepage": "https://github.com/net-breaker/sing-land",
-  "repository": "https://github.com/net-breaker/sing-land",
+  "homepage": "https://github.com/anonysoul/Singland",
+  "repository": "https://github.com/anonysoul/Singland",
   "author": "anonysoul <i@anonysoul.com>",
   "scripts": {
     "build:controller": "npm --prefix ../frontend run build:controller",

@@ -86,7 +86,7 @@ try {
     "pkgbase = singland",
     `pkgver = ${pkgver}`,
     "pkgdesc = A GUI for sing-box",
-    "url = https://github.com/net-breaker/sing-land",
+    "url = https://github.com/anonysoul/Singland",
     `builddate = ${buildDate}`,
     "packager = Singland CI <service@anonysoul.com>",
     `size = ${installedSize}`,
