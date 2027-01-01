@@ -1,7 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { formatError, isPrivilegeRequiredError, typedInvoke } from "../shared/src/lib/ipc/ipc-commands";
 import { getTrayStrings } from "./i18n";
-import { applyThemeAndLocale, isPrivilegeRequiredError } from "./format";
+import { applyThemeAndLocale } from "./format";
 import { renderHoverCard } from "./render-card";
 import { patchNodeDelayBadge, renderFullPanel } from "./render-panel";
 import { clearShellHoverTimers, store } from "./state";
@@ -30,7 +31,7 @@ function scheduleHeightReport(force = false): void {
     }
     store.lastReportedHeight = height;
     store.lastReportedMode = mode;
-    void invoke("tray_panel_resize", { height, mode });
+    void typedInvoke("tray_panel_resize", { height, mode });
   });
 }
 
@@ -60,11 +61,11 @@ async function runAction(
     render();
   }
   try {
-    await invoke("tray_panel_action", { action: payload });
+    await typedInvoke("tray_panel_action", { action: payload });
     onSuccess?.();
   } catch (err: unknown) {
     if (!isPrivilegeRequiredError(err)) {
-      store.errorText = err instanceof Error ? err.message : String(err);
+      store.errorText = formatError(err);
     }
   } finally {
     if (key) {
@@ -113,9 +114,9 @@ async function testGroupDelay(group: string): Promise<void> {
   store.batchCompletedNodes.clear();
   render();
   try {
-    await invoke("tray_panel_action", { action: { type: "testGroupDelay", group } });
+    await typedInvoke("tray_panel_action", { action: { type: "testGroupDelay", group } });
   } catch (err: unknown) {
-    store.errorText = err instanceof Error ? err.message : String(err);
+    store.errorText = formatError(err);
   } finally {
     store.testingGroup = null;
     store.batchCompletedNodes.clear();
@@ -134,9 +135,9 @@ async function testSingleNodeDelay(node: string): Promise<void> {
   store.testingNodes.add(node);
   render();
   try {
-    await invoke("tray_panel_action", { action: { type: "testNodeDelay", node } });
+    await typedInvoke("tray_panel_action", { action: { type: "testNodeDelay", node } });
   } catch (err: unknown) {
-    store.errorText = err instanceof Error ? err.message : String(err);
+    store.errorText = formatError(err);
   } finally {
     store.testingNodes.delete(node);
     render();
@@ -346,7 +347,7 @@ window.addEventListener("keydown", (event) => {
       render();
       return;
     }
-    void invoke("tray_panel_hide");
+    void typedInvoke("tray_panel_hide");
     return;
   }
 
