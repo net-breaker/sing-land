@@ -245,7 +245,8 @@ export const zhCN: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "代理服务未运行",
-      stoppedHint: "请先在首页选择并启用一个配置。",
+      stoppedHint: "请先在配置页面导入并选择一个配置文件。",
+      stoppedHintReady: "当前配置已就绪，点击下方按钮即可直接启动内核并切换节点。",
       goHome: "前往首页",
       goProfiles: "前往配置文件",
       connectingTitle: "正在连接 sing-box...",
@@ -416,7 +417,8 @@ export const zhCN: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "代理服务未运行",
-      stoppedHint: "请先在首页选择并启动一个配置，以查看当前生效的分流规则。",
+      stoppedHint: "请先在配置页面导入并选择一个配置文件。",
+      stoppedHintReady: "当前配置已就绪，点击下方按钮即可直接启动内核并查看生效规则。",
       goHome: "前往首页",
       goProfiles: "前往配置文件",
       connectingTitle: "正在连接 sing-box...",
@@ -464,6 +466,7 @@ export const zhCN: TranslationSchema = {
     network: {
       ariaLabel: "网络协议筛选",
       all: "全部",
+      allOption: "全部协议",
       tcp: "TCP",
       udp: "UDP"
     },
@@ -556,9 +559,15 @@ export const zhCN: TranslationSchema = {
       startTime: "开始时间",
       duration: "持续时间"
     },
+    closeAllModal: {
+      title: "断开全部活跃连接",
+      subtitle: "正在经由 sing-box 传输的下载、SSH 会话或通话将被立即中断。",
+      body: "确定要立即断开当前全部 {{count}} 条活跃连接吗？"
+    },
     empty: {
       stoppedTitle: "代理服务未运行",
-      stoppedHint: "请先在首页选择并启用一个配置。",
+      stoppedHint: "请先在配置页面导入并选择一个配置文件。",
+      stoppedHintReady: "当前配置已就绪，点击下方按钮即可直接启动内核并监控实时连接。",
       goHome: "前往首页",
       goProfiles: "前往配置文件",
       connectingTitle: "正在连接 sing-box...",
@@ -581,14 +590,24 @@ export const zhCN: TranslationSchema = {
   },
   logs: {
     title: "运行日志",
+    searchPlaceholder: "搜索日志关键字、域名或报错信息...",
     entryCountOne: "{{count}} 条日志",
     entryCountOther: "{{count}} 条日志",
     filterAriaLabel: "日志级别筛选",
     levelAll: "全部",
+    levelAllOption: "全部级别",
+    paused: "已暂停",
+    actions: {
+      pause: "暂停",
+      resume: "继续",
+      copy: "复制该行日志",
+      copied: "已复制"
+    },
     emptyTitle: "暂无日志",
+    emptySearchTitle: "未找到匹配的日志",
     emptyFilteredTitle: "暂无 {{level}} 级别的日志",
     emptyHint: "启动或切换配置后，运行日志将在此实时显示。",
-    emptyFilteredHint: "请尝试在上方选择其他日志级别。",
+    emptyFilteredHint: "请尝试调整搜索关键词或日志级别筛选。",
     exportDialogTitle: "导出日志",
     exportFilterName: "日志文件",
     notify: {

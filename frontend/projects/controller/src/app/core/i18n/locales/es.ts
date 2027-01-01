@@ -245,7 +245,8 @@ export const es: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "El servicio proxy no está en ejecución",
-      stoppedHint: "Selecciona y activa primero un perfil en la página de Inicio.",
+      stoppedHint: "Importa y selecciona primero un perfil en Perfiles.",
+      stoppedHintReady: "Tu perfil está listo. Inicia sing-box aquí mismo para ver y cambiar nodos.",
       goHome: "Ir a Inicio",
       goProfiles: "Ir a Perfiles",
       connectingTitle: "Conectando con sing-box...",
@@ -416,7 +417,8 @@ export const es: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "El servicio proxy no está en ejecución",
-      stoppedHint: "Inicia sing-box desde Inicio para inspeccionar las reglas de enrutamiento activas.",
+      stoppedHint: "Importa y selecciona primero un perfil en Perfiles.",
+      stoppedHintReady: "Tu perfil está listo. Inicia sing-box aquí mismo para ver las reglas activas.",
       goHome: "Ir a Inicio",
       goProfiles: "Ir a Perfiles",
       connectingTitle: "Conectando con sing-box...",
@@ -464,6 +466,7 @@ export const es: TranslationSchema = {
     network: {
       ariaLabel: "Filtro de protocolo de red",
       all: "TODO",
+      allOption: "Todos",
       tcp: "TCP",
       udp: "UDP"
     },
@@ -556,9 +559,15 @@ export const es: TranslationSchema = {
       startTime: "Inicio",
       duration: "Duración"
     },
+    closeAllModal: {
+      title: "Cerrar todas las conexiones",
+      subtitle: "Las descargas activas, sesiones SSH o llamadas enrutadas por sing-box se interrumpirán.",
+      body: "¿Cerrar ahora las {{count}} conexiones activas?"
+    },
     empty: {
       stoppedTitle: "El servicio proxy no está en ejecución",
-      stoppedHint: "Selecciona y activa primero un perfil en la página de Inicio.",
+      stoppedHint: "Importa y selecciona primero un perfil en Perfiles.",
+      stoppedHintReady: "Tu perfil está listo. Inicia sing-box aquí mismo para ver las conexiones en vivo.",
       goHome: "Ir a Inicio",
       goProfiles: "Ir a Perfiles",
       connectingTitle: "Conectando con sing-box...",
@@ -581,14 +590,24 @@ export const es: TranslationSchema = {
   },
   logs: {
     title: "Registros",
+    searchPlaceholder: "Buscar registros por palabra clave, dominio o error...",
     entryCountOne: "{{count}} entrada",
     entryCountOther: "{{count}} entradas",
     filterAriaLabel: "Filtro de nivel de registro",
     levelAll: "TODO",
+    levelAllOption: "Todos los niveles",
+    paused: "En pausa",
+    actions: {
+      pause: "Pausar",
+      resume: "Reanudar",
+      copy: "Copiar línea",
+      copied: "Copiado"
+    },
     emptyTitle: "Aún no hay registros",
+    emptySearchTitle: "No se encontraron registros",
     emptyFilteredTitle: "No hay registros de nivel {{level}}",
     emptyHint: "Inicia o cambia un perfil para ver los registros en tiempo real aquí.",
-    emptyFilteredHint: "Prueba seleccionando otro nivel de filtro arriba.",
+    emptyFilteredHint: "Prueba ajustando tu búsqueda o filtro de nivel.",
     exportDialogTitle: "Exportar registros",
     exportFilterName: "Archivo de registro",
     notify: {

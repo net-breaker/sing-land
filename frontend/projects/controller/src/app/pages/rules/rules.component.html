@@ -137,8 +137,23 @@
                 <app-icon name="rules" [size]="22" />
               </div>
               <div class="state-title">{{ "rules.empty.stoppedTitle" | t }}</div>
-              <div class="state-hint">{{ "rules.empty.stoppedHint" | t }}</div>
-              <a class="btn btn-primary" routerLink="/home">{{ "rules.empty.goHome" | t }}</a>
+              <div class="state-hint">
+                {{ (rulesService.hasSelectedProfile() ? "rules.empty.stoppedHintReady" : "rules.empty.stoppedHint") | t }}
+              </div>
+              @if (rulesService.hasSelectedProfile()) {
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  [class.btn-loading]="startingCore()"
+                  [disabled]="startingCore()"
+                  (click)="onStartCore()"
+                >
+                  <app-icon class="btn-label" name="play" [size]="14" />
+                  <span class="btn-label">{{ "nav.singboxStart" | t }}</span>
+                </button>
+              } @else {
+                <a class="btn btn-primary" routerLink="/profiles">{{ "rules.empty.goProfiles" | t }}</a>
+              }
             </div>
           }
 

@@ -1,12 +1,26 @@
 <section class="page-shell">
   <header class="page-head">
-    <div class="page-title-group">
+    <div class="page-title-group logs-title-row">
       <h1>{{ "logs.title" | t }}</h1>
-    </div>
-    <div class="page-actions">
-      <span class="status-pill muted">
+      <span class="status-pill muted count-pill">
         {{ (viewLogs().length === 1 ? "logs.entryCountOne" : "logs.entryCountOther") | t: { count: viewLogs().length } }}
       </span>
+      @if (paused()) {
+        <span class="status-pill warn">{{ "logs.paused" | t }}</span>
+      }
+    </div>
+
+    <div class="page-actions">
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-paused]="paused()"
+        (click)="togglePause()"
+      >
+        <app-icon [name]="paused() ? 'play' : 'pause'" [size]="13" />
+        <span>{{ (paused() ? "logs.actions.resume" : "logs.actions.pause") | t }}</span>
+      </button>
+
       <button
         type="button"
         class="btn btn-sm"
@@ -17,6 +31,7 @@
         <app-icon class="btn-label" name="download" [size]="14" />
         <span class="btn-label">{{ "common.export" | t }}</span>
       </button>
+
       <button type="button" class="btn btn-sm" [disabled]="totalCount() === 0" (click)="clear()">
         <app-icon name="clear" [size]="14" />
         <span>{{ "common.clear" | t }}</span>
@@ -25,20 +40,36 @@
   </header>
 
   <div class="logs-toolbar">
-    <div class="seg-bar" role="tablist" [attr.aria-label]="'logs.filterAriaLabel' | t">
-      @for (item of levels; track item) {
+    <div class="logs-search">
+      <app-icon class="search-icon" name="search" [size]="14" />
+      <input
+        type="text"
+        class="field-input search-input"
+        [value]="searchQuery()"
+        [placeholder]="'logs.searchPlaceholder' | t"
+        [attr.aria-label]="'logs.searchPlaceholder' | t"
+        (input)="onSearchInput($event)"
+      />
+      @if (searchQuery()) {
         <button
           type="button"
-          class="seg-btn"
-          role="tab"
-          [attr.aria-selected]="level() === item"
-          [class.active]="level() === item"
-          (click)="onLevelChange(item)"
+          class="search-clear"
+          [attr.aria-label]="'common.clear' | t"
+          (click)="clearSearch()"
         >
-          {{ levelLabel(item) }}
+          <app-icon name="close" [size]="12" />
         </button>
       }
     </div>
+
+    <app-select
+      class="level-select"
+      variant="toolbar"
+      [options]="levelSelectOptions()"
+      [value]="level()"
+      [ariaLabel]="'logs.filterAriaLabel' | t"
+      (valueChange)="onLevelChange($event)"
+    />
   </div>
 
   <div class="page-body">
@@ -46,11 +77,13 @@
       @if (viewLogs().length === 0) {
         <div class="logs-empty">
           <div class="logs-empty-icon">
-            <app-icon name="logs" [size]="20" />
+            <app-icon [name]="hasActiveFilter() ? 'search' : 'logs'" [size]="20" />
           </div>
           <div class="logs-empty-title">
             @if (totalCount() === 0) {
               {{ "logs.emptyTitle" | t }}
+            } @else if (searchQuery().trim()) {
+              {{ "logs.emptySearchTitle" | t }}
             } @else {
               {{ "logs.emptyFilteredTitle" | t: { level: levelLabel(level()) } }}
             }
@@ -58,14 +91,30 @@
           <div class="logs-empty-hint">
             {{ (totalCount() === 0 ? "logs.emptyHint" : "logs.emptyFilteredHint") | t }}
           </div>
+          @if (hasActiveFilter()) {
+            <button type="button" class="btn btn-sm" (click)="clearFilters()">
+              {{ "common.clear" | t }}
+            </button>
+          }
         </div>
       } @else {
         <div class="logs-list">
-          @for (log of viewLogs(); track $index) {
+          @for (log of viewLogs(); track $index; let idx = $index) {
             <div class="log-row">
               <span class="status-pill log-level" [class]="levelTone(log.level)">{{ log.level }}</span>
               <span class="log-message">{{ log.message }}</span>
               <span class="log-time">{{ log.time }}</span>
+              <button
+                type="button"
+                class="btn btn-ghost btn-icon log-copy-btn"
+                [class.is-copied]="copiedIndex() === idx"
+                [appTooltip]="(copiedIndex() === idx ? 'logs.actions.copied' : 'logs.actions.copy') | t"
+                appTooltipPlacement="left"
+                [attr.aria-label]="'logs.actions.copy' | t"
+                (click)="copyLog(log, idx)"
+              >
+                <app-icon [name]="copiedIndex() === idx ? 'check' : 'copy'" [size]="13" />
+              </button>
             </div>
           }
         </div>

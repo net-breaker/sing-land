@@ -245,7 +245,8 @@ export const zhTW: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "代理服務未執行",
-      stoppedHint: "請先在首頁選擇並啟用一個設定檔。",
+      stoppedHint: "請先在設定檔頁面匯入並選擇一個設定檔。",
+      stoppedHintReady: "目前設定檔已就緒，點擊下方按鈕即可直接啟動核心並切換節點。",
       goHome: "前往首頁",
       goProfiles: "前往設定檔",
       connectingTitle: "正在連線至 sing-box...",
@@ -416,7 +417,8 @@ export const zhTW: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "代理服務未執行",
-      stoppedHint: "請先在首頁選擇並啟動一個設定檔，以檢視目前生效的分流規則。",
+      stoppedHint: "請先在設定檔頁面匯入並選擇一個設定檔。",
+      stoppedHintReady: "目前設定檔已就緒，點擊下方按鈕即可直接啟動核心並檢視生效規則。",
       goHome: "前往首頁",
       goProfiles: "前往設定檔",
       connectingTitle: "正在連線至 sing-box...",
@@ -464,6 +466,7 @@ export const zhTW: TranslationSchema = {
     network: {
       ariaLabel: "網路協定篩選",
       all: "全部",
+      allOption: "全部協定",
       tcp: "TCP",
       udp: "UDP"
     },
@@ -556,9 +559,15 @@ export const zhTW: TranslationSchema = {
       startTime: "開始時間",
       duration: "持續時間"
     },
+    closeAllModal: {
+      title: "中斷全部活躍連線",
+      subtitle: "正在經由 sing-box 傳輸的下載、SSH 工作階段或通話將會立即中斷。",
+      body: "確定要立即中斷目前全部 {{count}} 條活躍連線嗎？"
+    },
     empty: {
       stoppedTitle: "代理服務未執行",
-      stoppedHint: "請先在首頁選擇並啟用一個設定檔。",
+      stoppedHint: "請先在設定檔頁面匯入並選擇一個設定檔。",
+      stoppedHintReady: "目前設定檔已就緒，點擊下方按鈕即可直接啟動核心並監控即時連線。",
       goHome: "前往首頁",
       goProfiles: "前往設定檔",
       connectingTitle: "正在連線至 sing-box...",
@@ -581,14 +590,24 @@ export const zhTW: TranslationSchema = {
   },
   logs: {
     title: "執行日誌",
+    searchPlaceholder: "搜尋日誌關鍵字、網域或錯誤訊息...",
     entryCountOne: "{{count}} 筆日誌",
     entryCountOther: "{{count}} 筆日誌",
     filterAriaLabel: "日誌層級篩選",
     levelAll: "全部",
+    levelAllOption: "全部層級",
+    paused: "已暫停",
+    actions: {
+      pause: "暫停",
+      resume: "繼續",
+      copy: "複製此行日誌",
+      copied: "已複製"
+    },
     emptyTitle: "尚無日誌",
+    emptySearchTitle: "找不到符合的日誌",
     emptyFilteredTitle: "尚無 {{level}} 層級的日誌",
     emptyHint: "啟動或切換設定檔後，執行日誌將在此即時顯示。",
-    emptyFilteredHint: "請嘗試在上方選擇其他日誌層級。",
+    emptyFilteredHint: "請嘗試調整搜尋關鍵字或日誌層級篩選。",
     exportDialogTitle: "匯出日誌",
     exportFilterName: "日誌檔案",
     notify: {

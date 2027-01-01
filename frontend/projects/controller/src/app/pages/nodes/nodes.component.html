@@ -109,8 +109,23 @@
             <app-icon name="nodes" [size]="22" />
           </div>
           <div class="state-title">{{ "nodes.empty.stoppedTitle" | t }}</div>
-          <div class="state-hint">{{ "nodes.empty.stoppedHint" | t }}</div>
-          <a class="btn btn-primary" routerLink="/home">{{ "nodes.empty.goHome" | t }}</a>
+          <div class="state-hint">
+            {{ (hasSelectedProfile() ? "nodes.empty.stoppedHintReady" : "nodes.empty.stoppedHint") | t }}
+          </div>
+          @if (hasSelectedProfile()) {
+            <button
+              type="button"
+              class="btn btn-primary"
+              [class.btn-loading]="startingCore()"
+              [disabled]="startingCore()"
+              (click)="onStartCore()"
+            >
+              <app-icon class="btn-label" name="play" [size]="14" />
+              <span class="btn-label">{{ "nav.singboxStart" | t }}</span>
+            </button>
+          } @else {
+            <a class="btn btn-primary" routerLink="/profiles">{{ "rules.empty.goProfiles" | t }}</a>
+          }
         </div>
       }
 

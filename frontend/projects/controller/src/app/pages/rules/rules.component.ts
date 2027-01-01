@@ -7,9 +7,11 @@ import {
   inject,
   signal
 } from "@angular/core";
-import { RouterLink } from "@angular/router";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { ActivatedRoute, RouterLink } from "@angular/router";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
+import { NotificationProvider } from "src/app/core/provider/notification.provider";
 import {
   AppMetadataService,
   resolveAppDisplayName,
@@ -24,6 +26,8 @@ import {
   RulesService,
   classifyTargetTone
 } from "src/app/core/service/rules.service";
+import { SingboxService } from "src/app/core/service/singbox.service";
+import { formatError, isPrivilegeRequiredError } from "src/app/core/utils/error.util";
 import { UiAppAvatarComponent } from "src/app/shared/ui/ui-app-avatar.component";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
@@ -77,8 +81,11 @@ function matchesRuleSet(rs: RuleSetInfoDto, query: string): boolean {
 })
 export class RulesComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
   private readonly i18n = inject(I18nService);
   private readonly appMetadataService = inject(AppMetadataService);
+  private readonly singboxService = inject(SingboxService);
+  private readonly notificationProvider = inject(NotificationProvider);
   readonly rulesService = inject(RulesService);
 
   readonly ruleSetTypeFilters: readonly RuleSetTypeFilter[] = ["ALL", "remote", "local", "inline"];
@@ -87,6 +94,7 @@ export class RulesComponent {
   readonly searchQuery = signal("");
   readonly targetFilter = signal<string>("ALL");
   readonly ruleSetTypeFilter = signal<RuleSetTypeFilter>("ALL");
+  readonly startingCore = signal(false);
 
   readonly editorOpen = signal(false);
   readonly editingRule = signal<CustomRule | null>(null);
@@ -181,6 +189,13 @@ export class RulesComponent {
   );
 
   constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const tab = params.get("tab");
+      if (tab === "active" || tab === "custom" || tab === "ruleSets") {
+        this.activeTab.set(tab);
+      }
+    });
+
     effect(() => {
       const paths: string[] = [];
       for (const rule of this.rulesService.customRules()) {
@@ -203,6 +218,23 @@ export class RulesComponent {
 
   setTab(tab: RulesTab): void {
     this.activeTab.set(tab);
+  }
+
+  async onStartCore(): Promise<void> {
+    if (this.startingCore()) return;
+    this.startingCore.set(true);
+    try {
+      await this.singboxService.start();
+    } catch (err: unknown) {
+      if (!isPrivilegeRequiredError(err)) {
+        await this.notificationProvider.notification(
+          this.i18n.t("nav.singboxStartFailed"),
+          formatError(err)
+        );
+      }
+    } finally {
+      this.startingCore.set(false);
+    }
   }
 
   onSearchInput(event: Event): void {

@@ -1,7 +1,10 @@
 <section class="page-shell">
   <header class="page-head">
-    <div class="page-title-group">
+    <div class="page-title-group conn-title-row">
       <h1>{{ "connections.title" | t }}</h1>
+      @if (connectionsService.connectionState() === "ready" && connectionsService.paused()) {
+        <span class="status-pill warn">{{ "connections.stats.paused" | t }}</span>
+      }
     </div>
     <div class="page-actions">
       @if (rulesService.savingCustomRules()) {
@@ -39,7 +42,7 @@
             connectionsService.activeConnections().length === 0 ||
             connectionsService.closingAll()
           "
-          (click)="connectionsService.closeAllConnections()"
+          (click)="openCloseAllModal()"
         >
           <app-icon class="btn-label" name="close" [size]="13" />
           <span class="btn-label">{{ "connections.actions.closeAll" | t }}</span>
@@ -72,7 +75,11 @@
           }
         </div>
         <div class="quick-feedback-actions">
-          <a class="btn btn-ghost btn-sm quick-feedback-link" routerLink="/rules">
+          <a
+            class="btn btn-ghost btn-sm quick-feedback-link"
+            routerLink="/rules"
+            [queryParams]="{ tab: 'custom' }"
+          >
             {{ "connections.quickRule.viewRules" | t }}
           </a>
           <button
@@ -89,30 +96,54 @@
   }
 
   @if (connectionsService.connectionState() === "ready") {
-    <div class="connections-stats">
-      <div class="stat-tile aether-card">
-        <div class="stat-label">
-          <span>{{ "connections.stats.active" | t }}</span>
-          @if (connectionsService.paused()) {
-            <span class="status-pill warn">{{ "connections.stats.paused" | t }}</span>
-          }
-        </div>
-        <div class="stat-value">{{ connectionsService.activeConnections().length }}</div>
+    <div class="connections-summary-bar">
+      <div class="seg-bar status-seg-bar" role="tablist" [attr.aria-label]="'connections.tabs.ariaLabel' | t">
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          [attr.aria-selected]="activeTab() === 'active'"
+          [class.active]="activeTab() === 'active'"
+          (click)="setTab('active')"
+        >
+          <span>{{ "connections.tabs.active" | t }}</span>
+          <span class="seg-count">{{ connectionsService.activeConnections().length }}</span>
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          [attr.aria-selected]="activeTab() === 'closed'"
+          [class.active]="activeTab() === 'closed'"
+          (click)="setTab('closed')"
+        >
+          <span>{{ "connections.tabs.closed" | t }}</span>
+          <span class="seg-count">{{ connectionsService.closedConnections().length }}</span>
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          [attr.aria-selected]="activeTab() === 'all'"
+          [class.active]="activeTab() === 'all'"
+          (click)="setTab('all')"
+        >
+          <span>{{ "connections.tabs.all" | t }}</span>
+          <span class="seg-count">{{ allConnectionsCount() }}</span>
+        </button>
       </div>
 
-      <div class="stat-tile aether-card">
-        <div class="stat-label">{{ "connections.stats.download" | t }}</div>
-        <div class="stat-value-row">
-          <span class="stat-value">{{ formatBytes(connectionsService.downloadTotal()) }}</span>
-          <span class="stat-speed stat-speed-down">↓ {{ formatSpeed(connectionsService.downloadSpeed()) }}</span>
+      <div class="summary-traffic aether-card">
+        <div class="summary-metric">
+          <span class="summary-arrow summary-down">↓</span>
+          <span class="summary-total">{{ formatBytes(connectionsService.downloadTotal()) }}</span>
+          <span class="summary-speed summary-down">{{ formatSpeed(connectionsService.downloadSpeed()) }}</span>
         </div>
-      </div>
-
-      <div class="stat-tile aether-card">
-        <div class="stat-label">{{ "connections.stats.upload" | t }}</div>
-        <div class="stat-value-row">
-          <span class="stat-value">{{ formatBytes(connectionsService.uploadTotal()) }}</span>
-          <span class="stat-speed stat-speed-up">↑ {{ formatSpeed(connectionsService.uploadSpeed()) }}</span>
+        <span class="summary-sep" aria-hidden="true"></span>
+        <div class="summary-metric">
+          <span class="summary-arrow summary-up">↑</span>
+          <span class="summary-total">{{ formatBytes(connectionsService.uploadTotal()) }}</span>
+          <span class="summary-speed summary-up">{{ formatSpeed(connectionsService.uploadSpeed()) }}</span>
         </div>
       </div>
     </div>
@@ -157,6 +188,15 @@
 
       <div class="toolbar-right">
         <app-select
+          class="network-select"
+          variant="toolbar"
+          [options]="networkFilterSelectOptions()"
+          [value]="networkFilter()"
+          [ariaLabel]="'connections.network.ariaLabel' | t"
+          (valueChange)="onNetworkFilterChange($event)"
+        />
+
+        <app-select
           class="sort-select"
           variant="toolbar"
           [options]="activeSortSelectOptions()"
@@ -164,139 +204,8 @@
           [ariaLabel]="'connections.sort.ariaLabel' | t"
           (valueChange)="onSortChange($event)"
         />
-
-        <div class="filter-anchor">
-          <button
-            type="button"
-            class="btn btn-sm filter-trigger-btn"
-            [class.is-active]="filterOpen() || popoverFilterCount() > 0"
-            [attr.aria-expanded]="filterOpen()"
-            [attr.aria-label]="'connections.filters.ariaLabel' | t"
-            (click)="toggleFilterPopover($event)"
-          >
-            <app-icon name="sliders" [size]="13" />
-            <span>{{ "connections.filters.button" | t }}</span>
-            @if (popoverFilterCount() > 0) {
-              <span class="filter-badge">{{ popoverFilterCount() }}</span>
-            }
-          </button>
-
-          @if (filterOpen()) {
-            <div class="filter-dismiss-layer" (click)="closeFilterPopover()"></div>
-            <div
-              class="filter-popover"
-              role="dialog"
-              [attr.aria-label]="'connections.filters.ariaLabel' | t"
-              (click)="$event.stopPropagation()"
-            >
-              <div class="filter-section">
-                <div class="filter-section-label">{{ "connections.filters.status" | t }}</div>
-                <div class="seg-bar filter-seg-bar" role="tablist" [attr.aria-label]="'connections.tabs.ariaLabel' | t">
-                  <button
-                    type="button"
-                    class="seg-btn"
-                    role="tab"
-                    [attr.aria-selected]="activeTab() === 'active'"
-                    [class.active]="activeTab() === 'active'"
-                    (click)="setTab('active')"
-                  >
-                    <span>{{ "connections.tabs.active" | t }}</span>
-                    <span class="seg-count">{{ connectionsService.activeConnections().length }}</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="seg-btn"
-                    role="tab"
-                    [attr.aria-selected]="activeTab() === 'closed'"
-                    [class.active]="activeTab() === 'closed'"
-                    (click)="setTab('closed')"
-                  >
-                    <span>{{ "connections.tabs.closed" | t }}</span>
-                    <span class="seg-count">{{ connectionsService.closedConnections().length }}</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="seg-btn"
-                    role="tab"
-                    [attr.aria-selected]="activeTab() === 'all'"
-                    [class.active]="activeTab() === 'all'"
-                    (click)="setTab('all')"
-                  >
-                    <span>{{ "connections.tabs.all" | t }}</span>
-                    <span class="seg-count">{{ allConnectionsCount() }}</span>
-                  </button>
-                </div>
-              </div>
-
-              <div class="filter-section">
-                <div class="filter-section-label">{{ "connections.filters.network" | t }}</div>
-                <div class="seg-bar filter-seg-bar" role="tablist" [attr.aria-label]="'connections.network.ariaLabel' | t">
-                  @for (item of networkFilters; track item) {
-                    <button
-                      type="button"
-                      class="seg-btn"
-                      role="tab"
-                      [attr.aria-selected]="networkFilter() === item"
-                      [class.active]="networkFilter() === item"
-                      (click)="setNetworkFilter(item)"
-                    >
-                      {{ networkFilterLabel(item) }}
-                    </button>
-                  }
-                </div>
-              </div>
-
-              <div class="filter-footer">
-                <button
-                  type="button"
-                  class="btn btn-ghost btn-sm filter-footer-btn"
-                  [disabled]="popoverFilterCount() === 0"
-                  (click)="resetPopoverFilters()"
-                >
-                  {{ "connections.filters.reset" | t }}
-                </button>
-              </div>
-            </div>
-          }
-        </div>
       </div>
     </div>
-
-    @if (popoverFilterCount() > 0) {
-      <div class="active-filter-chips">
-        @if (isStatusNonDefault()) {
-          <button
-            type="button"
-            class="filter-chip"
-            (click)="clearStatusOverride()"
-          >
-            <span>{{ tabLabel(activeTab()) }}</span>
-            <app-icon name="close" [size]="11" />
-          </button>
-        }
-
-        @if (networkFilter() !== "ALL") {
-          <button
-            type="button"
-            class="filter-chip"
-            (click)="setNetworkFilter('ALL')"
-          >
-            <span>{{ networkFilterLabel(networkFilter()) }}</span>
-            <app-icon name="close" [size]="11" />
-          </button>
-        }
-
-        @if (popoverFilterCount() > 1) {
-          <button
-            type="button"
-            class="filter-chip-reset"
-            (click)="resetPopoverFilters()"
-          >
-            {{ "connections.filters.reset" | t }}
-          </button>
-        }
-      </div>
-    }
   }
 
   <div class="page-body">
@@ -307,8 +216,23 @@
             <app-icon name="connections" [size]="22" />
           </div>
           <div class="state-title">{{ "connections.empty.stoppedTitle" | t }}</div>
-          <div class="state-hint">{{ "connections.empty.stoppedHint" | t }}</div>
-          <a class="btn btn-primary" routerLink="/home">{{ "connections.empty.goHome" | t }}</a>
+          <div class="state-hint">
+            {{ (hasSelectedProfile() ? "connections.empty.stoppedHintReady" : "connections.empty.stoppedHint") | t }}
+          </div>
+          @if (hasSelectedProfile()) {
+            <button
+              type="button"
+              class="btn btn-primary"
+              [class.btn-loading]="startingCore()"
+              [disabled]="startingCore()"
+              (click)="onStartCore()"
+            >
+              <app-icon class="btn-label" name="play" [size]="14" />
+              <span class="btn-label">{{ "nav.singboxStart" | t }}</span>
+            </button>
+          } @else {
+            <a class="btn btn-primary" routerLink="/profiles">{{ "rules.empty.goProfiles" | t }}</a>
+          }
         </div>
       }
 
@@ -362,7 +286,7 @@
                   {{ "connections.empty.noAllHint" | t }}
                 }
               </div>
-              @if (hasActiveFilter() || popoverFilterCount() > 0) {
+              @if (hasActiveFilter()) {
                 <button type="button" class="btn btn-sm" (click)="clearFilters()">
                   {{ "common.clear" | t }}
                 </button>
@@ -436,3 +360,20 @@
   (closeRequested)="closeSelectedConnection($event)"
   (quickRuleRequested)="onDetailQuickRule($event)"
 />
+
+<app-modal
+  [open]="closeAllModalOpen()"
+  [title]="'connections.closeAllModal.title' | t"
+  [subtitle]="'connections.closeAllModal.subtitle' | t"
+  [okText]="'connections.actions.closeAll' | t"
+  [cancelText]="'common.cancel' | t"
+  [okDanger]="true"
+  [okLoading]="connectionsService.closingAll()"
+  width="400px"
+  (confirmed)="confirmCloseAll()"
+  (cancelled)="closeCloseAllModal()"
+>
+  <p class="close-all-copy">
+    {{ "connections.closeAllModal.body" | t: { count: connectionsService.activeConnections().length } }}
+  </p>
+</app-modal>

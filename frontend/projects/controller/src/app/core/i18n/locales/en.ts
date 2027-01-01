@@ -243,7 +243,8 @@ export const en = {
     },
     empty: {
       stoppedTitle: "Proxy service is not running",
-      stoppedHint: "Select and activate a profile on the Home page first.",
+      stoppedHint: "Import and select a profile in Profiles first.",
+      stoppedHintReady: "Your profile is ready. Start sing-box directly to view and switch proxy nodes.",
       goHome: "Go to Home",
       goProfiles: "Go to Profiles",
       connectingTitle: "Connecting to sing-box...",
@@ -414,7 +415,8 @@ export const en = {
     },
     empty: {
       stoppedTitle: "Proxy service is not running",
-      stoppedHint: "Start sing-box from Home to inspect live active routing rules.",
+      stoppedHint: "Import and select a profile in Profiles first.",
+      stoppedHintReady: "Your profile is ready. Start sing-box directly to inspect live routing rules.",
       goHome: "Go to Home",
       goProfiles: "Go to Profiles",
       connectingTitle: "Connecting to sing-box...",
@@ -462,6 +464,7 @@ export const en = {
     network: {
       ariaLabel: "Network protocol filter",
       all: "ALL",
+      allOption: "All Protocols",
       tcp: "TCP",
       udp: "UDP"
     },
@@ -554,9 +557,15 @@ export const en = {
       startTime: "Started",
       duration: "Duration"
     },
+    closeAllModal: {
+      title: "Close All Connections",
+      subtitle: "Active downloads, SSH sessions, or calls routed through sing-box will be interrupted.",
+      body: "Close all {{count}} active connection(s) now?"
+    },
     empty: {
       stoppedTitle: "Proxy service is not running",
-      stoppedHint: "Select and activate a profile on the Home page first.",
+      stoppedHint: "Import and select a profile in Profiles first.",
+      stoppedHintReady: "Your profile is ready. Start sing-box directly to monitor live connections.",
       goHome: "Go to Home",
       goProfiles: "Go to Profiles",
       connectingTitle: "Connecting to sing-box...",
@@ -579,14 +588,24 @@ export const en = {
   },
   logs: {
     title: "Logs",
+    searchPlaceholder: "Search logs by keyword, domain, or error...",
     entryCountOne: "{{count}} entry",
     entryCountOther: "{{count}} entries",
     filterAriaLabel: "Log level filter",
     levelAll: "ALL",
+    levelAllOption: "All Levels",
+    paused: "Paused",
+    actions: {
+      pause: "Pause",
+      resume: "Resume",
+      copy: "Copy log line",
+      copied: "Copied"
+    },
     emptyTitle: "No logs yet",
+    emptySearchTitle: "No matching logs",
     emptyFilteredTitle: "No matching {{level}} logs",
     emptyHint: "Start or switch a profile to stream runtime logs here.",
-    emptyFilteredHint: "Try selecting another level filter above.",
+    emptyFilteredHint: "Try adjusting your search keyword or level filter.",
     exportDialogTitle: "Export logs",
     exportFilterName: "Log file",
     notify: {

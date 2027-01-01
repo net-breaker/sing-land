@@ -2,28 +2,33 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  HostListener,
   computed,
   effect,
   inject,
   signal
 } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
 import { RouterLink } from "@angular/router";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
+import { NotificationProvider } from "src/app/core/provider/notification.provider";
 import {
   AppMetadataDto,
   AppMetadataService,
   resolveAppDisplayName
 } from "src/app/core/service/app-metadata.service";
 import { ConnectionRecord, ConnectionsService } from "src/app/core/service/connections.service";
+import { ProfilesService } from "src/app/core/service/profiles.service";
 import { ProxySettingsService } from "src/app/core/service/proxy-settings.service";
 import { RulesService } from "src/app/core/service/rules.service";
+import { SingboxService } from "src/app/core/service/singbox.service";
+import { formatError, isPrivilegeRequiredError } from "src/app/core/utils/error.util";
 import {
   ContextMenuItem,
   UiContextMenuComponent
 } from "src/app/shared/ui/ui-context-menu.component";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
+import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
 import {
   ConnectionDetailModalComponent,
@@ -125,6 +130,7 @@ function compareConnections(
   imports: [
     RouterLink,
     UiIconComponent,
+    UiModalComponent,
     UiSelectComponent,
     UiContextMenuComponent,
     ConnectionItemComponent,
@@ -139,6 +145,10 @@ function compareConnections(
 export class ConnectionsComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly i18n = inject(I18nService);
+  private readonly profilesService = inject(ProfilesService);
+  private readonly singboxService = inject(SingboxService);
+  private readonly notificationProvider = inject(NotificationProvider);
+
   readonly connectionsService = inject(ConnectionsService);
   readonly rulesService = inject(RulesService);
   readonly proxySettingsService = inject(ProxySettingsService);
@@ -163,7 +173,13 @@ export class ConnectionsComponent {
   readonly sortMode = signal<ConnectionSortMode>("latest");
   readonly groupSortMode = signal<ConnectionGroupSortMode>("total");
   readonly searchQuery = signal("");
-  readonly filterOpen = signal<boolean>(false);
+  readonly closeAllModalOpen = signal(false);
+  readonly startingCore = signal(false);
+
+  private readonly selectedProfile = toSignal(this.profilesService.profileSelectedChanged$, {
+    initialValue: this.profilesService.selectedProfile
+  });
+  readonly hasSelectedProfile = computed(() => Boolean(this.selectedProfile()));
 
   readonly selectedConnectionId = signal<string | null>(null);
   private readonly selectedConnectionFallback = signal<ConnectionRecord | null>(null);
@@ -189,17 +205,6 @@ export class ConnectionsComponent {
   readonly activeTab = computed<ConnectionsTab>(
     () => this.statusOverride() ?? this.defaultTabForView()
   );
-
-  readonly isStatusNonDefault = computed<boolean>(
-    () => this.activeTab() !== this.defaultTabForView()
-  );
-
-  readonly popoverFilterCount = computed<number>(() => {
-    let count = 0;
-    if (this.isStatusNonDefault()) count++;
-    if (this.networkFilter() !== "ALL") count++;
-    return count;
-  });
 
   readonly allConnectionsCount = computed<number>(
     () =>
@@ -251,6 +256,13 @@ export class ConnectionsComponent {
       mergeSubdomains: mode === "domain"
     });
   });
+
+  readonly networkFilterSelectOptions = computed<SelectOption[]>(() =>
+    this.networkFilters.map((filter) => ({
+      value: filter,
+      label: filter === "ALL" ? this.i18n.t("connections.network.allOption") : this.networkFilterLabel(filter)
+    }))
+  );
 
   readonly activeSortSelectOptions = computed<SelectOption[]>(() => {
     if (this.viewMode() === "list") {
@@ -410,10 +422,20 @@ export class ConnectionsComponent {
     });
   }
 
-  @HostListener("document:keydown.escape")
-  onEscapeKey(): void {
-    if (this.filterOpen()) {
-      this.filterOpen.set(false);
+  async onStartCore(): Promise<void> {
+    if (this.startingCore()) return;
+    this.startingCore.set(true);
+    try {
+      await this.singboxService.start();
+    } catch (err: unknown) {
+      if (!isPrivilegeRequiredError(err)) {
+        await this.notificationProvider.notification(
+          this.i18n.t("nav.singboxStartFailed"),
+          formatError(err)
+        );
+      }
+    } finally {
+      this.startingCore.set(false);
     }
   }
 
@@ -425,32 +447,15 @@ export class ConnectionsComponent {
     }
   }
 
-  clearStatusOverride(): void {
-    this.statusOverride.set(null);
-  }
-
   setViewMode(mode: ConnectionViewMode): void {
     this.viewMode.set(mode);
-    // If the manual override matches the newly chosen view's default, clear it cleanly.
     if (this.statusOverride() === (mode === "list" ? "active" : "all")) {
       this.statusOverride.set(null);
     }
   }
 
-  toggleFilterPopover(event: MouseEvent): void {
-    event.stopPropagation();
-    this.closeQuickMenu();
-    this.filterOpen.set(!this.filterOpen());
-  }
-
-  closeFilterPopover(): void {
-    if (this.filterOpen()) {
-      this.filterOpen.set(false);
-    }
-  }
-
-  setNetworkFilter(filter: NetworkFilter): void {
-    this.networkFilter.set(filter);
+  onNetworkFilterChange(value: string): void {
+    this.networkFilter.set(value as NetworkFilter);
   }
 
   onSearchInput(event: Event): void {
@@ -462,14 +467,9 @@ export class ConnectionsComponent {
     this.searchQuery.set("");
   }
 
-  resetPopoverFilters(): void {
-    this.statusOverride.set(null);
-    this.networkFilter.set("ALL");
-  }
-
   clearFilters(): void {
     this.searchQuery.set("");
-    this.resetPopoverFilters();
+    this.networkFilter.set("ALL");
   }
 
   onSortChange(value: string): void {
@@ -478,6 +478,22 @@ export class ConnectionsComponent {
     } else {
       this.groupSortMode.set(value as ConnectionGroupSortMode);
     }
+  }
+
+  openCloseAllModal(): void {
+    if (this.connectionsService.activeConnections().length === 0) return;
+    this.closeAllModalOpen.set(true);
+  }
+
+  closeCloseAllModal(): void {
+    if (!this.connectionsService.closingAll()) {
+      this.closeAllModalOpen.set(false);
+    }
+  }
+
+  async confirmCloseAll(): Promise<void> {
+    await this.connectionsService.closeAllConnections();
+    this.closeAllModalOpen.set(false);
   }
 
   toggleGroupExpanded(key: string): void {
@@ -500,7 +516,6 @@ export class ConnectionsComponent {
 
   openDetail(conn: ConnectionRecord): void {
     this.closeQuickMenu();
-    this.closeFilterPopover();
     this.selectedConnectionFallback.set(conn);
     this.selectedConnectionId.set(conn.id);
   }
@@ -511,7 +526,6 @@ export class ConnectionsComponent {
   }
 
   openQuickMenu(event: ConnectionQuickMenuEvent): void {
-    this.closeFilterPopover();
     this.quickMenu.set({
       open: true,
       x: event.x,
@@ -578,10 +592,6 @@ export class ConnectionsComponent {
       restored.delete(group.key);
       this.closingGroupKeys.set(restored);
     }
-  }
-
-  tabLabel(tab: ConnectionsTab): string {
-    return this.i18n.t(`connections.tabs.${tab}`);
   }
 
   viewModeLabel(mode: ConnectionViewMode): string {

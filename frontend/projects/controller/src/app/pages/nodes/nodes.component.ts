@@ -8,15 +8,20 @@ import {
   inject,
   signal
 } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
 import { RouterLink } from "@angular/router";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
+import { NotificationProvider } from "src/app/core/provider/notification.provider";
 import { NodesService, ProxyGroup, ProxyNode } from "src/app/core/service/nodes.service";
+import { ProfilesService } from "src/app/core/service/profiles.service";
 import {
   PROXY_MODES,
   ProxyMode,
   ProxySettingsService
 } from "src/app/core/service/proxy-settings.service";
+import { SingboxService } from "src/app/core/service/singbox.service";
+import { formatError, isPrivilegeRequiredError } from "src/app/core/utils/error.util";
 import { BookmarkScrollController } from "src/app/shared/ui/bookmark-scroll.controller";
 import {
   BookmarkDockItem,
@@ -58,6 +63,9 @@ function compareNodeByLatency(a: ProxyNode, b: ProxyNode): number {
 })
 export class NodesComponent implements OnDestroy {
   private readonly i18n = inject(I18nService);
+  private readonly profilesService = inject(ProfilesService);
+  private readonly singboxService = inject(SingboxService);
+  private readonly notificationProvider = inject(NotificationProvider);
   readonly nodesService = inject(NodesService);
   readonly proxySettingsService = inject(ProxySettingsService);
 
@@ -70,6 +78,12 @@ export class NodesComponent implements OnDestroy {
   readonly sortMode = signal<NodeSortMode>("default");
   readonly collapsedGroups = signal<ReadonlySet<string>>(new Set());
   readonly highlightedGroup = this.bookmarkScroll.highlightedId;
+  readonly startingCore = signal(false);
+
+  private readonly selectedProfile = toSignal(this.profilesService.profileSelectedChanged$, {
+    initialValue: this.profilesService.selectedProfile
+  });
+  readonly hasSelectedProfile = computed(() => Boolean(this.selectedProfile()));
 
   readonly displayGroups = computed<DisplayProxyGroup[]>(() => {
     const query = this.searchQuery().trim().toLowerCase();
@@ -139,6 +153,23 @@ export class NodesComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.bookmarkScroll.destroy();
+  }
+
+  async onStartCore(): Promise<void> {
+    if (this.startingCore()) return;
+    this.startingCore.set(true);
+    try {
+      await this.singboxService.start();
+    } catch (err: unknown) {
+      if (!isPrivilegeRequiredError(err)) {
+        await this.notificationProvider.notification(
+          this.i18n.t("nav.singboxStartFailed"),
+          formatError(err)
+        );
+      }
+    } finally {
+      this.startingCore.set(false);
+    }
   }
 
   onSearchInput(event: Event): void {

@@ -245,7 +245,8 @@ export const ar: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "خدمة الوكيل غير قيد التشغيل",
-      stoppedHint: "اختر ملف تعريف وفعّله من الصفحة الرئيسية أولاً.",
+      stoppedHint: "استورد واختر ملف تعريف من صفحة الملفات أولاً.",
+      stoppedHintReady: "ملف التعريف جاهز. شغّل sing-box مباشرة لعرض العُقد والتبديل بينها.",
       goHome: "الانتقال إلى الرئيسية",
       goProfiles: "الانتقال إلى ملفات التعريف",
       connectingTitle: "جارٍ الاتصال بـ sing-box...",
@@ -416,7 +417,8 @@ export const ar: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "خدمة الوكيل غير قيد التشغيل",
-      stoppedHint: "شغّل sing-box من الصفحة الرئيسية لاستعراض قواعد التوجيه النشطة.",
+      stoppedHint: "استورد واختر ملف تعريف من صفحة الملفات أولاً.",
+      stoppedHintReady: "ملف التعريف جاهز. شغّل sing-box مباشرة لاستعراض قواعد التوجيه النشطة.",
       goHome: "الانتقال إلى الرئيسية",
       goProfiles: "الانتقال إلى ملفات التعريف",
       connectingTitle: "جارٍ الاتصال بـ sing-box...",
@@ -464,6 +466,7 @@ export const ar: TranslationSchema = {
     network: {
       ariaLabel: "تصفية بروتوكول الشبكة",
       all: "الكل",
+      allOption: "كل البروتوكولات",
       tcp: "TCP",
       udp: "UDP"
     },
@@ -556,9 +559,15 @@ export const ar: TranslationSchema = {
       startTime: "وقت البدء",
       duration: "المدة"
     },
+    closeAllModal: {
+      title: "إغلاق جميع الاتصالات",
+      subtitle: "سيتم قطع التنزيلات النشطة وجلسات SSH والمكالمات الموجهة عبر sing-box.",
+      body: "هل تريد إغلاق جميع الاتصالات النشطة ({{count}}) الآن؟"
+    },
     empty: {
       stoppedTitle: "خدمة الوكيل غير قيد التشغيل",
-      stoppedHint: "اختر ملف تعريف وفعّله من الصفحة الرئيسية أولاً.",
+      stoppedHint: "استورد واختر ملف تعريف من صفحة الملفات أولاً.",
+      stoppedHintReady: "ملف التعريف جاهز. شغّل sing-box مباشرة لمراقبة الاتصالات المباشرة.",
       goHome: "الانتقال إلى الرئيسية",
       goProfiles: "الانتقال إلى ملفات التعريف",
       connectingTitle: "جارٍ الاتصال بـ sing-box...",
@@ -581,14 +590,24 @@ export const ar: TranslationSchema = {
   },
   logs: {
     title: "السجلات",
+    searchPlaceholder: "ابحث في السجلات بكلمة مفتاحية أو نطاق أو خطأ...",
     entryCountOne: "سجل واحد ({{count}})",
     entryCountOther: "{{count}} سجلات",
     filterAriaLabel: "تصفية مستوى السجل",
     levelAll: "الكل",
+    levelAllOption: "كل المستويات",
+    paused: "متوقف مؤقتاً",
+    actions: {
+      pause: "إيقاف مؤقت",
+      resume: "استئناف",
+      copy: "نسخ السطر",
+      copied: "تم النسخ"
+    },
     emptyTitle: "لا توجد سجلات بعد",
+    emptySearchTitle: "لا توجد سجلات مطابقة",
     emptyFilteredTitle: "لا توجد سجلات بمستوى {{level}}",
     emptyHint: "شغّل أو بدّل ملف تعريف لعرض سجلات التشغيل المباشرة هنا.",
-    emptyFilteredHint: "جرّب اختيار مستوى تصفية آخر أعلاه.",
+    emptyFilteredHint: "جرّب تعديل كلمة البحث أو مستوى التصفية.",
     exportDialogTitle: "تصدير السجلات",
     exportFilterName: "ملف سجل",
     notify: {

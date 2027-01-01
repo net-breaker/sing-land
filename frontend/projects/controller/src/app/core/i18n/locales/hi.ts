@@ -245,7 +245,8 @@ export const hi: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "प्रॉक्सी सेवा नहीं चल रही है",
-      stoppedHint: "पहले होम पृष्ठ पर एक प्रोफ़ाइल चुनें और सक्रिय करें।",
+      stoppedHint: "पहले प्रोफ़ाइल पृष्ठ पर एक प्रोफ़ाइल आयात करें और चुनें।",
+      stoppedHintReady: "आपकी प्रोफ़ाइल तैयार है। प्रॉक्सी नोड्स देखने और बदलने के लिए सीधे sing-box शुरू करें।",
       goHome: "होम पर जाएँ",
       goProfiles: "प्रोफ़ाइल पर जाएँ",
       connectingTitle: "sing-box से कनेक्ट हो रहा है...",
@@ -416,7 +417,8 @@ export const hi: TranslationSchema = {
     },
     empty: {
       stoppedTitle: "प्रॉक्सी सेवा नहीं चल रही है",
-      stoppedHint: "लाइव सक्रिय रूटिंग नियमों की जाँच के लिए होम से sing-box शुरू करें।",
+      stoppedHint: "पहले प्रोफ़ाइल पृष्ठ पर एक प्रोफ़ाइल आयात करें और चुनें।",
+      stoppedHintReady: "आपकी प्रोफ़ाइल तैयार है। सक्रिय रूटिंग नियम देखने के लिए सीधे sing-box शुरू करें।",
       goHome: "होम पर जाएँ",
       goProfiles: "प्रोफ़ाइल पर जाएँ",
       connectingTitle: "sing-box से कनेक्ट हो रहा है...",
@@ -464,6 +466,7 @@ export const hi: TranslationSchema = {
     network: {
       ariaLabel: "नेटवर्क प्रोटोकॉल फ़िल्टर",
       all: "सभी",
+      allOption: "सभी प्रोटोकॉल",
       tcp: "TCP",
       udp: "UDP"
     },
@@ -556,9 +559,15 @@ export const hi: TranslationSchema = {
       startTime: "प्रारंभ समय",
       duration: "अवधि"
     },
+    closeAllModal: {
+      title: "सभी कनेक्शन बंद करें",
+      subtitle: "sing-box के माध्यम से चल रहे सक्रिय डाउनलोड, SSH सत्र या कॉल बाधित हो जाएँगे।",
+      body: "क्या अभी सभी {{count}} सक्रिय कनेक्शन बंद करें?"
+    },
     empty: {
       stoppedTitle: "प्रॉक्सी सेवा नहीं चल रही है",
-      stoppedHint: "पहले होम पृष्ठ पर एक प्रोफ़ाइल चुनें और सक्रिय करें।",
+      stoppedHint: "पहले प्रोफ़ाइल पृष्ठ पर एक प्रोफ़ाइल आयात करें और चुनें।",
+      stoppedHintReady: "आपकी प्रोफ़ाइल तैयार है। लाइव कनेक्शन देखने के लिए सीधे sing-box शुरू करें।",
       goHome: "होम पर जाएँ",
       goProfiles: "प्रोफ़ाइल पर जाएँ",
       connectingTitle: "sing-box से कनेक्ट हो रहा है...",
@@ -581,14 +590,24 @@ export const hi: TranslationSchema = {
   },
   logs: {
     title: "लॉग्स",
+    searchPlaceholder: "कीवर्ड, डोमेन या त्रुटि से लॉग खोजें...",
     entryCountOne: "{{count}} प्रविष्टि",
     entryCountOther: "{{count}} प्रविष्टियाँ",
     filterAriaLabel: "लॉग स्तर फ़िल्टर",
     levelAll: "सभी",
+    levelAllOption: "सभी स्तर",
+    paused: "रोका गया",
+    actions: {
+      pause: "रोकें",
+      resume: "जारी रखें",
+      copy: "लॉग पंक्ति कॉपी करें",
+      copied: "कॉपी किया गया"
+    },
     emptyTitle: "अभी कोई लॉग नहीं है",
+    emptySearchTitle: "कोई मिलान करने वाला लॉग नहीं",
     emptyFilteredTitle: "कोई मिलान करने वाला {{level}} लॉग नहीं",
     emptyHint: "रनटाइम लॉग यहाँ स्ट्रीम करने के लिए कोई प्रोफ़ाइल शुरू करें या बदलें।",
-    emptyFilteredHint: "ऊपर कोई अन्य स्तर फ़िल्टर चुनने का प्रयास करें।",
+    emptyFilteredHint: "अपना खोज शब्द या स्तर फ़िल्टर बदलने का प्रयास करें।",
     exportDialogTitle: "लॉग्स निर्यात करें",
     exportFilterName: "लॉग फ़ाइल",
     notify: {
