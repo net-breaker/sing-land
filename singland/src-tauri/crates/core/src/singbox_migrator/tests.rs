@@ -4,7 +4,6 @@ use super::*;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::proxy_settings::{apply_proxy_settings_to_config, ProxySettings};
     use singland_service_protocol::security::prepare_runtime_config_json;
     use std::path::Path;
 
@@ -139,15 +138,13 @@ mod tests {
         assert!(!second.migrated);
         assert_eq!(second.config_json, res.config_json);
 
-        // Verify full runtime pipeline compatibility
-        let after_proxy =
-            apply_proxy_settings_to_config(&res.config_json, &ProxySettings::default()).unwrap();
+        // Verify runtime config preparation compatibility
         let tmp_dir = std::env::temp_dir().join(format!(
             "singland-migrator-test-{}",
             std::process::id()
         ));
         let _ = std::fs::create_dir_all(&tmp_dir);
-        let (cfg_path, _) = prepare_runtime_config_json(&after_proxy, &tmp_dir).unwrap();
+        let (cfg_path, _) = prepare_runtime_config_json(&res.config_json, &tmp_dir).unwrap();
 
         let bin_name = if cfg!(target_os = "windows") {
             "sing-box.exe"

@@ -430,7 +430,6 @@ fn convert_clash_map_to_singbox(root: &YamlMap) -> Result<ConversionResult, Stri
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::proxy_settings::{apply_proxy_settings_to_config, ProxySettings};
     use singland_service_protocol::security::prepare_runtime_config_json;
     use std::path::Path;
 
@@ -738,17 +737,14 @@ rules:
             .iter()
             .any(|s| s["type"] == "hosts" && s["predefined"]["my.local"] == "127.0.0.1"));
 
-        // Verify converted config passes Singland's runtime pipeline cleanly
-        let runtime_after_proxy =
-            apply_proxy_settings_to_config(&res.singbox_json, &ProxySettings::default())
-                .expect("apply_proxy_settings_to_config should succeed");
+        // Verify converted config passes runtime config preparation cleanly
         let tmp_dir = std::env::temp_dir().join(format!(
             "singland-clash-conv-test-{}",
             std::process::id()
         ));
         let _ = std::fs::create_dir_all(&tmp_dir);
         let (cfg_path, clash_api) =
-            prepare_runtime_config_json(&runtime_after_proxy, &tmp_dir)
+            prepare_runtime_config_json(&res.singbox_json, &tmp_dir)
                 .expect("prepare_runtime_config_json should succeed");
         assert!(cfg_path.exists());
         assert!(clash_api.is_some());

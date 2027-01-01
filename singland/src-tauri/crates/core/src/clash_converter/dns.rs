@@ -3,6 +3,7 @@ use super::{yaml_bool, yaml_map, yaml_str_non_empty, yaml_string_list};
 use serde_json::{json, Map, Value as JsonValue};
 use serde_yaml_ng::{Mapping as YamlMap, Value as YamlValue};
 use std::collections::HashSet;
+use std::net::IpAddr;
 use url::Url;
 
 const BOOTSTRAP_TAG: &str = "dns-bootstrap";

@@ -1,6 +1,7 @@
 [workspace]
 members = [
   ".",
+  "crates/core",
   "crates/service-protocol",
   "crates/service",
 ]
@@ -43,6 +44,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+singland-core = { path = "crates/core" }
 singland-service-protocol = { path = "crates/service-protocol" }
 tauri = { version = "2.12.1", features = ["tray-icon", "image-png", "devtools"] }
 tauri-plugin-window-state = "2"

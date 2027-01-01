@@ -16,9 +16,9 @@ use url::Url;
 mod helpers;
 pub use helpers::*;
 mod inbounds;
-pub use inbounds::*;
+use inbounds::*;
 mod dns;
-pub use dns::*;
+use dns::*;
 mod resolver;
 pub use resolver::*;
 #[cfg(test)]

@@ -3862,6 +3862,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml_ng",
+ "singland-core",
  "singland-service-protocol",
  "tauri",
  "tauri-build",
@@ -3881,6 +3882,18 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "singland-core"
+version = "0.2.0"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+ "serde_yaml_ng",
+ "singland-service-protocol",
+ "url",
 ]
 
 [[package]]

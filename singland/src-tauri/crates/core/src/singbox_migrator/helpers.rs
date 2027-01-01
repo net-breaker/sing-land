@@ -77,8 +77,8 @@ pub(super) fn collect_empty_direct_tags(root_obj: &Map<String, Value>) -> HashSe
 
 #[derive(Default)]
 pub(super) struct LegacyFakeipOpts {
-    inet4_range: Option<String>,
-    inet6_range: Option<String>,
+    pub(super) inet4_range: Option<String>,
+    pub(super) inet6_range: Option<String>,
 }
 
 pub(super) enum ParsedLegacyDnsAddress {

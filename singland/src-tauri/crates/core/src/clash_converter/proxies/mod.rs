@@ -23,8 +23,8 @@ pub(crate) struct ProxyConversionOutput {
 }
 
 mod transport;
-pub use transport::*;
+use transport::*;
 mod protocols;
-pub use protocols::*;
+use protocols::*;
 mod wireguard;
-pub use wireguard::*;
+pub(crate) use wireguard::*;
