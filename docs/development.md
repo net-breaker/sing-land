@@ -18,7 +18,7 @@ Singland/
 | Layer | Technologies |
 | :--- | :--- |
 | **Desktop Shell & Backend** | [Tauri v2](https://tauri.app/), [Rust](https://www.rust-lang.org/), Tokio, Reqwest, Notify, Tracing |
-| **Core Engine** | [sing-box](https://github.com/SagerNet/sing-box) (`v1.14.12`) |
+| **Core Engine** | [sing-box](https://github.com/SagerNet/sing-box) (`v1.14.13`) |
 | **Controller UI** | [Angular 22](https://angular.dev/), RxJS, Less |
 | **Profile Editor** | [Monaco Editor](https://microsoft.github.io/monaco-editor/) |
 | **Build Tooling** | [Wireit](https://github.com/google/wireit), Node.js, npm |
@@ -77,7 +77,7 @@ cd Singland
 
 ### 2. Download the `sing-box` Core Binary & GeoIP / Geosite Rule-Sets
 
-Download the `sing-box` release matching `"singbox-version"` in [`singland/resources/config/default.json`](../singland/resources/config/default.json) (currently `1.14.12`) from [SagerNet/sing-box Releases](https://github.com/SagerNet/sing-box/releases), and place the binary into `singland/resources/sing-box/`:
+Download the `sing-box` release matching `"singbox-version"` in [`singland/resources/config/default.json`](../singland/resources/config/default.json) (currently `1.14.13`) from [SagerNet/sing-box Releases](https://github.com/SagerNet/sing-box/releases), and place the binary into `singland/resources/sing-box/`:
 
 - **Windows:** `singland/resources/sing-box/sing-box.exe`
 - **macOS / Linux:** `singland/resources/sing-box/sing-box`

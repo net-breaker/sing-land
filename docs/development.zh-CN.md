@@ -18,7 +18,7 @@ Singland/
 | 层级 | 技术栈 |
 | :--- | :--- |
 | **桌面壳与后端** | [Tauri v2](https://tauri.app/)、[Rust](https://www.rust-lang.org/)、Tokio、Reqwest、Notify、Tracing |
-| **核心引擎** | [sing-box](https://github.com/SagerNet/sing-box)（`v1.14.12`） |
+| **核心引擎** | [sing-box](https://github.com/SagerNet/sing-box)（`v1.14.13`） |
 | **主控界面** | [Angular 22](https://angular.dev/)、RxJS、Less |
 | **配置编辑器** | [Monaco Editor](https://microsoft.github.io/monaco-editor/) |
 | **构建工具** | [Wireit](https://github.com/google/wireit)、Node.js、npm |
@@ -77,7 +77,7 @@ cd Singland
 
 ### 2. 下载 `sing-box` 核心二进制与 GeoIP / Geosite 规则集
 
-从 [SagerNet/sing-box Releases](https://github.com/SagerNet/sing-box/releases) 下载与 [`singland/resources/config/default.json`](../singland/resources/config/default.json) 中 `"singbox-version"` 字段（当前为 `1.14.12`）一致的 `sing-box` 版本，并将二进制文件放置到 `singland/resources/sing-box/`：
+从 [SagerNet/sing-box Releases](https://github.com/SagerNet/sing-box/releases) 下载与 [`singland/resources/config/default.json`](../singland/resources/config/default.json) 中 `"singbox-version"` 字段（当前为 `1.14.13`）一致的 `sing-box` 版本，并将二进制文件放置到 `singland/resources/sing-box/`：
 
 - **Windows：** `singland/resources/sing-box/sing-box.exe`
 - **macOS / Linux：** `singland/resources/sing-box/sing-box`

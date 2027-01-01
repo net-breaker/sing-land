@@ -1,5 +1,5 @@
 {
-  "singbox-version": "1.14.12",
+  "singbox-version": "1.14.13",
   "logger": {
     "directory": "log",
     "level": "all"
