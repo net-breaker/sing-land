@@ -71,18 +71,35 @@ mod tests {
     }
 
     #[test]
-    fn formats_tooltip_with_status_mode_and_port() {
+    fn formats_tooltip_without_status_text_or_port() {
         let proxy = ProxySettings {
             mode: "global".to_string(),
             port: 10808,
             ..ProxySettings::default()
         };
         let running = format_tray_tooltip(Locale::En, "running", &proxy);
-        assert!(running.contains("Running"));
-        assert!(running.contains("Global"));
-        assert!(running.contains(":10808"));
+        assert_eq!(running, "Singland (Global)");
+        assert!(!running.contains("Running"));
+        assert!(!running.contains("10808"));
 
         let stopped = format_tray_tooltip(Locale::ZhCn, "stopped", &proxy);
-        assert!(stopped.contains("已停止"));
+        assert_eq!(stopped, "Singland");
+        assert!(!stopped.contains("已停止"));
+    }
+
+    #[test]
+    fn renders_distinct_tray_icons_for_stopped_running_and_busy_frames() {
+        let stopped = tray_icon_for_state(TrayIconState::Stopped, 0);
+        let running = tray_icon_for_state(TrayIconState::Running, 0);
+        let busy_0 = tray_icon_for_state(TrayIconState::Busy, 0);
+        let busy_2 = tray_icon_for_state(TrayIconState::Busy, 2);
+
+        assert_eq!(stopped.width(), 32);
+        assert_eq!(stopped.height(), 32);
+        assert_eq!(running.width(), 32);
+        assert_eq!(running.height(), 32);
+        assert_ne!(stopped.rgba(), running.rgba());
+        assert_ne!(running.rgba(), busy_0.rgba());
+        assert_ne!(busy_0.rgba(), busy_2.rgba());
     }
 }

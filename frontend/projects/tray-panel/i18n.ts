@@ -7,7 +7,6 @@ export interface TrayStrings {
   coreStart: string;
   coreStop: string;
   coreRestart: string;
-  portTooltip: string;
   systemProxy: string;
   tunMode: string;
   modeRule: string;
@@ -31,8 +30,6 @@ export interface TrayStrings {
   quit: string;
   noProfileSelected: string;
   hoverNodeLabel: string;
-  hoverConnectionsUnit: string;
-  hoverMemoryLabel: string;
   hoverHintLeft: string;
   hoverHintRightPanel: string;
   hoverHintRightNative: string;
@@ -53,7 +50,6 @@ const EN: TrayStrings = {
   coreStart: "Start",
   coreStop: "Stop",
   coreRestart: "Restart Core",
-  portTooltip: "Local HTTP / SOCKS5 proxy port",
   systemProxy: "System Proxy",
   tunMode: "TUN Mode",
   modeRule: "Rule",
@@ -77,8 +73,6 @@ const EN: TrayStrings = {
   quit: "Quit",
   noProfileSelected: "No profile selected",
   hoverNodeLabel: "Node",
-  hoverConnectionsUnit: "conns",
-  hoverMemoryLabel: "Mem",
   hoverHintLeft: "Click: Open",
   hoverHintRightPanel: "Right-click: Panel",
   hoverHintRightNative: "Right-click: Menu",
@@ -99,7 +93,6 @@ const ZH_CN: TrayStrings = {
   coreStart: "启动",
   coreStop: "停止",
   coreRestart: "重启内核",
-  portTooltip: "本地 HTTP / SOCKS5 代理端口",
   systemProxy: "系统代理",
   tunMode: "TUN 模式",
   modeRule: "规则",
@@ -123,8 +116,6 @@ const ZH_CN: TrayStrings = {
   quit: "退出",
   noProfileSelected: "未选择配置",
   hoverNodeLabel: "当前节点",
-  hoverConnectionsUnit: "连接",
-  hoverMemoryLabel: "内存",
   hoverHintLeft: "左键 主界面",
   hoverHintRightPanel: "右键 快捷面板",
   hoverHintRightNative: "右键 系统菜单",
@@ -145,7 +136,6 @@ const ZH_TW: TrayStrings = {
   coreStart: "啟動",
   coreStop: "停止",
   coreRestart: "重新啟動核心",
-  portTooltip: "本機 HTTP / SOCKS5 代理連接埠",
   systemProxy: "系統代理",
   tunMode: "TUN 模式",
   modeRule: "規則",
@@ -169,8 +159,6 @@ const ZH_TW: TrayStrings = {
   quit: "結束",
   noProfileSelected: "未選擇設定檔",
   hoverNodeLabel: "目前節點",
-  hoverConnectionsUnit: "連線",
-  hoverMemoryLabel: "記憶體",
   hoverHintLeft: "左鍵 主視窗",
   hoverHintRightPanel: "右鍵 快捷面板",
   hoverHintRightNative: "右鍵 系統選單",
@@ -191,7 +179,6 @@ const ES: TrayStrings = {
   coreStart: "Iniciar",
   coreStop: "Detener",
   coreRestart: "Reiniciar núcleo",
-  portTooltip: "Puerto proxy HTTP / SOCKS5 local",
   systemProxy: "Proxy del sistema",
   tunMode: "Modo TUN",
   modeRule: "Reglas",
@@ -215,8 +202,6 @@ const ES: TrayStrings = {
   quit: "Salir",
   noProfileSelected: "Sin perfil seleccionado",
   hoverNodeLabel: "Nodo",
-  hoverConnectionsUnit: "conex.",
-  hoverMemoryLabel: "Mem",
   hoverHintLeft: "Clic: Abrir",
   hoverHintRightPanel: "Clic der.: Panel",
   hoverHintRightNative: "Clic der.: Menú",
@@ -237,7 +222,6 @@ const HI: TrayStrings = {
   coreStart: "शुरू करें",
   coreStop: "बंद करें",
   coreRestart: "कोर पुनः शुरू करें",
-  portTooltip: "स्थानीय HTTP / SOCKS5 प्रॉक्सी पोर्ट",
   systemProxy: "सिस्टम प्रॉक्सी",
   tunMode: "TUN मोड",
   modeRule: "नियम",
@@ -261,8 +245,6 @@ const HI: TrayStrings = {
   quit: "बाहर निकलें",
   noProfileSelected: "कोई प्रोफ़ाइल चयनित नहीं",
   hoverNodeLabel: "नोड",
-  hoverConnectionsUnit: "कनेक्शन",
-  hoverMemoryLabel: "मेमोरी",
   hoverHintLeft: "क्लिक: खोलें",
   hoverHintRightPanel: "राइट-क्लिक: पैनल",
   hoverHintRightNative: "राइट-क्लिक: मेनू",
@@ -283,7 +265,6 @@ const AR: TrayStrings = {
   coreStart: "تشغيل",
   coreStop: "إيقاف",
   coreRestart: "إعادة تشغيل النواة",
-  portTooltip: "منفذ وكيل HTTP / SOCKS5 المحلي",
   systemProxy: "وكيل النظام",
   tunMode: "وضع TUN",
   modeRule: "القواعد",
@@ -307,8 +288,6 @@ const AR: TrayStrings = {
   quit: "خروج",
   noProfileSelected: "لم يتم اختيار ملف",
   hoverNodeLabel: "العقدة",
-  hoverConnectionsUnit: "اتصال",
-  hoverMemoryLabel: "الذاكرة",
   hoverHintLeft: "نقر: فتح",
   hoverHintRightPanel: "نقر يمين: اللوحة",
   hoverHintRightNative: "نقر يمين: القائمة",

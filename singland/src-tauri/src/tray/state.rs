@@ -31,6 +31,8 @@ pub(super) struct TraySnapshot {
     pub(super) delay_cache: HashMap<String, Option<u64>>,
     pub(super) action_map: HashMap<String, TrayDynamicAction>,
     pub(super) fetch_generation: u64,
+    pub(super) icon_anim_generation: u64,
+    pub(super) last_icon_state: TrayIconState,
 }
 
 impl Default for TraySnapshot {
@@ -41,6 +43,8 @@ impl Default for TraySnapshot {
             delay_cache: HashMap::new(),
             action_map: HashMap::new(),
             fetch_generation: 0,
+            icon_anim_generation: 0,
+            last_icon_state: TrayIconState::Stopped,
         }
     }
 }

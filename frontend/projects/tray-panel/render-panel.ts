@@ -318,15 +318,8 @@ export function renderFullPanel(
   const running = s.coreStatus === "running";
   const busy = isCoreBusy(s.coreStatus);
   const selectedProfile = s.profiles.find((p) => p.selected);
-  const statusTone = running ? "running" : busy ? "busy" : "";
+  const statusClass = running ? "is-running" : busy ? "is-busy" : "is-stopped";
   const profileLabel = selectedProfile ? selectedProfile.name : t.noProfileSelected;
-  const portBadge = running
-    ? `<span
-        class="port-badge"
-        data-tooltip="${esc(`${t.portTooltip} (127.0.0.1:${s.proxyPort})`)}"
-        data-tooltip-placement="bottom"
-      >:${s.proxyPort}</span>`
-    : "";
 
   const activeGroup = s.groups.find((g) => g.name === store.activeGroupName) ?? null;
   const queryNorm = store.nodeQuery.trim().toLowerCase();
@@ -344,6 +337,7 @@ export function renderFullPanel(
       })
     : filteredNodes;
 
+  const prevBrandIcon = root.querySelector<HTMLElement>(".panel-header .brand-icon");
   const prevListScrollTop = root.querySelector<HTMLElement>(".list-scroll")?.scrollTop ?? 0;
   const prevDropdownScrollTop =
     root.querySelector<HTMLElement>(".group-dropdown-list")?.scrollTop ?? 0;
@@ -366,14 +360,21 @@ export function renderFullPanel(
   root.innerHTML = `
     <header class="panel-header">
       <div class="brand-group">
-        <div class="brand-icon" aria-hidden="true">
-          <img src="./logo.svg" alt="Singland" />
+        <div
+          class="brand-icon ${statusClass}"
+          data-status="${statusClass}"
+          role="img"
+          aria-label="${esc(statusLabel(s.coreStatus, t))}"
+        >
+          <span class="brand-icon-ring" aria-hidden="true"></span>
+          <span class="brand-icon-core" aria-hidden="true">
+            <img src="./logo.svg" alt="Singland" />
+          </span>
+          <span class="brand-status-dot" aria-hidden="true"></span>
         </div>
         <div class="brand-meta">
           <div class="brand-title-row">
             <span class="brand-name">Singland</span>
-            <span class="status-pill ${statusTone}">${esc(statusLabel(s.coreStatus, t))}</span>
-            ${portBadge}
           </div>
           <div
             class="brand-sub"
@@ -567,6 +568,19 @@ export function renderFullPanel(
       </div>
     </footer>
   `;
+
+  if (prevBrandIcon) {
+    const freshIcon = root.querySelector<HTMLElement>(".panel-header .brand-icon");
+    if (freshIcon) {
+      prevBrandIcon.setAttribute("aria-label", statusLabel(s.coreStatus, t));
+      if (prevBrandIcon.dataset.status !== statusClass) {
+        prevBrandIcon.classList.remove("is-running", "is-busy", "is-stopped");
+        prevBrandIcon.classList.add(statusClass);
+        prevBrandIcon.dataset.status = statusClass;
+      }
+      freshIcon.replaceWith(prevBrandIcon);
+    }
+  }
 
   if (focusedId === "tray-node-search" || focusedId === "tray-group-search") {
     const input = document.getElementById(focusedId) as HTMLInputElement | null;

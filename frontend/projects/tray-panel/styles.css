@@ -190,6 +190,10 @@ body {
   overflow: hidden;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 button,
 input {
   font-family: inherit;
@@ -314,18 +318,165 @@ input {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: var(--pane);
+  flex-shrink: 0;
+  isolation: isolate;
+}
+
+.brand-icon-core {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(var(--pane), var(--pane)), var(--base);
   box-shadow: var(--control-shadow);
   display: grid;
   place-items: center;
-  flex-shrink: 0;
+  overflow: hidden;
 }
 
-.brand-icon img {
+.brand-icon-core img {
   width: 22px;
   height: 22px;
   display: block;
   pointer-events: none;
+  transition: opacity 0.24s ease, filter 0.24s ease;
+}
+
+.brand-icon-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: 12px;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  contain: strict;
+  opacity: 0;
+  transform: translateZ(0);
+  transition: opacity 0.24s ease;
+}
+
+.brand-status-dot {
+  position: absolute;
+  z-index: 2;
+  bottom: -2px;
+  inset-inline-end: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 2px solid var(--base);
+  background: var(--muted);
+  transform: translateZ(0);
+  transition: background-color 0.24s ease, opacity 0.24s ease;
+}
+
+/* Stopped: calm muted emblem */
+.brand-icon.is-stopped .brand-icon-core img {
+  opacity: 0.72;
+  filter: grayscale(0.45);
+}
+
+.brand-icon.is-stopped .brand-status-dot {
+  background: var(--muted);
+  opacity: 0.65;
+}
+
+/* Running: GPU-composited opacity-only emerald breathing border + crisp corner dot */
+.brand-icon.is-running .brand-icon-core img {
+  opacity: 1;
+  filter: none;
+}
+
+.brand-icon.is-running .brand-icon-ring {
+  opacity: 0.9;
+  border: 1.5px solid var(--good-dot);
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.28);
+  will-change: opacity;
+  animation: brand-ring-breathe 3.2s ease-in-out infinite;
+}
+
+.brand-icon.is-running .brand-status-dot {
+  background: var(--good-dot);
+  box-shadow: 0 0 5px rgba(34, 197, 94, 0.55);
+  will-change: opacity;
+  animation: brand-dot-breathe 3.2s ease-in-out infinite;
+}
+
+/* Busy (starting / restarting / stopping): GPU-composited transform-only orbital border sweep */
+.brand-icon.is-busy .brand-icon-core img {
+  opacity: 0.92;
+}
+
+.brand-icon.is-busy .brand-icon-ring {
+  opacity: 1;
+  background: rgba(59, 130, 246, 0.16);
+}
+
+.brand-icon.is-busy .brand-icon-ring::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 200deg,
+    rgba(59, 130, 246, 0.42) 280deg,
+    var(--accent) 345deg,
+    transparent 360deg
+  );
+  will-change: transform;
+  animation: brand-ring-spin 1.2s linear infinite;
+}
+
+.brand-icon.is-busy .brand-status-dot {
+  background: var(--accent);
+  box-shadow: 0 0 5px rgba(59, 130, 246, 0.55);
+  will-change: opacity;
+  animation: brand-dot-blink 1.2s ease-in-out infinite;
+}
+
+@keyframes brand-ring-breathe {
+  0%, 100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.96;
+  }
+}
+
+@keyframes brand-dot-breathe {
+  0%, 100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes brand-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes brand-dot-blink {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-icon-ring,
+  .brand-icon-ring::before,
+  .brand-status-dot {
+    animation: none !important;
+  }
 }
 
 .brand-meta {
@@ -347,45 +498,6 @@ input {
   font-weight: 650;
   letter-spacing: -0.01em;
   white-space: nowrap;
-}
-
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 1px 7px;
-  border-radius: var(--radius-pill);
-  font-size: 10.5px;
-  font-weight: 650;
-  line-height: 1.45;
-  white-space: nowrap;
-  background: var(--fill);
-  color: var(--muted);
-}
-
-.status-pill.running {
-  background: var(--good-bg);
-  color: var(--good);
-}
-
-.status-pill.busy {
-  background: var(--info-bg);
-  color: var(--info);
-}
-
-.port-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--fill);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 600;
-  line-height: 1.45;
-  white-space: nowrap;
-  cursor: default;
 }
 
 .brand-sub {
@@ -1261,7 +1373,7 @@ input {
 .hover-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 8px;
 }
 
@@ -1278,9 +1390,19 @@ input {
   border-radius: 8px;
 }
 
-.hover-brand .brand-icon img {
+.hover-brand .brand-icon-ring {
+  border-radius: 10px;
+}
+
+.hover-brand .brand-icon-core img {
   width: 17px;
   height: 17px;
+}
+
+.hover-brand .brand-status-dot {
+  width: 8px;
+  height: 8px;
+  border-width: 1.5px;
 }
 
 .hover-card-body {
@@ -1320,43 +1442,6 @@ input {
   font-size: 10.5px;
   font-weight: 650;
   white-space: nowrap;
-}
-
-.hover-flags {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-
-.hover-flag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border-radius: var(--radius-pill);
-  background: var(--fill);
-  color: var(--muted);
-  font-size: 10.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.hover-flag.on {
-  background: var(--good-bg);
-  color: var(--good);
-}
-
-.hover-flag-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background: currentColor;
-  opacity: 0.7;
-}
-
-.hover-flag.on .hover-flag-dot {
-  opacity: 1;
 }
 
 .hover-divider {
@@ -1432,17 +1517,6 @@ input {
 
 .hover-speed-cell.up .hover-speed-arrow {
   color: var(--accent-text);
-}
-
-.hover-meta-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 11px;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
 }
 
 .hover-hint {

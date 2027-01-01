@@ -10,14 +10,18 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let style = tray_panel::current_tray_menu_style(app);
     let hover_card = tray_panel::current_tray_hover_card(app);
 
-    let icon = Image::from_bytes(include_bytes!("../../../icons/logo-32.png"))?;
+    let initial_status = app
+        .try_state::<TrayState>()
+        .map(|s| s.core_status())
+        .unwrap_or_else(|| "stopped".to_string());
+    let icon = tray_icon_for_state(TrayIconState::from_core_status(&initial_status), 0);
 
     let mut builder = TrayIconBuilder::with_id("main-tray")
         .icon(icon)
         .show_menu_on_left_click(false);
 
     if !hover_card {
-        let initial_tooltip = format_tray_tooltip(locale, "stopped", &proxy);
+        let initial_tooltip = format_tray_tooltip(locale, &initial_status, &proxy);
         builder = builder.tooltip(initial_tooltip);
     }
 

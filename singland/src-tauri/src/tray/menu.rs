@@ -22,23 +22,15 @@ pub(super) fn format_tray_tooltip(
     proxy: &ProxySettings,
 ) -> String {
     let strings = locale.strings();
-    let status_label = match core_status {
-        "running" => strings.tray_status_running,
-        "starting" | "installing" => strings.tray_status_starting,
-        "restarting" => strings.tray_status_restarting,
-        "stopping" => strings.tray_status_stopping,
-        _ => strings.tray_status_stopped,
-    };
-
     if core_status == "running" {
         let mode_label = match proxy.mode.as_str() {
             "global" => strings.tray_mode_global,
             "direct" => strings.tray_mode_direct,
             _ => strings.tray_mode_rule,
         };
-        format!("Singland — {status_label} ({mode_label} · :{})", proxy.port)
+        format!("Singland ({mode_label})")
     } else {
-        format!("Singland — {status_label}")
+        "Singland".to_string()
     }
 }
 
@@ -87,20 +79,6 @@ pub(super) fn build_tray_menu(
         core_status.as_str(),
         "starting" | "installing" | "restarting" | "stopping"
     );
-
-    let status_text = match core_status.as_str() {
-        "running" => match selected_profile {
-            Some(p) => format!("● {} · {}", strings.tray_status_running, p.name),
-            None => format!("● {}", strings.tray_status_running),
-        },
-        "starting" | "installing" => format!("◐ {}", strings.tray_status_starting),
-        "restarting" => format!("◐ {}", strings.tray_status_restarting),
-        "stopping" => format!("◐ {}", strings.tray_status_stopping),
-        _ => format!("○ {}", strings.tray_status_stopped),
-    };
-    let status_item = MenuItemBuilder::with_id("core-status", status_text)
-        .enabled(false)
-        .build(app)?;
 
     let core_toggle_item = if is_running {
         MenuItemBuilder::with_id("core-stop", strings.tray_core_stop)
@@ -214,7 +192,6 @@ pub(super) fn build_tray_menu(
     let quit_item = MenuItemBuilder::with_id("quit", strings.tray_quit).build(app)?;
 
     let menu = MenuBuilder::new(app)
-        .item(&status_item)
         .item(&core_toggle_item)
         .item(&core_restart_item)
         .separator()

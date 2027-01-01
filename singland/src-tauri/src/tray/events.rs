@@ -58,21 +58,44 @@ pub fn update_tray_menu_current(app: &AppHandle) -> Result<(), Box<dyn std::erro
 }
 
 pub fn on_core_status_changed(app: &AppHandle, status: &str) {
-    let generation = if let Some(state) = app.try_state::<TrayState>() {
-        if let Ok(mut guard) = state.inner.lock() {
-            guard.core_status = status.to_string();
-            guard.fetch_generation = guard.fetch_generation.wrapping_add(1);
-            if status != "running" {
-                guard.raw_proxies.clear();
-                guard.delay_cache.clear();
+    let icon_state = TrayIconState::from_core_status(status);
+    let (generation, icon_anim_gen, icon_state_changed) =
+        if let Some(state) = app.try_state::<TrayState>() {
+            if let Ok(mut guard) = state.inner.lock() {
+                guard.core_status = status.to_string();
+                guard.fetch_generation = guard.fetch_generation.wrapping_add(1);
+                let changed = guard.last_icon_state != icon_state;
+                if changed {
+                    guard.last_icon_state = icon_state;
+                    guard.icon_anim_generation = guard.icon_anim_generation.wrapping_add(1);
+                }
+                if status != "running" {
+                    guard.raw_proxies.clear();
+                    guard.delay_cache.clear();
+                }
+                (
+                    Some(guard.fetch_generation),
+                    Some(guard.icon_anim_generation),
+                    changed,
+                )
+            } else {
+                (None, None, false)
             }
-            Some(guard.fetch_generation)
         } else {
-            None
+            (None, None, false)
+        };
+
+    if icon_state_changed {
+        if let Some(tray) = app.tray_by_id("main-tray") {
+            let _ = tray.set_icon(Some(tray_icon_for_state(icon_state, 0)));
         }
-    } else {
-        None
-    };
+
+        if icon_state == TrayIconState::Busy {
+            if let Some(anim_gen) = icon_anim_gen {
+                spawn_tray_icon_animation(app.clone(), anim_gen);
+            }
+        }
+    }
 
     let _ = update_tray_menu_current(app);
 
@@ -81,6 +104,32 @@ pub fn on_core_status_changed(app: &AppHandle, status: &str) {
             spawn_tray_nodes_fetch(app.clone(), gen_id);
         }
     }
+}
+
+fn spawn_tray_icon_animation(app: AppHandle, generation: u64) {
+    tauri::async_runtime::spawn(async move {
+        let mut frame_idx = 1usize;
+        loop {
+            tokio::time::sleep(Duration::from_millis(BUSY_FRAME_INTERVAL_MS)).await;
+            let still_busy = app
+                .try_state::<TrayState>()
+                .and_then(|s| {
+                    s.inner.lock().ok().map(|g| {
+                        g.icon_anim_generation == generation
+                            && TrayIconState::from_core_status(&g.core_status)
+                                == TrayIconState::Busy
+                    })
+                })
+                .unwrap_or(false);
+            if !still_busy {
+                return;
+            }
+            if let Some(tray) = app.tray_by_id("main-tray") {
+                let _ = tray.set_icon(Some(tray_icon_for_state(TrayIconState::Busy, frame_idx)));
+            }
+            frame_idx = (frame_idx + 1) % BUSY_FRAME_COUNT;
+        }
+    });
 }
 
 pub fn on_node_delay_measured(app: &AppHandle, name: &str, delay: Option<u64>) {
