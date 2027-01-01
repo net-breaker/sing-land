@@ -35,7 +35,7 @@ jobs:
         run: npm ci
 
       - name: Lint frontend
-        run: npm -w frontend run lint
+        run: npm -w frontend run lint -- --max-warnings 0
 
       - name: Test controller
         run: npm -w frontend run test:controller
@@ -89,7 +89,7 @@ jobs:
 
       - name: Run Clippy
         working-directory: ./singland/src-tauri
-        run: cargo clippy --workspace --all-targets
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Run workspace tests
         working-directory: ./singland/src-tauri
