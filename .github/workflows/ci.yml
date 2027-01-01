@@ -82,6 +82,9 @@ jobs:
             libxdo-dev \
             libssl-dev
 
+      - name: Prepare frontendDist directory for Tauri
+        run: mkdir -p singland/dist
+
       - name: Check formatting (non-blocking)
         working-directory: ./singland/src-tauri
         continue-on-error: true
