@@ -1,0 +1,507 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.page-error-banner,
+.modal-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border-radius: var(--radius-item);
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.page-error-banner {
+  margin: 0 24px 12px;
+  flex: none;
+}
+
+.dns-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 24px 14px;
+  flex: none;
+  flex-wrap: wrap;
+}
+
+.dns-search {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+  max-width: 340px;
+
+  .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .search-input {
+    height: 34px;
+    padding-left: 34px;
+    padding-right: 30px;
+    font-size: 12.5px;
+  }
+
+  .search-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--fill-on);
+      color: var(--text);
+    }
+  }
+}
+
+.dns-stack,
+.hosts-stack,
+.dns-upstream-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dns-stack,
+.hosts-stack {
+  padding-bottom: 18px;
+}
+
+.dns-upstream-fields {
+  padding-top: 4px;
+}
+
+.dns-card,
+.hosts-list {
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.hosts-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--line-subtle);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &.setting-row-stacked {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+}
+
+.setting-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.setting-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.setting-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.setting-desc,
+.setting-hint,
+.hosts-note,
+.field-hint {
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+
+.hosts-note {
+  margin: 0;
+}
+
+.setting-error {
+  font-size: 11.5px;
+  color: var(--bad);
+}
+
+.setting-control {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.dns-status-row {
+  gap: 12px;
+}
+
+.dns-server-detour,
+.host-remark {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dns-server-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-item);
+  background: var(--pane);
+  border: 1px solid var(--line-subtle);
+}
+
+.dns-server-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.dns-role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 650;
+  background: var(--fill);
+  color: var(--muted);
+
+  &.is-remote {
+    background: var(--info-bg);
+    color: var(--info);
+  }
+
+  &.is-direct {
+    background: var(--good-bg);
+    color: var(--good);
+  }
+
+  &.is-fakeip {
+    background: var(--warn-bg);
+    color: var(--warn);
+  }
+}
+
+.dns-server-tag {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dns-server-addr {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.dns-overridden-pill {
+  padding: 1px 7px;
+  font-size: 10.5px;
+}
+
+.dns-info-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-item);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 12px;
+  line-height: 1.45;
+
+  app-icon {
+    margin-top: 1px;
+  }
+}
+
+.dns-field-block,
+.host-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.host-main {
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dns-field-head,
+.modal-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dns-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dns-inline-clear {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11.5px;
+}
+
+.dns-url-input,
+.mono-input {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.dns-preset-row,
+.host-ip-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dns-preset-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--pane);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    color: var(--text);
+    border-color: var(--line);
+  }
+
+  &.active {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border-color: transparent;
+  }
+}
+
+.dns-cache-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.host-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line-subtle);
+  transition: opacity 0.14s ease, background 0.14s ease;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: var(--fill);
+  }
+
+  &.is-disabled {
+    opacity: 0.58;
+  }
+}
+
+.host-domain-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.host-domain {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.host-ip-chip {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.host-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.host-delete-btn {
+  color: var(--bad);
+
+  &:hover:not(:disabled) {
+    background: var(--bad-bg);
+    color: var(--bad);
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 48px 28px;
+  margin: 12px auto 0;
+  max-width: 520px;
+  border-radius: var(--radius-card);
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
+    color: var(--text);
+  }
+
+  p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  margin-bottom: 4px;
+}
+
+.empty-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.modal-body-copy {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.field-textarea {
+  width: 100%;
+  min-height: 132px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-item);
+  background: var(--fill);
+  color: var(--text);
+  resize: vertical;
+  outline: none;
+  line-height: 1.45;
+
+  &:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+}
+
+.modal-switch-label {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--text);
+}
+
+.inline-spinner {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: dns-spin 0.65s linear infinite;
+}
+
+@keyframes dns-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 760px) {
+  .setting-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .setting-control {
+    justify-content: flex-end;
+  }
+}

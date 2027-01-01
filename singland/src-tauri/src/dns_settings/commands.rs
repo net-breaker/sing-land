@@ -35,6 +35,7 @@ pub async fn get_dns_overview(
     let dns_settings = load_dns_settings(&settings);
     let proxy_settings = load_proxy_settings(&settings);
     let managed_endpoints = load_managed_endpoints(&settings);
+    let custom_hosts = load_custom_hosts(&settings);
 
     let singbox_status = singbox.status().await;
     let active_backend = singbox.active_backend().await;
@@ -56,6 +57,7 @@ pub async fn get_dns_overview(
                     &proxy_settings,
                     &dns_settings,
                     &managed_endpoints,
+                    &custom_hosts,
                 ) {
                     if let Ok(eff_val) = serde_json::from_str::<Value>(&previews.effective_json) {
                         cache_rel_path = extract_safe_cache_rel_path_from_root(&eff_val);

@@ -45,32 +45,16 @@
       }
 
       <!-- Common Identity -->
-      <div class="field-grid-2">
-        <div class="form-field">
-          <label class="form-label" for="ep-tag">
-            {{ "endpoints.form.tagLabel" | t }}<span class="req">*</span>
-          </label>
-          <input
-            id="ep-tag"
-            type="text"
-            class="field-input mono-input"
-            [value]="tag()"
-            [placeholder]="'endpoints.form.tagPlaceholder' | t"
-            (input)="tag.set($any($event.target).value)"
-          />
-        </div>
-
-        <div class="form-field">
-          <label class="form-label" for="ep-remark">{{ "endpoints.form.remarkLabel" | t }}</label>
-          <input
-            id="ep-remark"
-            type="text"
-            class="field-input"
-            [value]="remark()"
-            [placeholder]="'endpoints.form.remarkPlaceholder' | t"
-            (input)="remark.set($any($event.target).value)"
-          />
-        </div>
+      <div class="form-field">
+        <label class="form-label" for="ep-remark">{{ "endpoints.form.remarkLabel" | t }}</label>
+        <input
+          id="ep-remark"
+          type="text"
+          class="field-input"
+          [value]="remark()"
+          [placeholder]="'endpoints.form.remarkPlaceholder' | t"
+          (input)="remark.set($any($event.target).value)"
+        />
       </div>
 
       <div class="inline-switch-row">
@@ -205,42 +189,17 @@
         <div class="editor-section">
           <div class="section-head">
             <span class="section-title">{{ "endpoints.form.wireguard.sectionTitle" | t }}</span>
-            <button type="button" class="btn btn-sm" (click)="toggleImportPanel()">
-              <app-icon name="upload" [size]="13" />
-              <span>{{ "endpoints.actions.importWgConf" | t }}</span>
+            <button
+              type="button"
+              class="btn btn-sm"
+              [class.btn-loading]="importingConf()"
+              [disabled]="importingConf()"
+              (click)="onPickWgConfFile()"
+            >
+              <app-icon class="btn-label" name="upload" [size]="13" />
+              <span class="btn-label">{{ "endpoints.actions.importWgConf" | t }}</span>
             </button>
           </div>
-
-          @if (showImportPanel()) {
-            <div class="import-box">
-              <div class="import-box-head">
-                <span class="import-box-title">{{ "endpoints.form.wireguard.importConfTitle" | t }}</span>
-                <button type="button" class="btn btn-sm" (click)="onPickWgConfFile()">
-                  <app-icon name="upload" [size]="13" />
-                  <span>{{ "endpoints.form.wireguard.importConfFile" | t }}</span>
-                </button>
-              </div>
-              <p class="field-hint">{{ "endpoints.form.wireguard.importConfHint" | t }}</p>
-              <textarea
-                class="field-textarea mono-input"
-                rows="5"
-                [value]="importConfText()"
-                [placeholder]="'endpoints.form.wireguard.importConfPlaceholder' | t"
-                (input)="importConfText.set($any($event.target).value)"
-              ></textarea>
-              <div class="import-box-actions">
-                <button
-                  type="button"
-                  class="btn btn-sm btn-primary"
-                  [class.btn-loading]="importingConf()"
-                  [disabled]="!importConfText().trim() || importingConf()"
-                  (click)="onParseWgConf()"
-                >
-                  <span class="btn-label">{{ "endpoints.form.wireguard.importConfApply" | t }}</span>
-                </button>
-              </div>
-            </div>
-          }
 
           <div class="form-field">
             <label class="form-label" for="wg-address">
@@ -516,13 +475,32 @@
       </div>
 
       <!-- Advanced Collapsible Section -->
-      <details class="advanced-details">
+      <details
+        class="advanced-details"
+        [open]="advancedOpen()"
+        (toggle)="onAdvancedToggle($event)"
+      >
         <summary class="advanced-summary">
           <span>{{ "endpoints.form.advancedTitle" | t }}</span>
           <app-icon name="chevron-down" [size]="14" />
         </summary>
 
         <div class="advanced-body">
+          <div class="form-field">
+            <label class="form-label" for="ep-tag">
+              {{ "endpoints.form.tagLabel" | t }}
+            </label>
+            <input
+              id="ep-tag"
+              type="text"
+              class="field-input mono-input"
+              [value]="tag()"
+              [placeholder]="'endpoints.form.tagPlaceholder' | t"
+              (input)="onTagInput($any($event.target).value)"
+            />
+            <span class="field-hint">{{ "endpoints.form.tagTip" | t }}</span>
+          </div>
+
           @if (endpointType() === "tailscale") {
             <div class="form-field">
               <label class="form-label" for="ts-exit-node">

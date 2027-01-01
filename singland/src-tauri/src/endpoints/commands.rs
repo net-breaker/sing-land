@@ -111,6 +111,44 @@ pub fn parse_wireguard_conf(content: String) -> Result<ParsedWireGuardConfDto, S
 }
 
 #[tauri::command]
+pub fn format_wireguard_conf(
+    tag: String,
+    config: WireGuardEndpointConfig,
+) -> Result<String, String> {
+    format_wireguard_conf_text(&tag, &config)
+}
+
+#[tauri::command]
+pub fn export_wireguard_conf(path: String, content: String) -> Result<(), String> {
+    let target = Path::new(path.trim());
+    if path.trim().is_empty() {
+        return Err("Export path cannot be empty".to_string());
+    }
+    let ext = target
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .unwrap_or_default();
+    if ext != "conf" && ext != "txt" {
+        return Err("WireGuard export path must use .conf or .txt extension".to_string());
+    }
+    if let Some(parent) = target.parent() {
+        if !parent.as_os_str().is_empty() && !parent.exists() {
+            fs::create_dir_all(parent)
+                .map_err(|e| format!("Failed to create export directory: {e}"))?;
+        }
+    }
+    crate::profiles::write_file_atomic(target, &content)
+        .map_err(|e| format!("Failed to write WireGuard config file: {e}"))?;
+    tracing::info!(
+        category = "Endpoints",
+        "Exported WireGuard config to {}",
+        target.display()
+    );
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn clear_tailscale_state(
     app: AppHandle,
     endpoint_id: String,

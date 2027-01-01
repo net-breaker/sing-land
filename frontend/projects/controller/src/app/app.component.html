@@ -91,12 +91,20 @@
         </span>
         <span class="nav-label">{{ "nav.logs" | t }}</span>
       </a>
+      <div class="nav-divider" aria-hidden="true"></div>
+      <a class="nav-item" routerLink="/dns" routerLinkActive="active">
+        <span class="nav-badge nav-badge-teal">
+          <app-icon name="globe" [size]="15" />
+        </span>
+        <span class="nav-label">{{ "nav.dns" | t }}</span>
+      </a>
       <a class="nav-item" routerLink="/endpoints" routerLinkActive="active">
         <span class="nav-badge nav-badge-indigo">
           <app-icon name="endpoints" [size]="15" />
         </span>
         <span class="nav-label">{{ "nav.endpoints" | t }}</span>
       </a>
+      <div class="nav-divider" aria-hidden="true"></div>
       <a class="nav-item" routerLink="/setting" routerLinkActive="active">
         <span class="nav-badge nav-badge-slate">
           <app-icon name="settings" [size]="15" />

@@ -250,9 +250,20 @@ pub fn inject_delay_probe_into_value(
     };
     let inbound_tag = unique_inbound_tag(&inbounds, INTERNAL_PROBE_INBOUND_TAG);
 
-    let mut users = Vec::with_capacity(ordered_tags.len());
-    let mut probe_rules = Vec::with_capacity(ordered_tags.len());
+    let mut users = Vec::with_capacity(ordered_tags.len() + 1);
+    let mut probe_rules = Vec::with_capacity(ordered_tags.len() + 1);
     let mut user_by_tag = HashMap::with_capacity(ordered_tags.len());
+
+    let dns_user = INTERNAL_PROBE_DNS_USER.to_string();
+    users.push(json!({
+        "username": dns_user,
+        "password": password,
+    }));
+    probe_rules.push(json!({
+        "inbound": [inbound_tag],
+        "auth_user": [dns_user],
+        "action": "hijack-dns",
+    }));
 
     for (idx, tag) in ordered_tags.into_iter().enumerate() {
         let username = format!("p{idx}");
@@ -297,6 +308,7 @@ pub fn inject_delay_probe_into_value(
     Ok(Some(DelayProbeConfig {
         port,
         password,
+        dns_user,
         user_by_tag,
         multiplexed_tags,
     }))

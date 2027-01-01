@@ -1,4 +1,5 @@
 use crate::config::AppConfig;
+use crate::custom_hosts::load_custom_hosts;
 use crate::dns_settings::load_dns_settings;
 use crate::endpoints::{load_managed_endpoints, observe_singbox_log, reset_runtime_hints};
 use crate::nodes;

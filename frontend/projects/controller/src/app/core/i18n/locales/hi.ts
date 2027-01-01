@@ -23,6 +23,7 @@ export const hi: TranslationSchema = {
     rules: "नियम",
     connections: "कनेक्शन",
     logs: "लॉग्स",
+    dns: "DNS",
     endpoints: "एंडपॉइंट्स",
     settings: "सेटिंग्स",
     singboxStart: "sing-box शुरू करें",
@@ -755,6 +756,8 @@ export const hi: TranslationSchema = {
       addTailscale: "Tailscale जोड़ें",
       addWireGuard: "WireGuard जोड़ें",
       importWgConf: ".conf आयात करें",
+      exportWg: "निर्यात करें",
+      diagnose: "जाँच करें",
       refresh: "रीफ़्रेश करें",
       edit: "संपादित करें",
       delete: "हटाएँ",
@@ -812,10 +815,11 @@ export const hi: TranslationSchema = {
       editTitle: "एंडपॉइंट संपादित करें",
       subtitle: "डिस्क पर आपकी प्रोफ़ाइल फ़ाइल को बदले बिना sing-box रनटाइम में शामिल किया जाता है।",
       typeLabel: "एंडपॉइंट प्रकार",
-      tagLabel: "टैग",
+      tagLabel: "एंडपॉइंट टैग (Tag)",
       tagPlaceholder: "उदा. ts-home या wg-office",
-      remarkLabel: "टिप्पणी (वैकल्पिक)",
-      remarkPlaceholder: "उदा. होम लैब मेश",
+      tagTip: "रूटिंग नियमों या समान टैग वाले प्रोफ़ाइल एंडपॉइंट को ओवरराइड करने के लिए स्वतः जनरेट किया गया sing-box पहचानकर्ता। आमतौर पर बदलने की आवश्यकता नहीं है।",
+      remarkLabel: "नाम (वैकल्पिक)",
+      remarkPlaceholder: "उदा. होम Tailnet या ऑफिस VPN",
       enabledLabel: "एंडपॉइंट सक्षम करें",
       detourLabel: "अपस्ट्रीम डिटूर (वैकल्पिक)",
       detourNone: "डायरेक्ट (कोई डिटूर नहीं)",
@@ -860,11 +864,6 @@ export const hi: TranslationSchema = {
       },
       wireguard: {
         sectionTitle: "स्थानीय इंटरफ़ेस",
-        importConfTitle: "WireGuard .conf आयात करें",
-        importConfHint: "इंटरफ़ेस और पीयर्स को स्वचालित रूप से भरने के लिए मानक wg-quick .conf पेस्ट करें या फ़ाइल से लोड करें।",
-        importConfPlaceholder: "[Interface]\nPrivateKey = ...\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = ...\nEndpoint = 203.0.113.1:51820",
-        importConfFile: ".conf फ़ाइल लोड करें",
-        importConfApply: "पार्स करें और भरें",
         addressLabel: "स्थानीय इंटरफ़ेस पता",
         addressPlaceholder: "10.0.0.2/32, fd00::2/128",
         privateKeyLabel: "निजी कुंजी (Private Key)",
@@ -913,6 +912,38 @@ export const hi: TranslationSchema = {
       confirmPrefix: "क्या आप ",
       confirmSuffix: " के लिए सहेजी गई लॉगिन स्थिति रीसेट करना चाहते हैं?"
     },
+    probe: {
+      title: "कनेक्टिविटी निदान",
+      placeholder: "100.64.0.10:22, nas.ts.net, या http://10.0.0.1:8080",
+      test: "परीक्षण",
+      coreStopped: "इस एंडपॉइंट के माध्यम से कनेक्टिविटी जाँचने के लिए पहले sing-box शुरू करें।",
+      endpointDisabled: "कनेक्टिविटी जाँचने के लिए पहले इस एंडपॉइंट को सक्षम करें।",
+      reachable: "पहुँच योग्य",
+      unreachable: "पहुँच योग्य नहीं",
+      dnsResolved: "DNS हल हुआ",
+      failed: "त्रुटि",
+      resolvedTo: "हल किया गया:",
+      modes: {
+        auto: "ऑटो",
+        tcp: "TCP",
+        http: "HTTP",
+        dns: "DNS"
+      }
+    },
+    exportModal: {
+      title: "WireGuard कॉन्फ़िग निर्यात करें",
+      subtitle: "मानक wg-quick .conf फ़ाइल के रूप में सहेजें या WireGuard क्लाइंट से QR कोड स्कैन करें।",
+      secretWarning: "इस कॉन्फ़िगरेशन और QR कोड में आपकी WireGuard निजी कुंजी शामिल है। इसे गोपनीय रखें।",
+      qrAriaLabel: "WireGuard कॉन्फ़िगरेशन QR कोड",
+      qrHint: "सीधे आयात करने के लिए WireGuard मोबाइल ऐप से स्कैन करें।",
+      showKey: "कुंजी दिखाएँ",
+      hideKey: "कुंजी छिपाएँ",
+      saveFile: ".conf फ़ाइल सहेजें",
+      copyText: ".conf कॉपी करें",
+      notifySuccessTitle: "WireGuard कॉन्फ़िग निर्यात किया गया",
+      notifySuccessBody: ".conf फ़ाइल सफलतापूर्वक सहेजी गई।",
+      notifyFailedTitle: "WireGuard कॉन्फ़िग निर्यात करने में विफल"
+    },
     notify: {
       saveFailedTitle: "एंडपॉइंट्स सहेजने में विफल",
       keypairFailedTitle: "WireGuard कुंजी युग्म बनाने में विफल",
@@ -922,6 +953,68 @@ export const hi: TranslationSchema = {
       resetStateSuccessTitle: "Tailscale स्थिति साफ़ की गई",
       resetStateSuccessBody: "अपनी ऑथ की या ब्राउज़र लॉगिन लिंक से पुनः प्रमाणित करें।",
       resetStateFailedTitle: "Tailscale स्थिति साफ़ करने में विफल"
+    }
+  },
+  dns: {
+    title: "DNS",
+    stats: {
+      servers: "DNS सर्वर"
+    },
+    tabs: {
+      ariaLabel: "DNS अनुभाग",
+      settings: "DNS सेटिंग्स",
+      hosts: "कस्टम Hosts"
+    },
+    hosts: {
+      searchPlaceholder: "डोमेन, IP पता या टिप्पणी खोजें...",
+      bannerTitle: "रनटाइम कस्टम Hosts",
+      bannerDesc: "सिस्टम hosts फ़ाइल को बदले बिना sing-box में स्थानीय DNS मैपिंग जोड़ें। MagicDNS और FakeIP से अधिक प्राथमिकता रखता है तथा TUN और सिस्टम प्रॉक्सी दोनों में काम करता है।",
+      actions: {
+        add: "मैपिंग जोड़ें",
+        batchImport: "बैच आयात",
+        copyText: "hosts कॉपी करें"
+      },
+      empty: {
+        title: "कोई कस्टम hosts कॉन्फ़िगर नहीं है",
+        hint: "सिस्टम hosts को छुए बिना आंतरिक डोमेन (जैसे gitlab.corp.local) को Tailscale, WireGuard या LAN IP से मैप करें।"
+      },
+      modal: {
+        addTitle: "होस्ट मैपिंग जोड़ें",
+        editTitle: "होस्ट मैपिंग संपादित करें",
+        subtitle: "रनटाइम पर sing-box hosts DNS सर्वर और रूट रिज़ॉल्वर के रूप में जोड़ा जाता है।",
+        domainLabel: "होस्टनेम",
+        domainPlaceholder: "उदा. gitlab.corp.local",
+        ipsLabel: "लक्ष्य IP पता",
+        ipsPlaceholder: "उदा. 100.64.0.12, fd7a:115c:a1e0::12",
+        ipsHint: "एकाधिक IPv4 या IPv6 पतों को अल्पविराम या स्पेस से अलग करें।",
+        remarkLabel: "टिप्पणी (वैकल्पिक)",
+        remarkPlaceholder: "उदा. Tailscale के माध्यम से ऑफिस GitLab",
+        enabledLabel: "मैपिंग सक्षम करें"
+      },
+      importModal: {
+        title: "Hosts बैच आयात",
+        subtitle: "अपनी रनटाइम मैपिंग में मर्ज करने के लिए मानक /etc/hosts पंक्तियाँ पेस्ट करें।",
+        textLabel: "Hosts प्रविष्टियाँ",
+        placeholder: "# ऑफिस Tailnet\n100.64.0.12 gitlab.corp.local git.corp.local # GitLab\n10.10.0.5   db.internal",
+        hint: "टिप्पणियाँ (#), प्रति पंक्ति एकाधिक होस्टनेम और डुप्लिकेट डोमेन के लिए IPv4/IPv6 मर्ज का समर्थन करता है।",
+        confirm: "आयात और मर्ज करें"
+      },
+      deleteModal: {
+        title: "होस्ट मैपिंग हटाएँ",
+        subtitle: "Singland सेटिंग्स से इस रनटाइम DNS मैपिंग को हटाता है।",
+        confirmPrefix: "क्या आप वाकई ",
+        confirmSuffix: " की मैपिंग हटाना चाहते हैं?"
+      },
+      errors: {
+        domainInvalid: "बिना स्पेस, वाइल्डकार्ड या प्रोटोकॉल के एक मान्य सटीक होस्टनेम दर्ज करें",
+        domainDuplicate: "इस होस्टनेम के लिए मैपिंग पहले से मौजूद है",
+        ipsRequired: "कम से कम एक IPv4 या IPv6 पता दर्ज करें"
+      },
+      notify: {
+        saveFailedTitle: "कस्टम hosts सहेजने में विफल",
+        importSuccessTitle: "कस्टम hosts आयात किए गए",
+        importSuccessBody: "{{count}} होस्ट मैपिंग आयात और मर्ज की गईं।"
+      }
     }
   },
   updater: {

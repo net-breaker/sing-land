@@ -117,7 +117,17 @@ pub(super) fn format_dns_server_address(srv: &Value) -> String {
                 ranges.join(", ")
             }
         }
-        "hosts" => "hosts".to_string(),
+        "hosts" => {
+            let count = srv
+                .get("predefined")
+                .and_then(Value::as_object)
+                .map_or(0, Map::len);
+            if count > 0 {
+                format!("hosts ({count})")
+            } else {
+                "hosts".to_string()
+            }
+        }
         "tailscale" => srv
             .get("endpoint")
             .and_then(Value::as_str)
@@ -317,6 +327,7 @@ pub(super) fn build_overview_from_configs(
 
                         let overridden = if tag.starts_with("singland-dns-")
                             || tag.starts_with("singland-fakeip")
+                            || tag == crate::custom_hosts::CUSTOM_HOSTS_DNS_TAG
                         {
                             true
                         } else if !tag.is_empty() {

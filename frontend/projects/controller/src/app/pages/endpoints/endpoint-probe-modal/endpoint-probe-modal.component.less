@@ -1,0 +1,121 @@
+.probe-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.probe-notice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 11px;
+  border-radius: var(--radius-item);
+  background: var(--warn-bg);
+  font-size: 12px;
+  color: var(--warn);
+}
+
+.probe-mode-row {
+  display: flex;
+  align-items: center;
+}
+
+.probe-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.probe-input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.probe-run-btn {
+  flex: none;
+}
+
+.probe-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.probe-chip {
+  border: 1px solid var(--line-subtle);
+  background: var(--fill);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  &.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+}
+
+.probe-result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 13px;
+  border-radius: var(--radius-item);
+  background: var(--fill);
+  border: 1px solid var(--line-subtle);
+
+  &.is-good {
+    border-color: rgba(16, 185, 129, 0.32);
+  }
+
+  &.is-bad {
+    border-color: rgba(239, 68, 68, 0.32);
+  }
+}
+
+.probe-result-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.probe-dns-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.probe-dns-ips {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.probe-dns-ms {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.probe-result-detail {
+  font-size: 12px;
+  color: var(--bad);
+  line-height: 1.45;
+  word-break: break-word;
+}

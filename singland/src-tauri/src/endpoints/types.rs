@@ -215,6 +215,23 @@ pub struct ParsedWireGuardConfDto {
     pub suggested_route_cidrs: Vec<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EndpointProbeResultDto {
+    pub endpoint_tag: String,
+    pub target: String,
+    /// Resolved execution mode: `"dns"`, `"tcp"`, or `"http"`.
+    pub mode: String,
+    pub reachable: bool,
+    pub latency_ms: Option<u64>,
+    pub dns_latency_ms: Option<u64>,
+    pub resolved_ips: Vec<String>,
+    pub resolved_is_fakeip: bool,
+    pub http_status: Option<u16>,
+    pub error: Option<String>,
+    pub tested_at: i64,
+}
+
 // ---------------------------------------------------------------------------
 // Runtime log hint tracking (Tailscale login URLs & endpoint status)
 // ---------------------------------------------------------------------------

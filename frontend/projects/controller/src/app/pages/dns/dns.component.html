@@ -1,0 +1,625 @@
+<section class="page-shell">
+  <header class="page-head">
+    <div class="page-title-group">
+      <h1>{{ "dns.title" | t }}</h1>
+    </div>
+
+    <div class="page-actions">
+      @if (applying()) {
+        <span class="status-pill info">
+          <span class="inline-spinner" aria-hidden="true"></span>
+          {{ "settings.actions.applying" | t }}
+        </span>
+      } @else if (actionFeedback(); as feedback) {
+        <span class="status-pill good">
+          <app-icon name="check" [size]="12" />
+          {{ feedback }}
+        </span>
+      } @else if (savedFeedback()) {
+        <span class="status-pill good">
+          <app-icon name="check" [size]="12" />
+          {{ "settings.actions.saved" | t }}
+        </span>
+      }
+
+      @if (activeTab() === "hosts") {
+        <button
+          type="button"
+          class="btn btn-sm btn-primary"
+          [disabled]="customHostsService.applying()"
+          (click)="openAddHostModal()"
+        >
+          <app-icon name="plus" [size]="13" />
+          <span>{{ "dns.hosts.actions.add" | t }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-sm"
+          [disabled]="customHostsService.applying()"
+          (click)="openBatchImportModal()"
+        >
+          <app-icon name="upload" [size]="13" />
+          <span>{{ "dns.hosts.actions.batchImport" | t }}</span>
+        </button>
+
+        @if (customHostsService.totalCount() > 0) {
+          <button
+            type="button"
+            class="btn btn-sm btn-ghost"
+            (click)="copyAsHostsText()"
+          >
+            <app-icon [name]="copiedHosts() ? 'check' : 'copy'" [size]="13" />
+            <span>
+              {{ (copiedHosts() ? "endpoints.actions.copied" : "dns.hosts.actions.copyText") | t }}
+            </span>
+          </button>
+        }
+      } @else {
+        <button
+          type="button"
+          class="btn btn-sm"
+          [disabled]="isDnsDefault() || dnsSettingsService.applying()"
+          (click)="onResetDnsDefaults()"
+        >
+          {{ "settings.actions.resetDefaults" | t }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (errorMessage(); as errMsg) {
+    <div class="page-error-banner" role="alert">
+      <app-icon name="warning" [size]="15" />
+      <span>{{ errMsg }}</span>
+    </div>
+  }
+
+  <div class="dns-toolbar">
+    <div class="seg-bar" role="tablist" [attr.aria-label]="'dns.tabs.ariaLabel' | t">
+      <button
+        type="button"
+        class="seg-btn"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'settings'"
+        [class.active]="activeTab() === 'settings'"
+        (click)="setTab('settings')"
+      >
+        <span>{{ "dns.tabs.settings" | t }}</span>
+      </button>
+      <button
+        type="button"
+        class="seg-btn"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'hosts'"
+        [class.active]="activeTab() === 'hosts'"
+        (click)="setTab('hosts')"
+      >
+        <span>{{ "dns.tabs.hosts" | t }}</span>
+      </button>
+    </div>
+
+    @if (activeTab() === "hosts" && customHostsService.totalCount() > 0) {
+      <div class="dns-search">
+        <app-icon class="search-icon" name="search" [size]="14" />
+        <input
+          type="text"
+          class="field-input search-input"
+          [value]="hostsSearch()"
+          [placeholder]="'dns.hosts.searchPlaceholder' | t"
+          [attr.aria-label]="'dns.hosts.searchPlaceholder' | t"
+          (input)="onHostsSearchInput($event)"
+        />
+        @if (hostsSearch()) {
+          <button
+            type="button"
+            class="search-clear"
+            [attr.aria-label]="'common.clear' | t"
+            (click)="clearHostsSearch()"
+          >
+            <app-icon name="close" [size]="12" />
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="page-body">
+    @if (activeTab() === "settings") {
+      <div class="dns-stack">
+        <div class="dns-card aether-card">
+          @if (dnsOverview().servers.length > 0 || !dnsOverview().hasProfile || showFakeipTunHint()) {
+            <div class="setting-row setting-row-stacked dns-status-row">
+              @if (dnsOverview().servers.length > 0) {
+                <div class="dns-server-list">
+                  @for (srv of dnsOverview().servers; track srv.tag + srv.address) {
+                    <div class="dns-server-item">
+                      <span
+                        class="dns-role-badge"
+                        [class.is-remote]="srv.role === 'remote'"
+                        [class.is-direct]="srv.role === 'direct'"
+                        [class.is-fakeip]="srv.role === 'fakeip'"
+                      >
+                        {{ dnsServerRoleLabel(srv.role) }}
+                      </span>
+                      <span class="dns-server-tag">{{ srv.tag || srv.serverType }}</span>
+                      <code class="dns-server-addr">{{ srv.address }}</code>
+                      @if (srv.detour) {
+                        <span class="dns-server-detour">→ {{ srv.detour }}</span>
+                      }
+                      @if (srv.overridden) {
+                        <span class="status-pill info dns-overridden-pill">
+                          {{ "settings.dns.status.overridden" | t }}
+                        </span>
+                      }
+                    </div>
+                  }
+                </div>
+              } @else if (!dnsOverview().hasProfile) {
+                <div class="setting-hint">{{ "settings.dns.status.noProfile" | t }}</div>
+              }
+
+              @if (showFakeipTunHint()) {
+                <div class="dns-info-banner">
+                  <app-icon name="warning" [size]="14" />
+                  <span>{{ "settings.dns.fakeipTunHint" | t }}</span>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-title" for="dns-disable-ipv6">
+                {{ "settings.dns.disableIpv6Title" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.dns.disableIpv6Desc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch">
+                <input
+                  id="dns-disable-ipv6"
+                  type="checkbox"
+                  [checked]="dnsDisableIpv6()"
+                  (change)="onDnsDisableIpv6Change($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title">{{ "settings.dns.fakeipModeTitle" | t }}</span>
+              <div class="setting-desc">{{ "settings.dns.fakeipModeDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <div
+                class="seg-bar"
+                role="radiogroup"
+                [attr.aria-label]="'settings.dns.fakeipModeAriaLabel' | t"
+              >
+                @for (mode of fakeipModes; track mode) {
+                  <button
+                    type="button"
+                    class="seg-btn"
+                    role="radio"
+                    [attr.aria-checked]="dnsFakeipMode() === mode"
+                    [class.active]="dnsFakeipMode() === mode"
+                    (click)="onFakeipModeSelect(mode)"
+                  >
+                    {{ fakeipModeLabel(mode) }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-title" for="dns-disable-cache">
+                {{ "settings.dns.disableCacheTitle" | t }}
+              </label>
+              <div class="setting-desc">{{ "settings.dns.disableCacheDesc" | t }}</div>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch">
+                <input
+                  id="dns-disable-cache"
+                  type="checkbox"
+                  [checked]="dnsDisableCache()"
+                  (change)="onDnsDisableCacheChange($event)"
+                />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row setting-row-stacked">
+            <div class="setting-row-head">
+              <div class="setting-info">
+                <label class="setting-title" for="dns-custom-upstream">
+                  {{ "settings.dns.customUpstreamTitle" | t }}
+                </label>
+                <div class="setting-desc">{{ "settings.dns.customUpstreamDesc" | t }}</div>
+              </div>
+              <div class="setting-control">
+                <label class="toggle-switch">
+                  <input
+                    id="dns-custom-upstream"
+                    type="checkbox"
+                    [checked]="dnsCustomUpstreamEnabled()"
+                    (change)="onDnsCustomUpstreamChange($event)"
+                  />
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+            </div>
+
+            @if (dnsCustomUpstreamEnabled()) {
+              <div class="dns-upstream-fields">
+                <div class="dns-field-block">
+                  <label class="dns-field-label" for="dns-remote">
+                    {{ "settings.dns.remoteServerLabel" | t }}
+                  </label>
+                  <input
+                    id="dns-remote"
+                    type="text"
+                    spellcheck="false"
+                    class="field-input dns-url-input"
+                    [class.invalid]="dnsRemoteInvalid() || dnsUpstreamMissing()"
+                    [attr.aria-invalid]="dnsRemoteInvalid() || dnsUpstreamMissing()"
+                    [value]="dnsRemoteServer()"
+                    placeholder="https://1.1.1.1/dns-query"
+                    (focus)="onDnsRemoteFocus()"
+                    (input)="onDnsRemoteInput($event)"
+                    (blur)="onDnsRemoteBlur()"
+                    (keydown.enter)="onDnsCommit()"
+                  />
+                  <div class="dns-preset-row">
+                    @for (preset of remoteDnsPresets; track preset.value) {
+                      <button
+                        type="button"
+                        class="dns-preset-chip"
+                        [class.active]="dnsRemoteServer().trim() === preset.value"
+                        (click)="onSelectRemotePreset(preset.value)"
+                      >
+                        {{ preset.label }}
+                      </button>
+                    }
+                  </div>
+                  @if (dnsRemoteInvalid()) {
+                    <div class="setting-error">{{ "settings.dns.invalidUrlError" | t }}</div>
+                  }
+                </div>
+
+                <div class="dns-field-block">
+                  <div class="dns-field-head">
+                    <label class="dns-field-label" for="dns-direct">
+                      {{ "settings.dns.directServerLabel" | t }}
+                    </label>
+                    @if (dnsDirectServer().trim().length > 0) {
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm dns-inline-clear"
+                        (click)="onClearDirectServer()"
+                      >
+                        {{ "common.clear" | t }}
+                      </button>
+                    }
+                  </div>
+                  <input
+                    id="dns-direct"
+                    type="text"
+                    spellcheck="false"
+                    class="field-input dns-url-input"
+                    [class.invalid]="dnsDirectInvalid()"
+                    [attr.aria-invalid]="dnsDirectInvalid()"
+                    [value]="dnsDirectServer()"
+                    [placeholder]="'settings.dns.directServerPlaceholder' | t"
+                    (focus)="onDnsDirectFocus()"
+                    (input)="onDnsDirectInput($event)"
+                    (blur)="onDnsDirectBlur()"
+                    (keydown.enter)="onDnsCommit()"
+                  />
+                  <div class="dns-preset-row">
+                    @for (preset of directDnsPresets; track preset.value) {
+                      <button
+                        type="button"
+                        class="dns-preset-chip"
+                        [class.active]="dnsDirectServer().trim() === preset.value"
+                        (click)="onSelectDirectPreset(preset.value)"
+                      >
+                        {{ preset.label }}
+                      </button>
+                    }
+                  </div>
+                  @if (dnsDirectInvalid()) {
+                    <div class="setting-error">{{ "settings.dns.invalidUrlError" | t }}</div>
+                  }
+                </div>
+
+                @if (dnsUpstreamMissing()) {
+                  <div class="setting-error">{{ "settings.dns.upstreamRequiredError" | t }}</div>
+                } @else {
+                  <div class="setting-hint">{{ "settings.dns.upstreamHint" | t }}</div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title">{{ "settings.dns.cacheActionsTitle" | t }}</span>
+              <div class="setting-desc">{{ "settings.dns.cacheActionsDesc" | t }}</div>
+            </div>
+            <div class="setting-control dns-cache-actions">
+              <button
+                type="button"
+                class="btn btn-sm"
+                [class.btn-loading]="dnsSettingsService.flushingFakeip()"
+                [disabled]="
+                  !dnsOverview().fakeip.canFlush ||
+                  dnsSettingsService.flushingFakeip() ||
+                  dnsSettingsService.clearingCache()
+                "
+                (click)="onFlushFakeipCache()"
+              >
+                <span class="btn-label">{{ "settings.dns.actions.flushFakeip" | t }}</span>
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-sm btn-danger"
+                [class.btn-loading]="dnsSettingsService.clearingCache()"
+                [disabled]="dnsSettingsService.clearingCache()"
+                (click)="openClearCacheModal()"
+              >
+                <span class="btn-label">
+                  @if (dnsOverview().cacheFile.exists) {
+                    {{
+                      "settings.dns.actions.clearCacheWithSize"
+                        | t: { size: formatCacheSize(dnsOverview().cacheFile.sizeBytes) }
+                    }}
+                  } @else {
+                    {{ "settings.dns.actions.clearCache" | t }}
+                  }
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div class="hosts-stack">
+        @if (customHostsService.totalCount() === 0) {
+          <div class="empty-state aether-card">
+            <div class="empty-icon">
+              <app-icon name="globe" [size]="28" />
+            </div>
+            <h2>{{ "dns.hosts.empty.title" | t }}</h2>
+            <p>{{ "dns.hosts.empty.hint" | t }}</p>
+            <div class="empty-actions">
+              <button type="button" class="btn btn-primary" (click)="openAddHostModal()">
+                <app-icon name="plus" [size]="14" />
+                <span>{{ "dns.hosts.actions.add" | t }}</span>
+              </button>
+              <button type="button" class="btn" (click)="openBatchImportModal()">
+                <app-icon name="upload" [size]="14" />
+                <span>{{ "dns.hosts.actions.batchImport" | t }}</span>
+              </button>
+            </div>
+          </div>
+        } @else if (filteredHosts().length === 0) {
+          <div class="empty-state aether-card">
+            <div class="empty-icon">
+              <app-icon name="search" [size]="26" />
+            </div>
+            <h2>{{ "endpoints.empty.noMatchTitle" | t }}</h2>
+            <p>{{ "endpoints.empty.noMatchHint" | t }}</p>
+          </div>
+        } @else {
+          <p class="hosts-note">{{ "dns.hosts.bannerDesc" | t }}</p>
+          <div class="hosts-list aether-card">
+            @for (entry of filteredHosts(); track entry.id) {
+              <div class="host-row" [class.is-disabled]="!entry.enabled">
+                <div class="host-main">
+                  <div class="host-domain-line">
+                    <code class="host-domain">{{ entry.domain }}</code>
+                    @if (entry.remark) {
+                      <span class="host-remark">{{ entry.remark }}</span>
+                    }
+                  </div>
+                  <div class="host-ip-chips">
+                    @for (ip of entry.ips; track ip) {
+                      <code class="host-ip-chip">{{ ip }}</code>
+                    }
+                  </div>
+                </div>
+
+                <div class="host-actions">
+                  <label class="toggle-switch toggle-switch-sm toggle-switch-good">
+                    <input
+                      type="checkbox"
+                      [checked]="entry.enabled"
+                      [disabled]="customHostsService.applying()"
+                      (change)="onToggleHostEnabled(entry, $event)"
+                    />
+                    <span class="toggle-track"></span>
+                  </label>
+
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost btn-icon"
+                    [attr.aria-label]="'common.edit' | t"
+                    (click)="openEditHostModal(entry)"
+                  >
+                    <app-icon name="edit" [size]="13" />
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost btn-icon host-delete-btn"
+                    [disabled]="customHostsService.applying()"
+                    [attr.aria-label]="'common.delete' | t"
+                    (click)="requestDeleteHost(entry)"
+                  >
+                    <app-icon name="trash" [size]="13" />
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Clear cache.db Modal -->
+  <app-modal
+    [open]="clearCacheModalOpen()"
+    [title]="'settings.dns.clearModal.title' | t"
+    [subtitle]="'settings.dns.clearModal.subtitle' | t"
+    [okText]="'settings.dns.clearModal.confirm' | t"
+    [okDanger]="true"
+    [okLoading]="dnsSettingsService.clearingCache()"
+    (confirmed)="confirmClearCacheDb()"
+    (cancelled)="closeClearCacheModal()"
+  >
+    <p class="modal-body-copy">{{ "settings.dns.clearModal.body" | t }}</p>
+  </app-modal>
+
+  <!-- Add / Edit Host Modal -->
+  <app-modal
+    [open]="hostEditorOpen()"
+    [title]="(isEditingHost() ? 'dns.hosts.modal.editTitle' : 'dns.hosts.modal.addTitle') | t"
+    [subtitle]="'dns.hosts.modal.subtitle' | t"
+    [okLoading]="customHostsService.applying()"
+    width="480px"
+    (confirmed)="confirmHostEditorModal()"
+    (cancelled)="closeHostEditorModal()"
+  >
+    <div class="aether-form">
+      @if (hostEditorError(); as err) {
+        <div class="modal-error-banner" role="alert">
+          <app-icon name="warning" [size]="15" />
+          <span>{{ err }}</span>
+        </div>
+      }
+
+      <div class="form-field">
+        <label class="form-label" for="dns-host-domain">
+          {{ "dns.hosts.modal.domainLabel" | t }}<span class="req">*</span>
+        </label>
+        <input
+          id="dns-host-domain"
+          type="text"
+          spellcheck="false"
+          class="field-input mono-input"
+          [value]="draftDomain()"
+          [placeholder]="'dns.hosts.modal.domainPlaceholder' | t"
+          (input)="draftDomain.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="dns-host-ips">
+          {{ "dns.hosts.modal.ipsLabel" | t }}<span class="req">*</span>
+        </label>
+        <input
+          id="dns-host-ips"
+          type="text"
+          spellcheck="false"
+          class="field-input mono-input"
+          [value]="draftIps()"
+          [placeholder]="'dns.hosts.modal.ipsPlaceholder' | t"
+          (input)="draftIps.set($any($event.target).value)"
+        />
+        <span class="field-hint">{{ "dns.hosts.modal.ipsHint" | t }}</span>
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="dns-host-remark">
+          {{ "dns.hosts.modal.remarkLabel" | t }}
+        </label>
+        <input
+          id="dns-host-remark"
+          type="text"
+          class="field-input"
+          [value]="draftRemark()"
+          [placeholder]="'dns.hosts.modal.remarkPlaceholder' | t"
+          (input)="draftRemark.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="modal-switch-row">
+        <span class="modal-switch-label">{{ "dns.hosts.modal.enabledLabel" | t }}</span>
+        <label class="toggle-switch toggle-switch-sm">
+          <input
+            type="checkbox"
+            [checked]="draftEnabled()"
+            (change)="draftEnabled.set($any($event.target).checked)"
+          />
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+    </div>
+  </app-modal>
+
+  <!-- Batch Import Modal -->
+  <app-modal
+    [open]="hostImportOpen()"
+    [title]="'dns.hosts.importModal.title' | t"
+    [subtitle]="'dns.hosts.importModal.subtitle' | t"
+    [okText]="'dns.hosts.importModal.confirm' | t"
+    [okLoading]="hostImportParsing() || customHostsService.applying()"
+    width="540px"
+    (confirmed)="confirmBatchImport()"
+    (cancelled)="closeBatchImportModal()"
+  >
+    <div class="aether-form">
+      @if (hostImportError(); as err) {
+        <div class="modal-error-banner" role="alert">
+          <app-icon name="warning" [size]="15" />
+          <span>{{ err }}</span>
+        </div>
+      }
+
+      <div class="form-field">
+        <label class="form-label" for="dns-hosts-batch">
+          {{ "dns.hosts.importModal.textLabel" | t }}
+        </label>
+        <textarea
+          id="dns-hosts-batch"
+          class="field-textarea mono-input"
+          rows="7"
+          spellcheck="false"
+          [value]="hostImportText()"
+          [placeholder]="'dns.hosts.importModal.placeholder' | t"
+          (input)="hostImportText.set($any($event.target).value)"
+        ></textarea>
+        <span class="field-hint">{{ "dns.hosts.importModal.hint" | t }}</span>
+      </div>
+    </div>
+  </app-modal>
+
+  <!-- Delete Host Confirm Modal -->
+  <app-modal
+    [open]="hostDeleteTarget() !== null"
+    [title]="'dns.hosts.deleteModal.title' | t"
+    [subtitle]="'dns.hosts.deleteModal.subtitle' | t"
+    [okDanger]="true"
+    [okText]="'common.delete' | t"
+    [okLoading]="customHostsService.applying()"
+    (confirmed)="confirmDeleteHost()"
+    (cancelled)="cancelDeleteHost()"
+  >
+    @if (hostDeleteTarget(); as target) {
+      <p class="modal-body-copy">
+        {{ "dns.hosts.deleteModal.confirmPrefix" | t }}
+        <strong>{{ target.domain }}</strong>
+        {{ "dns.hosts.deleteModal.confirmSuffix" | t }}
+      </p>
+    }
+  </app-modal>
+</section>

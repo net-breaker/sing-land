@@ -25,6 +25,8 @@ mod apply;
 pub use apply::*;
 mod wireguard;
 pub use wireguard::*;
+mod probe;
+pub use probe::*;
 mod commands;
 pub use commands::*;
 #[cfg(test)]

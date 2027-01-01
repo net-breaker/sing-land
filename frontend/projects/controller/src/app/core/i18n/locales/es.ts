@@ -23,6 +23,7 @@ export const es: TranslationSchema = {
     rules: "Reglas",
     connections: "Conexiones",
     logs: "Registros",
+    dns: "DNS",
     endpoints: "Endpoints",
     settings: "Ajustes",
     singboxStart: "Iniciar sing-box",
@@ -755,6 +756,8 @@ export const es: TranslationSchema = {
       addTailscale: "Añadir Tailscale",
       addWireGuard: "Añadir WireGuard",
       importWgConf: "Importar .conf",
+      exportWg: "Exportar",
+      diagnose: "Diagnosticar",
       refresh: "Actualizar",
       edit: "Editar",
       delete: "Eliminar",
@@ -812,10 +815,11 @@ export const es: TranslationSchema = {
       editTitle: "Editar endpoint",
       subtitle: "Se inyecta en el tiempo de ejecución de sing-box sin modificar tu archivo de perfil en disco.",
       typeLabel: "Tipo de endpoint",
-      tagLabel: "Etiqueta",
+      tagLabel: "Etiqueta de endpoint (Tag)",
       tagPlaceholder: "ej. ts-home o wg-office",
-      remarkLabel: "Nota (opcional)",
-      remarkPlaceholder: "ej. Red doméstica",
+      tagTip: "Identificador de sing-box generado automáticamente para reglas de ruta o anular un endpoint del perfil. Normalmente no hace falta cambiarlo.",
+      remarkLabel: "Nombre (opcional)",
+      remarkPlaceholder: "ej. Red doméstica o VPN de oficina",
       enabledLabel: "Habilitar endpoint",
       detourLabel: "Desvío ascendente (opcional)",
       detourNone: "Directo (sin desvío)",
@@ -860,11 +864,6 @@ export const es: TranslationSchema = {
       },
       wireguard: {
         sectionTitle: "Interfaz local",
-        importConfTitle: "Importar .conf de WireGuard",
-        importConfHint: "Pega un archivo wg-quick .conf estándar o cárgalo desde disco para rellenar interfaz y pares automáticamente.",
-        importConfPlaceholder: "[Interface]\nPrivateKey = ...\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = ...\nEndpoint = 203.0.113.1:51820",
-        importConfFile: "Cargar archivo .conf",
-        importConfApply: "Analizar y rellenar",
         addressLabel: "Dirección(es) de interfaz local",
         addressPlaceholder: "10.0.0.2/32, fd00::2/128",
         privateKeyLabel: "Clave privada",
@@ -913,6 +912,38 @@ export const es: TranslationSchema = {
       confirmPrefix: "¿Restablecer el estado de inicio de sesión guardado de ",
       confirmSuffix: "?"
     },
+    probe: {
+      title: "Diagnóstico de conectividad",
+      placeholder: "100.64.0.10:22, nas.ts.net o http://10.0.0.1:8080",
+      test: "Probar",
+      coreStopped: "Inicia sing-box primero para probar la conectividad a través de este endpoint.",
+      endpointDisabled: "Habilita este endpoint primero para probar la conectividad.",
+      reachable: "Accesible",
+      unreachable: "Inaccesible",
+      dnsResolved: "DNS resuelto",
+      failed: "Error",
+      resolvedTo: "Resuelto:",
+      modes: {
+        auto: "Auto",
+        tcp: "TCP",
+        http: "HTTP",
+        dns: "DNS"
+      }
+    },
+    exportModal: {
+      title: "Exportar configuración WireGuard",
+      subtitle: "Guarda como archivo wg-quick .conf estándar o escanea el código QR desde un cliente WireGuard.",
+      secretWarning: "Esta configuración y código QR contienen tu clave privada de WireGuard. Mantenlos confidenciales.",
+      qrAriaLabel: "Código QR de configuración WireGuard",
+      qrHint: "Escanea con la app móvil de WireGuard para importar directamente.",
+      showKey: "Mostrar clave",
+      hideKey: "Ocultar clave",
+      saveFile: "Guardar archivo .conf",
+      copyText: "Copiar .conf",
+      notifySuccessTitle: "Configuración WireGuard exportada",
+      notifySuccessBody: "El archivo .conf se ha guardado correctamente.",
+      notifyFailedTitle: "No se pudo exportar la configuración WireGuard"
+    },
     notify: {
       saveFailedTitle: "No se pudieron guardar los endpoints",
       keypairFailedTitle: "No se pudo generar el par de claves WireGuard",
@@ -922,6 +953,68 @@ export const es: TranslationSchema = {
       resetStateSuccessTitle: "Estado de Tailscale borrado",
       resetStateSuccessBody: "Vuelve a autenticarte con tu clave de autenticación o el enlace de inicio de sesión.",
       resetStateFailedTitle: "No se pudo borrar el estado de Tailscale"
+    }
+  },
+  dns: {
+    title: "DNS",
+    stats: {
+      servers: "Servidores DNS"
+    },
+    tabs: {
+      ariaLabel: "Secciones de DNS",
+      settings: "Ajustes de DNS",
+      hosts: "Hosts personalizados"
+    },
+    hosts: {
+      searchPlaceholder: "Buscar dominio, dirección IP o nota...",
+      bannerTitle: "Hosts personalizados en ejecución",
+      bannerDesc: "Inyecta asignaciones DNS locales en sing-box sin modificar el archivo hosts del sistema. Tiene prioridad sobre MagicDNS y FakeIP, y funciona en modo TUN y proxy del sistema.",
+      actions: {
+        add: "Añadir asignación",
+        batchImport: "Importación masiva",
+        copyText: "Copiar hosts"
+      },
+      empty: {
+        title: "No hay hosts personalizados configurados",
+        hint: "Asigna dominios internos (ej. gitlab.corp.local) a IPs de Tailscale, WireGuard o LAN sin tocar el archivo hosts del sistema."
+      },
+      modal: {
+        addTitle: "Añadir asignación de host",
+        editTitle: "Editar asignación de host",
+        subtitle: "Se inyecta como servidor DNS hosts y resolutor de rutas de sing-box en tiempo de ejecución.",
+        domainLabel: "Nombre de host",
+        domainPlaceholder: "ej. gitlab.corp.local",
+        ipsLabel: "Dirección(es) IP de destino",
+        ipsPlaceholder: "ej. 100.64.0.12, fd7a:115c:a1e0::12",
+        ipsHint: "Separa varias direcciones IPv4 o IPv6 con comas o espacios.",
+        remarkLabel: "Nota (opcional)",
+        remarkPlaceholder: "ej. GitLab de oficina vía Tailscale",
+        enabledLabel: "Habilitar asignación"
+      },
+      importModal: {
+        title: "Importación masiva de Hosts",
+        subtitle: "Pega líneas en formato /etc/hosts estándar para combinarlas en tus asignaciones.",
+        textLabel: "Entradas de Hosts",
+        placeholder: "# Tailnet de oficina\n100.64.0.12 gitlab.corp.local git.corp.local # GitLab\n10.10.0.5   db.internal",
+        hint: "Admite comentarios (#), varios nombres de host por línea y combinación de IPv4/IPv6 para dominios repetidos.",
+        confirm: "Importar y combinar"
+      },
+      deleteModal: {
+        title: "Eliminar asignación de host",
+        subtitle: "Elimina esta asignación DNS en tiempo de ejecución de los ajustes de Singland.",
+        confirmPrefix: "¿Seguro que quieres eliminar la asignación para ",
+        confirmSuffix: "?"
+      },
+      errors: {
+        domainInvalid: "Introduce un nombre de host exacto válido sin espacios, comodines ni protocolo",
+        domainDuplicate: "Ya existe una asignación para este nombre de host",
+        ipsRequired: "Introduce al menos una dirección IPv4 o IPv6"
+      },
+      notify: {
+        saveFailedTitle: "No se pudieron guardar los hosts personalizados",
+        importSuccessTitle: "Hosts personalizados importados",
+        importSuccessBody: "Se importaron y combinaron {{count}} asignaciones de host."
+      }
     }
   },
   updater: {

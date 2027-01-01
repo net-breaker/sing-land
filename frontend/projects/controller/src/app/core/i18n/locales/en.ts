@@ -21,6 +21,7 @@ export const en = {
     rules: "Rules",
     connections: "Connections",
     logs: "Logs",
+    dns: "DNS",
     endpoints: "Endpoints",
     settings: "Settings",
     singboxStart: "Start sing-box",
@@ -753,6 +754,8 @@ export const en = {
       addTailscale: "Add Tailscale",
       addWireGuard: "Add WireGuard",
       importWgConf: "Import .conf",
+      exportWg: "Export",
+      diagnose: "Diagnose",
       refresh: "Refresh",
       edit: "Edit",
       delete: "Delete",
@@ -810,10 +813,11 @@ export const en = {
       editTitle: "Edit Endpoint",
       subtitle: "Injected into sing-box runtime without modifying your profile file on disk.",
       typeLabel: "Endpoint Type",
-      tagLabel: "Tag",
+      tagLabel: "Endpoint Tag",
       tagPlaceholder: "e.g. ts-home or wg-office",
-      remarkLabel: "Remark (optional)",
-      remarkPlaceholder: "e.g. Home Lab Mesh",
+      tagTip: "Auto-generated sing-box identifier for routing rules or overriding a profile endpoint with the same tag. Usually no need to change.",
+      remarkLabel: "Name (optional)",
+      remarkPlaceholder: "e.g. Home Tailnet or Office VPN",
       enabledLabel: "Enable endpoint",
       detourLabel: "Upstream Detour (optional)",
       detourNone: "Direct (no detour)",
@@ -858,11 +862,6 @@ export const en = {
       },
       wireguard: {
         sectionTitle: "Local Interface",
-        importConfTitle: "Import WireGuard .conf",
-        importConfHint: "Paste a standard wg-quick .conf or load from file to fill interface and peers automatically.",
-        importConfPlaceholder: "[Interface]\nPrivateKey = ...\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = ...\nEndpoint = 203.0.113.1:51820",
-        importConfFile: "Load .conf File",
-        importConfApply: "Parse & Fill",
         addressLabel: "Local Interface Address(es)",
         addressPlaceholder: "10.0.0.2/32, fd00::2/128",
         privateKeyLabel: "Private Key",
@@ -911,6 +910,38 @@ export const en = {
       confirmPrefix: "Reset saved login state for ",
       confirmSuffix: "?"
     },
+    probe: {
+      title: "Connectivity Diagnostics",
+      placeholder: "100.64.0.10:22, nas.ts.net, or http://10.0.0.1:8080",
+      test: "Test",
+      coreStopped: "Start sing-box first to test connectivity through this endpoint.",
+      endpointDisabled: "Enable this endpoint first to test connectivity.",
+      reachable: "Reachable",
+      unreachable: "Unreachable",
+      dnsResolved: "DNS Resolved",
+      failed: "Error",
+      resolvedTo: "Resolved:",
+      modes: {
+        auto: "Auto",
+        tcp: "TCP",
+        http: "HTTP",
+        dns: "DNS"
+      }
+    },
+    exportModal: {
+      title: "Export WireGuard Config",
+      subtitle: "Save as a standard wg-quick .conf file or scan the QR code from a WireGuard client.",
+      secretWarning: "This configuration and QR code contain your WireGuard private key. Keep them confidential.",
+      qrAriaLabel: "WireGuard configuration QR code",
+      qrHint: "Scan with the WireGuard mobile app to import directly.",
+      showKey: "Show Key",
+      hideKey: "Hide Key",
+      saveFile: "Save .conf File",
+      copyText: "Copy .conf",
+      notifySuccessTitle: "WireGuard config exported",
+      notifySuccessBody: "The .conf file has been saved successfully.",
+      notifyFailedTitle: "Failed to export WireGuard config"
+    },
     notify: {
       saveFailedTitle: "Failed to save endpoints",
       keypairFailedTitle: "Failed to generate WireGuard keypair",
@@ -920,6 +951,68 @@ export const en = {
       resetStateSuccessTitle: "Tailscale state cleared",
       resetStateSuccessBody: "Re-authenticate using your auth key or browser login link.",
       resetStateFailedTitle: "Failed to clear Tailscale state"
+    }
+  },
+  dns: {
+    title: "DNS",
+    stats: {
+      servers: "DNS Servers"
+    },
+    tabs: {
+      ariaLabel: "DNS sections",
+      settings: "DNS Settings",
+      hosts: "Custom Hosts"
+    },
+    hosts: {
+      searchPlaceholder: "Search domain, IP address, or note...",
+      bannerTitle: "Runtime Custom Hosts",
+      bannerDesc: "Inject local DNS mappings into sing-box without modifying your system hosts file. Takes priority over MagicDNS and FakeIP, and works in both TUN and System Proxy modes.",
+      actions: {
+        add: "Add Mapping",
+        batchImport: "Batch Import",
+        copyText: "Copy hosts"
+      },
+      empty: {
+        title: "No custom hosts configured",
+        hint: "Map internal domains (e.g. gitlab.corp.local) to Tailscale, WireGuard, or LAN IPs without touching system hosts."
+      },
+      modal: {
+        addTitle: "Add Host Mapping",
+        editTitle: "Edit Host Mapping",
+        subtitle: "Injected as a sing-box hosts DNS server and route resolver at runtime.",
+        domainLabel: "Hostname",
+        domainPlaceholder: "e.g. gitlab.corp.local",
+        ipsLabel: "Target IP Address(es)",
+        ipsPlaceholder: "e.g. 100.64.0.12, fd7a:115c:a1e0::12",
+        ipsHint: "Separate multiple IPv4 or IPv6 addresses with commas or spaces.",
+        remarkLabel: "Remark (optional)",
+        remarkPlaceholder: "e.g. Office GitLab via Tailscale",
+        enabledLabel: "Enable mapping"
+      },
+      importModal: {
+        title: "Batch Import Hosts",
+        subtitle: "Paste standard /etc/hosts lines to merge into your runtime mappings.",
+        textLabel: "Hosts Entries",
+        placeholder: "# Office Tailnet\n100.64.0.12 gitlab.corp.local git.corp.local # GitLab\n10.10.0.5   db.internal",
+        hint: "Supports comments (#), multiple hostnames per line, and IPv4/IPv6 merging for duplicate domains.",
+        confirm: "Import & Merge"
+      },
+      deleteModal: {
+        title: "Delete Host Mapping",
+        subtitle: "Removes this runtime DNS mapping from Singland settings.",
+        confirmPrefix: "Are you sure you want to delete mapping for ",
+        confirmSuffix: "?"
+      },
+      errors: {
+        domainInvalid: "Enter a valid exact hostname without spaces, wildcards, or scheme",
+        domainDuplicate: "A mapping for this hostname already exists",
+        ipsRequired: "Enter at least one IPv4 or IPv6 address"
+      },
+      notify: {
+        saveFailedTitle: "Failed to save custom hosts",
+        importSuccessTitle: "Custom hosts imported",
+        importSuccessBody: "Imported and merged {{count}} host mapping(s)."
+      }
     }
   },
   updater: {

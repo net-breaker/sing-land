@@ -1,4 +1,5 @@
 use crate::config::AppConfig;
+use crate::custom_hosts::load_custom_hosts;
 use crate::endpoints::load_managed_endpoints;
 use crate::nodes::{apply_auth, build_api_url, build_http_client, extract_error_message, resolve_endpoint};
 use crate::privileged_service::PrivilegedServiceClient;

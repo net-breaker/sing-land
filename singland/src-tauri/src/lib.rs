@@ -4,6 +4,7 @@ pub use singland_core::clash_converter;
 mod config;
 mod config_pipeline;
 mod connections;
+mod custom_hosts;
 mod deep_link;
 mod dev_tools;
 mod dns_settings;
@@ -181,7 +182,13 @@ pub fn run() {
             endpoints::get_endpoints_overview,
             endpoints::generate_wireguard_keypair,
             endpoints::parse_wireguard_conf,
+            endpoints::format_wireguard_conf,
+            endpoints::export_wireguard_conf,
+            endpoints::probe_endpoint_target,
             endpoints::clear_tailscale_state,
+            custom_hosts::get_custom_hosts,
+            custom_hosts::save_custom_hosts,
+            custom_hosts::parse_hosts_text,
             profiles::file_exists,
             profiles::is_file,
             profiles::read_text_file,

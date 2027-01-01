@@ -152,6 +152,111 @@ PersistentKeepalive = 25
     }
 
     #[test]
+    fn formats_wireguard_conf_and_roundtrips_cleanly() {
+        let wg = WireGuardEndpointConfig {
+            system: false,
+            name: String::new(),
+            mtu: 1380,
+            address: vec!["10.7.0.2/24".to_string(), "fd42:42:42::2/64".to_string()],
+            private_key: "8BNs7G/OD3z00bzZUZZCROEX1w9YyXPXV+KfwG8dN0Q=".to_string(),
+            listen_port: 51821,
+            peers: vec![WireGuardPeerConfig {
+                address: "2001:db8::1".to_string(),
+                port: 51820,
+                public_key: "KjArfzTYEBumYunj021X3xmHOkkmKb1D+RTnLT/YJ0Q=".to_string(),
+                pre_shared_key: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=".to_string(),
+                allowed_ips: vec!["10.7.0.0/24".to_string(), "192.168.50.0/24".to_string()],
+                persistent_keepalive_interval: 25,
+                reserved: vec![1, 2, 3],
+            }],
+            udp_timeout: String::new(),
+        };
+
+        let formatted = format_wireguard_conf_text("wg-office", &wg).expect("format wg conf");
+        assert!(formatted.contains("# Exported from Singland (wg-office)"));
+        assert!(formatted.contains("Endpoint = [2001:db8::1]:51820"));
+        assert!(formatted.contains("PresharedKey = AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="));
+        assert!(formatted.contains("# Reserved = 1, 2, 3"));
+
+        let reparsed = parse_wireguard_conf_text(&formatted).expect("reparse formatted conf");
+        assert_eq!(reparsed.mtu, 1380);
+        assert_eq!(reparsed.listen_port, 51821);
+        assert_eq!(reparsed.address, wg.address);
+        assert_eq!(reparsed.private_key, wg.private_key);
+        assert_eq!(reparsed.peers.len(), 1);
+        assert_eq!(reparsed.peers[0].address, "2001:db8::1");
+        assert_eq!(reparsed.peers[0].port, 51820);
+        assert_eq!(reparsed.peers[0].persistent_keepalive_interval, 25);
+        assert_eq!(reparsed.peers[0].allowed_ips, wg.peers[0].allowed_ips);
+    }
+
+    #[test]
+    fn parses_endpoint_probe_targets_across_modes() {
+        let dns = parse_probe_target("nas.tail1234.ts.net", Some("auto")).unwrap();
+        assert_eq!(dns.mode, ProbeMode::Dns);
+        assert_eq!(dns.host, "nas.tail1234.ts.net");
+        assert!(!dns.is_ip);
+
+        let tcp_ip = parse_probe_target("100.64.0.10:22", Some("auto")).unwrap();
+        assert_eq!(tcp_ip.mode, ProbeMode::Tcp);
+        assert_eq!(tcp_ip.host, "100.64.0.10");
+        assert_eq!(tcp_ip.port, 22);
+        assert!(tcp_ip.is_ip);
+
+        let tcp_v6 = parse_probe_target("[fd7a:115c:a1e0::1]:8080", None).unwrap();
+        assert_eq!(tcp_v6.mode, ProbeMode::Tcp);
+        assert_eq!(tcp_v6.host, "fd7a:115c:a1e0::1");
+        assert_eq!(tcp_v6.port, 8080);
+        assert!(tcp_v6.is_ip);
+
+        let http = parse_probe_target("http://gitlab.internal:8080/health?v=1", None).unwrap();
+        assert_eq!(http.mode, ProbeMode::Http);
+        assert_eq!(http.host, "gitlab.internal");
+        assert_eq!(http.port, 8080);
+        assert_eq!(http.path_and_query, "/health?v=1");
+
+        let https = parse_probe_target("https://nas.ts.net", Some("auto")).unwrap();
+        assert_eq!(https.mode, ProbeMode::Tcp);
+        assert_eq!(https.port, 443);
+
+        assert!(parse_probe_target("100.64.0.10", Some("auto")).is_err());
+        assert!(parse_probe_target("100.64.0.10", Some("dns")).is_err());
+        assert!(parse_probe_target("nas.ts.net", Some("tcp")).is_err());
+    }
+
+    #[test]
+    fn encodes_and_decodes_rfc1035_dns_messages() {
+        let query = encode_dns_query("nas.ts.net", 1, 0x1234).expect("encode query");
+        assert_eq!(&query[0..2], &[0x12, 0x34]);
+        assert_eq!(query[12], 3); // "nas"
+
+        // Build response echoing question + compressed A record -> 100.64.0.12
+        let mut resp = query.clone();
+        resp[2] = 0x81; // QR=1, RD=1
+        resp[3] = 0x80; // RA=1, RCODE=0
+        resp[7] = 0x01; // ANCOUNT=1
+        resp.extend_from_slice(&[
+            0xC0, 0x0C, // pointer to QNAME at offset 12
+            0x00, 0x01, // TYPE A
+            0x00, 0x01, // CLASS IN
+            0x00, 0x00, 0x00, 0x3C, // TTL 60
+            0x00, 0x04, // RDLENGTH 4
+            100, 64, 0, 12,
+        ]);
+
+        let (rcode, ips) = decode_dns_response(&resp, 0x1234).expect("decode response");
+        assert_eq!(rcode, 0);
+        assert_eq!(ips, vec!["100.64.0.12".parse::<IpAddr>().unwrap()]);
+
+        // FakeIP range check
+        assert!(is_fakeip_addr("198.18.0.1".parse().unwrap()));
+        assert!(is_fakeip_addr("198.19.255.254".parse().unwrap()));
+        assert!(is_fakeip_addr("fc00::1".parse().unwrap()));
+        assert!(!is_fakeip_addr("100.64.0.12".parse().unwrap()));
+        assert!(!is_fakeip_addr("fd7a:115c:a1e0::1".parse().unwrap()));
+    }
+
+    #[test]
     fn generated_endpoints_config_passes_bundled_singbox_check_if_available() {
         let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
         let bin_name = if cfg!(target_os = "windows") {

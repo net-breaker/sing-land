@@ -92,12 +92,14 @@ pub(super) fn start_singbox_internal(
             let proxy_settings = load_proxy_settings(&settings_manager);
             let dns_settings = load_dns_settings(&settings_manager);
             let managed_endpoints = load_managed_endpoints(&settings_manager);
+            let custom_hosts = load_custom_hosts(&settings_manager);
             let custom_rules = load_custom_rules(&settings_manager);
             let built = crate::config_pipeline::build_runtime_config(
                 &raw_config_content,
                 &proxy_settings,
                 &dns_settings,
                 &managed_endpoints,
+                &custom_hosts,
                 &custom_rules,
             )?;
             if built.migrated {

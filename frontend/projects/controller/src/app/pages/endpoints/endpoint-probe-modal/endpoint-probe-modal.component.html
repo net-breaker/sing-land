@@ -1,0 +1,126 @@
+<app-modal
+  [open]="open()"
+  [title]="'endpoints.probe.title' | t"
+  [subtitle]="endpointTag()"
+  width="500px"
+  [showCancel]="false"
+  [okText]="'common.close' | t"
+  (confirmed)="onClose()"
+  (cancelled)="onClose()"
+>
+  <div class="probe-modal-body">
+    @if (!coreRunning()) {
+      <div class="probe-notice">
+        <app-icon name="warning" [size]="14" />
+        <span>{{ "endpoints.probe.coreStopped" | t }}</span>
+      </div>
+    } @else if (!enabled()) {
+      <div class="probe-notice">
+        <app-icon name="warning" [size]="14" />
+        <span>{{ "endpoints.probe.endpointDisabled" | t }}</span>
+      </div>
+    }
+
+    <div class="probe-mode-row">
+      <div class="seg-bar" role="radiogroup">
+        @for (m of modes; track m) {
+          <button
+            type="button"
+            class="seg-btn"
+            role="radio"
+            [attr.aria-checked]="mode() === m"
+            [class.active]="mode() === m"
+            (click)="selectMode(m)"
+          >
+            {{ modeLabelKey(m) | t }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="probe-input-row">
+      <input
+        type="text"
+        class="field-input probe-input"
+        spellcheck="false"
+        [value]="target()"
+        [placeholder]="'endpoints.probe.placeholder' | t"
+        (input)="target.set($any($event.target).value)"
+        (keydown.enter)="runProbe()"
+      />
+      <button
+        type="button"
+        class="btn btn-sm btn-primary probe-run-btn"
+        [class.btn-loading]="probing()"
+        [disabled]="!canRun()"
+        (click)="runProbe()"
+      >
+        <app-icon class="btn-label" name="bolt" [size]="13" />
+        <span class="btn-label">{{ "endpoints.probe.test" | t }}</span>
+      </button>
+    </div>
+
+    @if (quickSuggestions().length > 0) {
+      <div class="probe-chips">
+        @for (item of quickSuggestions(); track item) {
+          <button
+            type="button"
+            class="probe-chip"
+            [class.active]="target().trim() === item"
+            (click)="applySuggestion(item)"
+          >
+            {{ item }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (localError(); as err) {
+      <div class="probe-result is-bad" role="alert">
+        <span class="status-pill bad">{{ "endpoints.probe.failed" | t }}</span>
+        <span class="probe-result-detail">{{ err }}</span>
+      </div>
+    } @else if (result(); as res) {
+      <div class="probe-result" [class.is-good]="res.reachable" [class.is-bad]="!res.reachable">
+        <div class="probe-result-pills">
+          @if (res.reachable) {
+            <span class="status-pill good">
+              @if (res.mode === "dns") {
+                {{ "endpoints.probe.dnsResolved" | t }}
+              } @else {
+                {{ "endpoints.probe.reachable" | t }}
+              }
+              @if (res.latencyMs !== null) {
+                · {{ res.latencyMs }} ms
+              }
+            </span>
+          } @else {
+            <span class="status-pill bad">{{ "endpoints.probe.unreachable" | t }}</span>
+          }
+
+          @if (res.httpStatus !== null) {
+            <span class="status-pill info">HTTP {{ res.httpStatus }}</span>
+          }
+
+          @if (res.resolvedIsFakeip) {
+            <span class="status-pill warn">FakeIP</span>
+          }
+        </div>
+
+        @if (res.resolvedIps.length > 0) {
+          <div class="probe-dns-line">
+            <span class="probe-dns-label">{{ "endpoints.probe.resolvedTo" | t }}</span>
+            <code class="probe-dns-ips">{{ res.resolvedIps.join(", ") }}</code>
+            @if (res.dnsLatencyMs !== null && res.mode !== "dns") {
+              <span class="probe-dns-ms">(DNS {{ res.dnsLatencyMs }} ms)</span>
+            }
+          </div>
+        }
+
+        @if (res.error; as resErr) {
+          <div class="probe-result-detail">{{ resErr }}</div>
+        }
+      </div>
+    }
+  </div>
+</app-modal>

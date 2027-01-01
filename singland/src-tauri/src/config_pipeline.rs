@@ -6,9 +6,11 @@
 //!   2. Proxy settings (inbounds / mode / TUN)
 //!   3. DNS & FakeIP overrides
 //!   4. Managed endpoints (WireGuard / Tailscale)
-//!   5. Custom routing rules
-//!   6. Internal delay probe inbound injection (runtime only)
+//!   5. Custom hosts DNS & route resolve injection
+//!   6. Custom routing rules
+//!   7. Internal delay & endpoint probe inbound injection (runtime only)
 
+use crate::custom_hosts::{apply_custom_hosts_to_value, CustomHostEntry};
 use crate::dns_settings::{apply_dns_settings_to_value, DnsSettings};
 use crate::endpoints::{apply_endpoints_to_value, ManagedEndpoint};
 use crate::nodes::{self, DelayProbeConfig};
@@ -39,6 +41,7 @@ pub fn build_runtime_config(
     proxy_settings: &ProxySettings,
     dns_settings: &DnsSettings,
     managed_endpoints: &[ManagedEndpoint],
+    custom_hosts: &[CustomHostEntry],
     custom_rules: &[CustomRule],
 ) -> Result<RuntimeConfigOutput, String> {
     let migrated = migrate_legacy_singbox_config(raw_config_json)?;
@@ -48,6 +51,7 @@ pub fn build_runtime_config(
     apply_proxy_settings_to_value(&mut root, proxy_settings)?;
     apply_dns_settings_to_value(&mut root, dns_settings)?;
     apply_endpoints_to_value(&mut root, managed_endpoints)?;
+    apply_custom_hosts_to_value(&mut root, custom_hosts)?;
     apply_custom_rules_to_value(&mut root, custom_rules)?;
     let delay_probe = nodes::inject_delay_probe_into_value(&mut root)?;
 
@@ -67,6 +71,7 @@ pub fn build_dns_preview_configs(
     proxy_settings: &ProxySettings,
     dns_settings: &DnsSettings,
     managed_endpoints: &[ManagedEndpoint],
+    custom_hosts: &[CustomHostEntry],
 ) -> Result<DnsPreviewConfigs, String> {
     let migrated = migrate_legacy_singbox_config(raw_config_json)?;
     let mut base_root: Value = serde_json::from_str(&migrated.config_json)
@@ -79,6 +84,7 @@ pub fn build_dns_preview_configs(
 
     let _ = apply_dns_settings_to_value(&mut effective_root, dns_settings);
     let _ = apply_endpoints_to_value(&mut effective_root, managed_endpoints);
+    let _ = apply_custom_hosts_to_value(&mut effective_root, custom_hosts);
 
     let baseline_json = serde_json::to_string_pretty(&base_root).map_err(|e| e.to_string())?;
     let effective_json =

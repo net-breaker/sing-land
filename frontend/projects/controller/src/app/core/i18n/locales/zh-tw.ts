@@ -23,6 +23,7 @@ export const zhTW: TranslationSchema = {
     rules: "分流規則",
     connections: "網路連線",
     logs: "執行日誌",
+    dns: "DNS",
     endpoints: "組網端點",
     settings: "系統設定",
     singboxStart: "啟動 sing-box",
@@ -750,6 +751,8 @@ export const zhTW: TranslationSchema = {
       addTailscale: "新增 Tailscale",
       addWireGuard: "新增 WireGuard",
       importWgConf: "匯入 .conf",
+      exportWg: "匯出",
+      diagnose: "診斷",
       refresh: "重新整理",
       edit: "編輯",
       delete: "刪除",
@@ -809,8 +812,9 @@ export const zhTW: TranslationSchema = {
       typeLabel: "端點類型",
       tagLabel: "端點標籤 (Tag)",
       tagPlaceholder: "例如 ts-home 或 wg-office",
-      remarkLabel: "備註（選填）",
-      remarkPlaceholder: "例如 家庭內網組網",
+      tagTip: "自動產生的 sing-box 唯一識別碼，供分流規則參照或覆寫設定檔同名端點，一般無需修改。",
+      remarkLabel: "名稱（選填）",
+      remarkPlaceholder: "例如 家庭 Tailnet 或 公司內網",
       enabledLabel: "啟用此端點",
       detourLabel: "前置代理 Detour（選填）",
       detourNone: "直連（不使用前置代理）",
@@ -855,11 +859,6 @@ export const zhTW: TranslationSchema = {
       },
       wireguard: {
         sectionTitle: "本機介面設定",
-        importConfTitle: "匯入 WireGuard .conf",
-        importConfHint: "貼上標準 wg-quick 設定檔內容或從本機選擇 .conf 檔案，自動填入介面與對端資訊。",
-        importConfPlaceholder: "[Interface]\nPrivateKey = ...\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = ...\nEndpoint = 203.0.113.1:51820",
-        importConfFile: "選擇 .conf 檔案",
-        importConfApply: "解析並填入",
         addressLabel: "本機介面位址 (CIDR)",
         addressPlaceholder: "10.0.0.2/32, fd00::2/128",
         privateKeyLabel: "私鑰 (Private Key)",
@@ -908,6 +907,38 @@ export const zhTW: TranslationSchema = {
       confirmPrefix: "確定要重設 ",
       confirmSuffix: " 的已儲存登入狀態嗎？"
     },
+    probe: {
+      title: "快捷網路診斷",
+      placeholder: "100.64.0.10:22、nas.ts.net 或 http://10.0.0.1:8080",
+      test: "測試",
+      coreStopped: "請先啟動 sing-box 核心後再測試該端點連線能力。",
+      endpointDisabled: "請先啟用該端點後再測試連線能力。",
+      reachable: "可達",
+      unreachable: "不可達",
+      dnsResolved: "DNS 解析成功",
+      failed: "測試失敗",
+      resolvedTo: "解析結果：",
+      modes: {
+        auto: "自動",
+        tcp: "TCP",
+        http: "HTTP",
+        dns: "DNS"
+      }
+    },
+    exportModal: {
+      title: "匯出 WireGuard 設定",
+      subtitle: "儲存為標準 wg-quick .conf 檔案，或使用行動端 WireGuard 用戶端掃碼匯入。",
+      secretWarning: "匯出的設定與 QR Code 包含您的 WireGuard 私鑰，請妥善保管切勿外洩。",
+      qrAriaLabel: "WireGuard 設定 QR Code",
+      qrHint: "使用 WireGuard 手機用戶端直接掃描即可匯入。",
+      showKey: "顯示私鑰",
+      hideKey: "隱藏私鑰",
+      saveFile: "儲存為 .conf 檔案",
+      copyText: "複製 .conf",
+      notifySuccessTitle: "已匯出 WireGuard 設定",
+      notifySuccessBody: ".conf 設定檔已成功儲存。",
+      notifyFailedTitle: "匯出 WireGuard 設定失敗"
+    },
     notify: {
       saveFailedTitle: "儲存端點失敗",
       keypairFailedTitle: "產生 WireGuard 金鑰對失敗",
@@ -917,6 +948,68 @@ export const zhTW: TranslationSchema = {
       resetStateSuccessTitle: "已清除 Tailscale 狀態",
       resetStateSuccessBody: "請使用預先認證金鑰或瀏覽器登入連結重新認證。",
       resetStateFailedTitle: "清除 Tailscale 狀態失敗"
+    }
+  },
+  dns: {
+    title: "DNS",
+    stats: {
+      servers: "DNS 伺服器"
+    },
+    tabs: {
+      ariaLabel: "DNS 分區切換",
+      settings: "DNS 設定",
+      hosts: "自訂 Hosts"
+    },
+    hosts: {
+      searchPlaceholder: "搜尋網域、IP 位址或備註...",
+      bannerTitle: "執行期自訂 Hosts 對應",
+      bannerDesc: "無需修改系統 hosts 檔案，執行時直接注入 sing-box DNS 與路由解析規則，優先級高於 MagicDNS 與 FakeIP，在 TUN 與系統代理模式下皆可生效。",
+      actions: {
+        add: "新增對應",
+        batchImport: "批次匯入",
+        copyText: "複製為 hosts"
+      },
+      empty: {
+        title: "尚無自訂 Hosts 對應",
+        hint: "將內網網域（如 gitlab.corp.local）對應至 Tailscale、WireGuard 或區域網路 IP，無需修改系統 hosts 檔案。"
+      },
+      modal: {
+        addTitle: "新增 Hosts 對應",
+        editTitle: "編輯 Hosts 對應",
+        subtitle: "執行時自動注入 sing-box hosts DNS 伺服器，不更動系統與原始設定檔。",
+        domainLabel: "網域 (Hostname)",
+        domainPlaceholder: "例如 gitlab.corp.local",
+        ipsLabel: "目標 IP 位址",
+        ipsPlaceholder: "例如 100.64.0.12, fd7a:115c:a1e0::12",
+        ipsHint: "支援多個 IPv4 / IPv6 位址，以逗號或空格分隔。",
+        remarkLabel: "備註（選填）",
+        remarkPlaceholder: "例如 辦公室 Tailscale GitLab",
+        enabledLabel: "啟用此對應"
+      },
+      importModal: {
+        title: "批次匯入 Hosts",
+        subtitle: "貼上標準 /etc/hosts 格式文字，自動解析並合併至目前對應清單。",
+        textLabel: "Hosts 文字內容",
+        placeholder: "# 公司內網 Tailnet\n100.64.0.12 gitlab.corp.local git.corp.local # GitLab\n10.10.0.5   db.internal",
+        hint: "支援 # 註解（行尾註解自動保留為備註）、單行多網域以及同網域多行 IPv4/IPv6 自動合併。",
+        confirm: "解析並合併"
+      },
+      deleteModal: {
+        title: "刪除 Hosts 對應",
+        subtitle: "將從 Singland 設定中移除此執行期 DNS 對應。",
+        confirmPrefix: "確定要刪除網域 ",
+        confirmSuffix: " 的對應嗎？"
+      },
+      errors: {
+        domainInvalid: "請輸入有效的精確網域（不含空格、萬用字元或通訊協定）",
+        domainDuplicate: "此網域的對應已存在",
+        ipsRequired: "請至少填寫一個 IPv4 或 IPv6 位址"
+      },
+      notify: {
+        saveFailedTitle: "儲存自訂 Hosts 失敗",
+        importSuccessTitle: "已匯入自訂 Hosts",
+        importSuccessBody: "已成功解析並合併 {{count}} 筆網域對應。"
+      }
     }
   },
   updater: {

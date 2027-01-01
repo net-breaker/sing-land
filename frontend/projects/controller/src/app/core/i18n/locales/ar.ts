@@ -23,6 +23,7 @@ export const ar: TranslationSchema = {
     rules: "القواعد",
     connections: "الاتصالات",
     logs: "السجلات",
+    dns: "DNS",
     endpoints: "نقاط النهاية",
     settings: "الإعدادات",
     singboxStart: "تشغيل sing-box",
@@ -755,6 +756,8 @@ export const ar: TranslationSchema = {
       addTailscale: "إضافة Tailscale",
       addWireGuard: "إضافة WireGuard",
       importWgConf: "استيراد .conf",
+      exportWg: "تصدير",
+      diagnose: "تشخيص",
       refresh: "تحديث",
       edit: "تعديل",
       delete: "حذف",
@@ -812,10 +815,11 @@ export const ar: TranslationSchema = {
       editTitle: "تعديل نقطة نهاية",
       subtitle: "تُدرج في بيئة تشغيل sing-box دون تعديل ملف التعريف المخزن على القرص.",
       typeLabel: "نوع نقطة النهاية",
-      tagLabel: "الوسم",
+      tagLabel: "وسم نقطة النهاية (Tag)",
       tagPlaceholder: "مثال: ts-home أو wg-office",
-      remarkLabel: "ملاحظة (اختياري)",
-      remarkPlaceholder: "مثال: شبكة المنزل",
+      tagTip: "معرّف sing-box مُولَّد تلقائياً لقواعد التوجيه أو تجاوز نقطة نهاية بنفس الوسم. لا حاجة لتغييره عادةً.",
+      remarkLabel: "الاسم (اختياري)",
+      remarkPlaceholder: "مثال: شبكة المنزل أو VPN المكتب",
       enabledLabel: "تفعيل نقطة النهاية",
       detourLabel: "تحويل المسار الصاعد (اختياري)",
       detourNone: "مباشر (دون تحويل)",
@@ -860,11 +864,6 @@ export const ar: TranslationSchema = {
       },
       wireguard: {
         sectionTitle: "الواجهة المحلية",
-        importConfTitle: "استيراد ملف WireGuard .conf",
-        importConfHint: "الصق ملف wg-quick .conf قياسي أو حمّله من القرص لملء الواجهة والنظراء تلقائياً.",
-        importConfPlaceholder: "[Interface]\nPrivateKey = ...\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = ...\nEndpoint = 203.0.113.1:51820",
-        importConfFile: "تحميل ملف .conf",
-        importConfApply: "تحليل وملء",
         addressLabel: "عنوان/عناوين الواجهة المحلية",
         addressPlaceholder: "10.0.0.2/32, fd00::2/128",
         privateKeyLabel: "المفتاح الخاص",
@@ -913,6 +912,38 @@ export const ar: TranslationSchema = {
       confirmPrefix: "هل تريد إعادة تعيين حالة تسجيل الدخول المحفوظة لـ ",
       confirmSuffix: "؟"
     },
+    probe: {
+      title: "تشخيص الاتصال",
+      placeholder: "100.64.0.10:22 أو nas.ts.net أو http://10.0.0.1:8080",
+      test: "اختبار",
+      coreStopped: "شغّل sing-box أولاً لاختبار الاتصال عبر نقطة النهاية هذه.",
+      endpointDisabled: "فعّل نقطة النهاية هذه أولاً لاختبار الاتصال.",
+      reachable: "قابل للوصول",
+      unreachable: "غير قابل للوصول",
+      dnsResolved: "تم حل DNS",
+      failed: "خطأ",
+      resolvedTo: "تم الحل إلى:",
+      modes: {
+        auto: "تلقائي",
+        tcp: "TCP",
+        http: "HTTP",
+        dns: "DNS"
+      }
+    },
+    exportModal: {
+      title: "تصدير إعداد WireGuard",
+      subtitle: "احفظ كملف wg-quick .conf قياسي أو امسح رمز QR من تطبيق WireGuard.",
+      secretWarning: "يحتوي هذا الإعداد ورمز QR على المفتاح الخاص لـ WireGuard. احفظهما بسرية.",
+      qrAriaLabel: "رمز QR لإعداد WireGuard",
+      qrHint: "امسح الرمز بتطبيق WireGuard على الجوال للاستيراد مباشرة.",
+      showKey: "إظهار المفتاح",
+      hideKey: "إخفاء المفتاح",
+      saveFile: "حفظ ملف .conf",
+      copyText: "نسخ .conf",
+      notifySuccessTitle: "تم تصدير إعداد WireGuard",
+      notifySuccessBody: "تم حفظ ملف .conf بنجاح.",
+      notifyFailedTitle: "فشل تصدير إعداد WireGuard"
+    },
     notify: {
       saveFailedTitle: "فشل حفظ نقاط النهاية",
       keypairFailedTitle: "فشل توليد زوج مفاتيح WireGuard",
@@ -922,6 +953,68 @@ export const ar: TranslationSchema = {
       resetStateSuccessTitle: "تم مسح حالة Tailscale",
       resetStateSuccessBody: "أعد المصادقة باستخدام مفتاح المصادقة أو رابط تسجيل الدخول في المتصفح.",
       resetStateFailedTitle: "فشل مسح حالة Tailscale"
+    }
+  },
+  dns: {
+    title: "DNS",
+    stats: {
+      servers: "خوادم DNS"
+    },
+    tabs: {
+      ariaLabel: "أقسام DNS",
+      settings: "إعدادات DNS",
+      hosts: "Hosts مخصصة"
+    },
+    hosts: {
+      searchPlaceholder: "ابحث بالنطاق أو عنوان IP أو الملاحظة...",
+      bannerTitle: "تعيينات Hosts المخصصة وقت التشغيل",
+      bannerDesc: "أدرج تعيينات DNS محلية في sing-box دون تعديل ملف hosts للنظام. لها أولوية على MagicDNS وFakeIP وتعمل في وضعي TUN ووكيل النظام.",
+      actions: {
+        add: "إضافة تعيين",
+        batchImport: "استيراد دفعي",
+        copyText: "نسخ hosts"
+      },
+      empty: {
+        title: "لا توجد تعيينات Hosts مخصصة",
+        hint: "اربط النطاقات الداخلية (مثل gitlab.corp.local) بعناوين Tailscale أو WireGuard أو LAN دون تعديل ملف hosts للنظام."
+      },
+      modal: {
+        addTitle: "إضافة تعيين مضيف",
+        editTitle: "تعديل تعيين مضيف",
+        subtitle: "يُدرج كخادم DNS من نوع hosts ومحلل توجيه في sing-box وقت التشغيل.",
+        domainLabel: "اسم المضيف",
+        domainPlaceholder: "مثال: gitlab.corp.local",
+        ipsLabel: "عنوان/عناوين IP الهدف",
+        ipsPlaceholder: "مثال: 100.64.0.12, fd7a:115c:a1e0::12",
+        ipsHint: "افصل بين عناوين IPv4 أو IPv6 المتعددة بفواصل أو مسافات.",
+        remarkLabel: "ملاحظة (اختياري)",
+        remarkPlaceholder: "مثال: GitLab المكتب عبر Tailscale",
+        enabledLabel: "تفعيل التعيين"
+      },
+      importModal: {
+        title: "استيراد Hosts دفعة واحدة",
+        subtitle: "الصق أسطر /etc/hosts القياسية لدمجها في تعيينات وقت التشغيل.",
+        textLabel: "إدخالات Hosts",
+        placeholder: "# شبكة المكتب\n100.64.0.12 gitlab.corp.local git.corp.local # GitLab\n10.10.0.5   db.internal",
+        hint: "يدعم التعليقات (#) وأسماء مضيفين متعددة في السطر ودمج IPv4/IPv6 للنطاقات المكررة.",
+        confirm: "استيراد ودمج"
+      },
+      deleteModal: {
+        title: "حذف تعيين مضيف",
+        subtitle: "يزيل تعيين DNS هذا من إعدادات Singland.",
+        confirmPrefix: "هل أنت متأكد من حذف التعيين للنطاق ",
+        confirmSuffix: "؟"
+      },
+      errors: {
+        domainInvalid: "أدخل اسم مضيف دقيقاً وصالحاً دون مسافات أو أحرف بدل أو بروتوكول",
+        domainDuplicate: "يوجد تعيين لهذا النطاق بالفعل",
+        ipsRequired: "أدخل عنوان IPv4 أو IPv6 واحد على الأقل"
+      },
+      notify: {
+        saveFailedTitle: "فشل حفظ تعيينات Hosts المخصصة",
+        importSuccessTitle: "تم استيراد تعيينات Hosts",
+        importSuccessBody: "تم استيراد ودمج {{count}} تعيينات."
+      }
     }
   },
   updater: {

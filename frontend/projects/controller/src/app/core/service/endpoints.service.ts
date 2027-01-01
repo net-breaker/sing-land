@@ -108,6 +108,27 @@ export interface ParsedWireGuardConfDto {
   suggestedRouteCidrs: string[];
 }
 
+export type EndpointProbeMode = "auto" | "dns" | "tcp" | "http";
+
+export interface EndpointProbeResultDto {
+  endpointTag: string;
+  target: string;
+  mode: "dns" | "tcp" | "http";
+  reachable: boolean;
+  latencyMs: number | null;
+  dnsLatencyMs: number | null;
+  resolvedIps: string[];
+  resolvedIsFakeip: boolean;
+  httpStatus: number | null;
+  error: string | null;
+  testedAt: number;
+}
+
+export interface QrSvgPathDto {
+  viewSize: number;
+  pathData: string;
+}
+
 export const DEFAULT_TAILSCALE_CONTROL_URL = "https://controlplane.tailscale.com";
 export const DEFAULT_TAILSCALE_ROUTE_CIDRS = ["100.64.0.0/10", "fd7a:115c:a1e0::/48"];
 export const DEFAULT_WIREGUARD_MTU = 1408;
@@ -397,6 +418,32 @@ export class EndpointsService {
 
   async parseWireGuardConf(content: string): Promise<ParsedWireGuardConfDto> {
     return invoke<ParsedWireGuardConfDto>("parse_wireguard_conf", { content });
+  }
+
+  async formatWireGuardConf(tag: string, config: WireGuardEndpointConfig): Promise<string> {
+    return invoke<string>("format_wireguard_conf", { tag, config });
+  }
+
+  async exportWireGuardConf(path: string, content: string): Promise<void> {
+    return invoke<void>("export_wireguard_conf", { path, content });
+  }
+
+  async generateQrSvgPath(content: string): Promise<QrSvgPathDto> {
+    return invoke<QrSvgPathDto>("generate_qr_svg_path", { content });
+  }
+
+  async probeEndpointTarget(
+    tag: string,
+    target: string,
+    mode: EndpointProbeMode = "auto",
+    timeoutMs?: number
+  ): Promise<EndpointProbeResultDto> {
+    return invoke<EndpointProbeResultDto>("probe_endpoint_target", {
+      tag,
+      target,
+      mode,
+      timeoutMs: timeoutMs ?? null
+    });
   }
 
   async clearTailscaleState(endpointId: string): Promise<boolean> {

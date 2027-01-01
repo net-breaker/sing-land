@@ -211,10 +211,14 @@ mod tests {
         assert!(!probe.multiplexed_tags.contains("VLESS"));
 
         let rules = parsed["route"]["rules"].as_array().unwrap();
-        // Probe rules must come ahead of clash_mode=direct so probing works in Direct mode.
-        assert_eq!(rules.len(), 4);
+        // Probe rules (1 hijack-dns + 3 outbound rules) must come ahead of clash_mode=direct so probing works in Direct mode.
+        assert_eq!(rules.len(), 5);
         assert_eq!(rules[0]["inbound"][0], INTERNAL_PROBE_INBOUND_TAG);
-        assert_eq!(rules[3]["clash_mode"], "direct");
+        assert_eq!(rules[0]["auth_user"][0], INTERNAL_PROBE_DNS_USER);
+        assert_eq!(rules[0]["action"], "hijack-dns");
+        assert_eq!(rules[1]["inbound"][0], INTERNAL_PROBE_INBOUND_TAG);
+        assert_eq!(rules[4]["clash_mode"], "direct");
+        assert_eq!(probe.dns_user, INTERNAL_PROBE_DNS_USER);
     }
 
     #[test]

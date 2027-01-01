@@ -424,6 +424,9 @@ export class DnsSettingsService {
           void this.refreshOverview();
         }
       });
+      await listen("custom-hosts://updated", () => {
+        void this.refreshOverview();
+      });
     } catch {
       // Ignore outside Tauri runtime
     }

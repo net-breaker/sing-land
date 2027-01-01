@@ -193,6 +193,87 @@ pub fn parse_wireguard_conf_text(content: &str) -> Result<ParsedWireGuardConfDto
     })
 }
 
+pub fn format_wireguard_conf_text(
+    tag: &str,
+    wg: &WireGuardEndpointConfig,
+) -> Result<String, String> {
+    let private_key = wg.private_key.trim();
+    if private_key.is_empty() {
+        return Err("WireGuard private key cannot be empty".to_string());
+    }
+    let addresses = normalize_cidr_list(&wg.address)?;
+    if addresses.is_empty() {
+        return Err("WireGuard endpoint requires at least one local address CIDR".to_string());
+    }
+    if wg.peers.is_empty() {
+        return Err("WireGuard endpoint requires at least one peer".to_string());
+    }
+
+    let mut lines: Vec<String> = Vec::new();
+    let trimmed_tag = tag.trim();
+    if !trimmed_tag.is_empty() {
+        lines.push(format!("# Exported from Singland ({trimmed_tag})"));
+    }
+    lines.push("[Interface]".to_string());
+    lines.push(format!("PrivateKey = {private_key}"));
+    lines.push(format!("Address = {}", addresses.join(", ")));
+    if wg.listen_port > 0 {
+        lines.push(format!("ListenPort = {}", wg.listen_port));
+    }
+    if wg.mtu > 0 {
+        let mtu = validate_mtu(wg.mtu, false, "WireGuard")?;
+        lines.push(format!("MTU = {mtu}"));
+    }
+
+    for (idx, peer) in wg.peers.iter().enumerate() {
+        let peer_addr = peer.address.trim();
+        let peer_pub = peer.public_key.trim();
+        if peer_addr.is_empty() || peer.port == 0 || peer_pub.is_empty() {
+            return Err(format!(
+                "WireGuard peer #{} is missing address, port, or public key",
+                idx + 1
+            ));
+        }
+
+        lines.push(String::new());
+        lines.push("[Peer]".to_string());
+        lines.push(format!("PublicKey = {peer_pub}"));
+        if !peer.pre_shared_key.trim().is_empty() {
+            lines.push(format!("PresharedKey = {}", peer.pre_shared_key.trim()));
+        }
+        let endpoint_host = if peer_addr.contains(':') && !peer_addr.starts_with('[') {
+            format!("[{peer_addr}]")
+        } else {
+            peer_addr.to_string()
+        };
+        lines.push(format!("Endpoint = {endpoint_host}:{}", peer.port));
+
+        let allowed_ips = if peer.allowed_ips.is_empty() {
+            default_allowed_ips()
+        } else {
+            normalize_cidr_list(&peer.allowed_ips)?
+        };
+        if !allowed_ips.is_empty() {
+            lines.push(format!("AllowedIPs = {}", allowed_ips.join(", ")));
+        }
+        if peer.persistent_keepalive_interval > 0 {
+            lines.push(format!(
+                "PersistentKeepalive = {}",
+                peer.persistent_keepalive_interval
+            ));
+        }
+        if peer.reserved.len() == 3 {
+            lines.push(format!(
+                "# Reserved = {}, {}, {}",
+                peer.reserved[0], peer.reserved[1], peer.reserved[2]
+            ));
+        }
+    }
+
+    lines.push(String::new());
+    Ok(lines.join("\n"))
+}
+
 // ---------------------------------------------------------------------------
 // Profile inspection
 // ---------------------------------------------------------------------------

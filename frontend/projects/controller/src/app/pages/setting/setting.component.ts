@@ -21,18 +21,6 @@ import {
   ShortcutSettings
 } from "src/app/core/service/developer-tools.service";
 import {
-  DEFAULT_DNS_SETTINGS,
-  DIRECT_DNS_PRESETS,
-  DnsSettings,
-  DnsSettingsService,
-  FAKEIP_MODES,
-  FakeipMode,
-  REMOTE_DNS_PRESETS,
-  areDnsSettingsEqual,
-  isDnsSettingsValid,
-  isValidDnsUpstreamUrl
-} from "src/app/core/service/dns-settings.service";
-import {
   DEFAULT_PROXY_SETTINGS,
   ProxySettings,
   ProxySettingsService,
@@ -47,9 +35,7 @@ import {
   UiBookmarkDockComponent
 } from "src/app/shared/ui/ui-bookmark-dock.component";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
-import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
-import { formatTrafficBytes } from "src/app/shared/utils/traffic-format.util";
 import {
   formatAcceleratorTokens,
   formatBypassTextarea,
@@ -101,7 +87,7 @@ function parseStrictInt(raw: string, min: number, max: number): number | null {
 
 @Component({
   selector: "app-setting",
-  imports: [TranslatePipe, UiBookmarkDockComponent, UiIconComponent, UiModalComponent, UiSelectComponent],
+  imports: [TranslatePipe, UiBookmarkDockComponent, UiIconComponent, UiSelectComponent],
   templateUrl: "./setting.component.html",
   styleUrls: ["./setting.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -112,7 +98,6 @@ export class SettingComponent implements OnInit, OnDestroy {
   readonly themeService = inject(ThemeService);
   readonly autostartService = inject(AutostartService);
   readonly proxySettingsService = inject(ProxySettingsService);
-  readonly dnsSettingsService = inject(DnsSettingsService);
   readonly updaterService = inject(UpdaterService);
   readonly devTools = inject(DeveloperToolsService);
 
@@ -124,26 +109,18 @@ export class SettingComponent implements OnInit, OnDestroy {
   readonly version = this.configManager.version;
   readonly platform = this.configManager.platform;
   readonly shortcutActions = SHORTCUT_ACTION_KEYS;
-  readonly fakeipModes = FAKEIP_MODES;
-  readonly remoteDnsPresets = REMOTE_DNS_PRESETS;
-  readonly directDnsPresets = DIRECT_DNS_PRESETS;
 
   readonly applying = computed(
     () =>
       this.proxySettingsService.applying() ||
       this.proxySettingsService.togglingSystemProxy() ||
-      this.dnsSettingsService.applying() ||
-      this.dnsSettingsService.flushingFakeip() ||
-      this.dnsSettingsService.clearingCache() ||
       this.autostartService.updating() ||
       this.updaterService.updatingSettings() ||
       this.devTools.savingShortcuts()
   );
-  readonly actionFeedback = computed(() => this.dnsSettingsService.actionFeedback());
   readonly savedFeedback = computed(
     () =>
       this.proxySettingsService.savedFeedback() ||
-      this.dnsSettingsService.savedFeedback() ||
       this.autostartService.savedFeedback() ||
       this.updaterService.savedFeedback() ||
       this.devTools.shortcutsSavedFeedback()
@@ -153,7 +130,6 @@ export class SettingComponent implements OnInit, OnDestroy {
       this.autostartService.errorMessage() ??
       this.updaterService.settingsError() ??
       this.devTools.shortcutsError() ??
-      this.dnsSettingsService.errorMessage() ??
       this.proxySettingsService.errorMessage()
   );
 
@@ -174,27 +150,13 @@ export class SettingComponent implements OnInit, OnDestroy {
   readonly showBuiltinBypass = signal<boolean>(false);
   readonly recordingShortcut = signal<ShortcutActionKey | null>(null);
 
-  readonly dnsDisableIpv6 = signal<boolean>(DEFAULT_DNS_SETTINGS.disableIpv6);
-  readonly dnsDisableCache = signal<boolean>(DEFAULT_DNS_SETTINGS.disableCache);
-  readonly dnsFakeipMode = signal<FakeipMode>(DEFAULT_DNS_SETTINGS.fakeipMode);
-  readonly dnsCustomUpstreamEnabled = signal<boolean>(DEFAULT_DNS_SETTINGS.customUpstreamEnabled);
-  readonly dnsRemoteServer = signal<string>(DEFAULT_DNS_SETTINGS.remoteServer);
-  readonly dnsDirectServer = signal<string>(DEFAULT_DNS_SETTINGS.directServer);
-  readonly clearCacheModalOpen = signal<boolean>(false);
-
   private mtuFocused = false;
   private bypassFocused = false;
-  private dnsRemoteFocused = false;
-  private dnsDirectFocused = false;
 
   constructor() {
     effect(() => {
       const current = this.proxySettingsService.settings();
       this.syncDraftFromSettings(current);
-    });
-    effect(() => {
-      const currentDns = this.dnsSettingsService.settings();
-      this.syncDraftFromDnsSettings(currentDns);
     });
   }
 
@@ -238,41 +200,6 @@ export class SettingComponent implements OnInit, OnDestroy {
     };
   });
 
-  readonly dnsRemoteInvalid = computed(() => {
-    if (!this.dnsCustomUpstreamEnabled()) return false;
-    const raw = this.dnsRemoteServer().trim();
-    return raw.length > 0 && !isValidDnsUpstreamUrl(raw);
-  });
-
-  readonly dnsDirectInvalid = computed(() => {
-    if (!this.dnsCustomUpstreamEnabled()) return false;
-    const raw = this.dnsDirectServer().trim();
-    return raw.length > 0 && !isValidDnsUpstreamUrl(raw);
-  });
-
-  readonly dnsUpstreamMissing = computed(() => {
-    if (!this.dnsCustomUpstreamEnabled()) return false;
-    return this.dnsRemoteServer().trim().length === 0 && this.dnsDirectServer().trim().length === 0;
-  });
-
-  readonly dnsDraftSettings = computed<DnsSettings | null>(() => {
-    const candidate: DnsSettings = {
-      disableIpv6: this.dnsDisableIpv6(),
-      disableCache: this.dnsDisableCache(),
-      fakeipMode: this.dnsFakeipMode(),
-      customUpstreamEnabled: this.dnsCustomUpstreamEnabled(),
-      remoteServer: this.dnsRemoteServer().trim(),
-      directServer: this.dnsDirectServer().trim()
-    };
-    return isDnsSettingsValid(candidate) ? candidate : null;
-  });
-
-  readonly dnsOverview = this.dnsSettingsService.overview;
-
-  readonly showFakeipTunHint = computed(
-    () => this.dnsOverview().fakeip.enabled && !this.tunEnabled()
-  );
-
   readonly bookmarkItems = computed<BookmarkDockItem[]>(() => {
     const shortcuts = this.devTools.shortcuts();
     const configuredShortcuts = this.shortcutActions.filter((key) => !!shortcuts[key]).length;
@@ -304,11 +231,6 @@ export class SettingComponent implements OnInit, OnDestroy {
         dot: tunOn
       },
       {
-        id: "dns",
-        label: this.i18n.t("settings.dns.title"),
-        subtitle: this.dnsStrategyLabel(this.dnsOverview().effectiveStrategy)
-      },
-      {
         id: "shortcuts",
         label: this.i18n.t("settings.shortcuts.title"),
         subtitle: `${configuredShortcuts} / ${this.shortcutActions.length}`
@@ -331,19 +253,14 @@ export class SettingComponent implements OnInit, OnDestroy {
 
   readonly isDefault = computed(() => {
     const draft = this.draftSettings();
-    const dnsDraft = this.dnsDraftSettings();
-    if (!draft || !dnsDraft) {
+    if (!draft) {
       return false;
     }
-    return (
-      areProxySettingsEqual(draft, DEFAULT_PROXY_SETTINGS) &&
-      areDnsSettingsEqual(dnsDraft, DEFAULT_DNS_SETTINGS)
-    );
+    return areProxySettingsEqual(draft, DEFAULT_PROXY_SETTINGS);
   });
 
   ngOnInit(): void {
     void this.proxySettingsService.load();
-    void this.dnsSettingsService.load().then(() => this.dnsSettingsService.refreshOverview());
     void this.autostartService.load();
     void this.loadTrayMenuStyle();
     void this.loadTrayHoverCard();
@@ -525,162 +442,8 @@ export class SettingComponent implements OnInit, OnDestroy {
   onResetDefaults(): void {
     this.mtuFocused = false;
     this.bypassFocused = false;
-    this.dnsRemoteFocused = false;
-    this.dnsDirectFocused = false;
     this.syncDraftFromSettings(DEFAULT_PROXY_SETTINGS);
-    this.syncDraftFromDnsSettings(DEFAULT_DNS_SETTINGS);
     this.proxySettingsService.scheduleApply(DEFAULT_PROXY_SETTINGS, 0);
-    this.dnsSettingsService.scheduleApply(DEFAULT_DNS_SETTINGS, 0);
-  }
-
-  onDnsDisableIpv6Change(event: Event): void {
-    const input = event.target as HTMLInputElement | null;
-    if (!input) return;
-    this.dnsDisableIpv6.set(input.checked);
-    this.scheduleDnsAutoApply(TOGGLE_DEBOUNCE_MS);
-  }
-
-  onDnsDisableCacheChange(event: Event): void {
-    const input = event.target as HTMLInputElement | null;
-    if (!input) return;
-    this.dnsDisableCache.set(input.checked);
-    this.scheduleDnsAutoApply(TOGGLE_DEBOUNCE_MS);
-  }
-
-  onFakeipModeSelect(mode: FakeipMode): void {
-    this.dnsFakeipMode.set(mode);
-    this.scheduleDnsAutoApply(TOGGLE_DEBOUNCE_MS);
-  }
-
-  onDnsCustomUpstreamChange(event: Event): void {
-    const input = event.target as HTMLInputElement | null;
-    if (!input) return;
-    this.dnsCustomUpstreamEnabled.set(input.checked);
-    if (
-      input.checked &&
-      !this.dnsRemoteServer().trim() &&
-      !this.dnsDirectServer().trim()
-    ) {
-      this.dnsRemoteServer.set(REMOTE_DNS_PRESETS[0].value);
-    }
-    this.scheduleDnsAutoApply(TOGGLE_DEBOUNCE_MS);
-  }
-
-  onDnsRemoteFocus(): void {
-    this.dnsRemoteFocused = true;
-  }
-
-  onDnsRemoteInput(event: Event): void {
-    const input = event.target as HTMLInputElement | null;
-    if (!input) return;
-    this.dnsRemoteServer.set(input.value);
-    this.scheduleDnsAutoApply(INPUT_DEBOUNCE_MS);
-  }
-
-  onDnsRemoteBlur(): void {
-    this.dnsRemoteFocused = false;
-    this.onDnsCommit();
-  }
-
-  onDnsDirectFocus(): void {
-    this.dnsDirectFocused = true;
-  }
-
-  onDnsDirectInput(event: Event): void {
-    const input = event.target as HTMLInputElement | null;
-    if (!input) return;
-    this.dnsDirectServer.set(input.value);
-    this.scheduleDnsAutoApply(INPUT_DEBOUNCE_MS);
-  }
-
-  onDnsDirectBlur(): void {
-    this.dnsDirectFocused = false;
-    this.onDnsCommit();
-  }
-
-  onSelectRemotePreset(url: string): void {
-    this.dnsRemoteFocused = false;
-    this.dnsRemoteServer.set(url);
-    this.scheduleDnsAutoApply(0);
-  }
-
-  onSelectDirectPreset(url: string): void {
-    this.dnsDirectFocused = false;
-    this.dnsDirectServer.set(url);
-    this.scheduleDnsAutoApply(0);
-  }
-
-  onClearDirectServer(): void {
-    this.dnsDirectFocused = false;
-    this.dnsDirectServer.set("");
-    this.scheduleDnsAutoApply(0);
-  }
-
-  onDnsCommit(): void {
-    const draft = this.dnsDraftSettings();
-    if (!draft) return;
-    this.dnsSettingsService.scheduleApply(draft, 0);
-  }
-
-  onRefreshDnsOverview(): void {
-    void this.dnsSettingsService.refreshOverview();
-  }
-
-  async onFlushFakeipCache(): Promise<void> {
-    await this.dnsSettingsService.flushFakeipCache();
-  }
-
-  openClearCacheModal(): void {
-    this.clearCacheModalOpen.set(true);
-  }
-
-  closeClearCacheModal(): void {
-    if (!this.dnsSettingsService.clearingCache()) {
-      this.clearCacheModalOpen.set(false);
-    }
-  }
-
-  async confirmClearCacheDb(): Promise<void> {
-    const res = await this.dnsSettingsService.clearCacheDb();
-    if (res !== null) {
-      this.clearCacheModalOpen.set(false);
-    }
-  }
-
-  fakeipModeLabel(mode: FakeipMode): string {
-    return this.i18n.t(`settings.dns.fakeipModes.${mode}`);
-  }
-
-  dnsStrategyLabel(strategy: string): string {
-    switch (strategy) {
-      case "ipv4_only":
-        return this.i18n.t("settings.dns.strategies.ipv4_only");
-      case "prefer_ipv4":
-        return this.i18n.t("settings.dns.strategies.prefer_ipv4");
-      case "prefer_ipv6":
-        return this.i18n.t("settings.dns.strategies.prefer_ipv6");
-      case "ipv6_only":
-        return this.i18n.t("settings.dns.strategies.ipv6_only");
-      default:
-        return this.i18n.t("settings.dns.strategies.default");
-    }
-  }
-
-  dnsServerRoleLabel(role: string): string {
-    switch (role) {
-      case "remote":
-      case "direct":
-      case "fakeip":
-      case "bootstrap":
-      case "special":
-        return this.i18n.t(`settings.dns.roles.${role}`);
-      default:
-        return this.i18n.t("settings.dns.roles.other");
-    }
-  }
-
-  formatCacheSize(bytes: number): string {
-    return formatTrafficBytes(bytes);
   }
 
   onBypassFocus(): void {
@@ -808,16 +571,6 @@ export class SettingComponent implements OnInit, OnDestroy {
     this.proxySettingsService.scheduleApply(draft, debounceMs);
   }
 
-  private scheduleDnsAutoApply(debounceMs: number): void {
-    const draft = this.dnsDraftSettings();
-    if (!draft) {
-      this.dnsSettingsService.cancelPending();
-      this.dnsSettingsService.clearFeedback();
-      return;
-    }
-    this.dnsSettingsService.scheduleApply(draft, debounceMs);
-  }
-
   private syncDraftFromSettings(source: ProxySettings): void {
     this.tunEnabled.set(source.tun.enabled);
     this.tunStack.set(source.tun.stack);
@@ -827,19 +580,6 @@ export class SettingComponent implements OnInit, OnDestroy {
     }
     if (!this.bypassFocused) {
       this.bypassInput.set(formatBypassTextarea(source.systemProxyBypass ?? []));
-    }
-  }
-
-  private syncDraftFromDnsSettings(source: DnsSettings): void {
-    this.dnsDisableIpv6.set(source.disableIpv6);
-    this.dnsDisableCache.set(source.disableCache);
-    this.dnsFakeipMode.set(source.fakeipMode);
-    this.dnsCustomUpstreamEnabled.set(source.customUpstreamEnabled);
-    if (!this.dnsRemoteFocused) {
-      this.dnsRemoteServer.set(source.remoteServer);
-    }
-    if (!this.dnsDirectFocused) {
-      this.dnsDirectServer.set(source.directServer);
     }
   }
 }

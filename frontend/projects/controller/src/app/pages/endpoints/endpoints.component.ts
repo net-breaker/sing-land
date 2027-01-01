@@ -5,21 +5,26 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
+import { CustomHostsService } from "src/app/core/service/custom-hosts.service";
 import {
   DEFAULT_TAILSCALE_CONTROL_URL,
   EndpointRuntimeHint,
   EndpointType,
   EndpointsService,
   ManagedEndpoint,
-  ProfileEndpointDto
+  ProfileEndpointDto,
+  WireGuardEndpointConfig
 } from "src/app/core/service/endpoints.service";
 import { ProfilesService } from "src/app/core/service/profiles.service";
 import { ProxySettingsService } from "src/app/core/service/proxy-settings.service";
+import { ContextMenuItem, UiContextMenuComponent } from "src/app/shared/ui/ui-context-menu.component";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { UiTooltipDirective } from "@singland/shared";
 import { EndpointEditorModalComponent } from "./endpoint-editor-modal/endpoint-editor-modal.component";
+import { EndpointProbeModalComponent } from "./endpoint-probe-modal/endpoint-probe-modal.component";
 import { isUserspaceManagedEndpoint, shouldShowTunGuide } from "./endpoint-tun-guide.util";
+import { WgExportModalComponent } from "./wg-export-modal/wg-export-modal.component";
 
 type TypeFilter = "all" | "tailscale" | "wireguard";
 
@@ -55,10 +60,13 @@ export interface EndpointCardView {
   standalone: true,
   imports: [
     RouterLink,
+    UiContextMenuComponent,
     UiIconComponent,
     UiModalComponent,
     UiTooltipDirective,
     EndpointEditorModalComponent,
+    EndpointProbeModalComponent,
+    WgExportModalComponent,
     TranslatePipe
   ],
   templateUrl: "./endpoints.component.html",
@@ -67,6 +75,7 @@ export interface EndpointCardView {
 })
 export class EndpointsComponent implements OnInit {
   readonly endpointsService = inject(EndpointsService);
+  readonly customHostsService = inject(CustomHostsService);
   readonly proxySettingsService = inject(ProxySettingsService);
   private readonly profilesService = inject(ProfilesService);
   private readonly notificationProvider = inject(NotificationProvider);
@@ -83,6 +92,50 @@ export class EndpointsComponent implements OnInit {
   readonly editorOpen = signal(false);
   readonly editingEndpoint = signal<ManagedEndpoint | null>(null);
   readonly editorInitialType = signal<EndpointType>("tailscale");
+
+  // WireGuard export modal state
+  readonly exportModalOpen = signal(false);
+  readonly exportTag = signal("");
+  readonly exportWgConfig = signal<WireGuardEndpointConfig | null>(null);
+
+  // Diagnostics modal state
+  readonly probeTargetCard = signal<EndpointCardView | null>(null);
+
+  // Card overflow context menu state
+  readonly cardMenuOpen = signal(false);
+  readonly cardMenuX = signal(0);
+  readonly cardMenuY = signal(0);
+  readonly cardMenuEndpoint = signal<ManagedEndpoint | null>(null);
+
+  readonly cardMenuItems = computed<ContextMenuItem[]>(() => {
+    const ep = this.cardMenuEndpoint();
+    if (!ep) return [];
+    const items: ContextMenuItem[] = [];
+    if (ep.endpointType === "wireguard" && ep.wireguard) {
+      items.push({
+        key: "export",
+        label: this.i18n.t("endpoints.actions.exportWg"),
+        icon: "download"
+      });
+    }
+    if (ep.endpointType === "tailscale") {
+      items.push({
+        key: "reset",
+        label: this.i18n.t("endpoints.actions.resetState"),
+        icon: "refresh",
+        disabled: this.endpointsService.applying()
+      });
+    }
+    items.push({
+      key: "delete",
+      label: this.i18n.t("endpoints.actions.delete"),
+      icon: "trash",
+      danger: true,
+      dividerBefore: items.length > 0,
+      disabled: this.endpointsService.applying()
+    });
+    return items;
+  });
 
   // Confirm modals
   readonly deleteTarget = signal<ManagedEndpoint | null>(null);
@@ -201,8 +254,48 @@ export class EndpointsComponent implements OnInit {
     void this.proxySettingsService.load();
   }
 
-  async refreshAll(): Promise<void> {
-    await Promise.all([this.endpointsService.loadAll(), this.proxySettingsService.load()]);
+  openProbeModal(card: EndpointCardView): void {
+    this.probeTargetCard.set(card);
+  }
+
+  closeProbeModal(): void {
+    this.probeTargetCard.set(null);
+  }
+
+  openCardMenu(ep: ManagedEndpoint, event: MouseEvent): void {
+    event.stopPropagation();
+    const target = event.currentTarget as HTMLElement | null;
+    const rect = target?.getBoundingClientRect();
+    this.cardMenuEndpoint.set(ep);
+    this.cardMenuX.set(rect ? rect.right - 188 : event.clientX);
+    this.cardMenuY.set(rect ? rect.bottom + 6 : event.clientY);
+    this.cardMenuOpen.set(true);
+  }
+
+  closeCardMenu(): void {
+    this.cardMenuOpen.set(false);
+  }
+
+  onCardMenuSelect(key: string): void {
+    const ep = this.cardMenuEndpoint();
+    if (!ep) return;
+    if (key === "export" && ep.wireguard) {
+      this.openExportWgModal(ep.tag, ep.wireguard);
+    } else if (key === "reset") {
+      this.requestResetState(ep);
+    } else if (key === "delete") {
+      this.requestDelete(ep);
+    }
+  }
+
+  openExportWgModal(tag: string, config: WireGuardEndpointConfig): void {
+    this.exportTag.set(tag);
+    this.exportWgConfig.set(config);
+    this.exportModalOpen.set(true);
+  }
+
+  closeExportWgModal(): void {
+    this.exportModalOpen.set(false);
   }
 
   async enableTunMode(): Promise<void> {

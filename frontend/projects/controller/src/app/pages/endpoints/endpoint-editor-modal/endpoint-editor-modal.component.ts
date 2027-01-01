@@ -62,6 +62,20 @@ function parseReservedBytes(raw: string): number[] | null {
   return nums;
 }
 
+function extractConfBaseName(filePath: string): string {
+  const fileName = filePath.split(/[\\/]/).pop() ?? "";
+  return fileName.replace(/\.(conf|txt)$/i, "").trim();
+}
+
+function toSafeTagSlug(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 32);
+}
+
 let peerSeq = 1;
 function makePeerDraft(peer?: Partial<WireGuardPeerConfig>): PeerDraft {
   return {
@@ -121,6 +135,9 @@ export class EndpointEditorModalComponent {
   // Common state
   readonly endpointType = signal<EndpointType>("tailscale");
   readonly tag = signal("");
+  readonly tagManuallyEdited = signal(false);
+  readonly lastAutoRemark = signal<string | null>(null);
+  readonly advancedOpen = signal(false);
   readonly remark = signal("");
   readonly enabled = signal(true);
   readonly detourMode = signal<string>("");
@@ -161,9 +178,7 @@ export class EndpointEditorModalComponent {
   readonly wgUdpTimeout = signal("");
   readonly wgPeers = signal<PeerDraft[]>([makePeerDraft()]);
 
-  // WireGuard .conf import panel
-  readonly showImportPanel = signal(false);
-  readonly importConfText = signal("");
+  // WireGuard .conf import state
   readonly importingConf = signal(false);
 
   // Validation error
@@ -192,12 +207,13 @@ export class EndpointEditorModalComponent {
 
       const editing = this.editingEndpoint();
       this.validationError.set(null);
+      this.advancedOpen.set(false);
+      this.tagManuallyEdited.set(false);
+      this.lastAutoRemark.set(null);
       this.wgGeneratedPublicKey.set(null);
       this.wgCopiedPublicKey.set(false);
       this.tsAuthKeyVisible.set(false);
       this.wgPrivateKeyVisible.set(false);
-      this.importConfText.set("");
-      this.showImportPanel.set(false);
 
       if (editing) {
         this.loadFromEndpoint(editing);
@@ -210,46 +226,39 @@ export class EndpointEditorModalComponent {
   onTypeSwitch(nextType: EndpointType): void {
     if (this.isEdit() || this.endpointType() === nextType) return;
     this.resetForType(nextType);
-    this.showImportPanel.set(false);
     this.validationError.set(null);
+  }
+
+  onTagInput(value: string): void {
+    this.tag.set(value);
+    this.tagManuallyEdited.set(true);
+  }
+
+  onAdvancedToggle(event: Event): void {
+    const el = event.target as HTMLDetailsElement | null;
+    if (el) {
+      this.advancedOpen.set(el.open);
+    }
   }
 
   setOfficialTailscaleUrl(): void {
     this.tsControlUrl.set(DEFAULT_TAILSCALE_CONTROL_URL);
   }
 
-  toggleImportPanel(): void {
-    this.showImportPanel.update((v) => !v);
-  }
-
   async onPickWgConfFile(): Promise<void> {
+    if (this.importingConf()) return;
     try {
       const selected = await open({
         multiple: false,
         filters: [{ name: "WireGuard Config", extensions: ["conf", "txt"] }]
       });
       if (!selected || Array.isArray(selected)) return;
-      this.validationError.set(null);
-      const text = await invoke<string>("read_wireguard_conf_file", { path: selected });
-      this.importConfText.set(text);
-      await this.onParseWgConf();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      this.validationError.set(msg);
-      this.notificationProvider.notification(
-        this.i18n.t("endpoints.notify.importFailedTitle"),
-        msg
-      );
-    }
-  }
 
-  async onParseWgConf(): Promise<void> {
-    const raw = this.importConfText().trim();
-    if (!raw) return;
-    this.importingConf.set(true);
-    this.validationError.set(null);
-    try {
+      this.importingConf.set(true);
+      this.validationError.set(null);
+      const raw = await invoke<string>("read_wireguard_conf_file", { path: selected });
       const parsed = await this.endpointsService.parseWireGuardConf(raw);
+
       this.wgAddress.set(parsed.address.join(", "));
       this.wgPrivateKey.set(parsed.privateKey);
       this.wgMtu.set(String(parsed.mtu || DEFAULT_WIREGUARD_MTU));
@@ -259,10 +268,24 @@ export class EndpointEditorModalComponent {
         this.routeCidrs.set(parsed.suggestedRouteCidrs.join(", "));
         this.autoRoute.set(true);
       }
+      const baseName = extractConfBaseName(selected);
+      if (baseName) {
+        const currentRemark = this.remark().trim();
+        if (!currentRemark || currentRemark === this.lastAutoRemark()) {
+          this.remark.set(baseName);
+          this.lastAutoRemark.set(baseName);
+        }
+        if (!this.isEdit() && !this.tagManuallyEdited()) {
+          const slug = toSafeTagSlug(baseName);
+          if (slug) {
+            const preferred = slug.startsWith("wg") ? slug : `wg-${slug}`;
+            this.tag.set(this.suggestUniqueTagFromBase(preferred));
+          }
+        }
+      }
       if (!this.tag().trim()) {
         this.tag.set(this.suggestUniqueTag("wg"));
       }
-      this.showImportPanel.set(false);
       this.notificationProvider.notification(
         this.i18n.t("endpoints.notify.importSuccessTitle"),
         this.i18n.t("endpoints.notify.importSuccessBody")
@@ -341,19 +364,27 @@ export class EndpointEditorModalComponent {
   }
 
   private buildAndValidate(): ManagedEndpoint | null {
-    const tag = this.tag().trim();
-    if (!tag || /\s/.test(tag)) {
+    const editing = this.editingEndpoint();
+    let tag = this.tag().trim();
+    if (!tag) {
+      tag =
+        editing?.tag ??
+        this.suggestUniqueTag(this.endpointType() === "tailscale" ? "ts" : "wg");
+      this.tag.set(tag);
+    }
+    if (/\s/.test(tag)) {
+      this.advancedOpen.set(true);
       this.validationError.set(this.i18n.t("endpoints.form.errors.tagRequired"));
       return null;
     }
 
-    const editing = this.editingEndpoint();
     const editingTagLower = editing?.tag.toLowerCase();
     const isDup = this.existingTags().some(
       (existing) =>
         existing.toLowerCase() === tag.toLowerCase() && existing.toLowerCase() !== editingTagLower
     );
     if (isDup) {
+      this.advancedOpen.set(true);
       this.validationError.set(this.i18n.t("endpoints.form.errors.tagDuplicate"));
       return null;
     }
@@ -373,6 +404,7 @@ export class EndpointEditorModalComponent {
 
       const sysMtu = Number.parseInt(this.tsSystemInterfaceMtu().trim() || "0", 10);
       if (Number.isNaN(sysMtu) || (sysMtu !== 0 && (sysMtu < 1280 || sysMtu > 65535))) {
+        this.advancedOpen.set(true);
         this.validationError.set(this.i18n.t("endpoints.form.errors.wgMtuInvalid"));
         return null;
       }
@@ -489,6 +521,8 @@ export class EndpointEditorModalComponent {
   private resetForType(type: EndpointType): void {
     this.endpointType.set(type);
     this.tag.set(this.suggestUniqueTag(type === "tailscale" ? "ts" : "wg"));
+    this.tagManuallyEdited.set(false);
+    this.lastAutoRemark.set(null);
     this.remark.set("");
     this.enabled.set(true);
     this.detourMode.set("");
@@ -584,13 +618,16 @@ export class EndpointEditorModalComponent {
   }
 
   private suggestUniqueTag(prefix: string): string {
+    return this.suggestUniqueTagFromBase(`${prefix}-ep`);
+  }
+
+  private suggestUniqueTagFromBase(base: string): string {
     const existingLower = new Set(this.existingTags().map((t) => t.toLowerCase()));
-    const base = `${prefix}-ep`;
-    if (!existingLower.has(base)) return base;
+    if (!existingLower.has(base.toLowerCase())) return base;
     for (let i = 2; i < 100; i++) {
-      const candidate = `${prefix}-ep-${i}`;
-      if (!existingLower.has(candidate)) return candidate;
+      const candidate = `${base}-${i}`;
+      if (!existingLower.has(candidate.toLowerCase())) return candidate;
     }
-    return `${prefix}-${Date.now() % 10000}`;
+    return `${base}-${Date.now() % 10000}`;
   }
 }

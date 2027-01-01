@@ -1,0 +1,99 @@
+<app-modal
+  [open]="open()"
+  [title]="'endpoints.exportModal.title' | t"
+  [subtitle]="'endpoints.exportModal.subtitle' | t"
+  width="620px"
+  [showCancel]="false"
+  [okText]="'common.close' | t"
+  (cancelled)="onClose()"
+  (confirmed)="onClose()"
+>
+  <div class="wg-export-body">
+    <div class="wg-secret-banner" role="note">
+      <app-icon name="warning" [size]="15" />
+      <span>{{ "endpoints.exportModal.secretWarning" | t }}</span>
+    </div>
+
+    @if (formatError(); as err) {
+      <div class="wg-export-error" role="alert">
+        <app-icon name="warning" [size]="15" />
+        <span>{{ err }}</span>
+      </div>
+    } @else {
+      <div class="wg-export-grid">
+        <div class="wg-qr-pane">
+          <div class="wg-qr-box">
+            @if (qrSvg(); as qr) {
+              <svg
+                class="wg-qr-svg"
+                [attr.viewBox]="'0 0 ' + qr.viewSize + ' ' + qr.viewSize"
+                shape-rendering="crispEdges"
+                role="img"
+                [attr.aria-label]="'endpoints.exportModal.qrAriaLabel' | t"
+              >
+                <rect width="100%" height="100%" fill="#ffffff" />
+                <path [attr.d]="qr.pathData" fill="#0f172a" />
+              </svg>
+            } @else if (qrError(); as qErr) {
+              <div class="wg-qr-fallback">
+                <app-icon name="qrcode" [size]="28" />
+                <span>{{ qErr }}</span>
+              </div>
+            } @else {
+              <div class="wg-qr-fallback">
+                <app-icon name="qrcode" [size]="28" />
+              </div>
+            }
+          </div>
+          <span class="wg-qr-hint">{{ "endpoints.exportModal.qrHint" | t }}</span>
+        </div>
+
+        <div class="wg-conf-pane">
+          <div class="wg-conf-head">
+            <span class="wg-conf-label">{{ tag() || "wireguard" }}.conf</span>
+            <button
+              type="button"
+              class="btn btn-sm btn-ghost"
+              (click)="togglePrivateKeyVisibility()"
+            >
+              <app-icon [name]="showPrivateKey() ? 'eye-off' : 'eye'" [size]="13" />
+              <span>
+                {{
+                  (showPrivateKey()
+                    ? "endpoints.exportModal.hideKey"
+                    : "endpoints.exportModal.showKey") | t
+                }}
+              </span>
+            </button>
+          </div>
+          <pre class="wg-conf-code">{{ previewText() }}</pre>
+        </div>
+      </div>
+
+      <div class="wg-export-actions">
+        <button
+          type="button"
+          class="btn btn-sm btn-primary"
+          [class.btn-loading]="saving()"
+          [disabled]="loading() || saving() || !confText()"
+          (click)="saveConfFile()"
+        >
+          <app-icon class="btn-label" name="download" [size]="13" />
+          <span class="btn-label">{{ "endpoints.exportModal.saveFile" | t }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-sm"
+          [disabled]="loading() || !confText()"
+          (click)="copyConfText()"
+        >
+          <app-icon [name]="copied() ? 'check' : 'copy'" [size]="13" />
+          <span>
+            {{ (copied() ? "endpoints.actions.copied" : "endpoints.exportModal.copyText") | t }}
+          </span>
+        </button>
+      </div>
+    }
+  </div>
+</app-modal>

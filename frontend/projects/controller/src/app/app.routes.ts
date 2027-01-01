@@ -22,6 +22,10 @@ export const routes: Routes = [
     loadComponent: () => import("./pages/logs/logs.component").then((m) => m.LogsComponent)
   },
   {
+    path: "dns",
+    loadComponent: () => import("./pages/dns/dns.component").then((m) => m.DnsComponent)
+  },
+  {
     path: "endpoints",
     loadComponent: () =>
       import("./pages/endpoints/endpoints.component").then((m) => m.EndpointsComponent)

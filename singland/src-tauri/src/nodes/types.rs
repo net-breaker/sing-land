@@ -2,6 +2,7 @@
 use super::*;
 
 pub const INTERNAL_PROBE_INBOUND_TAG: &str = "singland-probe-in";
+pub const INTERNAL_PROBE_DNS_USER: &str = "singland_dns";
 
 pub(super) const DEFAULT_PROBE_HTTP_URL: &str = "http://www.gstatic.com/generate_204";
 pub(super) const DEFAULT_DELAY_TEST_URL: &str = "https://www.gstatic.com/generate_204";
@@ -25,6 +26,8 @@ pub(super) static SHARED_CLASH_CLIENT: OnceLock<reqwest::Client> = OnceLock::new
 pub struct DelayProbeConfig {
     pub port: u16,
     pub password: String,
+    /// Dedicated SOCKS5 username routed to `action: "hijack-dns"` for internal DNS queries.
+    pub dns_user: String,
     /// Maps outbound/endpoint tag -> ASCII SOCKS5 username (`"p0"`, `"p1"`, ...).
     pub user_by_tag: HashMap<String, String>,
     /// Tags using QUIC/multiplexed protocols where a cold session setup adds one-time latency.

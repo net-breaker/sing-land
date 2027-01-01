@@ -36,37 +36,8 @@
         <app-icon name="plus" [size]="13" />
         <span>{{ "endpoints.actions.addWireGuard" | t }}</span>
       </button>
-
-      <button
-        type="button"
-        class="btn btn-sm btn-icon"
-        [appTooltip]="'endpoints.actions.refresh' | t"
-        appTooltipPlacement="bottom"
-        [attr.aria-label]="'endpoints.actions.refresh' | t"
-        [disabled]="endpointsService.loading()"
-        (click)="refreshAll()"
-      >
-        <app-icon name="refresh" [size]="14" [class.spin]="endpointsService.loading()" />
-      </button>
     </div>
   </header>
-
-  <div class="endpoints-stats">
-    <div class="stat-tile aether-card">
-      <div class="stat-label">{{ "endpoints.stats.active" | t }}</div>
-      <div class="stat-value">{{ endpointsService.totalActiveCount() }}</div>
-    </div>
-
-    <div class="stat-tile aether-card">
-      <div class="stat-label">{{ "endpoints.stats.tailscale" | t }}</div>
-      <div class="stat-value stat-value-indigo">{{ endpointsService.tailscaleCount() }}</div>
-    </div>
-
-    <div class="stat-tile aether-card">
-      <div class="stat-label">{{ "endpoints.stats.wireguard" | t }}</div>
-      <div class="stat-value stat-value-emerald">{{ endpointsService.wireguardCount() }}</div>
-    </div>
-  </div>
 
   @if (pageErrorMessage(); as errMsg) {
     <div class="page-error-banner" role="alert">
@@ -231,7 +202,11 @@
 
                 <div class="card-titles">
                   <div class="card-tag-row">
-                    <span class="card-tag">{{ card.tag }}</span>
+                    @if (card.remark) {
+                      <span class="card-name">{{ card.remark }}</span>
+                    } @else {
+                      <span class="card-tag">{{ card.tag }}</span>
+                    }
 
                     @if (card.source === "profile") {
                       <span class="status-pill muted">{{ "endpoints.badges.profile" | t }}</span>
@@ -252,7 +227,7 @@
                     }
                   </div>
                   @if (card.remark) {
-                    <div class="card-remark">{{ card.remark }}</div>
+                    <div class="card-subtag">{{ card.tag }}</div>
                   }
                 </div>
               </div>
@@ -379,26 +354,22 @@
                   <span>{{ "endpoints.actions.edit" | t }}</span>
                 </button>
 
-                @if (managed.endpointType === "tailscale") {
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-ghost"
-                    [disabled]="endpointsService.applying()"
-                    (click)="requestResetState(managed)"
-                  >
-                    <app-icon name="refresh" [size]="13" />
-                    <span>{{ "endpoints.actions.resetState" | t }}</span>
-                  </button>
-                }
+                <button
+                  type="button"
+                  class="btn btn-sm btn-ghost"
+                  (click)="openProbeModal(card)"
+                >
+                  <app-icon name="activity" [size]="13" />
+                  <span>{{ "endpoints.actions.diagnose" | t }}</span>
+                </button>
 
                 <button
                   type="button"
-                  class="btn btn-sm btn-ghost btn-delete-ep"
-                  [disabled]="endpointsService.applying()"
-                  (click)="requestDelete(managed)"
+                  class="btn btn-sm btn-ghost btn-icon card-more-btn"
+                  [attr.aria-label]="'common.edit' | t"
+                  (click)="openCardMenu(managed, $event)"
                 >
-                  <app-icon name="trash" [size]="13" />
-                  <span>{{ "endpoints.actions.delete" | t }}</span>
+                  <app-icon name="more" [size]="15" />
                 </button>
               } @else {
                 <button
@@ -409,6 +380,17 @@
                   <app-icon name="code" [size]="13" />
                   <span>{{ "endpoints.actions.openProfileEditor" | t }}</span>
                 </button>
+
+                @if (!card.overriddenByManaged) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost"
+                    (click)="openProbeModal(card)"
+                  >
+                    <app-icon name="activity" [size]="13" />
+                    <span>{{ "endpoints.actions.diagnose" | t }}</span>
+                  </button>
+                }
               }
             </div>
           </article>
@@ -429,6 +411,32 @@
   [proxySettingsLoaded]="proxySettingsService.loaded()"
   (submitted)="onEditorSubmit($event)"
   (cancelled)="closeEditorModal()"
+/>
+
+<app-wg-export-modal
+  [open]="exportModalOpen()"
+  [tag]="exportTag()"
+  [config]="exportWgConfig()"
+  (closed)="closeExportWgModal()"
+/>
+
+<app-endpoint-probe-modal
+  [open]="probeTargetCard() !== null"
+  [endpointTag]="probeTargetCard()?.tag ?? ''"
+  [endpointType]="probeTargetCard()?.endpointType ?? ''"
+  [enabled]="probeTargetCard()?.enabled ?? false"
+  [coreRunning]="endpointsService.isCoreRunning()"
+  [customHostDomains]="customHostsService.enabledDomains()"
+  (closed)="closeProbeModal()"
+/>
+
+<app-context-menu
+  [open]="cardMenuOpen()"
+  [x]="cardMenuX()"
+  [y]="cardMenuY()"
+  [items]="cardMenuItems()"
+  (selected)="onCardMenuSelect($event)"
+  (closed)="closeCardMenu()"
 />
 
 <!-- Delete Confirmation Modal -->
