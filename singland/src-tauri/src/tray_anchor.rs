@@ -14,6 +14,7 @@ pub struct OverflowAnchor {
     /// Physical pixel bounds `[left, top, right, bottom]` of the overflow popup.
     pub rect: [i32; 4],
     /// Native `HWND` value as `isize`.
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     pub window: isize,
 }
 

@@ -111,8 +111,8 @@ mod tests {
             disabled_rule,
         ];
 
-        let out_str = apply_custom_rules_to_config(&base_config, &rules).unwrap();
-        let out: Value = serde_json::from_str(&out_str).unwrap();
+        let mut out: Value = serde_json::from_str(&base_config).unwrap();
+        apply_custom_rules_to_value(&mut out, &rules).unwrap();
         let route_rules = out["route"]["rules"].as_array().unwrap();
 
         // 5 leading rules + 3 valid enabled custom rules + 1 trailing profile rule = 9
@@ -245,12 +245,14 @@ mod tests {
             rules.push(sample_rule("r10", "rule_set", "geoip-cn", "route", "direct"));
         }
 
-        let with_proxy = crate::proxy_settings::apply_proxy_settings_to_config(
-            &base_profile,
+        let mut root: Value = serde_json::from_str(&base_profile).unwrap();
+        crate::proxy_settings::apply_proxy_settings_to_value(
+            &mut root,
             &crate::proxy_settings::ProxySettings::default(),
         )
         .unwrap();
-        let final_json = apply_custom_rules_to_config(&with_proxy, &rules).unwrap();
+        apply_custom_rules_to_value(&mut root, &rules).unwrap();
+        let final_json = serde_json::to_string_pretty(&root).unwrap();
 
         let tmp_path = std::env::temp_dir().join(format!(
             "singland-custom-rules-check-{}.json",

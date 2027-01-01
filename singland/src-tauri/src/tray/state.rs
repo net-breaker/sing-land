@@ -26,11 +26,11 @@ pub(super) enum TrayDynamicAction {
 }
 
 pub(super) struct TraySnapshot {
-    core_status: String,
-    raw_proxies: HashMap<String, ProxyNodeDto>,
-    delay_cache: HashMap<String, Option<u64>>,
-    action_map: HashMap<String, TrayDynamicAction>,
-    fetch_generation: u64,
+    pub(super) core_status: String,
+    pub(super) raw_proxies: HashMap<String, ProxyNodeDto>,
+    pub(super) delay_cache: HashMap<String, Option<u64>>,
+    pub(super) action_map: HashMap<String, TrayDynamicAction>,
+    pub(super) fetch_generation: u64,
 }
 
 impl Default for TraySnapshot {
@@ -47,11 +47,11 @@ impl Default for TraySnapshot {
 
 #[derive(Default)]
 pub struct TrayState {
-    inner: Mutex<TraySnapshot>,
+    pub(super) inner: Mutex<TraySnapshot>,
 }
 
 impl TrayState {
-    fn core_status(&self) -> String {
+    pub(super) fn core_status(&self) -> String {
         self.inner
             .lock()
             .map(|g| g.core_status.clone())
@@ -62,7 +62,7 @@ impl TrayState {
         self.core_status()
     }
 
-    fn selector_groups(&self, mode: &str) -> Vec<TrayProxyGroup> {
+    pub(super) fn selector_groups(&self, mode: &str) -> Vec<TrayProxyGroup> {
         let Ok(guard) = self.inner.lock() else {
             return Vec::new();
         };
@@ -94,13 +94,13 @@ impl TrayState {
         )
     }
 
-    fn set_action_map(&self, next: HashMap<String, TrayDynamicAction>) {
+    pub(super) fn set_action_map(&self, next: HashMap<String, TrayDynamicAction>) {
         if let Ok(mut guard) = self.inner.lock() {
             guard.action_map = next;
         }
     }
 
-    fn lookup_action(&self, id: &str) -> Option<TrayDynamicAction> {
+    pub(super) fn lookup_action(&self, id: &str) -> Option<TrayDynamicAction> {
         self.inner
             .lock()
             .ok()
@@ -113,20 +113,6 @@ pub(super) fn latest_delay_ms(entry: Option<&ProxyNodeDto>) -> Option<u64> {
         .and_then(|item| item.history.last())
         .map(|h| h.delay)
         .filter(|&d| d > 0)
-}
-
-pub fn build_tray_proxy_groups(
-    proxies: &HashMap<String, ProxyNodeDto>,
-    mode: &str,
-) -> Vec<TrayProxyGroup> {
-    let empty_cache = HashMap::new();
-    build_tray_proxy_groups_with_limits(
-        proxies,
-        &empty_cache,
-        mode,
-        MAX_TRAY_GROUPS,
-        MAX_TRAY_NODES_PER_GROUP,
-    )
 }
 
 pub(super) fn resolve_cached_delay(

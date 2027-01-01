@@ -21,6 +21,7 @@ pub const SHORTCUT_SETTINGS_KEY: &str = "shortcuts";
 const TRIGGER_DEBOUNCE: Duration = Duration::from_millis(350);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[allow(clippy::enum_variant_names)]
 pub enum ShortcutAction {
     ToggleSystemProxy,
     ToggleTun,

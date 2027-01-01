@@ -77,8 +77,8 @@ mod tests {
             ..DnsSettings::default()
         };
 
-        let out = apply_dns_settings_to_config(base, &settings).unwrap();
-        let parsed: Value = serde_json::from_str(&out).unwrap();
+        let mut parsed: Value = serde_json::from_str(base).unwrap();
+        apply_dns_settings_to_value(&mut parsed, &settings).unwrap();
         let servers = parsed["dns"]["servers"].as_array().unwrap();
 
         // Bootstrap untouched
@@ -120,8 +120,8 @@ mod tests {
             ..DnsSettings::default()
         };
 
-        let out = apply_dns_settings_to_config(base, &settings).unwrap();
-        let parsed: Value = serde_json::from_str(&out).unwrap();
+        let mut parsed: Value = serde_json::from_str(base).unwrap();
+        apply_dns_settings_to_value(&mut parsed, &settings).unwrap();
         let servers = parsed["dns"]["servers"].as_array().unwrap();
         assert_eq!(servers.len(), 2);
         assert_eq!(servers[0]["tag"], "main-dns");
@@ -158,8 +158,8 @@ mod tests {
             ..DnsSettings::default()
         };
 
-        let out = apply_dns_settings_to_config(base, &settings).unwrap();
-        let parsed: Value = serde_json::from_str(&out).unwrap();
+        let mut parsed: Value = serde_json::from_str(base).unwrap();
+        apply_dns_settings_to_value(&mut parsed, &settings).unwrap();
         assert_eq!(parsed["dns"]["strategy"], "ipv4_only");
         assert_eq!(parsed["dns"]["disable_cache"], true);
         assert_eq!(parsed["route"]["default_domain_resolver"]["strategy"], "ipv4_only");
@@ -194,15 +194,15 @@ mod tests {
         }"#;
 
         // 1. Force enable FakeIP
-        let enabled_cfg = apply_dns_settings_to_config(
-            without_fakeip,
+        let mut parsed_en: Value = serde_json::from_str(without_fakeip).unwrap();
+        apply_dns_settings_to_value(
+            &mut parsed_en,
             &DnsSettings {
                 fakeip_mode: "enabled".to_string(),
                 ..DnsSettings::default()
             },
         )
         .unwrap();
-        let parsed_en: Value = serde_json::from_str(&enabled_cfg).unwrap();
         assert_eq!(parsed_en["dns"]["independent_cache"], true);
         assert!(parsed_en["dns"]["servers"]
             .as_array()
@@ -218,15 +218,15 @@ mod tests {
         assert_eq!(parsed_en["experimental"]["cache_file"]["store_fakeip"], true);
 
         // 2. Force disable FakeIP on that config
-        let disabled_cfg = apply_dns_settings_to_config(
-            &enabled_cfg,
+        let mut parsed_dis = parsed_en.clone();
+        apply_dns_settings_to_value(
+            &mut parsed_dis,
             &DnsSettings {
                 fakeip_mode: "disabled".to_string(),
                 ..DnsSettings::default()
             },
         )
         .unwrap();
-        let parsed_dis: Value = serde_json::from_str(&disabled_cfg).unwrap();
         assert!(parsed_dis["dns"]["servers"]
             .as_array()
             .unwrap()
@@ -247,8 +247,9 @@ mod tests {
             },
             "experimental": { "cache_file": { "enabled": true, "store_fakeip": true } }
         }"#;
-        let effective = apply_dns_settings_to_config(
-            baseline,
+        let mut effective_val: Value = serde_json::from_str(baseline).unwrap();
+        apply_dns_settings_to_value(
+            &mut effective_val,
             &DnsSettings {
                 disable_ipv6: true,
                 fakeip_mode: "enabled".to_string(),
@@ -258,6 +259,7 @@ mod tests {
             },
         )
         .unwrap();
+        let effective = serde_json::to_string_pretty(&effective_val).unwrap();
 
         let overview = build_overview_from_configs(
             Some(baseline),

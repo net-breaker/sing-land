@@ -47,33 +47,33 @@ pub(super) const AUTO_RESTART_BASE_DELAY_SECS: u64 = 3;
 pub(super) const AUTO_RESTART_STABLE_WINDOW_SECS: u64 = 30;
 
 pub(super) struct SingboxRuntime {
-    status: String,
+    pub(super) status: String,
     /// Active execution backend: "none", "service" (privileged daemon), or "direct" (user child process).
-    active_backend: String,
-    current_profile_path: Option<String>,
-    clash_api: Option<ClashApiEndpoint>,
-    delay_probe: Option<nodes::DelayProbeConfig>,
-    stop_tx: Option<oneshot::Sender<()>>,
-    service_sub_cancel: Option<oneshot::Sender<()>>,
-    service_start_generation: u64,
-    service_early_exit_generation: Option<u64>,
-    consecutive_auto_restarts: u32,
-    last_direct_started_at: Option<std::time::Instant>,
-    restart_depth: u32,
-    shutting_down: bool,
-    stopped_notify: Arc<Notify>,
+    pub(super) active_backend: String,
+    pub(super) current_profile_path: Option<String>,
+    pub(super) clash_api: Option<ClashApiEndpoint>,
+    pub(super) delay_probe: Option<nodes::DelayProbeConfig>,
+    pub(super) stop_tx: Option<oneshot::Sender<()>>,
+    pub(super) service_sub_cancel: Option<oneshot::Sender<()>>,
+    pub(super) service_start_generation: u64,
+    pub(super) service_early_exit_generation: Option<u64>,
+    pub(super) consecutive_auto_restarts: u32,
+    pub(super) last_direct_started_at: Option<std::time::Instant>,
+    pub(super) restart_depth: u32,
+    pub(super) shutting_down: bool,
+    pub(super) stopped_notify: Arc<Notify>,
 }
 
 pub struct SingboxManager {
-    inner: Arc<SingboxInner>,
+    pub(super) inner: Arc<SingboxInner>,
 }
 
 pub(super) struct SingboxInner {
-    config: AppConfig,
-    service_client: PrivilegedServiceClient,
-    system_proxy: SystemProxyGuard,
-    lifecycle_lock: Mutex<()>,
-    runtime: Mutex<SingboxRuntime>,
+    pub(super) config: AppConfig,
+    pub(super) service_client: PrivilegedServiceClient,
+    pub(super) system_proxy: SystemProxyGuard,
+    pub(super) lifecycle_lock: Mutex<()>,
+    pub(super) runtime: Mutex<SingboxRuntime>,
 }
 
 impl SingboxManager {

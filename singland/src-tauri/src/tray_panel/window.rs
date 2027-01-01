@@ -158,7 +158,7 @@ pub(super) fn resolve_anchor(
     #[cfg(target_os = "windows")]
     {
         let _ = app;
-        return crate::tray_panel_win::anchor_from_icon_rect(icon);
+        crate::tray_panel_win::anchor_from_icon_rect(icon)
     }
 
     #[cfg(not(target_os = "windows"))]

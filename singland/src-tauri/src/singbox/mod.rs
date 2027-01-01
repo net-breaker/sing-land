@@ -1,14 +1,11 @@
 use crate::config::AppConfig;
-use crate::dns_settings::{apply_dns_settings_to_config, load_dns_settings};
-use crate::endpoints::{
-    apply_endpoints_to_config, load_managed_endpoints, observe_singbox_log, reset_runtime_hints,
-};
+use crate::dns_settings::load_dns_settings;
+use crate::endpoints::{load_managed_endpoints, observe_singbox_log, reset_runtime_hints};
 use crate::nodes;
 use crate::privileged_service::{read_next_daemon_event, PrivilegedServiceClient};
-use crate::proxy_settings::{apply_proxy_settings_to_config, load_proxy_settings, ProxySettings};
-use crate::rules::{apply_custom_rules_to_config, load_custom_rules};
+use crate::proxy_settings::{load_proxy_settings, ProxySettings};
+use crate::rules::load_custom_rules;
 use crate::settings::SettingsManager;
-use crate::singbox_migrator::migrate_legacy_singbox_config;
 use crate::system_proxy::SystemProxyGuard;
 use serde::Serialize;
 use serde_json::Value;
@@ -37,9 +34,9 @@ use tokio::sync::{oneshot, Mutex, Notify};
 mod manager;
 pub use manager::*;
 mod resources;
-pub use resources::*;
+use resources::*;
 mod process;
-pub use process::*;
+use process::*;
 mod logs_and_profiles;
 pub use logs_and_profiles::*;
 mod commands;

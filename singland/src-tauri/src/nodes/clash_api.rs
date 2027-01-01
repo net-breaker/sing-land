@@ -302,16 +302,3 @@ pub fn inject_delay_probe_into_value(
     }))
 }
 
-pub fn inject_delay_probe_into_config(
-    config_json: &str,
-) -> Result<(String, Option<DelayProbeConfig>), String> {
-    let mut root: Value = serde_json::from_str(config_json)
-        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
-    let probe = inject_delay_probe_into_value(&mut root)?;
-    if probe.is_none() {
-        return Ok((config_json.to_string(), None));
-    }
-    let serialized = serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?;
-    Ok((serialized, probe))
-}
-

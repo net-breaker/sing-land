@@ -93,11 +93,6 @@ impl SettingsManager {
         Ok(true)
     }
 
-    pub fn delete(&self, key: &str) -> Result<(), String> {
-        let _ = self.delete_checked(key)?;
-        Ok(())
-    }
-
     /// Deletes `key` and persists to disk only when the key existed.
     /// Returns `Ok(true)` if a key was removed, `Ok(false)` if it was already absent.
     pub fn delete_checked(&self, key: &str) -> Result<bool, String> {
@@ -257,7 +252,7 @@ mod tests {
         fs::remove_dir_all(&dir).unwrap();
         assert!(manager.set("a", json!("corrupted")).is_err());
         assert_eq!(manager.get_string("a").as_deref(), Some("initial"));
-        assert!(manager.delete("a").is_err());
+        assert!(manager.delete_checked("a").is_err());
         assert_eq!(manager.get_string("a").as_deref(), Some("initial"));
     }
 

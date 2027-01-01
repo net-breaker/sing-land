@@ -69,9 +69,9 @@ mod tests {
             }
         }"#;
 
-        let out = apply_endpoints_to_config(base, &[sample_tailscale(), sample_wireguard()])
+        let mut parsed: Value = serde_json::from_str(base).unwrap();
+        apply_endpoints_to_value(&mut parsed, &[sample_tailscale(), sample_wireguard()])
             .expect("apply endpoints");
-        let parsed: Value = serde_json::from_str(&out).unwrap();
 
         let eps = parsed["endpoints"].as_array().unwrap();
         assert_eq!(eps.len(), 2);
@@ -182,9 +182,13 @@ PersistentKeepalive = 25
             }
         }"#;
 
-        let generated =
-            apply_endpoints_to_config(base, &[sample_tailscale(), sample_wireguard()])
-                .expect("apply managed endpoints");
+        let mut generated_val: Value = serde_json::from_str(base).unwrap();
+        apply_endpoints_to_value(
+            &mut generated_val,
+            &[sample_tailscale(), sample_wireguard()],
+        )
+        .expect("apply managed endpoints");
+        let generated = serde_json::to_string_pretty(&generated_val).unwrap();
 
         let tmp_path = std::env::temp_dir().join(format!(
             "singland-endpoints-check-{}.json",

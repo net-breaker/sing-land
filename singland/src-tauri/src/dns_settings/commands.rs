@@ -71,13 +71,10 @@ pub async fn get_dns_overview(
     let direct_cache = inspect_cache_file(&config.singbox_directory, Some(&cache_rel_path))
         .unwrap_or_default();
 
-    let service_cache = match service_client
+    let service_cache = service_client
         .cache_status(Some(cache_rel_path.clone()))
         .await
-    {
-        Ok(meta) => meta,
-        Err(_) => CacheFileMetadata::default(),
-    };
+        .unwrap_or_default();
 
     Ok(build_overview_from_configs(
         baseline_json.as_deref(),

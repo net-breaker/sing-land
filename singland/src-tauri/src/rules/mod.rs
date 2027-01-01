@@ -23,7 +23,7 @@ pub use types::*;
 mod apply;
 pub use apply::*;
 mod overview;
-pub use overview::*;
+use overview::*;
 mod commands;
 pub use commands::*;
 #[cfg(test)]

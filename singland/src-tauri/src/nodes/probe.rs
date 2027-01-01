@@ -3,10 +3,10 @@ use super::*;
 
 #[derive(Debug, Clone)]
 pub(super) struct HttpProbeTarget {
-    host: String,
-    port: u16,
-    host_header: String,
-    path_and_query: String,
+    pub(super) host: String,
+    pub(super) port: u16,
+    pub(super) host_header: String,
+    pub(super) path_and_query: String,
 }
 
 pub(super) fn parse_http_probe_target(raw_url: &str) -> Option<HttpProbeTarget> {

@@ -1,11 +1,10 @@
 use crate::config::AppConfig;
-use crate::endpoints::{apply_endpoints_to_config, load_managed_endpoints};
+use crate::endpoints::load_managed_endpoints;
 use crate::nodes::{apply_auth, build_api_url, build_http_client, extract_error_message, resolve_endpoint};
 use crate::privileged_service::PrivilegedServiceClient;
-use crate::proxy_settings::{apply_proxy_settings_to_config, load_proxy_settings};
+use crate::proxy_settings::load_proxy_settings;
 use crate::settings::SettingsManager;
 use crate::singbox::{ClearCacheResult, SingboxManager};
-use crate::singbox_migrator::migrate_legacy_singbox_config;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use singland_service_protocol::security::{
@@ -13,7 +12,6 @@ use singland_service_protocol::security::{
 };
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::net::IpAddr;
 use std::path::Path;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, State};

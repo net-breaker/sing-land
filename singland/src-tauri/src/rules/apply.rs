@@ -279,16 +279,3 @@ pub fn apply_custom_rules_to_value(
     Ok(())
 }
 
-pub fn apply_custom_rules_to_config(
-    config_json: &str,
-    custom_rules: &[CustomRule],
-) -> Result<String, String> {
-    if !custom_rules.iter().any(|r| r.enabled) {
-        return Ok(config_json.to_string());
-    }
-    let mut root: Value = serde_json::from_str(config_json)
-        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
-    apply_custom_rules_to_value(&mut root, custom_rules)?;
-    serde_json::to_string_pretty(&root).map_err(|e| e.to_string())
-}
-

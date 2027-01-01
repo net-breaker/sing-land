@@ -74,18 +74,18 @@ pub struct UpdaterStateDto {
 }
 
 pub(super) struct PendingUpdate {
-    update: Update,
-    downloaded_bytes: Option<Vec<u8>>,
+    pub(super) update: Update,
+    pub(super) downloaded_bytes: Option<Vec<u8>>,
 }
 
 pub(super) struct UpdaterInner {
-    state: Mutex<UpdaterStateDto>,
-    pending: Mutex<Option<PendingUpdate>>,
+    pub(super) state: Mutex<UpdaterStateDto>,
+    pub(super) pending: Mutex<Option<PendingUpdate>>,
 }
 
 #[derive(Clone)]
 pub struct UpdaterManager {
-    inner: Arc<UpdaterInner>,
+    pub(super) inner: Arc<UpdaterInner>,
 }
 
 impl UpdaterManager {
@@ -114,24 +114,24 @@ impl UpdaterManager {
 
 #[derive(Debug, Clone, Deserialize)]
 pub(super) struct GitHubReleaseAsset {
-    name: String,
-    browser_download_url: String,
+    pub(super) name: String,
+    pub(super) browser_download_url: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub(super) struct GitHubRelease {
-    tag_name: String,
+    pub(super) tag_name: String,
     #[serde(default)]
-    html_url: String,
+    pub(super) html_url: String,
     #[serde(default)]
-    body: Option<String>,
+    pub(super) body: Option<String>,
     #[serde(default)]
-    published_at: Option<String>,
+    pub(super) published_at: Option<String>,
     #[serde(default)]
-    draft: bool,
+    pub(super) draft: bool,
     #[serde(default)]
-    prerelease: bool,
+    pub(super) prerelease: bool,
     #[serde(default)]
-    assets: Vec<GitHubReleaseAsset>,
+    pub(super) assets: Vec<GitHubReleaseAsset>,
 }
 

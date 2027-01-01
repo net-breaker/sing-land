@@ -196,8 +196,10 @@ mod tests {
             }
         }"#;
 
-        let (updated, probe) = inject_delay_probe_into_config(raw).unwrap();
-        let probe = probe.expect("probe config injected");
+        let mut parsed: Value = serde_json::from_str(raw).unwrap();
+        let probe = inject_delay_probe_into_value(&mut parsed)
+            .unwrap()
+            .expect("probe config injected");
         assert!(probe.port > 0);
         assert_eq!(probe.password.len(), 64);
         assert!(probe.user_by_tag.contains_key("HY2"));
@@ -208,7 +210,6 @@ mod tests {
         assert!(probe.multiplexed_tags.contains("HY2"));
         assert!(!probe.multiplexed_tags.contains("VLESS"));
 
-        let parsed: Value = serde_json::from_str(&updated).unwrap();
         let rules = parsed["route"]["rules"].as_array().unwrap();
         // Probe rules must come ahead of clash_mode=direct so probing works in Direct mode.
         assert_eq!(rules.len(), 4);
@@ -247,7 +248,9 @@ mod tests {
                 "final": "Proxy"
             }
         }"#;
-        let (updated, _) = inject_delay_probe_into_config(raw).unwrap();
+        let mut root: Value = serde_json::from_str(raw).unwrap();
+        inject_delay_probe_into_value(&mut root).unwrap();
+        let updated = serde_json::to_string_pretty(&root).unwrap();
         let tmp = std::env::temp_dir().join(format!(
             "singland-probe-check-{}.json",
             std::time::SystemTime::now()

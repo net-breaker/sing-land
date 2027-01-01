@@ -141,12 +141,8 @@ pub(super) fn spawn_tray_nodes_fetch(app: AppHandle, generation: u64) {
     tauri::async_runtime::spawn(async move {
         const RETRY_DELAYS_MS: &[u64] = &[150, 350, 700, 1200];
 
-        for (idx, delay_ms) in RETRY_DELAYS_MS.iter().enumerate() {
-            if idx > 0 {
-                tokio::time::sleep(Duration::from_millis(*delay_ms)).await;
-            } else {
-                tokio::time::sleep(Duration::from_millis(*delay_ms)).await;
-            }
+        for delay_ms in RETRY_DELAYS_MS {
+            tokio::time::sleep(Duration::from_millis(*delay_ms)).await;
 
             let still_current = app
                 .try_state::<TrayState>()

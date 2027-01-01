@@ -82,9 +82,9 @@ unsafe extern "system" fn flyout_subclass_proc(
             Ordering::Relaxed,
         )
         .ok();
-        let _ = RemoveWindowSubclass(hwnd, Some(flyout_subclass_proc), SUBCLASS_ID);
+        let _ = unsafe { RemoveWindowSubclass(hwnd, Some(flyout_subclass_proc), SUBCLASS_ID) };
     }
-    DefSubclassProc(hwnd, msg, wparam, lparam)
+    unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) }
 }
 
 /// Applies Windows 11 rounded corners, border, tool-window style, dark mode,
@@ -459,7 +459,7 @@ unsafe extern "system" fn foreground_event_proc(
     let Some((_, flyout, opener)) = entry else {
         return;
     };
-    let root = GetAncestor(hwnd, GA_ROOT);
+    let root = unsafe { GetAncestor(hwnd, GA_ROOT) };
     let target = if root.is_null() { hwnd } else { root } as isize;
     if target != flyout && target != opener {
         if let Some(app) = app_slot().lock().ok().and_then(|g| g.clone()) {

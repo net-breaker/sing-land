@@ -63,11 +63,13 @@ pub(super) fn current_shell_label(app: &AppHandle) -> String {
         .unwrap_or_else(|| dev_tools::TerminalShell::default_for_os().display_label().to_string())
 }
 
+pub(super) type BuiltTrayMenu = (Menu<Wry>, HashMap<String, TrayDynamicAction>);
+
 pub(super) fn build_tray_menu(
     app: &AppHandle,
     locale: Locale,
     proxy: &ProxySettings,
-) -> Result<(Menu<Wry>, HashMap<String, TrayDynamicAction>), Box<dyn std::error::Error>> {
+) -> Result<BuiltTrayMenu, Box<dyn std::error::Error>> {
     let strings = locale.strings();
     let mut action_map: HashMap<String, TrayDynamicAction> = HashMap::new();
 

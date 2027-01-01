@@ -73,13 +73,13 @@ pub struct ProxiesResponseDto {
 #[derive(Debug, Deserialize)]
 pub(super) struct ClashProxiesPayload {
     #[serde(default)]
-    proxies: HashMap<String, ProxyNodeDto>,
+    pub(super) proxies: HashMap<String, ProxyNodeDto>,
 }
 
 #[derive(Debug, Deserialize)]
 pub(super) struct ClashConfigsPayload {
     #[serde(default)]
-    mode: String,
+    pub(super) mode: String,
 }
 
 pub(crate) async fn resolve_endpoint(manager: &SingboxManager) -> Result<ClashApiEndpoint, String> {

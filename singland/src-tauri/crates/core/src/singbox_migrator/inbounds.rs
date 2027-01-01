@@ -206,8 +206,8 @@ pub(super) fn migrate_legacy_dns_outbounds(
                     .and_then(Value::as_array_mut)
                 {
                     members.retain(|m| {
-                        m.as_str()
-                            .is_none_or(|t| !dns_outbound_tags.contains(t))
+                        !m.as_str()
+                            .is_some_and(|t| dns_outbound_tags.contains(t))
                     });
                 }
             }

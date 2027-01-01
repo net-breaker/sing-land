@@ -58,7 +58,7 @@ pub struct ClashRuleDto {
 #[derive(Debug, Clone, Default, Deserialize)]
 pub(super) struct ClashRulesPayload {
     #[serde(default, deserialize_with = "deserialize_null_default")]
-    rules: Vec<ClashRuleDto>,
+    pub(super) rules: Vec<ClashRuleDto>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

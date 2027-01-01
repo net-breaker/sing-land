@@ -517,13 +517,3 @@ pub fn apply_proxy_settings_to_value(
     Ok(())
 }
 
-pub fn apply_proxy_settings_to_config(
-    raw_config_json: &str,
-    settings: &ProxySettings,
-) -> Result<String, String> {
-    let mut root: Value = serde_json::from_str(raw_config_json)
-        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
-    apply_proxy_settings_to_value(&mut root, settings)?;
-    serde_json::to_string_pretty(&root).map_err(|e| e.to_string())
-}
-

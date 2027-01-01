@@ -1,19 +1,18 @@
 #[allow(unused_imports)]
 use super::*;
 
+pub(super) type ResolverSpec = (String, Option<String>);
+pub(super) type DnsMigrationResult = (bool, Option<ResolverSpec>, HashMap<String, ResolverSpec>);
+
 pub(super) fn migrate_dns_section(
     root_obj: &mut Map<String, Value>,
     empty_direct_tags: &HashSet<String>,
     inbound_domain_strategy: Option<&str>,
     warnings: &mut Vec<String>,
-) -> (
-    bool,
-    Option<(String, Option<String>)>,
-    HashMap<String, (String, Option<String>)>,
-) {
+) -> DnsMigrationResult {
     let mut changed = false;
-    let mut default_resolver_from_rule: Option<(String, Option<String>)> = None;
-    let mut per_outbound_resolvers: HashMap<String, (String, Option<String>)> = HashMap::new();
+    let mut default_resolver_from_rule: Option<ResolverSpec> = None;
+    let mut per_outbound_resolvers: HashMap<String, ResolverSpec> = HashMap::new();
 
     if !root_obj.get("dns").is_some_and(Value::is_object) {
         return (false, None, per_outbound_resolvers);

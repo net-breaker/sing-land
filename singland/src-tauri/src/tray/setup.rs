@@ -10,7 +10,7 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let style = tray_panel::current_tray_menu_style(app);
     let hover_card = tray_panel::current_tray_hover_card(app);
 
-    let icon = Image::from_bytes(include_bytes!("../../icons/logo-32.png"))?;
+    let icon = Image::from_bytes(include_bytes!("../../../icons/logo-32.png"))?;
 
     let mut builder = TrayIconBuilder::with_id("main-tray")
         .icon(icon)
@@ -252,10 +252,8 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
                     rect,
                     position,
                     ..
-                } => {
-                    if tray_panel::current_tray_menu_style(app) == TrayMenuStyle::Panel {
-                        tray_panel::toggle_panel_at(app, rect, position);
-                    }
+                } if tray_panel::current_tray_menu_style(app) == TrayMenuStyle::Panel => {
+                    tray_panel::toggle_panel_at(app, rect, position);
                 }
                 _ => {}
             }

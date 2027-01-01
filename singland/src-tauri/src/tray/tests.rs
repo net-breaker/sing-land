@@ -44,14 +44,27 @@ mod tests {
         );
         many_nodes.clear();
 
-        let rule_groups = build_tray_proxy_groups(&proxies, "rule");
+        let empty_cache = HashMap::new();
+        let rule_groups = build_tray_proxy_groups_with_limits(
+            &proxies,
+            &empty_cache,
+            "rule",
+            MAX_TRAY_GROUPS,
+            MAX_TRAY_NODES_PER_GROUP,
+        );
         assert_eq!(rule_groups.len(), 1);
         assert_eq!(rule_groups[0].name, "Proxy");
         assert!(rule_groups[0].truncated);
         assert_eq!(rule_groups[0].nodes.len(), MAX_TRAY_NODES_PER_GROUP);
         assert!(rule_groups[0].nodes.iter().any(|n| n.name == "Node-38"));
 
-        let global_groups = build_tray_proxy_groups(&proxies, "global");
+        let global_groups = build_tray_proxy_groups_with_limits(
+            &proxies,
+            &empty_cache,
+            "global",
+            MAX_TRAY_GROUPS,
+            MAX_TRAY_NODES_PER_GROUP,
+        );
         assert_eq!(global_groups.len(), 2);
         assert_eq!(global_groups[0].name, "GLOBAL");
         assert_eq!(global_groups[1].name, "Proxy");

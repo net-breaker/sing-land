@@ -737,21 +737,3 @@ pub fn apply_dns_settings_to_value(
 
     Ok(())
 }
-
-pub fn apply_dns_settings_to_config(
-    raw_config_json: &str,
-    settings: &DnsSettings,
-) -> Result<String, String> {
-    let normalized = settings.normalized()?;
-    if !normalized.has_active_overrides() {
-        return Ok(raw_config_json.to_string());
-    }
-    let mut root: Value = serde_json::from_str(raw_config_json)
-        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
-    apply_dns_settings_to_value(&mut root, &normalized)?;
-    serde_json::to_string_pretty(&root).map_err(|e| e.to_string())
-}
-
-// ---------------------------------------------------------------------------
-// Overview & Diagnostics DTOs
-// ---------------------------------------------------------------------------

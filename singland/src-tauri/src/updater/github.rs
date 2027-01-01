@@ -71,11 +71,11 @@ pub fn resolve_local_proxy_url(singbox_running: bool, proxy_port: u16) -> Option
     Url::parse(&format!("http://127.0.0.1:{proxy_port}")).ok()
 }
 
-pub(super) fn select_github_release<'a>(
-    releases: &'a [GitHubRelease],
+pub(super) fn select_github_release(
+    releases: &[GitHubRelease],
     include_prerelease: bool,
     require_manifest_asset: bool,
-) -> Option<&'a GitHubRelease> {
+) -> Option<&GitHubRelease> {
     releases
         .iter()
         .filter(|rel| !rel.draft)

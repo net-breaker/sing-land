@@ -56,14 +56,14 @@ impl FlyoutKind {
         }
     }
 
-    fn width_logical(self) -> f64 {
+    pub(super) fn width_logical(self) -> f64 {
         match self {
             Self::Card => CARD_WIDTH_LOGICAL,
             Self::Panel => PANEL_WIDTH_LOGICAL,
         }
     }
 
-    fn height_bounds(self) -> (f64, f64) {
+    pub(super) fn height_bounds(self) -> (f64, f64) {
         match self {
             Self::Card => (CARD_MIN_HEIGHT_LOGICAL, CARD_MAX_HEIGHT_LOGICAL),
             Self::Panel => (PANEL_MIN_HEIGHT_LOGICAL, PANEL_MAX_HEIGHT_LOGICAL),
@@ -251,31 +251,31 @@ pub struct TrayPanelActionResult {
 }
 
 pub(super) struct TrafficSample {
-    download_total: u64,
-    upload_total: u64,
-    at: Instant,
+    pub(super) download_total: u64,
+    pub(super) upload_total: u64,
+    pub(super) at: Instant,
 }
 
 pub(super) struct TrayPanelInner {
-    visible: bool,
-    active_kind: Option<FlyoutKind>,
-    pending_kind: Option<FlyoutKind>,
-    desired_view_mode: FlyoutKind,
-    passive: bool,
-    ready: bool,
-    last_anchor: Option<TrayAnchor>,
-    last_panel_height_logical: f64,
-    last_card_height_logical: f64,
-    last_panel_dismissed_at: Option<Instant>,
-    last_right_down_at: Option<Instant>,
-    last_warm_at: Option<Instant>,
-    hover_active: bool,
-    hover_anchor: Option<TrayAnchor>,
-    hover_generation: u64,
-    metrics_generation: u64,
-    live_metrics: Option<TrayLiveMetricsDto>,
-    idle_generation: u64,
-    fade_generation: u64,
+    pub(super) visible: bool,
+    pub(super) active_kind: Option<FlyoutKind>,
+    pub(super) pending_kind: Option<FlyoutKind>,
+    pub(super) desired_view_mode: FlyoutKind,
+    pub(super) passive: bool,
+    pub(super) ready: bool,
+    pub(super) last_anchor: Option<TrayAnchor>,
+    pub(super) last_panel_height_logical: f64,
+    pub(super) last_card_height_logical: f64,
+    pub(super) last_panel_dismissed_at: Option<Instant>,
+    pub(super) last_right_down_at: Option<Instant>,
+    pub(super) last_warm_at: Option<Instant>,
+    pub(super) hover_active: bool,
+    pub(super) hover_anchor: Option<TrayAnchor>,
+    pub(super) hover_generation: u64,
+    pub(super) metrics_generation: u64,
+    pub(super) live_metrics: Option<TrayLiveMetricsDto>,
+    pub(super) idle_generation: u64,
+    pub(super) fade_generation: u64,
 }
 
 impl Default for TrayPanelInner {
@@ -305,14 +305,14 @@ impl Default for TrayPanelInner {
 }
 
 impl TrayPanelInner {
-    fn height_for(&self, kind: FlyoutKind) -> f64 {
+    pub(super) fn height_for(&self, kind: FlyoutKind) -> f64 {
         match kind {
             FlyoutKind::Card => self.last_card_height_logical,
             FlyoutKind::Panel => self.last_panel_height_logical,
         }
     }
 
-    fn set_height_for(&mut self, kind: FlyoutKind, height: f64) -> bool {
+    pub(super) fn set_height_for(&mut self, kind: FlyoutKind, height: f64) -> bool {
         let slot = match kind {
             FlyoutKind::Card => &mut self.last_card_height_logical,
             FlyoutKind::Panel => &mut self.last_panel_height_logical,
@@ -325,6 +325,6 @@ impl TrayPanelInner {
 
 #[derive(Default)]
 pub struct TrayPanelManager {
-    inner: Mutex<TrayPanelInner>,
+    pub(super) inner: Mutex<TrayPanelInner>,
 }
 

@@ -9,12 +9,16 @@ mod tests {
     fn validates_proxy_settings_bounds() {
         assert!(ProxySettings::default().validate().is_ok());
 
-        let mut bad_mode = ProxySettings::default();
-        bad_mode.mode = "invalid".to_string();
+        let bad_mode = ProxySettings {
+            mode: "invalid".to_string(),
+            ..Default::default()
+        };
         assert!(bad_mode.validate().is_err());
 
-        let mut bad_port = ProxySettings::default();
-        bad_port.port = 0;
+        let bad_port = ProxySettings {
+            port: 0,
+            ..Default::default()
+        };
         assert!(bad_port.validate().is_err());
 
         let mut bad_stack = ProxySettings::default();
@@ -56,8 +60,8 @@ mod tests {
             },
         };
 
-        let applied = apply_proxy_settings_to_config(raw, &settings).unwrap();
-        let parsed: Value = serde_json::from_str(&applied).unwrap();
+        let mut parsed: Value = serde_json::from_str(raw).unwrap();
+        apply_proxy_settings_to_value(&mut parsed, &settings).unwrap();
         let inbounds = parsed["inbounds"].as_array().unwrap();
         assert_eq!(inbounds.len(), 1);
         assert_eq!(inbounds[0]["type"], "mixed");
@@ -120,8 +124,8 @@ mod tests {
             },
         };
 
-        let applied = apply_proxy_settings_to_config(raw, &settings).unwrap();
-        let parsed: Value = serde_json::from_str(&applied).unwrap();
+        let mut parsed: Value = serde_json::from_str(raw).unwrap();
+        apply_proxy_settings_to_value(&mut parsed, &settings).unwrap();
         let inbounds = parsed["inbounds"].as_array().unwrap();
         // conflict-http (port 8888) was dropped, 3 inbounds remain
         assert_eq!(inbounds.len(), 3);
@@ -169,8 +173,8 @@ mod tests {
             },
         };
 
-        let applied = apply_proxy_settings_to_config(raw, &settings).unwrap();
-        let parsed: Value = serde_json::from_str(&applied).unwrap();
+        let mut parsed: Value = serde_json::from_str(raw).unwrap();
+        apply_proxy_settings_to_value(&mut parsed, &settings).unwrap();
         let inbounds = parsed["inbounds"].as_array().unwrap();
         assert_eq!(inbounds.len(), 2);
         assert_eq!(inbounds[0]["type"], "mixed");
@@ -208,8 +212,8 @@ mod tests {
             mode: "direct".to_string(),
             ..ProxySettings::default()
         };
-        let applied = apply_proxy_settings_to_config(raw, &settings).unwrap();
-        let parsed: Value = serde_json::from_str(&applied).unwrap();
+        let mut parsed: Value = serde_json::from_str(raw).unwrap();
+        apply_proxy_settings_to_value(&mut parsed, &settings).unwrap();
 
         assert_eq!(parsed["experimental"]["clash_api"]["default_mode"], "direct");
 
@@ -263,8 +267,8 @@ mod tests {
             mode: "global".to_string(),
             ..ProxySettings::default()
         };
-        let applied = apply_proxy_settings_to_config(raw, &settings).unwrap();
-        let parsed: Value = serde_json::from_str(&applied).unwrap();
+        let mut parsed: Value = serde_json::from_str(raw).unwrap();
+        apply_proxy_settings_to_value(&mut parsed, &settings).unwrap();
 
         // Reuses existing "Global" casing and does not inject duplicate rules or GLOBAL selector
         assert_eq!(parsed["experimental"]["clash_api"]["default_mode"], "Global");
@@ -322,16 +326,16 @@ mod tests {
             "outbounds": [{ "type": "direct", "tag": "direct" }],
             "route": { "rules": [] }
         }"#;
-        let applied = apply_proxy_settings_to_config(without_flag, &settings).unwrap();
-        let parsed: Value = serde_json::from_str(&applied).unwrap();
+        let mut parsed: Value = serde_json::from_str(without_flag).unwrap();
+        apply_proxy_settings_to_value(&mut parsed, &settings).unwrap();
         assert_eq!(parsed["route"]["find_process"], Value::Bool(true));
 
         let explicit_false = r#"{
             "outbounds": [{ "type": "direct", "tag": "direct" }],
             "route": { "find_process": false, "rules": [] }
         }"#;
-        let applied_false = apply_proxy_settings_to_config(explicit_false, &settings).unwrap();
-        let parsed_false: Value = serde_json::from_str(&applied_false).unwrap();
+        let mut parsed_false: Value = serde_json::from_str(explicit_false).unwrap();
+        apply_proxy_settings_to_value(&mut parsed_false, &settings).unwrap();
         assert_eq!(parsed_false["route"]["find_process"], Value::Bool(false));
     }
 
@@ -401,7 +405,9 @@ mod tests {
         ];
 
         for (idx, scenario) in scenarios.iter().enumerate() {
-            let applied = apply_proxy_settings_to_config(base_profile, scenario).unwrap();
+            let mut root: Value = serde_json::from_str(base_profile).unwrap();
+            apply_proxy_settings_to_value(&mut root, scenario).unwrap();
+            let applied = serde_json::to_string_pretty(&root).unwrap();
             let cfg_path = tmp_dir.join(format!("scenario-{idx}.json"));
             std::fs::write(&cfg_path, applied).unwrap();
 

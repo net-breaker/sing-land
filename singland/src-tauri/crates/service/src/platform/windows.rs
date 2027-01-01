@@ -178,11 +178,13 @@ unsafe extern "system" fn service_control_handler(
 
 unsafe extern "system" fn service_main(_argc: u32, _argv: *mut *mut u16) {
     let service_name = to_wide_null(WINDOWS_SERVICE_NAME);
-    let status_handle = RegisterServiceCtrlHandlerExW(
-        service_name.as_ptr(),
-        Some(service_control_handler),
-        ptr::null_mut(),
-    );
+    let status_handle = unsafe {
+        RegisterServiceCtrlHandlerExW(
+            service_name.as_ptr(),
+            Some(service_control_handler),
+            ptr::null_mut(),
+        )
+    };
     if status_handle.is_null() {
         return;
     }

@@ -21,7 +21,7 @@ use tauri::{AppHandle, Emitter, Manager, Wry};
 mod state;
 pub use state::*;
 mod menu;
-pub use menu::*;
+use menu::*;
 mod events;
 pub use events::*;
 mod setup;
