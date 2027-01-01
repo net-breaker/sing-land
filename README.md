@@ -7,7 +7,7 @@
 **A modern, lightweight cross-platform desktop GUI for [sing-box](https://github.com/SagerNet/sing-box).**
 
 [![Build Status](https://img.shields.io/github/actions/workflow/status/anonysoul/Singland/installer.yml?branch=main&style=flat-square&label=build)](https://github.com/anonysoul/Singland/actions/workflows/installer.yml)
-[![Release](https://img.shields.io/github/v/release/anonysoul/Singland?include_prereleases&style=flat-square)](https://github.com/anonysoul/Singland/releases)
+[![Release](https://img.shields.io/github/v/release/anonysoul/Singland?include_prereleases&style=flat-square)](https://github.com/anonysoul/Singland/releases/latest)
 [![sing-box](https://img.shields.io/badge/sing--box-1.14.13-37474F?style=flat-square)](https://github.com/SagerNet/sing-box)
 [![Tauri](https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app/)
 [![Angular](https://img.shields.io/badge/Angular-22-DD0031?style=flat-square&logo=angular&logoColor=white)](https://angular.dev/)
@@ -15,7 +15,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-[Features](#features) · [Installation](#installation) · [CLI & Automation](docs/cli.md) · [Architecture & Development](docs/development.md)
+[Features](#features) · [Download](https://github.com/anonysoul/Singland/releases/latest) · [CLI & Automation](docs/cli.md) · [Architecture & Development](docs/development.md)
 
 <br />
 
@@ -42,20 +42,6 @@
 - **Developer, CLI & LAN Sharing Tools** — Built-in local CLI (`singland-ctl` on macOS & Linux) for Raycast, Alfred, Waybar, SketchyBar, and shell scripts; split one-click terminal proxy command copy (PowerShell, CMD, Bash / Zsh); offline LAN sharing QR guide when Allow LAN is enabled; customizable global shortcuts.
 - **Smart Built-In `sing-box` Editor** — Dedicated code editor with version-accurate autocomplete, real line-by-line config validation, outdated-option hints, one-click formatting, and instant hot reload on save.
 - **Safer TUN Mode & Lightweight Native Experience** — Isolates privileged networking in a tiny background service (Windows / macOS / Linux) while keeping the app unprivileged and restoring system proxy on exit; built on Tauri v2 + Rust with low memory usage, Light/Dark/System themes, 6 languages, launch at startup, core version visibility, and signed in-app manual & automatic updates.
-
----
-
-## Installation
-
-Pre-built installers are compiled for all major desktop platforms via GitHub Actions:
-
-| Platform | Architecture | Package Formats |
-| :--- | :--- | :--- |
-| **Windows** | `x86_64` / `arm64` | `.exe`, `.msi` |
-| **macOS** (10.15+) | `x86_64` / `arm64` | `.dmg`, `.app.tar.gz` |
-| **Linux** | `x86_64` / `arm64` | `.deb`, `.rpm`, `.AppImage`, `.pkg.tar.zst` |
-
-Download installers from the [Releases](https://github.com/anonysoul/Singland/releases) page.
 
 ---
 

@@ -7,7 +7,7 @@
 **现代化、轻量级的跨平台 [sing-box](https://github.com/SagerNet/sing-box) 桌面图形客户端。**
 
 [![Build Status](https://img.shields.io/github/actions/workflow/status/anonysoul/Singland/installer.yml?branch=main&style=flat-square&label=build)](https://github.com/anonysoul/Singland/actions/workflows/installer.yml)
-[![Release](https://img.shields.io/github/v/release/anonysoul/Singland?include_prereleases&style=flat-square)](https://github.com/anonysoul/Singland/releases)
+[![Release](https://img.shields.io/github/v/release/anonysoul/Singland?include_prereleases&style=flat-square)](https://github.com/anonysoul/Singland/releases/latest)
 [![sing-box](https://img.shields.io/badge/sing--box-1.14.13-37474F?style=flat-square)](https://github.com/SagerNet/sing-box)
 [![Tauri](https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app/)
 [![Angular](https://img.shields.io/badge/Angular-22-DD0031?style=flat-square&logo=angular&logoColor=white)](https://angular.dev/)
@@ -15,7 +15,7 @@
 
 [English](README.md) · **简体中文**
 
-[功能特性](#功能特性) · [安装下载](#安装下载) · [CLI 与自动化手册](docs/cli.zh-CN.md) · [项目架构与开发](docs/development.zh-CN.md)
+[功能特性](#功能特性) · [下载最新版本](https://github.com/anonysoul/Singland/releases/latest) · [CLI 与自动化手册](docs/cli.zh-CN.md) · [项目架构与开发](docs/development.zh-CN.md)
 
 <br />
 
@@ -42,20 +42,6 @@
 - **开发者与自动化工具链** — macOS / Linux 内置轻量本机 CLI（`singland-ctl`）方便接入 Raycast、Alfred、Waybar、SketchyBar 与脚本；概览页和托盘支持一键复制终端代理命令（PowerShell / CMD / Bash / Zsh）；开启局域网共享时自动识别本机 IP 并生成离线二维码引导；支持自定义全局快捷键。
 - **内置懂 `sing-box` 的智能编辑器** — 自带独立代码编辑器，按当前内核版本提供自动补全、逐行错误检查、过期写法提醒与一键排版，保存即自动热重载。
 - **开 TUN 更安心，轻巧跨平台** — 仅将高权限网络部分拆为轻量后台服务（Windows / macOS / Linux），界面保持普通权限，退出自动还原系统代理；基于 Tauri v2 + Rust 打造，内存低、支持深浅主题、6 种语言、开机自启、内核版本展示与带签名校验的应用内自动/手动更新。
-
----
-
-## 安装下载
-
-项目通过 GitHub Actions 为主流桌面平台自动编译预构建安装包：
-
-| 平台 | 架构 | 安装包格式 |
-| :--- | :--- | :--- |
-| **Windows** | `x86_64` / `arm64` | `.exe`、`.msi` |
-| **macOS**（10.15+） | `x86_64` / `arm64` | `.dmg`、`.app.tar.gz` |
-| **Linux** | `x86_64` / `arm64` | `.deb`、`.rpm`、`.AppImage`、`.pkg.tar.zst` |
-
-前往 [Releases](https://github.com/anonysoul/Singland/releases) 页面下载安装包。
 
 ---
 
