@@ -126,6 +126,14 @@
   overflow: hidden;
 }
 
+.dns-card {
+  transition: box-shadow 0.25s ease;
+}
+
+.dns-section-group.is-highlighted .dns-card {
+  box-shadow: var(--card-shadow), 0 0 0 2px var(--accent);
+}
+
 .hosts-list {
   display: flex;
   flex-direction: column;

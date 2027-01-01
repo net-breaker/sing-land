@@ -127,12 +127,22 @@
     }
   </div>
 
-  <div class="page-body">
+  <div
+    #scrollPane
+    class="page-body"
+    (scroll)="onBodyScroll()"
+    (wheel)="onBodyManualInteract()"
+    (pointerdown)="onBodyManualInteract()"
+  >
     @if (activeTab() === "settings") {
       <div class="dns-stack">
         <!-- 1. Effective DNS Status -->
-        @if (dnsOverview().servers.length > 0 || !dnsOverview().hasProfile || showFakeipTunHint()) {
-          <div class="dns-section-group">
+        @if (showEffectiveSection()) {
+          <div
+            class="dns-section-group"
+            data-bookmark-id="effective"
+            [class.is-highlighted]="highlightedSection() === 'effective'"
+          >
             <div class="dns-section-label">{{ "dns.sections.effective" | t }}</div>
             <div class="dns-card aether-card">
               <div class="setting-row setting-row-stacked dns-status-row">
@@ -203,7 +213,11 @@
         }
 
         <!-- 2. Runtime Overrides -->
-        <div class="dns-section-group">
+        <div
+          class="dns-section-group"
+          data-bookmark-id="overrides"
+          [class.is-highlighted]="highlightedSection() === 'overrides'"
+        >
           <div class="dns-section-label">{{ "dns.sections.overrides" | t }}</div>
           <div class="dns-card aether-card">
           <div class="setting-row">
@@ -389,7 +403,11 @@
         </div>
 
         <!-- 3. Cache Maintenance -->
-        <div class="dns-section-group">
+        <div
+          class="dns-section-group"
+          data-bookmark-id="maintenance"
+          [class.is-highlighted]="highlightedSection() === 'maintenance'"
+        >
           <div class="dns-section-label">{{ "dns.sections.maintenance" | t }}</div>
           <div class="dns-card aether-card">
           <div class="setting-row">
@@ -522,6 +540,15 @@
       </div>
     }
   </div>
+
+  @if (showBookmarkDock()) {
+    <app-bookmark-dock
+      [items]="bookmarkItems()"
+      [activeId]="activeBookmarkId()"
+      [ariaLabel]="'dns.tabs.ariaLabel' | t"
+      (selectItem)="jumpToSection($event)"
+    />
+  }
 
   <!-- Clear cache.db Modal -->
   <app-modal

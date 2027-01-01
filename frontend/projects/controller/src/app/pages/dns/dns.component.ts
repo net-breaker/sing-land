@@ -1,7 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  OnDestroy,
   OnInit,
+  ViewChild,
   computed,
   effect,
   inject,
@@ -31,6 +34,11 @@ import {
   isValidDnsUpstreamUrl
 } from "src/app/core/service/dns-settings.service";
 import { ProxySettingsService } from "src/app/core/service/proxy-settings.service";
+import { BookmarkScrollController } from "src/app/shared/ui/bookmark-scroll.controller";
+import {
+  BookmarkDockItem,
+  UiBookmarkDockComponent
+} from "src/app/shared/ui/ui-bookmark-dock.component";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { formatTrafficBytes } from "src/app/shared/utils/traffic-format.util";
@@ -43,19 +51,23 @@ const INPUT_DEBOUNCE_MS = 650;
 @Component({
   selector: "app-dns",
   standalone: true,
-  imports: [RouterLink, TranslatePipe, UiIconComponent, UiModalComponent],
+  imports: [RouterLink, TranslatePipe, UiBookmarkDockComponent, UiIconComponent, UiModalComponent],
   templateUrl: "./dns.component.html",
   styleUrls: ["./dns.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class DnsComponent implements OnInit {
+export class DnsComponent implements OnInit, OnDestroy {
+  @ViewChild("scrollPane") private scrollPaneRef?: ElementRef<HTMLElement>;
+
   readonly dnsSettingsService = inject(DnsSettingsService);
   readonly customHostsService = inject(CustomHostsService);
   readonly proxySettingsService = inject(ProxySettingsService);
   private readonly notificationProvider = inject(NotificationProvider);
   private readonly i18n = inject(I18nService);
+  private readonly bookmarkScroll = new BookmarkScrollController();
 
   readonly activeTab = signal<DnsPageTab>("settings");
+  readonly highlightedSection = this.bookmarkScroll.highlightedId;
   readonly hostsSearch = signal("");
   readonly enablingTun = signal(false);
 
@@ -157,6 +169,58 @@ export class DnsComponent implements OnInit {
     () => this.dnsOverview().fakeip.enabled && !this.proxySettingsService.tunEnabled()
   );
 
+  readonly showEffectiveSection = computed(
+    () =>
+      this.dnsOverview().servers.length > 0 ||
+      !this.dnsOverview().hasProfile ||
+      this.showFakeipTunHint()
+  );
+
+  readonly bookmarkItems = computed<BookmarkDockItem[]>(() => {
+    const overview = this.dnsOverview();
+    const items: BookmarkDockItem[] = [];
+
+    if (this.showEffectiveSection()) {
+      items.push({
+        id: "effective",
+        label: this.i18n.t("dns.sections.effective"),
+        subtitle:
+          overview.servers.length > 0
+            ? overview.effectiveStrategy || this.fakeipModeLabel(this.dnsFakeipMode())
+            : this.i18n.t("settings.dns.status.noProfile")
+      });
+    }
+
+    items.push(
+      {
+        id: "overrides",
+        label: this.i18n.t("dns.sections.overrides"),
+        subtitle: `${this.i18n.t("settings.dns.status.fakeip")}: ${this.fakeipModeLabel(this.dnsFakeipMode())}`
+      },
+      {
+        id: "maintenance",
+        label: this.i18n.t("dns.sections.maintenance"),
+        subtitle: overview.cacheFile.exists
+          ? this.formatCacheSize(overview.cacheFile.sizeBytes)
+          : this.i18n.t("settings.dns.status.cacheEmpty")
+      }
+    );
+
+    return items;
+  });
+
+  readonly bookmarkSectionIds = computed<string[]>(() =>
+    this.bookmarkItems().map((item) => item.id)
+  );
+
+  readonly activeBookmarkId = computed<string | null>(() =>
+    this.bookmarkScroll.resolveActive(this.bookmarkSectionIds())
+  );
+
+  readonly showBookmarkDock = computed(
+    () => this.activeTab() === "settings" && this.bookmarkItems().length > 1
+  );
+
   readonly isEditingHost = computed(() => this.editingHost() !== null);
 
   readonly filteredHosts = computed(() => {
@@ -183,8 +247,33 @@ export class DnsComponent implements OnInit {
     void this.customHostsService.load();
   }
 
+  ngOnDestroy(): void {
+    this.bookmarkScroll.destroy();
+  }
+
   setTab(tab: DnsPageTab): void {
     this.activeTab.set(tab);
+    if (tab === "settings") {
+      requestAnimationFrame(() => {
+        this.bookmarkScroll.syncFromScroll(
+          this.scrollPaneRef?.nativeElement,
+          this.bookmarkSectionIds()
+        );
+      });
+    }
+  }
+
+  jumpToSection(sectionId: string): void {
+    this.bookmarkScroll.jumpTo(this.scrollPaneRef?.nativeElement, sectionId);
+  }
+
+  onBodyScroll(): void {
+    if (this.activeTab() !== "settings") return;
+    this.bookmarkScroll.onScroll(this.scrollPaneRef?.nativeElement, this.bookmarkSectionIds());
+  }
+
+  onBodyManualInteract(): void {
+    this.bookmarkScroll.onManualInteract();
   }
 
   async enableTunMode(): Promise<void> {
