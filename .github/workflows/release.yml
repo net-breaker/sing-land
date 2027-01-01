@@ -356,10 +356,10 @@ jobs:
             .filter(Boolean);
 
           const buckets = [
-            { title: "Features", plain: "Features", re: /^feat(\([^)]+\))?!?:\s*(.+)$/i, items: [] },
-            { title: "Bug Fixes", plain: "Bug Fixes", re: /^fix(\([^)]+\))?!?:\s*(.+)$/i, items: [] },
-            { title: "Improvements & Refactors", plain: "Improvements", re: /^(refactor|perf|style)(\([^)]+\))?!?:\s*(.+)$/i, items: [] },
-            { title: "Documentation, Build & Chore", plain: "Other Changes", re: /^(docs|build|ci|chore|test)(\([^)]+\))?!?:\s*(.+)$/i, items: [] },
+            { title: "Features", plain: "Features", re: /^feat(?:\((?<scope>[^)]+)\))?!?:\s*(?<desc>.+)$/i, items: [] },
+            { title: "Bug Fixes", plain: "Bug Fixes", re: /^fix(?:\((?<scope>[^)]+)\))?!?:\s*(?<desc>.+)$/i, items: [] },
+            { title: "Improvements & Refactors", plain: "Improvements", re: /^(?:refactor|perf|style)(?:\((?<scope>[^)]+)\))?!?:\s*(?<desc>.+)$/i, items: [] },
+            { title: "Documentation, Build & Chore", plain: "Other Changes", re: /^(?:docs|build|ci|chore|test)(?:\((?<scope>[^)]+)\))?!?:\s*(?<desc>.+)$/i, items: [] },
             { title: "Other Changes", plain: "Other Changes", re: null, items: [] },
           ];
 
@@ -368,10 +368,11 @@ jobs:
             for (const bucket of buckets) {
               if (!bucket.re) continue;
               const m = subject.match(bucket.re);
-              if (m) {
-                const scope = m[1] ? `**${m[1].slice(1, -1)}**: ` : "";
-                const plainScope = m[1] ? `[${m[1].slice(1, -1)}] ` : "";
-                const desc = m[m.length - 1].trim();
+              if (m && m.groups) {
+                const rawScope = (m.groups.scope || "").trim();
+                const scope = rawScope ? `**${rawScope}**: ` : "";
+                const plainScope = rawScope ? `[${rawScope}] ` : "";
+                const desc = m.groups.desc.trim();
                 bucket.items.push({ md: `- ${scope}${desc}`, plain: `- ${plainScope}${desc}` });
                 matched = true;
                 break;
