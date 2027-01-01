@@ -74,17 +74,15 @@ pub(super) fn resolve_outbound_tag(
 /// Rules are placed immediately after leading infrastructure rules (sniff, DNS hijack, private IP)
 /// and Clash mode override rules (`clash_mode: direct` / `clash_mode: global`), so Global/Direct
 /// modes continue to take effect while custom rules take top priority in Rule mode.
-pub fn apply_custom_rules_to_config(
-    config_json: &str,
+pub fn apply_custom_rules_to_value(
+    root: &mut Value,
     custom_rules: &[CustomRule],
-) -> Result<String, String> {
+) -> Result<(), String> {
     let enabled_rules: Vec<&CustomRule> = custom_rules.iter().filter(|r| r.enabled).collect();
     if enabled_rules.is_empty() {
-        return Ok(config_json.to_string());
+        return Ok(());
     }
 
-    let mut root: Value = serde_json::from_str(config_json)
-        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
     let root_obj = root
         .as_object_mut()
         .ok_or_else(|| "sing-box configuration root must be a JSON object".to_string())?;
@@ -252,7 +250,7 @@ pub fn apply_custom_rules_to_config(
     }
 
     if injected_rules.is_empty() {
-        return Ok(config_json.to_string());
+        return Ok(());
     }
 
     let route_val = root_obj
@@ -278,6 +276,19 @@ pub fn apply_custom_rules_to_config(
     rules.splice(insert_idx..insert_idx, injected_rules);
     route_obj.insert("rules".to_string(), Value::Array(rules));
 
+    Ok(())
+}
+
+pub fn apply_custom_rules_to_config(
+    config_json: &str,
+    custom_rules: &[CustomRule],
+) -> Result<String, String> {
+    if !custom_rules.iter().any(|r| r.enabled) {
+        return Ok(config_json.to_string());
+    }
+    let mut root: Value = serde_json::from_str(config_json)
+        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
+    apply_custom_rules_to_value(&mut root, custom_rules)?;
     serde_json::to_string_pretty(&root).map_err(|e| e.to_string())
 }
 

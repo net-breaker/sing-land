@@ -127,17 +127,15 @@ pub(super) fn collect_available_detour_tags(root_obj: &Map<String, Value>, manag
 /// Injects enabled managed Tailscale & WireGuard endpoints (plus optional MagicDNS and
 /// auto-route CIDR rules) into the runtime sing-box JSON without mutating the user's
 /// original profile file on disk.
-pub fn apply_endpoints_to_config(
-    config_json: &str,
+pub fn apply_endpoints_to_value(
+    root: &mut Value,
     managed_endpoints: &[ManagedEndpoint],
-) -> Result<String, String> {
+) -> Result<(), String> {
     let enabled: Vec<&ManagedEndpoint> = managed_endpoints.iter().filter(|ep| ep.enabled).collect();
     if enabled.is_empty() {
-        return Ok(config_json.to_string());
+        return Ok(());
     }
 
-    let mut root: Value = serde_json::from_str(config_json)
-        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
     let root_obj = root
         .as_object_mut()
         .ok_or_else(|| "sing-box configuration root must be a JSON object".to_string())?;
@@ -518,6 +516,19 @@ pub fn apply_endpoints_to_config(
         }
     }
 
+    Ok(())
+}
+
+pub fn apply_endpoints_to_config(
+    config_json: &str,
+    managed_endpoints: &[ManagedEndpoint],
+) -> Result<String, String> {
+    if !managed_endpoints.iter().any(|ep| ep.enabled) {
+        return Ok(config_json.to_string());
+    }
+    let mut root: Value = serde_json::from_str(config_json)
+        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
+    apply_endpoints_to_value(&mut root, managed_endpoints)?;
     serde_json::to_string_pretty(&root).map_err(|e| e.to_string())
 }
 

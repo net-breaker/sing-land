@@ -692,17 +692,15 @@ pub(super) fn apply_disable_ipv6(root_obj: &mut Map<String, Value>) {
 
 /// Applies runtime DNS overrides onto a sing-box JSON configuration without mutating the
 /// original profile on disk.
-pub fn apply_dns_settings_to_config(
-    raw_config_json: &str,
+pub fn apply_dns_settings_to_value(
+    root: &mut Value,
     settings: &DnsSettings,
-) -> Result<String, String> {
+) -> Result<(), String> {
     let normalized = settings.normalized()?;
     if !normalized.has_active_overrides() {
-        return Ok(raw_config_json.to_string());
+        return Ok(());
     }
 
-    let mut root: Value = serde_json::from_str(raw_config_json)
-        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
     let root_obj = root
         .as_object_mut()
         .ok_or_else(|| "sing-box configuration root must be a JSON object".to_string())?;
@@ -737,6 +735,20 @@ pub fn apply_dns_settings_to_config(
         }
     }
 
+    Ok(())
+}
+
+pub fn apply_dns_settings_to_config(
+    raw_config_json: &str,
+    settings: &DnsSettings,
+) -> Result<String, String> {
+    let normalized = settings.normalized()?;
+    if !normalized.has_active_overrides() {
+        return Ok(raw_config_json.to_string());
+    }
+    let mut root: Value = serde_json::from_str(raw_config_json)
+        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
+    apply_dns_settings_to_value(&mut root, &normalized)?;
     serde_json::to_string_pretty(&root).map_err(|e| e.to_string())
 }
 

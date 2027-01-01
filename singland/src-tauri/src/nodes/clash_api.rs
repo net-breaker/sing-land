@@ -201,11 +201,9 @@ pub(super) fn unique_inbound_tag(inbounds: &[Value], preferred: &str) -> String 
 /// query parameter. Routing lightweight `HEAD http://www.gstatic.com/generate_204` probes through
 /// a dedicated loopback SOCKS5 inbound avoids the hardcoded 5s TLS stall, works identically in
 /// `rule`, `global`, and `direct` modes, and matches the latency behavior of Mihomo/v2rayN.
-pub fn inject_delay_probe_into_config(
-    config_json: &str,
-) -> Result<(String, Option<DelayProbeConfig>), String> {
-    let mut root: Value = serde_json::from_str(config_json)
-        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
+pub fn inject_delay_probe_into_value(
+    root: &mut Value,
+) -> Result<Option<DelayProbeConfig>, String> {
     let root_obj = root
         .as_object_mut()
         .ok_or_else(|| "sing-box configuration root must be a JSON object".to_string())?;
@@ -240,7 +238,7 @@ pub fn inject_delay_probe_into_config(
     }
 
     if ordered_tags.is_empty() {
-        return Ok((config_json.to_string(), None));
+        return Ok(None);
     }
 
     let port = pick_free_local_port()?;
@@ -296,15 +294,24 @@ pub fn inject_delay_probe_into_config(
     merged_rules.extend(existing_rules);
     route_obj.insert("rules".to_string(), Value::Array(merged_rules));
 
+    Ok(Some(DelayProbeConfig {
+        port,
+        password,
+        user_by_tag,
+        multiplexed_tags,
+    }))
+}
+
+pub fn inject_delay_probe_into_config(
+    config_json: &str,
+) -> Result<(String, Option<DelayProbeConfig>), String> {
+    let mut root: Value = serde_json::from_str(config_json)
+        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
+    let probe = inject_delay_probe_into_value(&mut root)?;
+    if probe.is_none() {
+        return Ok((config_json.to_string(), None));
+    }
     let serialized = serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?;
-    Ok((
-        serialized,
-        Some(DelayProbeConfig {
-            port,
-            password,
-            user_by_tag,
-            multiplexed_tags,
-        }),
-    ))
+    Ok((serialized, probe))
 }
 

@@ -1,7 +1,7 @@
 //! Unified sing-box configuration transformation pipeline.
 //!
-//! Ensures runtime startup and DNS/profile previews apply transformations in the exact same
-//! canonical order:
+//! Parses the migrated JSON once into a `serde_json::Value`, applies all stages in place
+//! in canonical order, and serializes once at the end:
 //!   1. Legacy sing-box config migration
 //!   2. Proxy settings (inbounds / mode / TUN)
 //!   3. DNS & FakeIP overrides
@@ -9,12 +9,13 @@
 //!   5. Custom routing rules
 //!   6. Internal delay probe inbound injection (runtime only)
 
-use crate::dns_settings::{apply_dns_settings_to_config, DnsSettings};
-use crate::endpoints::{apply_endpoints_to_config, ManagedEndpoint};
+use crate::dns_settings::{apply_dns_settings_to_value, DnsSettings};
+use crate::endpoints::{apply_endpoints_to_value, ManagedEndpoint};
 use crate::nodes::{self, DelayProbeConfig};
-use crate::proxy_settings::{apply_proxy_settings_to_config, ProxySettings};
-use crate::rules::{apply_custom_rules_to_config, CustomRule};
+use crate::proxy_settings::{apply_proxy_settings_to_value, ProxySettings};
+use crate::rules::{apply_custom_rules_to_value, CustomRule};
 use crate::singbox_migrator::migrate_legacy_singbox_config;
+use serde_json::Value;
 
 /// Result of preparing a full runtime sing-box configuration.
 pub struct RuntimeConfigOutput {
@@ -31,7 +32,8 @@ pub struct DnsPreviewConfigs {
     pub effective_json: String,
 }
 
-/// Transforms a raw profile JSON string into a ready-to-run sing-box configuration.
+/// Transforms a raw profile JSON string into a ready-to-run sing-box configuration
+/// using a single JSON parse + in-place `Value` mutations + single serialization.
 pub fn build_runtime_config(
     raw_config_json: &str,
     proxy_settings: &ProxySettings,
@@ -40,12 +42,16 @@ pub fn build_runtime_config(
     custom_rules: &[CustomRule],
 ) -> Result<RuntimeConfigOutput, String> {
     let migrated = migrate_legacy_singbox_config(raw_config_json)?;
-    let config = apply_proxy_settings_to_config(&migrated.config_json, proxy_settings)?;
-    let config = apply_dns_settings_to_config(&config, dns_settings)?;
-    let config = apply_endpoints_to_config(&config, managed_endpoints)?;
-    let config = apply_custom_rules_to_config(&config, custom_rules)?;
-    let (config_json, delay_probe) = nodes::inject_delay_probe_into_config(&config)?;
+    let mut root: Value = serde_json::from_str(&migrated.config_json)
+        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
 
+    apply_proxy_settings_to_value(&mut root, proxy_settings)?;
+    apply_dns_settings_to_value(&mut root, dns_settings)?;
+    apply_endpoints_to_value(&mut root, managed_endpoints)?;
+    apply_custom_rules_to_value(&mut root, custom_rules)?;
+    let delay_probe = nodes::inject_delay_probe_into_value(&mut root)?;
+
+    let config_json = serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?;
     Ok(RuntimeConfigOutput {
         config_json,
         delay_probe,
@@ -63,16 +69,20 @@ pub fn build_dns_preview_configs(
     managed_endpoints: &[ManagedEndpoint],
 ) -> Result<DnsPreviewConfigs, String> {
     let migrated = migrate_legacy_singbox_config(raw_config_json)?;
-    let with_proxy = apply_proxy_settings_to_config(&migrated.config_json, proxy_settings)
-        .unwrap_or_else(|_| migrated.config_json.clone());
+    let mut base_root: Value = serde_json::from_str(&migrated.config_json)
+        .map_err(|e| format!("Invalid sing-box JSON config: {e}"))?;
 
-    let baseline_json = apply_endpoints_to_config(&with_proxy, managed_endpoints)
-        .unwrap_or_else(|_| with_proxy.clone());
+    let _ = apply_proxy_settings_to_value(&mut base_root, proxy_settings);
 
-    let with_dns = apply_dns_settings_to_config(&with_proxy, dns_settings)
-        .unwrap_or_else(|_| with_proxy.clone());
+    let mut effective_root = base_root.clone();
+    let _ = apply_endpoints_to_value(&mut base_root, managed_endpoints);
+
+    let _ = apply_dns_settings_to_value(&mut effective_root, dns_settings);
+    let _ = apply_endpoints_to_value(&mut effective_root, managed_endpoints);
+
+    let baseline_json = serde_json::to_string_pretty(&base_root).map_err(|e| e.to_string())?;
     let effective_json =
-        apply_endpoints_to_config(&with_dns, managed_endpoints).unwrap_or(with_dns);
+        serde_json::to_string_pretty(&effective_root).map_err(|e| e.to_string())?;
 
     Ok(DnsPreviewConfigs {
         baseline_json,
