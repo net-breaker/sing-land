@@ -29,6 +29,11 @@ if RES_DIR="$(find_resource_dir)"; then
     --singbox-src "$RES_DIR/sing-box/sing-box" \
     $EXTRA_ARGS \
     --default-config "$RES_DIR/config/default.json" || true
+
+  if [ -x "$RES_DIR/ctl/singland-ctl" ]; then
+    mkdir -p /usr/local/bin || true
+    ln -sf "$RES_DIR/ctl/singland-ctl" /usr/local/bin/singland-ctl || true
+  fi
 fi
 
 exit 0

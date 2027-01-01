@@ -15,7 +15,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-[Features](#features) · [Installation](#installation) · [Architecture & Development](docs/development.md)
+[Features](#features) · [Installation](#installation) · [CLI & Automation](docs/cli.md) · [Architecture & Development](docs/development.md)
 
 <br />
 

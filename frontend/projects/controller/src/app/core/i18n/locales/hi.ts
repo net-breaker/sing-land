@@ -571,7 +571,18 @@ export const hi: TranslationSchema = {
         native: "सिस्टम मेनू"
       },
       trayHoverCardTitle: "ट्रे होवर कार्ड",
-      trayHoverCardDesc: "ट्रे आइकन पर कर्सर रखने पर लाइव स्थिति और ट्रैफ़िक कार्ड दिखाएँ"
+      trayHoverCardDesc: "ट्रे आइकन पर कर्सर रखने पर लाइव स्थिति और ट्रैफ़िक कार्ड दिखाएँ",
+      cliTitle: "कमांड-लाइन टूल",
+      cliDesc: "Raycast, Alfred, Waybar, SketchyBar और शेल स्क्रिप्ट के लिए singland-ctl को PATH में इंस्टॉल करें",
+      cliInstalled: "इंस्टॉल किया गया",
+      cliNotInstalled: "इंस्टॉल नहीं है",
+      cliNeedsUpdate: "अपडेट आवश्यक",
+      cliInstall: "CLI इंस्टॉल करें",
+      cliUpdate: "लिंक अपडेट करें",
+      cliUninstall: "हटाएँ",
+      cliInstalling: "इंस्टॉल हो रहा है...",
+      cliRemoving: "हटाया जा रहा है...",
+      cliBinaryMissing: "इस बिल्ड में singland-ctl बाइनरी नहीं मिली"
     },
     proxy: {
       title: "प्रॉक्सी",

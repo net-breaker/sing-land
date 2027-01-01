@@ -4,6 +4,7 @@ pub use singland_core::clash_converter;
 mod config;
 mod config_pipeline;
 mod connections;
+mod ctl_server;
 mod custom_hosts;
 mod deep_link;
 mod dev_tools;
@@ -35,6 +36,7 @@ mod updater;
 mod window;
 
 use config::AppConfig;
+use ctl_server::CtlServerHandle;
 use editor::EditorManager;
 use i18n::I18nState;
 use privileged_service::PrivilegedServiceClient;
@@ -122,6 +124,19 @@ pub fn run() {
             app.manage(ShortcutManagerState::default());
             app.manage(app_metadata::AppMetadataCache::default());
 
+            let ctl_handle = match CtlServerHandle::start(app.handle().clone()) {
+                Ok(handle) => handle,
+                Err(err) => {
+                    tracing::warn!(
+                        category = "CtlServer",
+                        "Failed to start local control IPC server: {}",
+                        err
+                    );
+                    CtlServerHandle::disabled()
+                }
+            };
+            app.manage(ctl_handle);
+
             window::setup_main_window(app.handle())?;
             tray::setup_tray(app.handle())?;
             shortcuts::setup_shortcuts(app.handle());
@@ -151,6 +166,9 @@ pub fn run() {
             dev_tools::copy_terminal_proxy_command,
             dev_tools::get_terminal_shell_preference,
             dev_tools::set_terminal_shell_preference,
+            ctl_server::get_cli_install_status,
+            ctl_server::install_cli_tool,
+            ctl_server::uninstall_cli_tool,
             lan_share::get_lan_share_info,
             lan_share::generate_qr_svg_path,
             shortcuts::get_shortcut_settings,
@@ -229,6 +247,9 @@ pub fn run() {
 
     app.run(|app_handle, event| {
         if let tauri::RunEvent::Exit = event {
+            if let Some(ctl) = app_handle.try_state::<CtlServerHandle>() {
+                ctl.shutdown();
+            }
             if let Some(sb) = app_handle.try_state::<SingboxManager>() {
                 tauri::async_runtime::block_on(sb.shutdown());
             }

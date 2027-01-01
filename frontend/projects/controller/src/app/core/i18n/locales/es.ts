@@ -571,7 +571,18 @@ export const es: TranslationSchema = {
         native: "Menú del sistema"
       },
       trayHoverCardTitle: "Tarjeta flotante de bandeja",
-      trayHoverCardDesc: "Mostrar una tarjeta compacta de estado y tráfico en vivo al pasar el cursor sobre el icono"
+      trayHoverCardDesc: "Mostrar una tarjeta compacta de estado y tráfico en vivo al pasar el cursor sobre el icono",
+      cliTitle: "Herramienta CLI",
+      cliDesc: "Instala singland-ctl en PATH para Raycast, Alfred, Waybar, SketchyBar y scripts de shell",
+      cliInstalled: "Instalado",
+      cliNotInstalled: "No instalado",
+      cliNeedsUpdate: "Requiere actualización",
+      cliInstall: "Instalar CLI",
+      cliUpdate: "Actualizar enlace",
+      cliUninstall: "Desinstalar",
+      cliInstalling: "Instalando...",
+      cliRemoving: "Eliminando...",
+      cliBinaryMissing: "No se encontró el binario singland-ctl en esta compilación"
     },
     proxy: {
       title: "Proxy",

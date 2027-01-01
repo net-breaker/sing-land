@@ -3,6 +3,8 @@ dist/
 src-tauri/target/
 src-tauri/gen/
 
+resources/ctl/*
+!resources/ctl/.gitkeep
 resources/geoip/*
 !resources/geoip/.gitkeep
 resources/geosite/*

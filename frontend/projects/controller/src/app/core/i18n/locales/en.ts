@@ -569,7 +569,18 @@ export const en = {
         native: "System Menu"
       },
       trayHoverCardTitle: "Tray Hover Card",
-      trayHoverCardDesc: "Show a compact live status and traffic card when hovering over the tray icon"
+      trayHoverCardDesc: "Show a compact live status and traffic card when hovering over the tray icon",
+      cliTitle: "Command-Line Tool",
+      cliDesc: "Install singland-ctl into PATH for Raycast, Alfred, Waybar, SketchyBar, and shell scripts",
+      cliInstalled: "Installed",
+      cliNotInstalled: "Not installed",
+      cliNeedsUpdate: "Needs update",
+      cliInstall: "Install CLI",
+      cliUpdate: "Update Link",
+      cliUninstall: "Uninstall",
+      cliInstalling: "Installing...",
+      cliRemoving: "Removing...",
+      cliBinaryMissing: "CLI binary not found in this build"
     },
     proxy: {
       title: "Proxy",

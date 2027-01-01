@@ -15,7 +15,7 @@
 
 [English](README.md) · **简体中文**
 
-[功能特性](#功能特性) · [安装下载](#安装下载) · [项目架构与开发](docs/development.zh-CN.md)
+[功能特性](#功能特性) · [安装下载](#安装下载) · [CLI 与自动化手册](docs/cli.zh-CN.md) · [项目架构与开发](docs/development.zh-CN.md)
 
 <br />
 

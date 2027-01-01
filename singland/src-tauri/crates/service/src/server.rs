@@ -67,6 +67,7 @@ pub async fn run_server(
     let ipc_security = IpcSecurityConfig {
         windows_owner_sid: metadata.as_ref().and_then(|m| m.owner_sid.clone()),
         unix_owner_gid: metadata.as_ref().and_then(|m| m.owner_gid),
+        ..Default::default()
     };
 
     let mut listener = IpcListener::bind(&config.endpoint, ipc_security)

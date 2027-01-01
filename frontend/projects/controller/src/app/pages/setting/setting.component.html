@@ -185,6 +185,72 @@
               </div>
             </div>
           }
+
+          @if (devTools.cliStatus().supported) {
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="cli-title-row">
+                  <span class="setting-title">{{ "settings.general.cliTitle" | t }}</span>
+                  @if (devTools.cliStatus().installed) {
+                    <span class="status-pill good">
+                      <app-icon name="check" [size]="11" />
+                      {{ "settings.general.cliInstalled" | t }}
+                    </span>
+                  } @else if (devTools.cliStatus().needsUpdate) {
+                    <span class="status-pill warn">
+                      {{ "settings.general.cliNeedsUpdate" | t }}
+                    </span>
+                  } @else {
+                    <span class="status-pill">
+                      {{ "settings.general.cliNotInstalled" | t }}
+                    </span>
+                  }
+                </div>
+                <div class="setting-desc">{{ "settings.general.cliDesc" | t }}</div>
+                @if (!devTools.cliStatus().binaryAvailable) {
+                  <div class="setting-error">{{ "settings.general.cliBinaryMissing" | t }}</div>
+                } @else if (devTools.cliStatus().installedPath ?? devTools.cliStatus().targetPath; as cliPath) {
+                  <code class="cli-path-hint">{{ cliPath }}</code>
+                }
+              </div>
+              <div class="setting-control cli-actions">
+                @if (!devTools.cliStatus().installed) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    [disabled]="devTools.cliBusy() || !devTools.cliStatus().binaryAvailable"
+                    (click)="onInstallCliTool()"
+                  >
+                    @if (devTools.cliBusy()) {
+                      <span class="inline-spinner" aria-hidden="true"></span>
+                      {{ "settings.general.cliInstalling" | t }}
+                    } @else {
+                      <app-icon name="terminal" [size]="13" />
+                      {{
+                        (devTools.cliStatus().needsUpdate
+                          ? "settings.general.cliUpdate"
+                          : "settings.general.cliInstall") | t
+                      }}
+                    }
+                  </button>
+                }
+                @if (devTools.cliStatus().installed || devTools.cliStatus().needsUpdate) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost"
+                    [disabled]="devTools.cliBusy()"
+                    (click)="onUninstallCliTool()"
+                  >
+                    {{
+                      (devTools.cliBusy() && devTools.cliStatus().installed
+                        ? "settings.general.cliRemoving"
+                        : "settings.general.cliUninstall") | t
+                    }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
         </div>
       </div>
 

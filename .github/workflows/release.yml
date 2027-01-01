@@ -177,6 +177,7 @@ jobs:
         working-directory: ./singland
         run: |
           npm run build:service
+          npm run build:ctl
           npm run prepare:dist
           if [ -n "${{ matrix.target }}" ]; then
             npx tauri build --config src-tauri/tauri.release.conf.json --target "${{ matrix.target }}"

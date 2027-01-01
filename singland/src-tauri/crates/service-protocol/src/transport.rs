@@ -82,6 +82,9 @@ pub struct IpcSecurityConfig {
     pub windows_owner_sid: Option<String>,
     /// Unix GID of the desktop user who installed the service.
     pub unix_owner_gid: Option<u32>,
+    /// Explicit Unix socket file permissions (e.g. `Some(0o600)` for per-user control IPC).
+    /// When set, `chown` is skipped and parent directory permissions are left untouched.
+    pub unix_socket_mode: Option<u32>,
 }
 
 /// Cross-platform async IPC listener.
@@ -117,7 +120,9 @@ impl IpcListener {
             if let Some(parent) = sock_path.parent() {
                 if !parent.as_os_str().is_empty() {
                     fs::create_dir_all(parent)?;
-                    let _ = fs::set_permissions(parent, fs::Permissions::from_mode(0o755));
+                    if security.unix_socket_mode.is_none() {
+                        let _ = fs::set_permissions(parent, fs::Permissions::from_mode(0o755));
+                    }
                 }
             }
             if sock_path.exists() {
@@ -126,7 +131,9 @@ impl IpcListener {
 
             let listener = UnixListener::bind(sock_path)?;
 
-            if let Some(gid) = security.unix_owner_gid {
+            if let Some(mode) = security.unix_socket_mode {
+                fs::set_permissions(sock_path, fs::Permissions::from_mode(mode))?;
+            } else if let Some(gid) = security.unix_owner_gid {
                 use std::ffi::CString;
                 if let Ok(c_path) = CString::new(endpoint) {
                     unsafe {
@@ -333,5 +340,22 @@ mod tests {
         assert_eq!(echoed.token, "secret-token");
 
         server_task.await.unwrap();
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn unix_listener_applies_explicit_owner_only_socket_mode() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let endpoint = test_endpoint("mode-0600");
+        let security = IpcSecurityConfig {
+            unix_socket_mode: Some(0o600),
+            ..Default::default()
+        };
+        let listener = IpcListener::bind(&endpoint, security).unwrap();
+        let mode = std::fs::metadata(&endpoint).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        drop(listener);
+        assert!(!std::path::Path::new(&endpoint).exists());
     }
 }

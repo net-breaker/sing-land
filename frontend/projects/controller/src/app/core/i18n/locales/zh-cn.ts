@@ -570,7 +570,18 @@ export const zhCN: TranslationSchema = {
         native: "系统菜单"
       },
       trayHoverCardTitle: "托盘悬停卡片",
-      trayHoverCardDesc: "鼠标悬停在托盘图标上时显示紧凑的实时状态与流量卡片，替代系统默认提示"
+      trayHoverCardDesc: "鼠标悬停在托盘图标上时显示紧凑的实时状态与流量卡片，替代系统默认提示",
+      cliTitle: "命令行工具",
+      cliDesc: "一键将 singland-ctl 安装到 PATH，方便接入 Raycast、Alfred、Waybar、SketchyBar 与脚本",
+      cliInstalled: "已安装",
+      cliNotInstalled: "未安装",
+      cliNeedsUpdate: "需更新链接",
+      cliInstall: "安装命令行工具",
+      cliUpdate: "更新链接",
+      cliUninstall: "卸载",
+      cliInstalling: "安装中...",
+      cliRemoving: "卸载中...",
+      cliBinaryMissing: "当前构建中未找到 singland-ctl 二进制文件"
     },
     proxy: {
       title: "代理",

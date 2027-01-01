@@ -173,6 +173,32 @@
   max-width: 100%;
 }
 
+.cli-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cli-path-hint {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--pane);
+  border: 1px solid var(--line-subtle);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.cli-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .language-select {
   min-width: 196px;
   width: auto;

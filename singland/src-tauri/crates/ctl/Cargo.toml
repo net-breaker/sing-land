@@ -1,0 +1,27 @@
+[package]
+name = "singland-ctl"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Lightweight local CLI and remote-control IPC protocol for Singland"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "singland-ctl"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+dirs = "5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["io-util", "net", "rt", "time"] }
+
+[target.'cfg(unix)'.dependencies]
+singland-service-protocol = { path = "../service-protocol" }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros"] }

@@ -129,6 +129,10 @@ post_install() {
       --singbox-src "$RES_DIR/sing-box/sing-box" \\
       $EXTRA_ARGS \\
       --default-config "$RES_DIR/config/default.json" || true
+    if [ -x "$RES_DIR/ctl/singland-ctl" ]; then
+      mkdir -p /usr/local/bin || true
+      ln -sf "$RES_DIR/ctl/singland-ctl" /usr/local/bin/singland-ctl || true
+    fi
   fi
   if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database -q || true
@@ -142,6 +146,14 @@ post_upgrade() {
 pre_remove() {
   if [ -x "/usr/local/lib/singland/singland-service" ]; then
     "/usr/local/lib/singland/singland-service" uninstall || true
+  fi
+  if [ -L "/usr/local/bin/singland-ctl" ]; then
+    CTL_TARGET="$(readlink "/usr/local/bin/singland-ctl" 2>/dev/null || true)"
+    case "$CTL_TARGET" in
+      /usr/lib/Singland/ctl/singland-ctl|/usr/lib/singland/ctl/singland-ctl|/usr/share/Singland/ctl/singland-ctl|/usr/share/singland/ctl/singland-ctl)
+        rm -f /usr/local/bin/singland-ctl || true
+        ;;
+    esac
   fi
 }
 

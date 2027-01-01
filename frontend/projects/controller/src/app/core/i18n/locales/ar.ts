@@ -571,7 +571,18 @@ export const ar: TranslationSchema = {
         native: "قائمة النظام"
       },
       trayHoverCardTitle: "بطاقة التمرير في شريط النظام",
-      trayHoverCardDesc: "عرض بطاقة مدمجة للحالة وحركة البيانات المباشرة عند التمرير فوق أيقونة شريط النظام"
+      trayHoverCardDesc: "عرض بطاقة مدمجة للحالة وحركة البيانات المباشرة عند التمرير فوق أيقونة شريط النظام",
+      cliTitle: "أداة سطر الأوامر",
+      cliDesc: "تثبيت singland-ctl في PATH للتكامل مع Raycast وAlfred وWaybar وSketchyBar والسكربتات",
+      cliInstalled: "مثبّت",
+      cliNotInstalled: "غير مثبّت",
+      cliNeedsUpdate: "يحتاج تحديثًا",
+      cliInstall: "تثبيت CLI",
+      cliUpdate: "تحديث الرابط",
+      cliUninstall: "إزالة",
+      cliInstalling: "جارٍ التثبيت...",
+      cliRemoving: "جارٍ الإزالة...",
+      cliBinaryMissing: "لم يتم العثور على ملف singland-ctl في هذا البناء"
     },
     proxy: {
       title: "الوكيل",

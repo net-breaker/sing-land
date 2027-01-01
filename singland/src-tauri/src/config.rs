@@ -11,6 +11,8 @@ pub struct AppConfig {
     pub version: String,
     pub singbox_version_in_package: String,
     pub log_level: String,
+    #[cfg_attr(not(unix), allow(dead_code))]
+    pub app_home: PathBuf,
     pub logger_directory: PathBuf,
     pub singbox_directory: PathBuf,
     pub geoip_directory: PathBuf,
@@ -22,6 +24,8 @@ pub struct AppConfig {
     pub resource_geoip_dir: PathBuf,
     pub resource_geosite_dir: PathBuf,
     pub resource_service_path: PathBuf,
+    #[cfg_attr(not(unix), allow(dead_code))]
+    pub resource_ctl_path: PathBuf,
     pub platform: String,
     pub arch: String,
 }
@@ -93,12 +97,14 @@ impl AppConfig {
         let resource_geosite_dir = resolve_resource_geosite_dir(app);
         let service_bin = singland_service_protocol::paths::service_binary_name();
         let resource_service_path = resolve_resource_service_path(app, service_bin);
+        let resource_ctl_path = resolve_resource_ctl_path(app);
 
         Ok(Self {
             raw,
             version,
             singbox_version_in_package,
             log_level,
+            app_home,
             logger_directory,
             singbox_directory,
             geoip_directory,
@@ -110,6 +116,7 @@ impl AppConfig {
             resource_geoip_dir,
             resource_geosite_dir,
             resource_service_path,
+            resource_ctl_path,
             platform: node_compat_platform().to_string(),
             arch: std::env::consts::ARCH.to_string(),
         })
@@ -338,6 +345,44 @@ fn resolve_resource_service_path(app: &AppHandle, bin_name: &str) -> PathBuf {
     }
 
     to_absolute_path(PathBuf::from(format!("../resources/service/{bin_name}")))
+}
+
+fn resolve_resource_ctl_path(app: &AppHandle) -> PathBuf {
+    let bin_name = "singland-ctl";
+    if let Ok(path) = app
+        .path()
+        .resolve(format!("ctl/{bin_name}"), BaseDirectory::Resource)
+    {
+        if path.is_file() {
+            return to_absolute_path(path);
+        }
+    }
+
+    let mut candidates = Vec::new();
+    if let Ok(current_exe) = std::env::current_exe() {
+        if let Some(dir) = current_exe.parent() {
+            candidates.push(dir.join(bin_name));
+            candidates.push(dir.join("ctl").join(bin_name));
+        }
+    }
+
+    candidates.extend([
+        PathBuf::from(format!("../resources/ctl/{bin_name}")),
+        PathBuf::from(format!("target/debug/{bin_name}")),
+        PathBuf::from(format!("target/release/{bin_name}")),
+        PathBuf::from(format!("resources/ctl/{bin_name}")),
+        PathBuf::from(format!("src-tauri/target/debug/{bin_name}")),
+        PathBuf::from(format!("src-tauri/target/release/{bin_name}")),
+        PathBuf::from(format!("src-tauri/resources/ctl/{bin_name}")),
+    ]);
+
+    for candidate in candidates {
+        if candidate.is_file() {
+            return to_absolute_path(candidate);
+        }
+    }
+
+    to_absolute_path(PathBuf::from(format!("../resources/ctl/{bin_name}")))
 }
 
 #[tauri::command]

@@ -116,20 +116,23 @@ export class SettingComponent implements OnInit, OnDestroy {
       this.proxySettingsService.togglingSystemProxy() ||
       this.autostartService.updating() ||
       this.updaterService.updatingSettings() ||
-      this.devTools.savingShortcuts()
+      this.devTools.savingShortcuts() ||
+      this.devTools.cliBusy()
   );
   readonly savedFeedback = computed(
     () =>
       this.proxySettingsService.savedFeedback() ||
       this.autostartService.savedFeedback() ||
       this.updaterService.savedFeedback() ||
-      this.devTools.shortcutsSavedFeedback()
+      this.devTools.shortcutsSavedFeedback() ||
+      this.devTools.cliSavedFeedback()
   );
   readonly errorMessage = computed(
     () =>
       this.autostartService.errorMessage() ??
       this.updaterService.settingsError() ??
       this.devTools.shortcutsError() ??
+      this.devTools.cliError() ??
       this.proxySettingsService.errorMessage()
   );
 
@@ -266,6 +269,7 @@ export class SettingComponent implements OnInit, OnDestroy {
     void this.loadTrayHoverCard();
     void this.updaterService.loadSettings();
     void this.devTools.loadShortcutSettings();
+    void this.devTools.loadCliInstallStatus();
   }
 
   ngOnDestroy(): void {
@@ -362,6 +366,14 @@ export class SettingComponent implements OnInit, OnDestroy {
     if (!input) return;
     const actual = await this.autostartService.setEnabled(input.checked);
     input.checked = actual;
+  }
+
+  async onInstallCliTool(): Promise<void> {
+    await this.devTools.installCliTool();
+  }
+
+  async onUninstallCliTool(): Promise<void> {
+    await this.devTools.uninstallCliTool();
   }
 
   async onAutoCheckUpdatesChange(event: Event): Promise<void> {

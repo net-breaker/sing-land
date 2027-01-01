@@ -41,6 +41,26 @@ export interface ShortcutSettings {
   toggleCore: string | null;
 }
 
+export interface CliInstallStatusDto {
+  supported: boolean;
+  installed: boolean;
+  needsUpdate: boolean;
+  installedPath: string | null;
+  targetPath: string | null;
+  sourcePath: string | null;
+  binaryAvailable: boolean;
+}
+
+export const DEFAULT_CLI_INSTALL_STATUS: CliInstallStatusDto = {
+  supported: false,
+  installed: false,
+  needsUpdate: false,
+  installedPath: null,
+  targetPath: null,
+  sourcePath: null,
+  binaryAvailable: false
+};
+
 export const DEFAULT_SHORTCUT_SETTINGS: ShortcutSettings = {
   toggleSystemProxy: null,
   toggleTun: null,
@@ -105,8 +125,14 @@ export class DeveloperToolsService implements OnDestroy {
   readonly shortcutsSavedFeedback = signal(false);
   readonly shortcutsError = signal<string | null>(null);
 
+  readonly cliStatus = signal<CliInstallStatusDto>({ ...DEFAULT_CLI_INSTALL_STATUS });
+  readonly cliBusy = signal(false);
+  readonly cliSavedFeedback = signal(false);
+  readonly cliError = signal<string | null>(null);
+
   private copiedTimer?: ReturnType<typeof setTimeout>;
   private shortcutsSavedTimer?: ReturnType<typeof setTimeout>;
+  private cliSavedTimer?: ReturnType<typeof setTimeout>;
   private unlistenShortcuts?: UnlistenFn;
   private unlistenTerminalShell?: UnlistenFn;
   private destroyed = false;
@@ -124,6 +150,7 @@ export class DeveloperToolsService implements OnDestroy {
     this.unlistenTerminalShell?.();
     if (this.copiedTimer) clearTimeout(this.copiedTimer);
     if (this.shortcutsSavedTimer) clearTimeout(this.shortcutsSavedTimer);
+    if (this.cliSavedTimer) clearTimeout(this.cliSavedTimer);
   }
 
   async loadTerminalShellPreference(): Promise<TerminalShell> {
@@ -238,6 +265,59 @@ export class DeveloperToolsService implements OnDestroy {
     this.shortcutsError.set(null);
   }
 
+  async loadCliInstallStatus(): Promise<CliInstallStatusDto> {
+    try {
+      const status = await invoke<CliInstallStatusDto>("get_cli_install_status");
+      this.cliStatus.set(status);
+      return status;
+    } catch {
+      this.cliStatus.set({ ...DEFAULT_CLI_INSTALL_STATUS });
+      return this.cliStatus();
+    }
+  }
+
+  async installCliTool(): Promise<CliInstallStatusDto | null> {
+    if (this.cliBusy()) return null;
+    this.cliBusy.set(true);
+    this.cliError.set(null);
+    try {
+      const status = await invoke<CliInstallStatusDto>("install_cli_tool");
+      this.cliStatus.set(status);
+      this.triggerCliSavedFeedback();
+      return status;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.cliError.set(message);
+      this.logger.error("Failed to install CLI tool:", message);
+      return null;
+    } finally {
+      this.cliBusy.set(false);
+    }
+  }
+
+  async uninstallCliTool(): Promise<CliInstallStatusDto | null> {
+    if (this.cliBusy()) return null;
+    this.cliBusy.set(true);
+    this.cliError.set(null);
+    try {
+      const status = await invoke<CliInstallStatusDto>("uninstall_cli_tool");
+      this.cliStatus.set(status);
+      this.triggerCliSavedFeedback();
+      return status;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.cliError.set(message);
+      this.logger.error("Failed to uninstall CLI tool:", message);
+      return null;
+    } finally {
+      this.cliBusy.set(false);
+    }
+  }
+
+  clearCliError(): void {
+    this.cliError.set(null);
+  }
+
   private async listenShortcutsChanged(): Promise<void> {
     try {
       const unlisten = await listen<ShortcutSettings>("shortcuts://settings-changed", (event) => {
@@ -290,6 +370,15 @@ export class DeveloperToolsService implements OnDestroy {
     this.shortcutsSavedTimer = setTimeout(() => {
       this.shortcutsSavedFeedback.set(false);
       this.shortcutsSavedTimer = undefined;
+    }, 2200);
+  }
+
+  private triggerCliSavedFeedback(): void {
+    this.cliSavedFeedback.set(true);
+    if (this.cliSavedTimer) clearTimeout(this.cliSavedTimer);
+    this.cliSavedTimer = setTimeout(() => {
+      this.cliSavedFeedback.set(false);
+      this.cliSavedTimer = undefined;
     }, 2200);
   }
 }

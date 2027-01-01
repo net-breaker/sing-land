@@ -2,6 +2,7 @@
 members = [
   ".",
   "crates/core",
+  "crates/ctl",
   "crates/service-protocol",
   "crates/service",
 ]
@@ -45,6 +46,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 singland-core = { path = "crates/core" }
+singland-ctl = { path = "crates/ctl" }
 singland-service-protocol = { path = "crates/service-protocol" }
 tauri = { version = "2.12.1", features = ["tray-icon", "image-png", "devtools"] }
 tauri-plugin-window-state = "2"
