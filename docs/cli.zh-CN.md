@@ -112,7 +112,7 @@ JSON 输出示例（运行中）：
   "ok": true,
   "data": {
     "appRunning": true,
-    "appVersion": "0.3.0",
+    "appVersion": "1.0.0",
     "pid": 12345,
     "coreStatus": "running",
     "activeBackend": "service",
