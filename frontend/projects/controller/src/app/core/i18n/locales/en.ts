@@ -219,6 +219,10 @@ export const en = {
       test: "Test",
       testGroup: "Test group latency",
       testNode: "Test node latency",
+      hideTimeout: "Hide Timeout",
+      hideTimeoutTooltip: "Hide nodes that timed out during latency test",
+      collapseAll: "Collapse All",
+      expandAll: "Expand All",
       refresh: "Refresh",
       retry: "Retry"
     },
@@ -295,6 +299,7 @@ export const en = {
       delete: "Delete",
       moveUp: "Move up",
       moveDown: "Move down",
+      dragToReorder: "Drag to reorder",
       toggleEnable: "Toggle rule enabled",
       copy: "Copy",
       copied: "Copied",
@@ -433,6 +438,12 @@ export const en = {
       noProfileHint: "Select a profile on the Profiles page to view its configured rule sets.",
       noSearchResultsTitle: "No matching results",
       noSearchResultsHint: "Try adjusting or clearing your filter or search keyword."
+    },
+    deleteModal: {
+      title: "Delete Custom Rule",
+      subtitle: "Removing this rule will immediately reload active routing rules.",
+      confirmPrefix: "Are you sure you want to delete rule ",
+      confirmSuffix: "?"
     },
     notify: {
       saveFailed: "Save custom rules failed",
@@ -858,6 +869,7 @@ export const en = {
     },
     actions: {
       addTailscale: "Add Tailscale",
+      more: "More actions",
       addWireGuard: "Add WireGuard",
       importWgConf: "Import .conf",
       exportWg: "Export",
@@ -1063,6 +1075,11 @@ export const en = {
     title: "DNS",
     stats: {
       servers: "DNS Servers"
+    },
+    sections: {
+      effective: "Effective DNS",
+      overrides: "Runtime Overrides",
+      maintenance: "Cache Maintenance"
     },
     tabs: {
       ariaLabel: "DNS sections",

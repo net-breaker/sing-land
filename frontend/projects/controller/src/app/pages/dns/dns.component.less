@@ -79,10 +79,36 @@
 
 .dns-stack,
 .hosts-stack,
-.dns-upstream-fields {
+.dns-upstream-fields,
+.dns-section-group {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.dns-stack {
+  gap: 18px;
+}
+
+.dns-section-group {
+  gap: 8px;
+}
+
+.dns-section-label {
+  padding-left: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.seg-count {
+  margin-left: 5px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  opacity: 0.78;
 }
 
 .dns-stack,
@@ -243,17 +269,39 @@
 
 .dns-info-banner {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 9px 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 10px 12px;
   border-radius: var(--radius-item);
   background: var(--warn-bg);
   color: var(--warn);
   font-size: 12px;
   line-height: 1.45;
+}
+
+.dns-info-banner-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1;
+  min-width: 220px;
 
   app-icon {
     margin-top: 1px;
+    flex: none;
+  }
+}
+
+.dns-info-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+
+  a.btn {
+    text-decoration: none;
   }
 }
 

@@ -221,6 +221,10 @@ export const hi: TranslationSchema = {
       test: "जाँच करें",
       testGroup: "समूह लेटेंसी जाँचें",
       testNode: "नोड लेटेंसी जाँचें",
+      hideTimeout: "टाइमआउट छिपाएँ",
+      hideTimeoutTooltip: "लेटेंसी जाँच में टाइमआउट हुए नोड्स छिपाएँ",
+      collapseAll: "सभी समेटें",
+      expandAll: "सभी फैलाएँ",
       refresh: "रीफ़्रेश करें",
       retry: "पुनः प्रयास करें"
     },
@@ -297,6 +301,7 @@ export const hi: TranslationSchema = {
       delete: "हटाएँ",
       moveUp: "ऊपर ले जाएँ",
       moveDown: "नीचे ले जाएँ",
+      dragToReorder: "क्रम बदलने के लिए खींचें",
       toggleEnable: "नियम सक्षम/अक्षम करें",
       copy: "कॉपी करें",
       copied: "कॉपी किया गया",
@@ -435,6 +440,12 @@ export const hi: TranslationSchema = {
       noProfileHint: "इसके कॉन्फ़िगर किए गए रूल सेट देखने के लिए प्रोफ़ाइल पृष्ठ पर एक प्रोफ़ाइल चुनें।",
       noSearchResultsTitle: "कोई मिलान करने वाला परिणाम नहीं",
       noSearchResultsHint: "अपना फ़िल्टर या खोज शब्द बदलने या साफ़ करने का प्रयास करें।"
+    },
+    deleteModal: {
+      title: "कस्टम नियम हटाएँ",
+      subtitle: "इस नियम को हटाने से सक्रिय रूटिंग नियम तुरंत रीलोड होंगे।",
+      confirmPrefix: "क्या आप वाकई नियम ",
+      confirmSuffix: " को हटाना चाहते हैं?"
     },
     notify: {
       saveFailed: "कस्टम नियम सहेजने में विफल",
@@ -860,6 +871,7 @@ export const hi: TranslationSchema = {
     },
     actions: {
       addTailscale: "Tailscale जोड़ें",
+      more: "अधिक विकल्प",
       addWireGuard: "WireGuard जोड़ें",
       importWgConf: ".conf आयात करें",
       exportWg: "निर्यात करें",
@@ -1065,6 +1077,11 @@ export const hi: TranslationSchema = {
     title: "DNS",
     stats: {
       servers: "DNS सर्वर"
+    },
+    sections: {
+      effective: "प्रभावी DNS",
+      overrides: "रनटाइम ओवरराइड",
+      maintenance: "कैश रखरखाव"
     },
     tabs: {
       ariaLabel: "DNS अनुभाग",

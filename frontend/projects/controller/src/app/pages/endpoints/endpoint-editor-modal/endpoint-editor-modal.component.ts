@@ -20,10 +20,16 @@ import {
   EndpointType,
   EndpointsService,
   ManagedEndpoint,
+  ParsedWireGuardConfDto,
   WireGuardPeerConfig,
   createDefaultTailscaleConfig,
   createDefaultWireGuardConfig
 } from "src/app/core/service/endpoints.service";
+
+export interface InitialWireGuardImport {
+  parsed: ParsedWireGuardConfDto;
+  filePath: string;
+}
 import { OutboundSummaryDto } from "src/app/core/service/rules.service";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
@@ -109,6 +115,7 @@ export class EndpointEditorModalComponent {
   readonly open = input<boolean>(false);
   readonly editingEndpoint = input<ManagedEndpoint | null>(null);
   readonly initialType = input<EndpointType>("tailscale");
+  readonly initialWgImport = input<InitialWireGuardImport | null>(null);
   readonly existingTags = input<string[]>([]);
   readonly outbounds = input<OutboundSummaryDto[]>([]);
   readonly saving = input<boolean>(false);
@@ -218,7 +225,13 @@ export class EndpointEditorModalComponent {
       if (editing) {
         this.loadFromEndpoint(editing);
       } else {
-        this.resetForType(this.initialType());
+        const wgImport = this.initialWgImport();
+        if (wgImport) {
+          this.resetForType("wireguard");
+          this.applyParsedWireGuardConf(wgImport.parsed, wgImport.filePath);
+        } else {
+          this.resetForType(this.initialType());
+        }
       }
     });
   }
@@ -258,34 +271,7 @@ export class EndpointEditorModalComponent {
       this.validationError.set(null);
       const raw = await invoke<string>("read_wireguard_conf_file", { path: selected });
       const parsed = await this.endpointsService.parseWireGuardConf(raw);
-
-      this.wgAddress.set(parsed.address.join(", "));
-      this.wgPrivateKey.set(parsed.privateKey);
-      this.wgMtu.set(String(parsed.mtu || DEFAULT_WIREGUARD_MTU));
-      this.wgListenPort.set(String(parsed.listenPort || 0));
-      this.wgPeers.set(parsed.peers.map((p) => makePeerDraft(p)));
-      if (parsed.suggestedRouteCidrs.length > 0) {
-        this.routeCidrs.set(parsed.suggestedRouteCidrs.join(", "));
-        this.autoRoute.set(true);
-      }
-      const baseName = extractConfBaseName(selected);
-      if (baseName) {
-        const currentRemark = this.remark().trim();
-        if (!currentRemark || currentRemark === this.lastAutoRemark()) {
-          this.remark.set(baseName);
-          this.lastAutoRemark.set(baseName);
-        }
-        if (!this.isEdit() && !this.tagManuallyEdited()) {
-          const slug = toSafeTagSlug(baseName);
-          if (slug) {
-            const preferred = slug.startsWith("wg") ? slug : `wg-${slug}`;
-            this.tag.set(this.suggestUniqueTagFromBase(preferred));
-          }
-        }
-      }
-      if (!this.tag().trim()) {
-        this.tag.set(this.suggestUniqueTag("wg"));
-      }
+      this.applyParsedWireGuardConf(parsed, selected);
       this.notificationProvider.notification(
         this.i18n.t("endpoints.notify.importSuccessTitle"),
         this.i18n.t("endpoints.notify.importSuccessBody")
@@ -299,6 +285,36 @@ export class EndpointEditorModalComponent {
       );
     } finally {
       this.importingConf.set(false);
+    }
+  }
+
+  private applyParsedWireGuardConf(parsed: ParsedWireGuardConfDto, filePath: string): void {
+    this.wgAddress.set(parsed.address.join(", "));
+    this.wgPrivateKey.set(parsed.privateKey);
+    this.wgMtu.set(String(parsed.mtu || DEFAULT_WIREGUARD_MTU));
+    this.wgListenPort.set(String(parsed.listenPort || 0));
+    this.wgPeers.set(parsed.peers.map((p) => makePeerDraft(p)));
+    if (parsed.suggestedRouteCidrs.length > 0) {
+      this.routeCidrs.set(parsed.suggestedRouteCidrs.join(", "));
+      this.autoRoute.set(true);
+    }
+    const baseName = extractConfBaseName(filePath);
+    if (baseName) {
+      const currentRemark = this.remark().trim();
+      if (!currentRemark || currentRemark === this.lastAutoRemark()) {
+        this.remark.set(baseName);
+        this.lastAutoRemark.set(baseName);
+      }
+      if (!this.isEdit() && !this.tagManuallyEdited()) {
+        const slug = toSafeTagSlug(baseName);
+        if (slug) {
+          const preferred = slug.startsWith("wg") ? slug : `wg-${slug}`;
+          this.tag.set(this.suggestUniqueTagFromBase(preferred));
+        }
+      }
+    }
+    if (!this.tag().trim()) {
+      this.tag.set(this.suggestUniqueTag("wg"));
     }
   }
 

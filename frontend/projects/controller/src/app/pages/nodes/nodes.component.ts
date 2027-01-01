@@ -13,6 +13,7 @@ import { RouterLink } from "@angular/router";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
+import { SettingManager } from "src/app/core/manager/setting.manager";
 import { NodesService, ProxyGroup, ProxyNode } from "src/app/core/service/nodes.service";
 import { ProfilesService } from "src/app/core/service/profiles.service";
 import {
@@ -30,6 +31,9 @@ import {
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { UiTooltipDirective } from "@singland/shared";
 import { NodeTileComponent } from "./node-tile/node-tile.component";
+
+const COLLAPSED_GROUPS_KEY = "nodes.collapsedGroups";
+const HIDE_UNAVAILABLE_KEY = "nodes.hideUnavailable";
 
 export type NodeSortMode = "default" | "latency";
 
@@ -63,6 +67,7 @@ function compareNodeByLatency(a: ProxyNode, b: ProxyNode): number {
 })
 export class NodesComponent implements OnDestroy {
   private readonly i18n = inject(I18nService);
+  private readonly settingManager = inject(SettingManager);
   private readonly profilesService = inject(ProfilesService);
   private readonly singboxService = inject(SingboxService);
   private readonly notificationProvider = inject(NotificationProvider);
@@ -76,7 +81,12 @@ export class NodesComponent implements OnDestroy {
   readonly proxyModes = PROXY_MODES;
   readonly searchQuery = signal("");
   readonly sortMode = signal<NodeSortMode>("default");
-  readonly collapsedGroups = signal<ReadonlySet<string>>(new Set());
+  readonly hideUnavailable = signal<boolean>(
+    this.settingManager.get<boolean>(HIDE_UNAVAILABLE_KEY, false) === true
+  );
+  readonly collapsedGroups = signal<ReadonlySet<string>>(
+    new Set(this.settingManager.get<string[]>(COLLAPSED_GROUPS_KEY, []) ?? [])
+  );
   readonly highlightedGroup = this.bookmarkScroll.highlightedId;
   readonly startingCore = signal(false);
 
@@ -88,10 +98,16 @@ export class NodesComponent implements OnDestroy {
   readonly displayGroups = computed<DisplayProxyGroup[]>(() => {
     const query = this.searchQuery().trim().toLowerCase();
     const sort = this.sortMode();
+    const hideTimeout = this.hideUnavailable();
     const collapsed = this.collapsedGroups();
 
     return this.nodesService.groups().map((group) => {
       let nodes = group.nodes;
+      if (hideTimeout) {
+        nodes = nodes.filter(
+          (node) => node.name === group.now || node.delay === undefined || node.delay > 0
+        );
+      }
       if (query) {
         nodes = nodes.filter(
           (node) =>
@@ -113,9 +129,14 @@ export class NodesComponent implements OnDestroy {
   });
 
   readonly visibleGroups = computed<DisplayProxyGroup[]>(() => {
-    const query = this.searchQuery().trim();
+    const hasFilter = !!this.searchQuery().trim() || this.hideUnavailable();
     const groups = this.displayGroups();
-    return query ? groups.filter((group) => group.filteredNodes.length > 0) : groups;
+    return hasFilter ? groups.filter((group) => group.filteredNodes.length > 0) : groups;
+  });
+
+  readonly allCollapsed = computed<boolean>(() => {
+    const groups = this.visibleGroups();
+    return groups.length > 0 && groups.every((group) => group.collapsed);
   });
 
   readonly visibleGroupIds = computed<string[]>(() =>
@@ -181,11 +202,35 @@ export class NodesComponent implements OnDestroy {
     this.searchQuery.set("");
   }
 
+  clearFilters(): void {
+    this.searchQuery.set("");
+    if (this.hideUnavailable()) {
+      this.hideUnavailable.set(false);
+      this.settingManager.set(HIDE_UNAVAILABLE_KEY, false);
+    }
+  }
+
+  toggleHideUnavailable(): void {
+    const next = !this.hideUnavailable();
+    this.hideUnavailable.set(next);
+    this.settingManager.set(HIDE_UNAVAILABLE_KEY, next);
+  }
+
+  toggleCollapseAll(): void {
+    const groups = this.visibleGroups();
+    if (groups.length === 0) return;
+    if (this.allCollapsed()) {
+      this.persistCollapsedGroups(new Set());
+    } else {
+      this.persistCollapsedGroups(new Set(groups.map((g) => g.name)));
+    }
+  }
+
   jumpToGroup(groupName: string): void {
     if (this.collapsedGroups().has(groupName)) {
       const next = new Set(this.collapsedGroups());
       next.delete(groupName);
-      this.collapsedGroups.set(next);
+      this.persistCollapsedGroups(next);
     }
 
     this.bookmarkScroll.jumpTo(this.scrollPaneRef?.nativeElement, groupName);
@@ -226,6 +271,10 @@ export class NodesComponent implements OnDestroy {
     return this.proxySettingsService.mode() === "global" && groupName === "GLOBAL";
   }
 
+  isGlobalInactiveGroup(groupName: string): boolean {
+    return this.proxySettingsService.mode() === "global" && groupName !== "GLOBAL";
+  }
+
   setSortMode(mode: NodeSortMode): void {
     this.sortMode.set(mode);
   }
@@ -237,7 +286,12 @@ export class NodesComponent implements OnDestroy {
     } else {
       next.add(groupName);
     }
+    this.persistCollapsedGroups(next);
+  }
+
+  private persistCollapsedGroups(next: ReadonlySet<string>): void {
     this.collapsedGroups.set(next);
+    this.settingManager.set(COLLAPSED_GROUPS_KEY, [...next]);
   }
 
   selectNode(group: ProxyGroup, node: ProxyNode): void {

@@ -221,6 +221,10 @@ export const zhTW: TranslationSchema = {
       test: "測速",
       testGroup: "測試分組延遲",
       testNode: "測試節點延遲",
+      hideTimeout: "隱藏逾時",
+      hideTimeoutTooltip: "隱藏測速逾時的節點（保留目前選取節點）",
+      collapseAll: "全部摺疊",
+      expandAll: "全部展開",
       refresh: "重新整理",
       retry: "重試"
     },
@@ -297,6 +301,7 @@ export const zhTW: TranslationSchema = {
       delete: "刪除",
       moveUp: "上移",
       moveDown: "下移",
+      dragToReorder: "拖動調整優先順序",
       toggleEnable: "啟用或停用規則",
       copy: "複製",
       copied: "已複製",
@@ -435,6 +440,12 @@ export const zhTW: TranslationSchema = {
       noProfileHint: "請先在設定檔頁面選擇一個設定檔以檢視其中的規則集。",
       noSearchResultsTitle: "找不到符合項目",
       noSearchResultsHint: "請嘗試調整篩選條件或清除搜尋關鍵字。"
+    },
+    deleteModal: {
+      title: "刪除自訂規則",
+      subtitle: "移除該自訂規則並立即熱重載生效分流策略。",
+      confirmPrefix: "確定要刪除規則 ",
+      confirmSuffix: " 嗎？"
     },
     notify: {
       saveFailed: "儲存自訂規則失敗",
@@ -855,6 +866,7 @@ export const zhTW: TranslationSchema = {
     },
     actions: {
       addTailscale: "新增 Tailscale",
+      more: "更多操作",
       addWireGuard: "新增 WireGuard",
       importWgConf: "匯入 .conf",
       exportWg: "匯出",
@@ -1060,6 +1072,11 @@ export const zhTW: TranslationSchema = {
     title: "DNS",
     stats: {
       servers: "DNS 伺服器"
+    },
+    sections: {
+      effective: "目前生效 DNS",
+      overrides: "執行期覆寫",
+      maintenance: "快取維護"
     },
     tabs: {
       ariaLabel: "DNS 分區切換",

@@ -36,6 +36,29 @@
         <app-icon name="plus" [size]="13" />
         <span>{{ "endpoints.actions.addWireGuard" | t }}</span>
       </button>
+
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-loading]="importingConf()"
+        [disabled]="endpointsService.applying() || importingConf()"
+        (click)="onQuickImportWgConf()"
+      >
+        <app-icon class="btn-label" name="upload" [size]="13" />
+        <span class="btn-label">{{ "endpoints.actions.importWgConf" | t }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-sm btn-icon"
+        [disabled]="endpointsService.loading()"
+        [appTooltip]="'endpoints.actions.refresh' | t"
+        appTooltipPlacement="bottom"
+        [attr.aria-label]="'endpoints.actions.refresh' | t"
+        (click)="endpointsService.loadAll()"
+      >
+        <app-icon name="refresh" [size]="14" [class.spin]="endpointsService.loading()" />
+      </button>
     </div>
   </header>
 
@@ -172,6 +195,16 @@
             <app-icon name="plus" [size]="14" />
             <span>{{ "endpoints.actions.addWireGuard" | t }}</span>
           </button>
+          <button
+            type="button"
+            class="btn"
+            [class.btn-loading]="importingConf()"
+            [disabled]="importingConf()"
+            (click)="onQuickImportWgConf()"
+          >
+            <app-icon class="btn-label" name="upload" [size]="14" />
+            <span class="btn-label">{{ "endpoints.actions.importWgConf" | t }}</span>
+          </button>
         </div>
       </div>
     } @else if (filteredCards().length === 0) {
@@ -181,6 +214,9 @@
         </div>
         <h2>{{ "endpoints.empty.noMatchTitle" | t }}</h2>
         <p>{{ "endpoints.empty.noMatchHint" | t }}</p>
+        <button type="button" class="btn btn-sm" (click)="clearFilters()">
+          {{ "common.clear" | t }}
+        </button>
       </div>
     } @else {
       <div class="endpoints-grid">
@@ -366,7 +402,7 @@
                 <button
                   type="button"
                   class="btn btn-sm btn-ghost btn-icon card-more-btn"
-                  [attr.aria-label]="'common.edit' | t"
+                  [attr.aria-label]="'endpoints.actions.more' | t"
                   (click)="openCardMenu(managed, $event)"
                 >
                   <app-icon name="more" [size]="15" />
@@ -404,6 +440,7 @@
   [open]="editorOpen()"
   [editingEndpoint]="editingEndpoint()"
   [initialType]="editorInitialType()"
+  [initialWgImport]="editorInitialWgImport()"
   [existingTags]="existingManagedTags()"
   [outbounds]="endpointsService.outbounds()"
   [saving]="endpointsService.applying()"

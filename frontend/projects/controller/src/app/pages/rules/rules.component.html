@@ -273,9 +273,34 @@
               }
             </div>
           } @else {
-            <div class="rules-list">
-              @for (rule of filteredCustomRules(); track rule.id; let idx = $index; let last = $last) {
-                <div class="rule-row custom-rule-row" [class.rule-row-disabled]="!rule.enabled">
+            <div
+              #customRulesList
+              class="rules-list"
+              [class.is-reordering]="draggingRuleId() !== null"
+            >
+              @for (rule of filteredCustomRules(); track rule.id; let idx = $index) {
+                <div
+                  class="rule-row custom-rule-row"
+                  tabindex="0"
+                  [attr.data-rule-id]="rule.id"
+                  [class.rule-row-disabled]="!rule.enabled"
+                  [class.is-dragging]="draggingRuleId() === rule.id"
+                  [style.--drag-y.px]="draggingRuleId() === rule.id ? dragOffsetY() : 0"
+                  [style.--shift-y.px]="ruleShiftY(idx)"
+                  (keydown)="onCustomRuleKeydown($event, rule, idx)"
+                >
+                  @if (canReorderCustomRules() && filteredCustomRules().length > 1) {
+                    <span
+                      class="row-drag-handle"
+                      [appTooltip]="'rules.actions.dragToReorder' | t"
+                      [attr.aria-label]="'rules.actions.dragToReorder' | t"
+                      (pointerdown)="onRuleHandlePointerDown($event, rule, idx)"
+                      (click)="$event.stopPropagation()"
+                    >
+                      <app-icon name="grip" [size]="14" />
+                    </span>
+                  }
+
                   <span class="rule-index">#{{ idx + 1 }}</span>
 
                   <div class="rule-main">
@@ -324,26 +349,6 @@
                       <button
                         type="button"
                         class="btn btn-ghost btn-icon row-action-btn"
-                        [appTooltip]="'rules.actions.moveUp' | t"
-                        [attr.aria-label]="'rules.actions.moveUp' | t"
-                        [disabled]="!canReorderCustomRules() || idx === 0"
-                        (click)="onMoveCustomRule(rule, 'up')"
-                      >
-                        <app-icon name="arrow-up" [size]="13" />
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-ghost btn-icon row-action-btn"
-                        [appTooltip]="'rules.actions.moveDown' | t"
-                        [attr.aria-label]="'rules.actions.moveDown' | t"
-                        [disabled]="!canReorderCustomRules() || last"
-                        (click)="onMoveCustomRule(rule, 'down')"
-                      >
-                        <app-icon name="arrow-down" [size]="13" />
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-ghost btn-icon row-action-btn"
                         [appTooltip]="'rules.actions.edit' | t"
                         [attr.aria-label]="'rules.actions.edit' | t"
                         [disabled]="rulesService.savingCustomRules()"
@@ -357,7 +362,7 @@
                         [appTooltip]="'rules.actions.delete' | t"
                         [attr.aria-label]="'rules.actions.delete' | t"
                         [disabled]="rulesService.savingCustomRules()"
-                        (click)="onDeleteCustomRule(rule)"
+                        (click)="requestDeleteCustomRule(rule)"
                       >
                         <app-icon name="trash" [size]="13" />
                       </button>
@@ -501,3 +506,22 @@
   [rule]="inspectingRule()"
   (dismissed)="closeDetailModal()"
 />
+
+<app-modal
+  [open]="deleteTarget() !== null"
+  [title]="'rules.deleteModal.title' | t"
+  [subtitle]="'rules.deleteModal.subtitle' | t"
+  [okText]="'common.delete' | t"
+  [cancelText]="'common.cancel' | t"
+  [okDanger]="true"
+  [okLoading]="rulesService.savingCustomRules()"
+  width="400px"
+  (confirmed)="confirmDeleteCustomRule()"
+  (cancelled)="cancelDeleteCustomRule()"
+>
+  @if (deleteTarget(); as target) {
+    <p class="delete-copy">
+      {{ "rules.deleteModal.confirmPrefix" | t }}<strong>{{ target.value }}</strong>{{ "rules.deleteModal.confirmSuffix" | t }}
+    </p>
+  }
+</app-modal>

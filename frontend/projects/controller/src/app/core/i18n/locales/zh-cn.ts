@@ -221,6 +221,10 @@ export const zhCN: TranslationSchema = {
       test: "测速",
       testGroup: "测试分组延迟",
       testNode: "测试节点延迟",
+      hideTimeout: "隐藏超时",
+      hideTimeoutTooltip: "隐藏测速超时的节点（保留当前已选节点）",
+      collapseAll: "全部折叠",
+      expandAll: "全部展开",
       refresh: "刷新",
       retry: "重试"
     },
@@ -297,6 +301,7 @@ export const zhCN: TranslationSchema = {
       delete: "删除",
       moveUp: "上移",
       moveDown: "下移",
+      dragToReorder: "拖动调整优先级",
       toggleEnable: "启用或禁用规则",
       copy: "复制",
       copied: "已复制",
@@ -435,6 +440,12 @@ export const zhCN: TranslationSchema = {
       noProfileHint: "请先在配置文件中选择一个配置以查看其中的规则集。",
       noSearchResultsTitle: "未找到匹配项",
       noSearchResultsHint: "请尝试调整筛选条件或清空搜索关键词。"
+    },
+    deleteModal: {
+      title: "删除自定义规则",
+      subtitle: "移除该自定义规则并立即热重载生效分流策略。",
+      confirmPrefix: "确定要删除规则 ",
+      confirmSuffix: " 吗？"
     },
     notify: {
       saveFailed: "保存自定义规则失败",
@@ -855,6 +866,7 @@ export const zhCN: TranslationSchema = {
     },
     actions: {
       addTailscale: "新增 Tailscale",
+      more: "更多操作",
       addWireGuard: "新增 WireGuard",
       importWgConf: "导入 .conf",
       exportWg: "导出",
@@ -1060,6 +1072,11 @@ export const zhCN: TranslationSchema = {
     title: "DNS",
     stats: {
       servers: "DNS 服务器"
+    },
+    sections: {
+      effective: "当前生效 DNS",
+      overrides: "运行时覆写",
+      maintenance: "缓存维护"
     },
     tabs: {
       ariaLabel: "DNS 分区切换",

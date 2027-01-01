@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
@@ -21,7 +22,10 @@ import { ContextMenuItem, UiContextMenuComponent } from "src/app/shared/ui/ui-co
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
 import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { UiTooltipDirective } from "@singland/shared";
-import { EndpointEditorModalComponent } from "./endpoint-editor-modal/endpoint-editor-modal.component";
+import {
+  EndpointEditorModalComponent,
+  InitialWireGuardImport
+} from "./endpoint-editor-modal/endpoint-editor-modal.component";
 import { EndpointProbeModalComponent } from "./endpoint-probe-modal/endpoint-probe-modal.component";
 import { isUserspaceManagedEndpoint, shouldShowTunGuide } from "./endpoint-tun-guide.util";
 import { WgExportModalComponent } from "./wg-export-modal/wg-export-modal.component";
@@ -92,6 +96,8 @@ export class EndpointsComponent implements OnInit {
   readonly editorOpen = signal(false);
   readonly editingEndpoint = signal<ManagedEndpoint | null>(null);
   readonly editorInitialType = signal<EndpointType>("tailscale");
+  readonly editorInitialWgImport = signal<InitialWireGuardImport | null>(null);
+  readonly importingConf = signal(false);
 
   // WireGuard export modal state
   readonly exportModalOpen = signal(false);
@@ -326,20 +332,55 @@ export class EndpointsComponent implements OnInit {
     this.searchQuery.set("");
   }
 
+  clearFilters(): void {
+    this.searchQuery.set("");
+    this.typeFilter.set("all");
+  }
+
   openAddModal(type: EndpointType): void {
     this.editingEndpoint.set(null);
+    this.editorInitialWgImport.set(null);
     this.editorInitialType.set(type);
     this.editorOpen.set(true);
   }
 
   openEditModal(ep: ManagedEndpoint): void {
     this.editingEndpoint.set(ep);
+    this.editorInitialWgImport.set(null);
     this.editorInitialType.set(ep.endpointType);
     this.editorOpen.set(true);
   }
 
+  async onQuickImportWgConf(): Promise<void> {
+    if (this.importingConf()) return;
+    try {
+      const selected = await open({
+        multiple: false,
+        filters: [{ name: "WireGuard Config", extensions: ["conf", "txt"] }]
+      });
+      if (!selected || Array.isArray(selected)) return;
+
+      this.importingConf.set(true);
+      const raw = await invoke<string>("read_wireguard_conf_file", { path: selected });
+      const parsed = await this.endpointsService.parseWireGuardConf(raw);
+      this.editingEndpoint.set(null);
+      this.editorInitialType.set("wireguard");
+      this.editorInitialWgImport.set({ parsed, filePath: selected });
+      this.editorOpen.set(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.notificationProvider.notification(
+        this.i18n.t("endpoints.notify.importFailedTitle"),
+        msg
+      );
+    } finally {
+      this.importingConf.set(false);
+    }
+  }
+
   closeEditorModal(): void {
     this.editorOpen.set(false);
+    this.editorInitialWgImport.set(null);
   }
 
   async onEditorSubmit(endpoint: ManagedEndpoint): Promise<void> {

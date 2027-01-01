@@ -221,6 +221,10 @@ export const ar: TranslationSchema = {
       test: "اختبار",
       testGroup: "اختبار زمن استجابة المجموعة",
       testNode: "اختبار زمن استجابة العقدة",
+      hideTimeout: "إخفاء المتوقفة",
+      hideTimeoutTooltip: "إخفاء العُقد التي انتهت مهلتها أثناء اختبار زمن الاستجابة",
+      collapseAll: "طي الكل",
+      expandAll: "توسيع الكل",
       refresh: "تحديث",
       retry: "إعادة المحاولة"
     },
@@ -297,6 +301,7 @@ export const ar: TranslationSchema = {
       delete: "حذف",
       moveUp: "تحريك لأعلى",
       moveDown: "تحريك لأسفل",
+      dragToReorder: "اسحب لإعادة الترتيب",
       toggleEnable: "تفعيل أو تعطيل القاعدة",
       copy: "نسخ",
       copied: "تم النسخ",
@@ -435,6 +440,12 @@ export const ar: TranslationSchema = {
       noProfileHint: "اختر ملف تعريف من صفحة ملفات التعريف لعرض مجموعات القواعد المهيأة فيه.",
       noSearchResultsTitle: "لا توجد نتائج مطابقة",
       noSearchResultsHint: "جرّب تعديل عامل التصفية أو مسح كلمة البحث."
+    },
+    deleteModal: {
+      title: "حذف قاعدة مخصصة",
+      subtitle: "سيؤدي حذف هذه القاعدة إلى إعادة تحميل قواعد التوجيه النشطة فوراً.",
+      confirmPrefix: "هل أنت متأكد من حذف القاعدة ",
+      confirmSuffix: "؟"
     },
     notify: {
       saveFailed: "فشل حفظ القواعد المخصصة",
@@ -860,6 +871,7 @@ export const ar: TranslationSchema = {
     },
     actions: {
       addTailscale: "إضافة Tailscale",
+      more: "المزيد من الإجراءات",
       addWireGuard: "إضافة WireGuard",
       importWgConf: "استيراد .conf",
       exportWg: "تصدير",
@@ -1065,6 +1077,11 @@ export const ar: TranslationSchema = {
     title: "DNS",
     stats: {
       servers: "خوادم DNS"
+    },
+    sections: {
+      effective: "DNS الفعّال",
+      overrides: "تجاوزات وقت التشغيل",
+      maintenance: "صيانة الذاكرة المؤقتة"
     },
     tabs: {
       ariaLabel: "أقسام DNS",

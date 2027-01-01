@@ -70,27 +70,57 @@
         }
       </div>
 
-      <div class="seg-bar" role="tablist" [attr.aria-label]="'nodes.sort.ariaLabel' | t">
+      <div class="nodes-toolbar-actions">
         <button
           type="button"
-          class="seg-btn"
-          role="tab"
-          [attr.aria-selected]="sortMode() === 'default'"
-          [class.active]="sortMode() === 'default'"
-          (click)="setSortMode('default')"
+          class="btn btn-sm toolbar-toggle-btn"
+          [class.is-active]="hideUnavailable()"
+          [attr.aria-pressed]="hideUnavailable()"
+          [appTooltip]="'nodes.actions.hideTimeoutTooltip' | t"
+          appTooltipPlacement="bottom"
+          (click)="toggleHideUnavailable()"
         >
-          {{ "nodes.sort.default" | t }}
+          <app-icon [name]="hideUnavailable() ? 'eye-off' : 'eye'" [size]="13" />
+          <span>{{ "nodes.actions.hideTimeout" | t }}</span>
         </button>
-        <button
-          type="button"
-          class="seg-btn"
-          role="tab"
-          [attr.aria-selected]="sortMode() === 'latency'"
-          [class.active]="sortMode() === 'latency'"
-          (click)="setSortMode('latency')"
-        >
-          {{ "nodes.sort.latency" | t }}
-        </button>
+
+        @if (nodesService.groups().length > 1) {
+          <button
+            type="button"
+            class="btn btn-sm"
+            (click)="toggleCollapseAll()"
+          >
+            <app-icon
+              name="chevron-down"
+              [size]="13"
+              [class.icon-rotated]="allCollapsed()"
+            />
+            <span>{{ (allCollapsed() ? "nodes.actions.expandAll" : "nodes.actions.collapseAll") | t }}</span>
+          </button>
+        }
+
+        <div class="seg-bar" role="tablist" [attr.aria-label]="'nodes.sort.ariaLabel' | t">
+          <button
+            type="button"
+            class="seg-btn"
+            role="tab"
+            [attr.aria-selected]="sortMode() === 'default'"
+            [class.active]="sortMode() === 'default'"
+            (click)="setSortMode('default')"
+          >
+            {{ "nodes.sort.default" | t }}
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            role="tab"
+            [attr.aria-selected]="sortMode() === 'latency'"
+            [class.active]="sortMode() === 'latency'"
+            (click)="setSortMode('latency')"
+          >
+            {{ "nodes.sort.latency" | t }}
+          </button>
+        </div>
       </div>
     </div>
   }
@@ -159,14 +189,14 @@
             <div class="state-title">{{ "nodes.empty.noGroupsTitle" | t }}</div>
             <div class="state-hint">{{ "nodes.empty.noGroupsHint" | t }}</div>
           </div>
-        } @else if (searchQuery() && !hasAnyMatch()) {
+        } @else if ((searchQuery() || hideUnavailable()) && !hasAnyMatch()) {
           <div class="nodes-state aether-card">
             <div class="state-icon">
               <app-icon name="search" [size]="20" />
             </div>
             <div class="state-title">{{ "nodes.empty.noSearchResultsTitle" | t }}</div>
             <div class="state-hint">{{ "nodes.empty.noSearchResultsHint" | t }}</div>
-            <button type="button" class="btn" (click)="clearSearch()">{{ "common.clear" | t }}</button>
+            <button type="button" class="btn" (click)="clearFilters()">{{ "common.clear" | t }}</button>
           </div>
         } @else {
           <div class="groups-stack">
@@ -183,6 +213,7 @@
                 [attr.data-bookmark-id]="group.name"
                 [class.collapsed]="group.collapsed"
                 [class.group-card-global]="isGlobalActiveGroup(group.name)"
+                [class.group-card-dimmed]="isGlobalInactiveGroup(group.name)"
                 [class.is-highlighted]="highlightedGroup() === group.name"
               >
                 <div

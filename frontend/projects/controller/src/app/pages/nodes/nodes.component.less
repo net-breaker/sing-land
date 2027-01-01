@@ -17,8 +17,26 @@
 
 .nodes-toolbar {
   flex: none;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
   padding: 0 28px 14px;
+}
+
+.nodes-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.toolbar-toggle-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: none;
+}
+
+.icon-rotated {
+  transform: rotate(-90deg);
 }
 
 .nodes-search {
@@ -168,6 +186,15 @@
 
   &.group-card-global {
     border-color: var(--accent-soft);
+  }
+
+  &.group-card-dimmed {
+    opacity: 0.62;
+    transition: opacity 0.16s ease, box-shadow 0.25s ease;
+
+    &:hover {
+      opacity: 1;
+    }
   }
 
   &.is-highlighted {

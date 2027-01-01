@@ -601,6 +601,20 @@ export class RulesService implements OnDestroy {
     return this.saveCustomRulesList(current);
   }
 
+  async reorderCustomRule(id: string, targetIndex: number): Promise<boolean> {
+    const current = [...this.customRules()];
+    if (current.length <= 1) return false;
+    const fromIndex = current.findIndex((item) => item.id === id);
+    if (fromIndex < 0) return false;
+
+    const clampedTarget = Math.max(0, Math.min(current.length - 1, Math.trunc(targetIndex)));
+    if (fromIndex === clampedTarget) return false;
+
+    const [moved] = current.splice(fromIndex, 1);
+    current.splice(clampedTarget, 0, moved);
+    return this.saveCustomRulesList(current);
+  }
+
   private showSavedFeedback(): void {
     this.savedFeedback.set(true);
     if (this.savedFeedbackTimer) {

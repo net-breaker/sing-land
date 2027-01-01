@@ -7,6 +7,7 @@ import {
   inject,
   signal
 } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
@@ -42,7 +43,7 @@ const INPUT_DEBOUNCE_MS = 650;
 @Component({
   selector: "app-dns",
   standalone: true,
-  imports: [TranslatePipe, UiIconComponent, UiModalComponent],
+  imports: [RouterLink, TranslatePipe, UiIconComponent, UiModalComponent],
   templateUrl: "./dns.component.html",
   styleUrls: ["./dns.component.less"],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -50,12 +51,13 @@ const INPUT_DEBOUNCE_MS = 650;
 export class DnsComponent implements OnInit {
   readonly dnsSettingsService = inject(DnsSettingsService);
   readonly customHostsService = inject(CustomHostsService);
-  private readonly proxySettingsService = inject(ProxySettingsService);
+  readonly proxySettingsService = inject(ProxySettingsService);
   private readonly notificationProvider = inject(NotificationProvider);
   private readonly i18n = inject(I18nService);
 
   readonly activeTab = signal<DnsPageTab>("settings");
   readonly hostsSearch = signal("");
+  readonly enablingTun = signal(false);
 
   readonly fakeipModes = FAKEIP_MODES;
   readonly remoteDnsPresets = REMOTE_DNS_PRESETS;
@@ -97,17 +99,24 @@ export class DnsComponent implements OnInit {
       this.dnsSettingsService.applying() ||
       this.dnsSettingsService.flushingFakeip() ||
       this.dnsSettingsService.clearingCache() ||
-      this.customHostsService.applying()
+      this.customHostsService.applying() ||
+      this.proxySettingsService.applying()
   );
 
   readonly actionFeedback = computed(() => this.dnsSettingsService.actionFeedback());
 
   readonly savedFeedback = computed(
-    () => this.dnsSettingsService.savedFeedback() || this.customHostsService.savedFeedback()
+    () =>
+      this.dnsSettingsService.savedFeedback() ||
+      this.customHostsService.savedFeedback() ||
+      this.proxySettingsService.savedFeedback()
   );
 
   readonly errorMessage = computed(
-    () => this.dnsSettingsService.errorMessage() ?? this.customHostsService.errorMessage()
+    () =>
+      this.dnsSettingsService.errorMessage() ??
+      this.customHostsService.errorMessage() ??
+      this.proxySettingsService.errorMessage()
   );
 
   readonly dnsRemoteInvalid = computed(() => {
@@ -176,6 +185,18 @@ export class DnsComponent implements OnInit {
 
   setTab(tab: DnsPageTab): void {
     this.activeTab.set(tab);
+  }
+
+  async enableTunMode(): Promise<void> {
+    if (this.enablingTun() || this.proxySettingsService.applying()) {
+      return;
+    }
+    this.enablingTun.set(true);
+    try {
+      await this.proxySettingsService.setTunEnabled(true);
+    } finally {
+      this.enablingTun.set(false);
+    }
   }
 
   // --- DNS Settings handlers ---

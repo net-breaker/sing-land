@@ -221,6 +221,10 @@ export const es: TranslationSchema = {
       test: "Probar",
       testGroup: "Probar latencia del grupo",
       testNode: "Probar latencia del nodo",
+      hideTimeout: "Ocultar sin respuesta",
+      hideTimeoutTooltip: "Ocultar nodos que agotaron el tiempo en la prueba de latencia",
+      collapseAll: "Contraer todo",
+      expandAll: "Expandir todo",
       refresh: "Actualizar",
       retry: "Reintentar"
     },
@@ -297,6 +301,7 @@ export const es: TranslationSchema = {
       delete: "Eliminar",
       moveUp: "Subir",
       moveDown: "Bajar",
+      dragToReorder: "Arrastra para reordenar",
       toggleEnable: "Activar o desactivar regla",
       copy: "Copiar",
       copied: "Copiado",
@@ -435,6 +440,12 @@ export const es: TranslationSchema = {
       noProfileHint: "Selecciona un perfil en la página de Perfiles para ver sus conjuntos de reglas.",
       noSearchResultsTitle: "No se encontraron resultados",
       noSearchResultsHint: "Prueba ajustando o borrando tu filtro o búsqueda."
+    },
+    deleteModal: {
+      title: "Eliminar regla personalizada",
+      subtitle: "Al eliminar esta regla se recargarán las reglas activas de inmediato.",
+      confirmPrefix: "¿Seguro que quieres eliminar la regla ",
+      confirmSuffix: "?"
     },
     notify: {
       saveFailed: "No se pudieron guardar las reglas personalizadas",
@@ -860,6 +871,7 @@ export const es: TranslationSchema = {
     },
     actions: {
       addTailscale: "Añadir Tailscale",
+      more: "Más acciones",
       addWireGuard: "Añadir WireGuard",
       importWgConf: "Importar .conf",
       exportWg: "Exportar",
@@ -1065,6 +1077,11 @@ export const es: TranslationSchema = {
     title: "DNS",
     stats: {
       servers: "Servidores DNS"
+    },
+    sections: {
+      effective: "DNS efectivo",
+      overrides: "Anulaciones en ejecución",
+      maintenance: "Mantenimiento de caché"
     },
     tabs: {
       ariaLabel: "Secciones de DNS",

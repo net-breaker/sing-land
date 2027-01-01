@@ -2,13 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
-  signal
+  signal,
+  viewChild
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, RouterLink } from "@angular/router";
+import { UiTooltipDirective, UiTooltipService } from "@singland/shared";
 import { I18nService } from "src/app/core/i18n/i18n.service";
 import { TranslatePipe } from "src/app/core/i18n/translate.pipe";
 import { NotificationProvider } from "src/app/core/provider/notification.provider";
@@ -30,11 +33,49 @@ import { SingboxService } from "src/app/core/service/singbox.service";
 import { formatError, isPrivilegeRequiredError } from "src/app/core/utils/error.util";
 import { UiAppAvatarComponent } from "src/app/shared/ui/ui-app-avatar.component";
 import { UiIconComponent } from "src/app/shared/ui/ui-icon.component";
+import { UiModalComponent } from "src/app/shared/ui/ui-modal.component";
 import { SelectOption, UiSelectComponent } from "src/app/shared/ui/ui-select.component";
-import { UiTooltipDirective } from "@singland/shared";
 import { splitRuleValues } from "../connections/connection-quick-rule.util";
+import {
+  ProfileRowGeometry,
+  clampDragOffsetY,
+  computeDraggedStride,
+  computeRowShiftY,
+  computeTargetIndex
+} from "../profiles/profile-reorder.util";
 import { RuleDetailModalComponent } from "./rule-detail-modal/rule-detail-modal.component";
 import { RuleEditorModalComponent } from "./rule-editor-modal/rule-editor-modal.component";
+
+const DRAG_ACTIVATION_THRESHOLD_PX = 4;
+const AUTO_SCROLL_EDGE_PX = 44;
+const AUTO_SCROLL_MAX_STEP_PX = 10;
+
+interface RuleDragSession {
+  pointerId: number;
+  ruleId: string;
+  fromIndex: number;
+  idsKey: string;
+  startClientX: number;
+  startClientY: number;
+  lastClientY: number;
+  activated: boolean;
+  rows: ProfileRowGeometry[];
+  stride: number;
+  scrollContainer: HTMLElement | null;
+  startScrollTop: number;
+}
+
+function findScrollContainer(start: HTMLElement | null): HTMLElement | null {
+  let current = start?.parentElement ?? null;
+  while (current) {
+    const overflowY = getComputedStyle(current).overflowY;
+    if (overflowY === "auto" || overflowY === "scroll") {
+      return current;
+    }
+    current = current.parentElement;
+  }
+  return null;
+}
 
 export type RulesTab = "active" | "custom" | "ruleSets";
 export type RuleSetTypeFilter = "ALL" | "remote" | "local" | "inline";
@@ -69,6 +110,7 @@ function matchesRuleSet(rs: RuleSetInfoDto, query: string): boolean {
     RouterLink,
     UiAppAvatarComponent,
     UiIconComponent,
+    UiModalComponent,
     UiSelectComponent,
     UiTooltipDirective,
     TranslatePipe,
@@ -86,6 +128,8 @@ export class RulesComponent {
   private readonly appMetadataService = inject(AppMetadataService);
   private readonly singboxService = inject(SingboxService);
   private readonly notificationProvider = inject(NotificationProvider);
+  private readonly tooltipService = inject(UiTooltipService);
+  private readonly customRulesListEl = viewChild<ElementRef<HTMLElement>>("customRulesList");
   readonly rulesService = inject(RulesService);
 
   readonly ruleSetTypeFilters: readonly RuleSetTypeFilter[] = ["ALL", "remote", "local", "inline"];
@@ -99,9 +143,77 @@ export class RulesComponent {
   readonly editorOpen = signal(false);
   readonly editingRule = signal<CustomRule | null>(null);
   readonly inspectingRule = signal<ActiveRuleItem | null>(null);
+  readonly deleteTarget = signal<CustomRule | null>(null);
   readonly copiedRuleSetTag = signal<string | null>(null);
 
+  readonly draggingRuleId = signal<string | null>(null);
+  readonly dragFromIndex = signal(-1);
+  readonly dragTargetIndex = signal(-1);
+  readonly dragOffsetY = signal(0);
+  readonly dragStride = signal(0);
+
+  private dragSession: RuleDragSession | null = null;
+  private autoScrollRafId: number | null = null;
   private copyTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private readonly onWindowPointerMove = (event: PointerEvent): void => {
+    const session = this.dragSession;
+    if (!session || event.pointerId !== session.pointerId) return;
+
+    session.lastClientY = event.clientY;
+    if (!session.activated) {
+      const dx = event.clientX - session.startClientX;
+      const dy = event.clientY - session.startClientY;
+      if (Math.hypot(dx, dy) < DRAG_ACTIVATION_THRESHOLD_PX) {
+        return;
+      }
+      session.activated = true;
+      this.tooltipService.hide(true);
+      this.draggingRuleId.set(session.ruleId);
+      this.dragFromIndex.set(session.fromIndex);
+      this.dragTargetIndex.set(session.fromIndex);
+      this.dragStride.set(session.stride);
+    }
+
+    event.preventDefault();
+    this.updateDragMetrics(session);
+    this.ensureAutoScrollLoop();
+  };
+
+  private readonly onWindowPointerUp = (event: PointerEvent): void => {
+    const session = this.dragSession;
+    if (!session || event.pointerId !== session.pointerId) return;
+
+    const wasActivated = session.activated;
+    const sourceId = session.ruleId;
+    const fromIndex = session.fromIndex;
+    const targetIndex = this.dragTargetIndex();
+
+    this.teardownDragSession();
+
+    if (wasActivated && targetIndex >= 0 && targetIndex !== fromIndex) {
+      void this.rulesService.reorderCustomRule(sourceId, targetIndex);
+    }
+  };
+
+  private readonly onWindowPointerCancel = (event: PointerEvent): void => {
+    if (this.dragSession && event.pointerId === this.dragSession.pointerId) {
+      this.teardownDragSession();
+    }
+  };
+
+  private readonly onWindowKeydown = (event: KeyboardEvent): void => {
+    if (event.key === "Escape" && this.dragSession) {
+      event.preventDefault();
+      this.teardownDragSession();
+    }
+  };
+
+  private readonly onWindowBlur = (): void => {
+    if (this.dragSession) {
+      this.teardownDragSession();
+    }
+  };
 
   readonly targetFilterOptions = computed<string[]>(() => {
     const seen = new Set<string>();
@@ -209,7 +321,18 @@ export class RulesComponent {
       }
     });
 
+    effect(() => {
+      const idsKey = this.rulesService
+        .customRules()
+        .map((rule) => rule.id)
+        .join("\0");
+      if (this.dragSession && this.dragSession.idsKey !== idsKey) {
+        this.teardownDragSession();
+      }
+    });
+
     this.destroyRef.onDestroy(() => {
+      this.teardownDragSession();
       if (this.copyTimer) {
         clearTimeout(this.copyTimer);
       }
@@ -298,12 +421,157 @@ export class RulesComponent {
     }
   }
 
-  async onMoveCustomRule(rule: CustomRule, direction: "up" | "down"): Promise<void> {
-    await this.rulesService.moveCustomRule(rule.id, direction);
+  ruleShiftY(index: number): number {
+    if (this.draggingRuleId() === null) return 0;
+    return computeRowShiftY(index, this.dragFromIndex(), this.dragTargetIndex(), this.dragStride());
   }
 
-  async onDeleteCustomRule(rule: CustomRule): Promise<void> {
-    await this.rulesService.deleteCustomRule(rule.id);
+  onRuleHandlePointerDown(event: PointerEvent, rule: CustomRule, index: number): void {
+    if (event.button !== 0 || !event.isPrimary) return;
+    if (!this.canReorderCustomRules() || this.filteredCustomRules().length <= 1) return;
+    if (this.editorOpen() || this.deleteTarget() !== null) return;
+
+    event.stopPropagation();
+
+    const listEl = this.customRulesListEl()?.nativeElement;
+    if (!listEl) return;
+
+    const rowEls = Array.from(listEl.querySelectorAll<HTMLElement>(".custom-rule-row"));
+    if (rowEls.length <= 1 || index < 0 || index >= rowEls.length) return;
+
+    const rows: ProfileRowGeometry[] = rowEls.map((el) => {
+      const rect = el.getBoundingClientRect();
+      return {
+        id: el.dataset["ruleId"] ?? "",
+        top: rect.top,
+        height: rect.height,
+        midY: rect.top + rect.height / 2
+      };
+    });
+
+    const scrollContainer = findScrollContainer(listEl);
+    this.teardownDragSession();
+
+    this.dragSession = {
+      pointerId: event.pointerId,
+      ruleId: rule.id,
+      fromIndex: index,
+      idsKey: this.rulesService
+        .customRules()
+        .map((item) => item.id)
+        .join("\0"),
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      lastClientY: event.clientY,
+      activated: false,
+      rows,
+      stride: computeDraggedStride(rows, index),
+      scrollContainer,
+      startScrollTop: scrollContainer?.scrollTop ?? 0
+    };
+
+    window.addEventListener("pointermove", this.onWindowPointerMove, { passive: false });
+    window.addEventListener("pointerup", this.onWindowPointerUp);
+    window.addEventListener("pointercancel", this.onWindowPointerCancel);
+    window.addEventListener("keydown", this.onWindowKeydown, { capture: true });
+    window.addEventListener("blur", this.onWindowBlur);
+  }
+
+  onCustomRuleKeydown(event: KeyboardEvent, rule: CustomRule, index: number): void {
+    if (event.target !== event.currentTarget) return;
+    if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+    if (!this.canReorderCustomRules()) return;
+
+    const targetIndex = event.key === "ArrowUp" ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= this.filteredCustomRules().length) return;
+    event.preventDefault();
+    void this.rulesService.reorderCustomRule(rule.id, targetIndex);
+  }
+
+  private updateDragMetrics(session: RuleDragSession): void {
+    const scrollDelta = session.scrollContainer
+      ? session.scrollContainer.scrollTop - session.startScrollTop
+      : 0;
+    const rawOffsetY = session.lastClientY - session.startClientY + scrollDelta;
+    const clampedOffsetY = clampDragOffsetY(rawOffsetY, session.fromIndex, session.rows);
+    const targetIndex = computeTargetIndex(session.rows, session.fromIndex, clampedOffsetY);
+
+    this.dragOffsetY.set(clampedOffsetY);
+    this.dragTargetIndex.set(targetIndex);
+  }
+
+  private ensureAutoScrollLoop(): void {
+    if (this.autoScrollRafId !== null) return;
+    const tick = (): void => {
+      this.autoScrollRafId = null;
+      const session = this.dragSession;
+      const container = session?.scrollContainer;
+      if (!session || !session.activated || !container) return;
+
+      const rect = container.getBoundingClientRect();
+      let step = 0;
+      if (session.lastClientY < rect.top + AUTO_SCROLL_EDGE_PX && container.scrollTop > 0) {
+        const ratio = Math.min(1, (rect.top + AUTO_SCROLL_EDGE_PX - session.lastClientY) / AUTO_SCROLL_EDGE_PX);
+        step = -Math.max(2, Math.round(ratio * AUTO_SCROLL_MAX_STEP_PX));
+      } else if (
+        session.lastClientY > rect.bottom - AUTO_SCROLL_EDGE_PX &&
+        container.scrollTop + container.clientHeight < container.scrollHeight
+      ) {
+        const ratio = Math.min(
+          1,
+          (session.lastClientY - (rect.bottom - AUTO_SCROLL_EDGE_PX)) / AUTO_SCROLL_EDGE_PX
+        );
+        step = Math.max(2, Math.round(ratio * AUTO_SCROLL_MAX_STEP_PX));
+      }
+
+      if (step !== 0) {
+        const prev = container.scrollTop;
+        container.scrollTop += step;
+        if (container.scrollTop !== prev) {
+          this.updateDragMetrics(session);
+          this.autoScrollRafId = requestAnimationFrame(tick);
+        }
+      }
+    };
+    this.autoScrollRafId = requestAnimationFrame(tick);
+  }
+
+  private teardownDragSession(): void {
+    if (this.autoScrollRafId !== null) {
+      cancelAnimationFrame(this.autoScrollRafId);
+      this.autoScrollRafId = null;
+    }
+    this.dragSession = null;
+    this.draggingRuleId.set(null);
+    this.dragFromIndex.set(-1);
+    this.dragTargetIndex.set(-1);
+    this.dragOffsetY.set(0);
+    this.dragStride.set(0);
+
+    window.removeEventListener("pointermove", this.onWindowPointerMove);
+    window.removeEventListener("pointerup", this.onWindowPointerUp);
+    window.removeEventListener("pointercancel", this.onWindowPointerCancel);
+    window.removeEventListener("keydown", this.onWindowKeydown, { capture: true });
+    window.removeEventListener("blur", this.onWindowBlur);
+  }
+
+  requestDeleteCustomRule(rule: CustomRule): void {
+    this.deleteTarget.set(rule);
+  }
+
+  cancelDeleteCustomRule(): void {
+    if (!this.rulesService.savingCustomRules()) {
+      this.deleteTarget.set(null);
+    }
+  }
+
+  async confirmDeleteCustomRule(): Promise<void> {
+    const target = this.deleteTarget();
+    if (!target) return;
+    const ok = await this.rulesService.deleteCustomRule(target.id);
+    if (ok) {
+      this.deleteTarget.set(null);
+    }
   }
 
   inspectActiveRule(rule: ActiveRuleItem): void {

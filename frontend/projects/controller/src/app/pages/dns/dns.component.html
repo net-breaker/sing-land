@@ -96,6 +96,9 @@
         (click)="setTab('hosts')"
       >
         <span>{{ "dns.tabs.hosts" | t }}</span>
+        @if (customHostsService.totalCount() > 0) {
+          <span class="seg-count">{{ customHostsService.totalCount() }}</span>
+        }
       </button>
     </div>
 
@@ -127,47 +130,82 @@
   <div class="page-body">
     @if (activeTab() === "settings") {
       <div class="dns-stack">
-        <div class="dns-card aether-card">
-          @if (dnsOverview().servers.length > 0 || !dnsOverview().hasProfile || showFakeipTunHint()) {
-            <div class="setting-row setting-row-stacked dns-status-row">
-              @if (dnsOverview().servers.length > 0) {
-                <div class="dns-server-list">
-                  @for (srv of dnsOverview().servers; track srv.tag + srv.address) {
-                    <div class="dns-server-item">
-                      <span
-                        class="dns-role-badge"
-                        [class.is-remote]="srv.role === 'remote'"
-                        [class.is-direct]="srv.role === 'direct'"
-                        [class.is-fakeip]="srv.role === 'fakeip'"
-                      >
-                        {{ dnsServerRoleLabel(srv.role) }}
-                      </span>
-                      <span class="dns-server-tag">{{ srv.tag || srv.serverType }}</span>
-                      <code class="dns-server-addr">{{ srv.address }}</code>
-                      @if (srv.detour) {
-                        <span class="dns-server-detour">→ {{ srv.detour }}</span>
-                      }
-                      @if (srv.overridden) {
-                        <span class="status-pill info dns-overridden-pill">
-                          {{ "settings.dns.status.overridden" | t }}
+        <!-- 1. Effective DNS Status -->
+        @if (dnsOverview().servers.length > 0 || !dnsOverview().hasProfile || showFakeipTunHint()) {
+          <div class="dns-section-group">
+            <div class="dns-section-label">{{ "dns.sections.effective" | t }}</div>
+            <div class="dns-card aether-card">
+              <div class="setting-row setting-row-stacked dns-status-row">
+                @if (dnsOverview().servers.length > 0) {
+                  <div class="dns-server-list">
+                    @for (srv of dnsOverview().servers; track srv.tag + srv.address) {
+                      <div class="dns-server-item">
+                        <span
+                          class="dns-role-badge"
+                          [class.is-remote]="srv.role === 'remote'"
+                          [class.is-direct]="srv.role === 'direct'"
+                          [class.is-fakeip]="srv.role === 'fakeip'"
+                        >
+                          {{ dnsServerRoleLabel(srv.role) }}
                         </span>
-                      }
+                        <span class="dns-server-tag">{{ srv.tag || srv.serverType }}</span>
+                        <code class="dns-server-addr">{{ srv.address }}</code>
+                        @if (srv.detour) {
+                          <span class="dns-server-detour">→ {{ srv.detour }}</span>
+                        }
+                        @if (srv.overridden) {
+                          <span class="status-pill info dns-overridden-pill">
+                            {{ "settings.dns.status.overridden" | t }}
+                          </span>
+                        }
+                      </div>
+                    }
+                  </div>
+                } @else if (!dnsOverview().hasProfile) {
+                  <div class="setting-hint">{{ "settings.dns.status.noProfile" | t }}</div>
+                }
+
+                @if (showFakeipTunHint()) {
+                  <div class="dns-info-banner" role="status">
+                    <div class="dns-info-banner-copy">
+                      <app-icon name="warning" [size]="15" />
+                      <span>{{ "settings.dns.fakeipTunHint" | t }}</span>
                     </div>
-                  }
-                </div>
-              } @else if (!dnsOverview().hasProfile) {
-                <div class="setting-hint">{{ "settings.dns.status.noProfile" | t }}</div>
-              }
-
-              @if (showFakeipTunHint()) {
-                <div class="dns-info-banner">
-                  <app-icon name="warning" [size]="14" />
-                  <span>{{ "settings.dns.fakeipTunHint" | t }}</span>
-                </div>
-              }
+                    <div class="dns-info-banner-actions">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-primary"
+                        [disabled]="enablingTun() || proxySettingsService.applying()"
+                        (click)="enableTunMode()"
+                      >
+                        @if (enablingTun()) {
+                          <span class="inline-spinner" aria-hidden="true"></span>
+                          <span>{{ "endpoints.tunGuide.enablingAction" | t }}</span>
+                        } @else {
+                          <app-icon name="bolt" [size]="13" />
+                          <span>{{ "endpoints.tunGuide.enableAction" | t }}</span>
+                        }
+                      </button>
+                      <a
+                        class="btn btn-sm"
+                        routerLink="/setting"
+                        [queryParams]="{ section: 'tun' }"
+                      >
+                        <app-icon name="settings" [size]="13" />
+                        <span>{{ "endpoints.tunGuide.openSettings" | t }}</span>
+                      </a>
+                    </div>
+                  </div>
+                }
+              </div>
             </div>
-          }
+          </div>
+        }
 
+        <!-- 2. Runtime Overrides -->
+        <div class="dns-section-group">
+          <div class="dns-section-label">{{ "dns.sections.overrides" | t }}</div>
+          <div class="dns-card aether-card">
           <div class="setting-row">
             <div class="setting-info">
               <label class="setting-title" for="dns-disable-ipv6">
@@ -347,7 +385,13 @@
               </div>
             }
           </div>
+        </div>
+        </div>
 
+        <!-- 3. Cache Maintenance -->
+        <div class="dns-section-group">
+          <div class="dns-section-label">{{ "dns.sections.maintenance" | t }}</div>
+          <div class="dns-card aether-card">
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-title">{{ "settings.dns.cacheActionsTitle" | t }}</span>
@@ -389,6 +433,7 @@
             </div>
           </div>
         </div>
+        </div>
       </div>
     } @else {
       <div class="hosts-stack">
@@ -417,6 +462,9 @@
             </div>
             <h2>{{ "endpoints.empty.noMatchTitle" | t }}</h2>
             <p>{{ "endpoints.empty.noMatchHint" | t }}</p>
+            <button type="button" class="btn btn-sm" (click)="clearHostsSearch()">
+              {{ "common.clear" | t }}
+            </button>
           </div>
         } @else {
           <p class="hosts-note">{{ "dns.hosts.bannerDesc" | t }}</p>
