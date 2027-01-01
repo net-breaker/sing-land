@@ -288,11 +288,6 @@ pub fn build_linux_gnome_ignore_hosts_gvariant(custom: &[String]) -> String {
     format!("[{}]", quoted.join(", "))
 }
 
-#[cfg_attr(not(any(all(unix, not(target_os = "macos")), test)), allow(dead_code))]
-pub fn linux_gnome_ignore_hosts_gvariant() -> String {
-    build_linux_gnome_ignore_hosts_gvariant(&[])
-}
-
 pub fn validate_custom_bypass_for_current_os(entries: &[String]) -> Result<Vec<String>, String> {
     let normalized = normalize_custom_bypass_list(entries)?;
     #[cfg(windows)]
@@ -715,7 +710,7 @@ fn enable_os_system_proxy(host: &str, port: u16, custom_bypass: &[String]) -> Re
                     "Proxy Settings",
                     "--key",
                     "NoProxyFor",
-                    &bypass_csv,
+                    bypass_csv,
                 ])
                 .status();
             applied_any = true;
@@ -842,7 +837,7 @@ mod tests {
     #[test]
     fn linux_gnome_ignore_hosts_is_valid_gvariant_array() {
         assert_unique(LINUX_BYPASS_ENTRIES, "Linux");
-        let gvariant = linux_gnome_ignore_hosts_gvariant();
+        let gvariant = build_linux_gnome_ignore_hosts_gvariant(&[]);
         assert!(gvariant.starts_with('['));
         assert!(gvariant.ends_with(']'));
 

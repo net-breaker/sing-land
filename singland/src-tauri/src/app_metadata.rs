@@ -620,8 +620,7 @@ mod platform {
     static DESKTOP_INDEX: OnceLock<HashMap<String, DesktopEntryInfo>> = OnceLock::new();
 
     fn parse_exec_basename(exec_val: &str) -> Option<String> {
-        let mut tokens = exec_val.split_whitespace();
-        while let Some(tok) = tokens.next() {
+        for tok in exec_val.split_whitespace() {
             let unquoted = tok.trim_matches(['"', '\'']);
             if unquoted.is_empty() || unquoted == "env" || unquoted.contains('=') {
                 continue;
