@@ -50,7 +50,7 @@ singland-ctl status
 
 **方式一：应用内一键安装（推荐）**
 
-打开 Singland → **设置** → **常规** → **命令行工具**，点击 **安装命令行工具**：
+打开 Singland → **设置** → **快捷键与工具** → **命令行工具**，点击 **安装命令行工具**：
 - Apple Silicon 上检测到 `/opt/homebrew/bin` 时会**免密直接创建软链**；
 - 若安装到 `/usr/local/bin`，系统会弹出一次原生管理员授权框完成链接；
 - 随时可在同一位置一键更新链接或卸载。
@@ -274,7 +274,7 @@ singland-ctl ui /nodes       # 唤起主窗口并跳转到节点页
 singland-ctl open /profiles  # 唤起主窗口并跳转到配置页
 ```
 
-路由参数必须以 `/` 开头（如 `/nodes`、`/profiles`、`/rules`、`/connections`、`/settings`）。
+路由参数必须以 `/` 开头（如 `/home`、`/profiles`、`/nodes`、`/rules`、`/connections`、`/logs`、`/endpoints`、`/dns`、`/setting`，亦支持 `/rules?tab=custom` 或 `/setting?section=tun` 等定位参数）。
 
 ---
 
@@ -451,7 +451,7 @@ singland-ctl profile "$1"
 
 1. **Windows GUI 子系统限制**：为避免双击启动桌面端时闪烁黑色控制台窗口，Windows 发布版 `singland.exe` 使用 `windows_subsystem = "windows"` 编译，无法像 Unix 可执行文件那样在命令行中原生支持同步等待、`stdout` 管道重定向（如 `| jq`）与准确退出码。
 2. **额外的系统权限与安装器复杂度**：在 Windows 上实现同等级别的每用户隔离控制通道，需要额外维护 Win32 Token/SID FFI、Named Pipe SDDL 访问控制以及 NSIS 安装器对系统 `PATH` 环境变量的读写与卸载清理逻辑，会显著增加安装包副作用与维护成本。
-3. **目标生态与 Windows 已有替代方案**：该功能的主要受益场景集中在 macOS 与 Linux 开发者工具链（Waybar、SketchyBar、Raycast、Alfred、Shell dotfiles）。在 Windows 上，Singland 已内置**全局快捷键**（随时一键切换模式 / TUN / 系统代理 / 核心）、**托盘快捷面板**以及首页/托盘**一键复制 PowerShell / CMD 终端代理命令**，可覆盖绝大多数日常快捷操作。
+3. **目标生态与 Windows 已有替代方案**：该功能的主要受益场景集中在 macOS 与 Linux 开发者工具链（Waybar、SketchyBar、Raycast、Alfred、Shell dotfiles）。在 Windows 上，Singland 已内置**全局快捷键**（随时一键切换模式 / TUN / 系统代理 / 核心）、**托盘快捷面板**以及概览页/托盘**一键复制 PowerShell / CMD 终端代理命令**，可覆盖绝大多数日常快捷操作。
 
 > [!TIP]
 > CLI 的协议定义、参数解析与输出格式化模块（`singland-ctl`）本身已完全与 GUI 和操作系统解耦。如果未来有明确的 Windows 自动化集成需求，可在不改动现有协议与命令规范的前提下补充 Windows 传输层支持。

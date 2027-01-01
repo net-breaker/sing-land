@@ -50,7 +50,7 @@ singland-ctl status
 
 **Option 1: One-click install in Singland Settings *(Recommended)***
 
-Open Singland → **Settings** → **General** → **Command-Line Tool** and click **Install CLI**:
+Open Singland → **Settings** → **Shortcuts & Tools** → **Command-Line Tool** and click **Install CLI**:
 - On Apple Silicon with Homebrew (`/opt/homebrew/bin`), it creates the symlink immediately with **no password prompt**.
 - When installing into `/usr/local/bin`, macOS shows a standard administrator prompt once.
 - You can update the link or uninstall it from the same row anytime.
@@ -274,7 +274,7 @@ singland-ctl ui /nodes       # Open directly to the Nodes view
 singland-ctl open /profiles  # Open directly to the Profiles view
 ```
 
-Route paths must start with `/` (e.g. `/nodes`, `/profiles`, `/rules`, `/connections`, `/settings`).
+Route paths must start with `/` (e.g. `/home`, `/profiles`, `/nodes`, `/rules`, `/connections`, `/logs`, `/endpoints`, `/dns`, `/setting`, including query parameters such as `/rules?tab=custom` or `/setting?section=tun`).
 
 ---
 
@@ -444,7 +444,7 @@ Local CLI remote control is intentionally scoped to **macOS and Linux** in the c
 
 1. **Windows GUI subsystem constraints**: Release builds of `singland.exe` compile with `windows_subsystem = "windows"` so launching the desktop app never flashes an empty console window. As a result, `singland.exe` cannot natively provide synchronous shell execution, reliable `stdout` piping (e.g. `| jq`), or exit-code propagation in PowerShell/CMD.
 2. **Extra OS-specific IPC & installer complexity**: Matching the same owner-only security and seamless `PATH` experience on Windows requires dedicated Win32 Token/SID FFI, per-user Named Pipe SDDL handling, and mutating/cleaning the Windows machine `PATH` inside the NSIS installer — adding noticeable maintenance risk and installer side effects.
-3. **Target ecosystem & built-in Windows workflows**: The primary workflows for this CLI live in the macOS and Linux developer ecosystem (Waybar, SketchyBar, Raycast, Alfred, and shell dotfiles). On Windows, Singland already provides **global keyboard shortcuts** (mode, TUN, system proxy, and core toggles), the **interactive tray quick panel**, and **one-click PowerShell / CMD proxy command copy** from Home and the tray.
+3. **Target ecosystem & built-in Windows workflows**: The primary workflows for this CLI live in the macOS and Linux developer ecosystem (Waybar, SketchyBar, Raycast, Alfred, and shell dotfiles). On Windows, Singland already provides **global keyboard shortcuts** (mode, TUN, system proxy, and core toggles), the **interactive tray quick panel**, and **one-click PowerShell / CMD proxy command copy** from Overview and the tray.
 
 > [!TIP]
 > The CLI protocol, command grammar, and output formatting (`singland-ctl`) are already decoupled from both Tauri and OS-specific transports, so Windows transport support can still be added cleanly in the future without breaking the CLI contract if demand warrants it.

@@ -11,17 +11,17 @@ Singland is organized into two focused packages alongside a dedicated documentat
 ```text
 Singland/
 ├── docs/         # Project documentation and referenced images (docs/images/)
-├── frontend/     # Angular 22 multi-project workspace (controller, editor, shared)
-└── singland/     # Tauri v2 desktop shell, Rust backend, runtime resources, privileged service & bundle scripts
+├── frontend/     # Angular 22 multi-project workspace (controller, editor, shared, tray-panel)
+└── singland/     # Tauri v2 desktop shell, Rust backend, runtime resources, privileged service, singland-ctl & bundle scripts
 ```
 
 | Layer | Technologies |
 | :--- | :--- |
 | **Desktop Shell & Backend** | [Tauri v2](https://tauri.app/), [Rust](https://www.rust-lang.org/), Tokio, Reqwest, Notify, Tracing |
 | **Core Engine** | [sing-box](https://github.com/SagerNet/sing-box) (`v1.14.13`) |
-| **Controller UI** | [Angular 22](https://angular.dev/), RxJS, Less |
+| **Controller & Tray UI** | [Angular 22](https://angular.dev/), RxJS, Less, lightweight TypeScript tray panel (`tray-panel`) |
 | **Profile Editor** | [Monaco Editor](https://microsoft.github.io/monaco-editor/) |
-| **Build Tooling** | [Wireit](https://github.com/google/wireit), Node.js, npm |
+| **Build & Testing** | Node.js, npm Workspaces, Concurrently, Vitest, ESLint |
 
 <details>
 <summary><strong>Runtime Data Directory (<code>~/.singland</code>)</strong></summary>
@@ -30,10 +30,11 @@ At runtime, Singland stores user configuration, profiles, extracted core binarie
 
 ```text
 ~/.singland/
-├── data/profiles/   # Stored JSON profiles
-├── log/             # Application and sing-box logs
-├── setting/         # Persisted application settings (config.json)
-└── sing-box/        # Extracted sing-box runtime binary, working directory & built-in geoip/ + geosite/ rule-sets
+├── ctl.json / ctl.sock  # Local CLI discovery metadata & Unix socket (macOS / Linux while running)
+├── data/profiles/       # Stored JSON profiles
+├── log/                 # Application and sing-box logs
+├── setting/             # Persisted application settings (config.json)
+└── sing-box/            # Extracted sing-box runtime binary, working directory & built-in geoip/ + geosite/ rule-sets
 ```
 
 </details>
@@ -44,7 +45,7 @@ At runtime, Singland stores user configuration, profiles, extracted core binarie
 
 ### Prerequisites
 
-- **Node.js** `24+` and **npm**
+- **Node.js** `22+` and **npm**
 - **Rust** (stable toolchain via [rustup](https://rustup.rs/))
 - **Tauri v2 system prerequisites** for your OS ([official guide](https://v2.tauri.app/start/prerequisites/))
 
@@ -101,9 +102,18 @@ cd singland
 npm run dev
 ```
 
-This starts the `controller` Angular dev server (`http://localhost:8000`), the `editor` Angular dev server (`http://localhost:8020`), and launches the Tauri desktop window with hot reload enabled.
+This starts the `controller` (`http://localhost:8000`), `editor` (`http://localhost:8020`), and `tray-panel` (`http://localhost:8030`) dev servers, compiles debug builds of the privileged service and `singland-ctl`, and launches the Tauri desktop window with hot reload enabled.
 
-### 5. Build Production Installer
+### 5. Run Tests & Linting
+
+```bash
+npm -w frontend run test:controller   # Controller unit tests (Vitest)
+npm -w frontend run test              # Editor unit tests (Vitest)
+npm -w frontend run lint              # ESLint checks
+npm -w frontend run build:controller  # Standalone controller production build
+```
+
+### 6. Build Production Installer
 
 ```bash
 cd singland

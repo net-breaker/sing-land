@@ -11,17 +11,17 @@ Singland 由两个职责清晰的核心模块与独立的文档目录组成：
 ```text
 Singland/
 ├── docs/         # 项目文档与文档引用的图片资源（docs/images/）
-├── frontend/     # Angular 22 多项目工作区（controller、editor、shared）
-└── singland/     # Tauri v2 桌面壳、Rust 后端、运行时资源、特权服务与打包脚本
+├── frontend/     # Angular 22 多项目工作区（controller、editor、shared、tray-panel）
+└── singland/     # Tauri v2 桌面壳、Rust 后端、运行时资源、特权服务、singland-ctl 与打包脚本
 ```
 
 | 层级 | 技术栈 |
 | :--- | :--- |
 | **桌面壳与后端** | [Tauri v2](https://tauri.app/)、[Rust](https://www.rust-lang.org/)、Tokio、Reqwest、Notify、Tracing |
 | **核心引擎** | [sing-box](https://github.com/SagerNet/sing-box)（`v1.14.13`） |
-| **主控界面** | [Angular 22](https://angular.dev/)、RxJS、Less |
+| **主控界面与托盘** | [Angular 22](https://angular.dev/)、RxJS、Less、轻量原生 TS 托盘面板（`tray-panel`） |
 | **配置编辑器** | [Monaco Editor](https://microsoft.github.io/monaco-editor/) |
-| **构建工具** | [Wireit](https://github.com/google/wireit)、Node.js、npm |
+| **构建与测试** | Node.js、npm Workspaces、Concurrently、Vitest、ESLint |
 
 <details>
 <summary><strong>运行时数据目录（<code>~/.singland</code>）</strong></summary>
@@ -30,10 +30,11 @@ Singland 运行时会将用户设置、配置文件、释放的核心二进制�
 
 ```text
 ~/.singland/
-├── data/profiles/   # 已导入的 JSON 配置文件
-├── log/             # 应用与 sing-box 运行日志
-├── setting/         # 持久化应用配置（config.json）
-└── sing-box/        # 释放的 sing-box 可执行文件、工作目录与内置 geoip/、geosite/ 规则集
+├── ctl.json / ctl.sock  # 本机 CLI 遥控发现元数据与 Unix Socket（仅 macOS / Linux 运行时存在）
+├── data/profiles/       # 已导入的 JSON 配置文件
+├── log/                 # 应用与 sing-box 运行日志
+├── setting/             # 持久化应用配置（config.json）
+└── sing-box/            # 释放的 sing-box 可执行文件、工作目录与内置 geoip/、geosite/ 规则集
 ```
 
 </details>
@@ -44,7 +45,7 @@ Singland 运行时会将用户设置、配置文件、释放的核心二进制�
 
 ### 环境要求
 
-- **Node.js** `24+` 与 **npm**
+- **Node.js** `22+` 与 **npm**
 - **Rust**（通过 [rustup](https://rustup.rs/) 安装 stable 工具链）
 - 对应操作系统的 **Tauri v2 系统构建依赖**（参见 [官方指南](https://v2.tauri.app/start/prerequisites/)）
 
@@ -101,9 +102,18 @@ cd singland
 npm run dev
 ```
 
-该命令会同时启动 `controller`（`http://localhost:8000`）与 `editor`（`http://localhost:8020`）的 Angular 开发服务器，并拉起支持热重载的 Tauri 桌面窗口。
+该命令会同时启动 `controller`（`http://localhost:8000`）、`editor`（`http://localhost:8020`）与 `tray-panel`（`http://localhost:8030`）开发服务器，构建调试版后台服务与 `singland-ctl`，并拉起支持热重载的 Tauri 桌面窗口。
 
-### 5. 构建生产安装包
+### 5. 运行测试与代码检查
+
+```bash
+npm -w frontend run test:controller   # 主控界面单元测试（Vitest）
+npm -w frontend run test              # 配置编辑器单元测试（Vitest）
+npm -w frontend run lint              # ESLint 规范检查
+npm -w frontend run build:controller  # 单独构建主控界面生产产物
+```
+
+### 6. 构建生产安装包
 
 ```bash
 cd singland
