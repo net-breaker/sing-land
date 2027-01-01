@@ -7,7 +7,7 @@
 Singland 在 **macOS 与 Linux** 上内置了轻量级本机命令行遥控接口，可直接控制正在运行的 Singland 桌面客户端（并实时同步更新主界面、系统托盘与 `sing-box` 核心状态），方便接入 **Raycast**、**Alfred**、**Waybar**、**SketchyBar** 以及各类 Shell 脚本与 dotfiles 工作流。
 
 > [!NOTE]
-> 本机 CLI 遥控接口基于每用户私有 Unix Domain Socket 实现，当前支持 **macOS 与 Linux**。命令需在 Singland 桌面应用运行期间执行；应用未运行时会返回标准化离线状态与退出码 `3`。
+> 本机 CLI 遥控接口基于每用户私有 Unix Domain Socket 实现，当前仅支持 **macOS 与 Linux**（详见 [为什么暂未提供 Windows 支持？](#为什么暂未提供-windows-支持)）。命令需在 Singland 桌面应用运行期间执行；应用未运行时会返回标准化离线状态与退出码 `3`。
 
 ---
 
@@ -19,6 +19,7 @@ Singland 在 **macOS 与 Linux** 上内置了轻量级本机命令行遥控接�
 - [JSON 输出格式与退出码约定](#json-输出格式与退出码约定)
 - [常见自动化集成示例](#常见自动化集成示例)
 - [安全机制、环境变量与排错](#安全机制环境变量与排错)
+- [为什么暂未提供 Windows 支持？](#为什么暂未提供-windows-支持)
 
 ---
 
@@ -441,3 +442,16 @@ singland-ctl profile "$1"
 - **返回退出码 `3`（`APP_NOT_RUNNING`）**：请确认 Singland 桌面应用已启动，并检查 `~/.singland/ctl.json` 与 `~/.singland/ctl.sock` 是否存在；如果你修改了 `default.json` 中的 `home.directory`，请设置 `SINGLAND_HOME` 指向对应目录。
 - **返回退出码 `4`（`PRIVILEGE_REQUIRED`）**：开启 TUN 需要特权后台服务，请先在 Singland 图形界面中完成一次特权服务安装授权，之后即可通过 CLI 自由开关 TUN。
 - **返回退出码 `5`（`AMBIGUOUS`）**：存在多个同名配置文件，先运行 `singland-ctl profile list` 查看对应 ID，再执行 `singland-ctl profile <id>`。
+
+---
+
+## 为什么暂未提供 Windows 支持？
+
+当前版本有意将本机 CLI 遥控接口聚焦在 **macOS 与 Linux**，暂未提供 Windows 版本，主要基于以下工程与产品权衡：
+
+1. **Windows GUI 子系统限制**：为避免双击启动桌面端时闪烁黑色控制台窗口，Windows 发布版 `singland.exe` 使用 `windows_subsystem = "windows"` 编译，无法像 Unix 可执行文件那样在命令行中原生支持同步等待、`stdout` 管道重定向（如 `| jq`）与准确退出码。
+2. **额外的系统权限与安装器复杂度**：在 Windows 上实现同等级别的每用户隔离控制通道，需要额外维护 Win32 Token/SID FFI、Named Pipe SDDL 访问控制以及 NSIS 安装器对系统 `PATH` 环境变量的读写与卸载清理逻辑，会显著增加安装包副作用与维护成本。
+3. **目标生态与 Windows 已有替代方案**：该功能的主要受益场景集中在 macOS 与 Linux 开发者工具链（Waybar、SketchyBar、Raycast、Alfred、Shell dotfiles）。在 Windows 上，Singland 已内置**全局快捷键**（随时一键切换模式 / TUN / 系统代理 / 核心）、**托盘快捷面板**以及首页/托盘**一键复制 PowerShell / CMD 终端代理命令**，可覆盖绝大多数日常快捷操作。
+
+> [!TIP]
+> CLI 的协议定义、参数解析与输出格式化模块（`singland-ctl`）本身已完全与 GUI 和操作系统解耦。如果未来有明确的 Windows 自动化集成需求，可在不改动现有协议与命令规范的前提下补充 Windows 传输层支持。

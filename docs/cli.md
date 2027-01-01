@@ -7,7 +7,7 @@
 Singland includes a lightweight local CLI remote-control interface on **macOS and Linux** that talks directly to the running Singland desktop app (keeping the main window, system tray, and live `sing-box` core synchronized). It is built for seamless integration with **Raycast**, **Alfred**, **Waybar**, **SketchyBar**, shell scripts, and dotfiles.
 
 > [!NOTE]
-> Local CLI remote control uses a per-user Unix Domain Socket and is supported on **macOS and Linux**. Commands communicate with the running Singland desktop instance; when Singland is not running, commands return a structured offline error with exit code `3`.
+> Local CLI remote control uses a per-user Unix Domain Socket and is currently supported on **macOS and Linux** (see [Why Is Windows Not Supported?](#why-is-windows-not-supported)). Commands communicate with the running Singland desktop instance; when Singland is not running, commands return a structured offline error with exit code `3`.
 
 ---
 
@@ -19,6 +19,7 @@ Singland includes a lightweight local CLI remote-control interface on **macOS an
 - [JSON Contract & Exit Codes](#json-contract--exit-codes)
 - [Automation Recipes](#automation-recipes)
 - [Security, Environment Variables & Troubleshooting](#security-environment-variables--troubleshooting)
+- [Why Is Windows Not Supported?](#why-is-windows-not-supported)
 
 ---
 
@@ -434,3 +435,16 @@ singland-ctl profile "$1"
 - **Exit code `3` (`APP_NOT_RUNNING`)**: Ensure the Singland desktop app is running and verify `~/.singland/ctl.json` and `~/.singland/ctl.sock` exist. If you customized `home.directory` in `default.json`, export `SINGLAND_HOME`.
 - **Exit code `4` (`PRIVILEGE_REQUIRED`)**: Enabling TUN requires the privileged daemon service. Install/authorize it once from the Singland GUI, then CLI TUN toggles will work seamlessly.
 - **Exit code `5` (`AMBIGUOUS`)**: Multiple profiles share the same name. Run `singland-ctl profile list` to inspect IDs, then switch via `singland-ctl profile <id>`.
+
+---
+
+## Why Is Windows Not Supported?
+
+Local CLI remote control is intentionally scoped to **macOS and Linux** in the current release for the following engineering and product reasons:
+
+1. **Windows GUI subsystem constraints**: Release builds of `singland.exe` compile with `windows_subsystem = "windows"` so launching the desktop app never flashes an empty console window. As a result, `singland.exe` cannot natively provide synchronous shell execution, reliable `stdout` piping (e.g. `| jq`), or exit-code propagation in PowerShell/CMD.
+2. **Extra OS-specific IPC & installer complexity**: Matching the same owner-only security and seamless `PATH` experience on Windows requires dedicated Win32 Token/SID FFI, per-user Named Pipe SDDL handling, and mutating/cleaning the Windows machine `PATH` inside the NSIS installer — adding noticeable maintenance risk and installer side effects.
+3. **Target ecosystem & built-in Windows workflows**: The primary workflows for this CLI live in the macOS and Linux developer ecosystem (Waybar, SketchyBar, Raycast, Alfred, and shell dotfiles). On Windows, Singland already provides **global keyboard shortcuts** (mode, TUN, system proxy, and core toggles), the **interactive tray quick panel**, and **one-click PowerShell / CMD proxy command copy** from Home and the tray.
+
+> [!TIP]
+> The CLI protocol, command grammar, and output formatting (`singland-ctl`) are already decoupled from both Tauri and OS-specific transports, so Windows transport support can still be added cleanly in the future without breaking the CLI contract if demand warrants it.
