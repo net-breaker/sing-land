@@ -112,7 +112,7 @@ Example JSON output (running):
   "ok": true,
   "data": {
     "appRunning": true,
-    "appVersion": "1.0.0",
+    "appVersion": "1.1.0",
     "pid": 12345,
     "coreStatus": "running",
     "activeBackend": "service",
