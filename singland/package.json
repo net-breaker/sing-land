@@ -18,6 +18,7 @@
     "download:geoip": "node ./scripts/download-geoip.mjs",
     "download:geosite": "node ./scripts/download-geosite.mjs",
     "download:rulesets": "npm run download:geoip && npm run download:geosite",
+    "generate:installer-assets": "node ./scripts/generate-installer-assets.mjs",
     "stage": "node ./scripts/stage-dist.mjs",
     "prepare:dist": "concurrently -n controller,editor,tray \"npm run build:controller\" \"npm run build:editor\" \"npm run build:tray-panel\" && npm run stage",
     "dev:frontend": "concurrently -k -n controller,editor,tray \"npm --prefix ../frontend run start:controller\" \"npm --prefix ../frontend run start:editor\" \"npm --prefix ../frontend run start:tray-panel\"",

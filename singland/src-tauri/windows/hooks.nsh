@@ -1,3 +1,6 @@
+; Place the branded header logo on the right so page titles remain left-aligned.
+!define MUI_HEADERIMAGE_RIGHT
+
 !macro NSIS_HOOK_POSTINSTALL
   ; Automatically install or upgrade the privileged daemon service, bundled sing-box binary,
   ; and built-in GeoIP/Geosite rule-sets without prompting the user after installation completes.

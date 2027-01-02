@@ -48,6 +48,8 @@
       "../icons/logo-32.png": "icons/logo-32.png"
     },
     "category": "Utility",
+    "publisher": "Anonysoul",
+    "copyright": "Copyright © 2023 Anonysoul",
     "shortDescription": "A GUI for sing-box",
     "linux": {
       "deb": {
@@ -60,12 +62,44 @@
       }
     },
     "macOS": {
-      "minimumSystemVersion": "10.15"
+      "minimumSystemVersion": "10.15",
+      "dmg": {
+        "background": "macos/dmg-background.png",
+        "windowSize": {
+          "width": 660,
+          "height": 400
+        },
+        "appPosition": {
+          "x": 180,
+          "y": 192
+        },
+        "applicationFolderPosition": {
+          "x": 480,
+          "y": 192
+        }
+      }
     },
     "windows": {
       "nsis": {
         "installMode": "perMachine",
-        "installerHooks": "windows/hooks.nsh"
+        "installerHooks": "windows/hooks.nsh",
+        "headerImage": "windows/assets/nsis-header.bmp",
+        "uninstallerHeaderImage": "windows/assets/nsis-header.bmp",
+        "sidebarImage": "windows/assets/nsis-sidebar.bmp",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "languages": [
+          "English",
+          "SimpChinese",
+          "TradChinese",
+          "Spanish",
+          "Arabic"
+        ],
+        "displayLanguageSelector": false
+      },
+      "wix": {
+        "bannerPath": "windows/assets/wix-banner.bmp",
+        "dialogImagePath": "windows/assets/wix-dialog.bmp"
       }
     }
   },

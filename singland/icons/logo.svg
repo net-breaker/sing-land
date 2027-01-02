@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="squircle">
+      <path d="M 173.12 32 H 338.88 C 443.49 32 480 68.51 480 173.12 V 338.88 C 480 443.49 443.49 480 338.88 480 H 173.12 C 68.51 480 32 443.49 32 338.88 V 173.12 C 32 68.51 68.51 32 173.12 32 Z"/>
+    </clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.45" y2="1">
+      <stop offset="0%" stop-color="#172336"/>
+      <stop offset="100%" stop-color="#090F1A"/>
+    </linearGradient>
+    <linearGradient id="wingBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="wingSilver" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="coreEmerald" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <path d="M 152.56 174.72 Q 141.3 168.22 152.56 161.72 L 244.74 108.5 Q 256 102 267.26 108.5 L 378.11 172.5 Q 389.37 179 389.37 192 L 389.37 298.44 Q 389.37 311.44 378.11 304.94 L 336.61 280.98 Q 325.35 274.48 325.35 261.48 L 325.35 212.02 Q 325.35 199.02 314.09 192.52 L 267.26 165.48 Q 256 158.98 244.74 165.48 L 201.91 190.21 Q 190.65 196.71 179.39 190.21 Z" fill="url(#wingBlue)"/>
+    <path d="M 359.44 337.28 Q 370.7 343.78 359.44 350.28 L 267.26 403.5 Q 256 410 244.74 403.5 L 133.89 339.5 Q 122.63 333 122.63 320 L 122.63 213.56 Q 122.63 200.56 133.89 207.06 L 175.39 231.02 Q 186.65 237.52 186.65 250.52 L 186.65 299.98 Q 186.65 312.98 197.91 319.48 L 244.74 346.52 Q 256 353.02 267.26 346.52 L 310.09 321.79 Q 321.35 315.29 332.61 321.79 Z" fill="url(#wingSilver)"/>
+    <path d="M 195.79 219.92 Q 205.32 214.42 214.85 219.92 L 318.49 279.76 Q 328.02 285.26 318.49 290.76 L 316.21 292.08 Q 306.68 297.58 297.15 292.08 L 193.51 232.24 Q 183.98 226.74 193.51 221.24 Z" fill="url(#coreEmerald)"/>
+  </g>
+  <path d="M 173.68 33.5 H 338.32 C 442.23 33.5 478.5 69.77 478.5 173.68 V 338.32 C 478.5 442.23 442.23 478.5 338.32 478.5 H 173.68 C 69.77 478.5 33.5 442.23 33.5 338.32 V 173.68 C 33.5 69.77 69.77 33.5 173.68 33.5 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2.5"/>
+</svg>
