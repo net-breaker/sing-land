@@ -1,4 +1,5 @@
 use std::fs;
+use std::io::IsTerminal;
 use std::path::Path;
 use std::time::{Duration, SystemTime};
 use tracing_appender::non_blocking::WorkerGuard;
@@ -7,6 +8,10 @@ use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::EnvFilter;
 
 pub struct LogGuard(#[allow(dead_code)] WorkerGuard);
+
+fn stdout_supports_ansi() -> bool {
+    std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none_or(|v| v.is_empty())
+}
 
 pub fn init_logger(log_dir: &Path, level: &str) -> LogGuard {
     let cleanup_dir = log_dir.to_path_buf();
@@ -25,7 +30,9 @@ pub fn init_logger(log_dir: &Path, level: &str) -> LogGuard {
         .with_ansi(false)
         .with_target(true);
 
-    let stdout_layer = tracing_subscriber::fmt::layer().with_target(true);
+    let stdout_layer = tracing_subscriber::fmt::layer()
+        .with_ansi(stdout_supports_ansi())
+        .with_target(true);
 
     let _ = tracing_subscriber::registry()
         .with(env_filter)

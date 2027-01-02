@@ -6,6 +6,7 @@ mod server;
 use crate::installer::{InstallOptions, UninstallOptions};
 use crate::server::ServerConfig;
 use singland_service_protocol::paths;
+use std::io::IsTerminal;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use tracing_appender::non_blocking::WorkerGuard;
@@ -13,8 +14,13 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::EnvFilter;
 
+fn stdout_supports_ansi() -> bool {
+    std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none_or(|v| v.is_empty())
+}
+
 fn init_logging(log_dir: Option<&std::path::Path>) -> Option<WorkerGuard> {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+    let stdout_ansi = stdout_supports_ansi();
 
     if let Some(dir) = log_dir {
         if std::fs::create_dir_all(dir).is_ok() {
@@ -24,7 +30,9 @@ fn init_logging(log_dir: Option<&std::path::Path>) -> Option<WorkerGuard> {
                 .with_writer(non_blocking)
                 .with_ansi(false)
                 .with_target(true);
-            let stdout_layer = tracing_subscriber::fmt::layer().with_target(true);
+            let stdout_layer = tracing_subscriber::fmt::layer()
+                .with_ansi(stdout_ansi)
+                .with_target(true);
             let _ = tracing_subscriber::registry()
                 .with(filter)
                 .with(file_layer)
@@ -36,7 +44,11 @@ fn init_logging(log_dir: Option<&std::path::Path>) -> Option<WorkerGuard> {
 
     let _ = tracing_subscriber::registry()
         .with(filter)
-        .with(tracing_subscriber::fmt::layer().with_target(true))
+        .with(
+            tracing_subscriber::fmt::layer()
+                .with_ansi(stdout_ansi)
+                .with_target(true),
+        )
         .try_init();
     None
 }
