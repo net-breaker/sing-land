@@ -1,7 +1,7 @@
 .lan-modal-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .lan-warning-banner {
@@ -29,6 +29,10 @@
   gap: 6px;
   flex: 1;
   min-width: 0;
+}
+
+.lan-refresh-btn {
+  flex: none;
 }
 
 .lan-nic-chip {
@@ -78,86 +82,91 @@
   color: var(--good);
 }
 
-.lan-main-grid {
+.lan-hero-grid {
   display: grid;
-  grid-template-columns: 184px minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
-}
-
-.lan-qr-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   gap: 10px;
 }
 
-.lan-qr-box {
-  width: 176px;
-  height: 176px;
-  padding: 8px;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid var(--line-subtle);
-  display: grid;
-  place-items: center;
-}
-
-.lan-qr-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.lan-qr-placeholder {
-  color: var(--muted);
-}
-
-.lan-qr-formats {
-  width: 100%;
-
-  .seg-btn {
-    flex: 1;
-    padding: 4px 6px;
-    font-size: 11px;
-  }
-}
-
-.lan-endpoints {
+.lan-hero-card {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-item);
+  background: var(--pane);
+  border: 1px solid var(--line);
   min-width: 0;
 }
 
-.lan-field-row {
+.lan-hero-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: var(--radius-item);
-  background: var(--pane);
-  border: 1px solid var(--line-subtle);
 }
 
-.lan-field-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.lan-field-label {
-  font-size: 11px;
+.lan-hero-label {
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--muted);
 }
 
-.lan-field-val {
+.lan-hero-val {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--text);
+  user-select: all;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lan-copy-btn {
+  flex: none;
+}
+
+.lan-urls-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-item);
+  background: var(--pane);
+  border: 1px solid var(--line-subtle);
+  overflow: hidden;
+}
+
+.lan-url-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 12px;
+  min-width: 0;
+
+  & + & {
+    border-top: 1px solid var(--line-subtle);
+  }
+}
+
+.lan-url-badge {
+  flex: none;
+  min-width: 84px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.lan-url-val {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12.5px;
   color: var(--text);
+  user-select: all;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -174,29 +183,51 @@
   font-size: 12px;
   font-weight: 650;
   color: var(--text);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .lan-guide-list {
   margin: 0;
-  padding-left: 16px;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   font-size: 12px;
-  color: var(--muted);
   line-height: 1.45;
 
-  strong {
-    color: var(--text);
-    font-weight: 600;
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
 }
 
-.lan-firewall-hint {
-  margin: 8px 0 0;
+.lan-device-tag {
   font-size: 11.5px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.lan-device-step {
   color: var(--muted);
+}
+
+.lan-firewall-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--line-subtle);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+
+  app-icon {
+    margin-top: 1px;
+    flex: none;
+  }
 }
 
 .lan-empty-state {
@@ -214,8 +245,17 @@
   }
 }
 
-@media (max-width: 560px) {
-  .lan-main-grid {
+@media (max-width: 500px) {
+  .lan-hero-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lan-url-row {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .lan-url-badge {
+    min-width: auto;
   }
 }

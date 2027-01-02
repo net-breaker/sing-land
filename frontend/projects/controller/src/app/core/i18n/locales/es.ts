@@ -90,18 +90,13 @@ export const es: TranslationSchema = {
     lanShare: {
       inlineLabel: "Proxy en red local",
       copy: "Copiar",
-      openGuide: "QR y guía",
+      openGuide: "Guía",
       modalTitle: "Guía para compartir en LAN",
       modalSubtitle: "Conecta teléfonos, tabletas o consolas en la misma red local a Singland.",
       coreStoppedWarning: "sing-box está detenido. Inicia el núcleo antes de conectar desde otros dispositivos.",
       recommended: "Principal",
       ipLabel: "Servidor / Dirección IP",
       portLabel: "Puerto",
-      formats: {
-        http: "HTTP",
-        socks5: "SOCKS5",
-        hostPort: "IP:Puerto"
-      },
       stepsTitle: "Configuración rápida",
       stepsIos: "Ajustes → Wi-Fi → (i) → Configurar proxy → Manual, e introduce Servidor y Puerto.",
       stepsAndroid: "Wi-Fi → Detalles de red → Editar → Proxy → Manual, e introduce Host y Puerto.",

@@ -88,18 +88,13 @@ export const en = {
     lanShare: {
       inlineLabel: "LAN Proxy Endpoint",
       copy: "Copy",
-      openGuide: "QR & Guide",
+      openGuide: "Setup Guide",
       modalTitle: "LAN Sharing Guide",
       modalSubtitle: "Connect phones, tablets, or consoles on the same local network to Singland.",
       coreStoppedWarning: "sing-box is currently stopped. Start the core before connecting from other devices.",
       recommended: "Primary",
       ipLabel: "Server / IP Address",
       portLabel: "Port",
-      formats: {
-        http: "HTTP",
-        socks5: "SOCKS5",
-        hostPort: "IP:Port"
-      },
       stepsTitle: "Quick Setup",
       stepsIos: "Settings → Wi-Fi → (i) → Configure Proxy → Manual, then enter Server & Port.",
       stepsAndroid: "Wi-Fi → Network details → Edit → Proxy → Manual, then enter Hostname & Port.",

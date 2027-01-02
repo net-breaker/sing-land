@@ -90,18 +90,13 @@ export const zhCN: TranslationSchema = {
     lanShare: {
       inlineLabel: "局域网代理地址",
       copy: "复制",
-      openGuide: "二维码与引导",
+      openGuide: "连接引导",
       modalTitle: "局域网共享引导",
       modalSubtitle: "将同一局域网内的手机、平板或游戏机接入本机代理。",
       coreStoppedWarning: "sing-box 内核尚未运行，请先启动内核后再从其他设备连接。",
       recommended: "推荐",
       ipLabel: "服务器 / IP 地址",
       portLabel: "端口",
-      formats: {
-        http: "HTTP",
-        socks5: "SOCKS5",
-        hostPort: "IP:端口"
-      },
       stepsTitle: "配置步骤",
       stepsIos: "设置 → 无线局域网 → 点击当前 Wi-Fi 右侧 (i) → 配置代理 → 手动，填写服务器与端口。",
       stepsAndroid: "WLAN → 当前网络详情 → 编辑 → 代理 → 手动，填写主机名与端口。",

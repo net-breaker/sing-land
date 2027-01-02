@@ -29,11 +29,6 @@ export interface LanShareInfoDto {
   addresses: LanAddressDto[];
 }
 
-export interface QrSvgPathDto {
-  viewSize: number;
-  pathData: string;
-}
-
 export interface ShortcutSettings {
   toggleSystemProxy: string | null;
   toggleTun: string | null;
@@ -208,15 +203,6 @@ export class DeveloperToolsService implements OnDestroy {
       return null;
     } finally {
       this.loadingLanInfo.set(false);
-    }
-  }
-
-  async generateQrSvgPath(content: string): Promise<QrSvgPathDto | null> {
-    try {
-      return await invoke<QrSvgPathDto>("generate_qr_svg_path", { content });
-    } catch (err) {
-      this.logger.warn("Failed to generate QR code:", err);
-      return null;
     }
   }
 

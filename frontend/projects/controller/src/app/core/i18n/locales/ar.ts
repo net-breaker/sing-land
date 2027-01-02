@@ -90,18 +90,13 @@ export const ar: TranslationSchema = {
     lanShare: {
       inlineLabel: "عنوان وكيل الشبكة المحلية",
       copy: "نسخ",
-      openGuide: "QR والدليل",
+      openGuide: "دليل الإعداد",
       modalTitle: "دليل المشاركة على الشبكة المحلية",
       modalSubtitle: "وصّل الهواتف أو الأجهزة اللوحية أو منصات الألعاب على نفس الشبكة المحلية بـ Singland.",
       coreStoppedWarning: "نواة sing-box متوقفة حاليًا. شغّل النواة قبل الاتصال من الأجهزة الأخرى.",
       recommended: "أساسي",
       ipLabel: "الخادم / عنوان IP",
       portLabel: "المنفذ",
-      formats: {
-        http: "HTTP",
-        socks5: "SOCKS5",
-        hostPort: "IP:المنفذ"
-      },
       stepsTitle: "خطوات الإعداد السريع",
       stepsIos: "الإعدادات → Wi-Fi → (i) → تكوين الوكيل → يدوي، ثم أدخل الخادم والمنفذ.",
       stepsAndroid: "Wi-Fi → تفاصيل الشبكة → تعديل → الوكيل → يدوي، ثم أدخل اسم المضيف والمنفذ.",

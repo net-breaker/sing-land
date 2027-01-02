@@ -90,18 +90,13 @@ export const zhTW: TranslationSchema = {
     lanShare: {
       inlineLabel: "區域網路代理位址",
       copy: "複製",
-      openGuide: "QR Code 與引導",
+      openGuide: "連線引導",
       modalTitle: "區域網路共享引導",
       modalSubtitle: "讓同一區域網路內的手機、平板或遊戲機連線至本機代理。",
       coreStoppedWarning: "sing-box 核心目前未執行，請先啟動核心再從其他裝置連線。",
       recommended: "推薦",
       ipLabel: "伺服器 / IP 位址",
       portLabel: "連接埠",
-      formats: {
-        http: "HTTP",
-        socks5: "SOCKS5",
-        hostPort: "IP:連接埠"
-      },
       stepsTitle: "設定步驟",
       stepsIos: "設定 → Wi-Fi → 點擊目前網路旁的 (i) → 設定代理伺服器 → 手動，填入伺服器與連接埠。",
       stepsAndroid: "Wi-Fi → 網路詳細資料 → 編輯 → Proxy → 手動，填入主機名稱與連接埠。",

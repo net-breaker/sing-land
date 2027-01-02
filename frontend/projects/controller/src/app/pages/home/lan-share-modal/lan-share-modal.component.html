@@ -2,7 +2,7 @@
   [open]="open()"
   [title]="'home.lanShare.modalTitle' | t"
   [subtitle]="'home.lanShare.modalSubtitle' | t"
-  width="560px"
+  width="520px"
   [showCancel]="false"
   [okText]="'common.close' | t"
   (cancelled)="onClose()"
@@ -36,7 +36,7 @@
 
       <button
         type="button"
-        class="btn btn-sm btn-ghost"
+        class="btn btn-sm btn-ghost lan-refresh-btn"
         [disabled]="loading()"
         (click)="refreshRequested.emit()"
       >
@@ -46,114 +46,86 @@
     </div>
 
     @if (activeIp()) {
-      <div class="lan-main-grid">
-        <div class="lan-qr-card">
-          <div class="lan-qr-box">
-            @if (qrSvg(); as qr) {
-              <svg
-                class="lan-qr-svg"
-                [attr.viewBox]="'0 0 ' + qr.viewSize + ' ' + qr.viewSize"
-                shape-rendering="crispEdges"
-                role="img"
-                [attr.aria-label]="qrPayload()"
-              >
-                <rect width="100%" height="100%" fill="#ffffff" />
-                <path [attr.d]="qr.pathData" fill="#0f172a" />
-              </svg>
-            } @else {
-              <div class="lan-qr-placeholder">
-                <app-icon name="qrcode" [size]="32" />
-              </div>
-            }
-          </div>
-
-          <div class="seg-bar lan-qr-formats" role="radiogroup">
-            @for (fmt of formats; track fmt) {
-              <button
-                type="button"
-                class="seg-btn"
-                role="radio"
-                [attr.aria-checked]="qrFormat() === fmt"
-                [class.active]="qrFormat() === fmt"
-                (click)="onSelectFormat(fmt)"
-              >
-                {{ formatLabel(fmt) }}
-              </button>
-            }
-          </div>
-        </div>
-
-        <div class="lan-endpoints">
-          <div class="lan-field-row">
-            <div class="lan-field-meta">
-              <span class="lan-field-label">{{ "home.lanShare.ipLabel" | t }}</span>
-              <code class="lan-field-val">{{ activeIp() }}</code>
-            </div>
+      <div class="lan-hero-grid">
+        <div class="lan-hero-card">
+          <div class="lan-hero-header">
+            <span class="lan-hero-label">{{ "home.lanShare.ipLabel" | t }}</span>
             <button
               type="button"
-              class="btn btn-sm btn-ghost"
+              class="btn btn-sm btn-ghost lan-copy-btn"
               (click)="copyValue('ip', activeIp())"
             >
               <app-icon [name]="copiedField() === 'ip' ? 'check' : 'copy'" [size]="13" />
               <span>{{ (copiedField() === 'ip' ? 'home.devTools.copied' : 'home.lanShare.copy') | t }}</span>
             </button>
           </div>
+          <code class="lan-hero-val">{{ activeIp() }}</code>
+        </div>
 
-          <div class="lan-field-row">
-            <div class="lan-field-meta">
-              <span class="lan-field-label">{{ "home.lanShare.portLabel" | t }}</span>
-              <code class="lan-field-val">{{ port() }}</code>
-            </div>
+        <div class="lan-hero-card">
+          <div class="lan-hero-header">
+            <span class="lan-hero-label">{{ "home.lanShare.portLabel" | t }}</span>
             <button
               type="button"
-              class="btn btn-sm btn-ghost"
+              class="btn btn-sm btn-ghost lan-copy-btn"
               (click)="copyValue('port', '' + port())"
             >
               <app-icon [name]="copiedField() === 'port' ? 'check' : 'copy'" [size]="13" />
               <span>{{ (copiedField() === 'port' ? 'home.devTools.copied' : 'home.lanShare.copy') | t }}</span>
             </button>
           </div>
+          <code class="lan-hero-val">{{ port() }}</code>
+        </div>
+      </div>
 
-          <div class="lan-field-row">
-            <div class="lan-field-meta">
-              <span class="lan-field-label">HTTP / HTTPS</span>
-              <code class="lan-field-val">{{ httpProxyUrl() }}</code>
-            </div>
-            <button
-              type="button"
-              class="btn btn-sm btn-ghost"
-              (click)="copyValue('http', httpProxyUrl())"
-            >
-              <app-icon [name]="copiedField() === 'http' ? 'check' : 'copy'" [size]="13" />
-              <span>{{ (copiedField() === 'http' ? 'home.devTools.copied' : 'home.lanShare.copy') | t }}</span>
-            </button>
-          </div>
+      <div class="lan-urls-card">
+        <div class="lan-url-row">
+          <span class="lan-url-badge">HTTP / HTTPS</span>
+          <code class="lan-url-val">{{ httpProxyUrl() }}</code>
+          <button
+            type="button"
+            class="btn btn-sm btn-ghost lan-copy-btn"
+            (click)="copyValue('http', httpProxyUrl())"
+          >
+            <app-icon [name]="copiedField() === 'http' ? 'check' : 'copy'" [size]="13" />
+            <span>{{ (copiedField() === 'http' ? 'home.devTools.copied' : 'home.lanShare.copy') | t }}</span>
+          </button>
+        </div>
 
-          <div class="lan-field-row">
-            <div class="lan-field-meta">
-              <span class="lan-field-label">SOCKS5</span>
-              <code class="lan-field-val">{{ socksProxyUrl() }}</code>
-            </div>
-            <button
-              type="button"
-              class="btn btn-sm btn-ghost"
-              (click)="copyValue('socks', socksProxyUrl())"
-            >
-              <app-icon [name]="copiedField() === 'socks' ? 'check' : 'copy'" [size]="13" />
-              <span>{{ (copiedField() === 'socks' ? 'home.devTools.copied' : 'home.lanShare.copy') | t }}</span>
-            </button>
-          </div>
+        <div class="lan-url-row">
+          <span class="lan-url-badge">SOCKS5</span>
+          <code class="lan-url-val">{{ socksProxyUrl() }}</code>
+          <button
+            type="button"
+            class="btn btn-sm btn-ghost lan-copy-btn"
+            (click)="copyValue('socks', socksProxyUrl())"
+          >
+            <app-icon [name]="copiedField() === 'socks' ? 'check' : 'copy'" [size]="13" />
+            <span>{{ (copiedField() === 'socks' ? 'home.devTools.copied' : 'home.lanShare.copy') | t }}</span>
+          </button>
         </div>
       </div>
 
       <div class="lan-guide-box">
         <div class="lan-guide-title">{{ "home.lanShare.stepsTitle" | t }}</div>
         <ul class="lan-guide-list">
-          <li><strong>iOS / iPadOS:</strong> {{ "home.lanShare.stepsIos" | t }}</li>
-          <li><strong>Android:</strong> {{ "home.lanShare.stepsAndroid" | t }}</li>
-          <li><strong>Switch / PS5 / Xbox:</strong> {{ "home.lanShare.stepsConsole" | t }}</li>
+          <li>
+            <span class="lan-device-tag">iOS / iPadOS</span>
+            <span class="lan-device-step">{{ "home.lanShare.stepsIos" | t }}</span>
+          </li>
+          <li>
+            <span class="lan-device-tag">Android</span>
+            <span class="lan-device-step">{{ "home.lanShare.stepsAndroid" | t }}</span>
+          </li>
+          <li>
+            <span class="lan-device-tag">Switch / PS5 / Xbox</span>
+            <span class="lan-device-step">{{ "home.lanShare.stepsConsole" | t }}</span>
+          </li>
         </ul>
-        <p class="lan-firewall-hint">{{ "home.lanShare.firewallHint" | t }}</p>
+        <p class="lan-firewall-hint">
+          <app-icon name="shield" [size]="13" />
+          <span>{{ "home.lanShare.firewallHint" | t }}</span>
+        </p>
       </div>
     } @else {
       <div class="lan-empty-state">

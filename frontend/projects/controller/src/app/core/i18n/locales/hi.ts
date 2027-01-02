@@ -90,18 +90,13 @@ export const hi: TranslationSchema = {
     lanShare: {
       inlineLabel: "LAN प्रॉक्सी पता",
       copy: "कॉपी",
-      openGuide: "QR और गाइड",
+      openGuide: "सेटअप गाइड",
       modalTitle: "LAN शेयरिंग गाइड",
       modalSubtitle: "एक ही लोकल नेटवर्क पर फ़ोन, टैबलेट या कंसोल को Singland से कनेक्ट करें।",
       coreStoppedWarning: "sing-box अभी बंद है। अन्य डिवाइस से कनेक्ट करने से पहले कोर शुरू करें।",
       recommended: "मुख्य",
       ipLabel: "सर्वर / IP पता",
       portLabel: "पोर्ट",
-      formats: {
-        http: "HTTP",
-        socks5: "SOCKS5",
-        hostPort: "IP:पोर्ट"
-      },
       stepsTitle: "त्वरित सेटअप",
       stepsIos: "सेटिंग्स → Wi-Fi → (i) → प्रॉक्सी कॉन्फ़िगर करें → मैनुअल, फिर सर्वर और पोर्ट दर्ज करें।",
       stepsAndroid: "Wi-Fi → नेटवर्क विवरण → संपादित करें → प्रॉक्सी → मैनुअल, फिर होस्टनाम और पोर्ट दर्ज करें।",
