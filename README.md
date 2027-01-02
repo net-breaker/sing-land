@@ -6,7 +6,7 @@
 
 **A modern, lightweight cross-platform desktop GUI for [sing-box](https://github.com/SagerNet/sing-box).**
 
-[![Build Status](https://img.shields.io/github/actions/workflow/status/anonysoul/Singland/installer.yml?branch=main&style=flat-square&label=build)](https://github.com/anonysoul/Singland/actions/workflows/installer.yml)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/anonysoul/Singland/build.yml?branch=main&style=flat-square&label=build)](https://github.com/anonysoul/Singland/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/anonysoul/Singland?include_prereleases&style=flat-square)](https://github.com/anonysoul/Singland/releases/latest)
 [![sing-box](https://img.shields.io/badge/sing--box-1.14.13-37474F?style=flat-square)](https://github.com/SagerNet/sing-box)
 [![Tauri](https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app/)

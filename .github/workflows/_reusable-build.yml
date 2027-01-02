@@ -1,0 +1,424 @@
+name: reusable-build
+
+on:
+  workflow_call:
+    inputs:
+      bundle:
+        description: "Build platform installers/bundles (false runs --no-bundle build verification only)"
+        required: false
+        default: false
+        type: boolean
+      release_mode:
+        description: "Use tauri.release.conf.json, sign updater artifacts, and stage release assets"
+        required: false
+        default: false
+        type: boolean
+      release_version:
+        description: "Release version without leading v (required when release_mode is true)"
+        required: false
+        default: ""
+        type: string
+      release_tag:
+        description: "Release tag name (required when release_mode is true)"
+        required: false
+        default: ""
+        type: string
+      upload_artifacts:
+        description: "Upload built installers or staged release bundles as workflow artifacts"
+        required: false
+        default: false
+        type: boolean
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: false
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-assets:
+    name: Build frontend & fetch rule-sets
+    if: ${{ inputs.bundle }}
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+          clean: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and stage frontend assets
+        working-directory: ./singland
+        run: npm run prepare:dist
+
+      - name: Download GeoIP & Geosite rule-sets
+        working-directory: ./singland
+        run: |
+          npm run download:geoip -- --force
+          npm run download:geosite -- --force
+
+      - name: Upload shared assets
+        uses: actions/upload-artifact@v6
+        with:
+          name: shared-assets
+          path: |
+            singland/dist
+            singland/resources/geoip
+            singland/resources/geosite
+          retention-days: 1
+          if-no-files-found: error
+
+  build:
+    name: Build ${{ matrix.platform_key }}
+    needs: [prepare-assets]
+    if: ${{ !cancelled() && (needs.prepare-assets.result == 'success' || needs.prepare-assets.result == 'skipped') }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            platform_key: linux-x86_64
+            target: ""
+            singbox_os: linux
+            singbox_arch: amd64
+          - os: ubuntu-22.04-arm
+            platform_key: linux-aarch64
+            target: ""
+            singbox_os: linux
+            singbox_arch: arm64
+          - os: macos-latest
+            platform_key: darwin-aarch64
+            target: aarch64-apple-darwin
+            singbox_os: darwin
+            singbox_arch: arm64
+          - os: macos-latest
+            platform_key: darwin-x86_64
+            target: x86_64-apple-darwin
+            singbox_os: darwin
+            singbox_arch: amd64
+          - os: windows-latest
+            platform_key: windows-x86_64
+            target: ""
+            singbox_os: windows
+            singbox_arch: amd64
+          - os: windows-11-arm
+            platform_key: windows-aarch64
+            target: ""
+            singbox_os: windows
+            singbox_arch: arm64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+          clean: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./singland/src-tauri -> target"
+          key: ${{ matrix.platform_key }}
+
+      - name: Install Linux dependencies
+        if: startsWith(matrix.os, 'ubuntu')
+        shell: bash
+        run: |
+          PACKAGES=(
+            libwebkit2gtk-4.1-dev
+            libayatana-appindicator3-dev
+            libgtk-3-dev
+            librsvg2-dev
+            build-essential
+            libxdo-dev
+            libssl-dev
+          )
+          if [ "${{ inputs.bundle }}" = "true" ]; then
+            PACKAGES+=(patchelf curl wget file libfuse2 zstd)
+          fi
+          sudo apt-get update
+          sudo apt-get install -y "${PACKAGES[@]}"
+
+      - name: Download shared assets
+        if: ${{ inputs.bundle }}
+        uses: actions/download-artifact@v5
+        with:
+          name: shared-assets
+          path: singland
+
+      - name: Verify shared assets
+        if: ${{ inputs.bundle }}
+        shell: bash
+        run: |
+          test -f singland/dist/controller/index.html
+          test -f singland/dist/editor/index.html
+          test -f singland/dist/tray-panel/index.html
+          test -f singland/resources/geoip/geoip-cn.srs
+          test -f singland/resources/geosite/geosite-cn.srs
+
+      - name: Prepare frontendDist directory for Tauri
+        if: ${{ !inputs.bundle }}
+        shell: bash
+        run: mkdir -p singland/dist
+
+      - name: Resolve sing-box version
+        id: singbox
+        if: ${{ inputs.bundle }}
+        shell: bash
+        run: |
+          VERSION=$(node -e "process.stdout.write(require('./singland/resources/config/default.json')['singbox-version'])")
+          if [ -z "$VERSION" ]; then
+            echo "Failed to resolve singbox-version from singland/resources/config/default.json" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Cache sing-box binary
+        id: singbox-cache
+        if: ${{ inputs.bundle }}
+        uses: actions/cache@v4
+        with:
+          path: singland/resources/sing-box
+          key: sing-box-${{ matrix.platform_key }}-${{ steps.singbox.outputs.version }}
+
+      - name: Download sing-box (Unix)
+        if: ${{ inputs.bundle && !startsWith(matrix.os, 'windows') && steps.singbox-cache.outputs.cache-hit != 'true' }}
+        shell: bash
+        run: |
+          SB_VER="${{ steps.singbox.outputs.version }}"
+          mkdir -p artifacts/sing-box singland/resources/sing-box
+          curl -fsSL -o ./sing-box.tar.gz "https://github.com/SagerNet/sing-box/releases/download/v${SB_VER}/sing-box-${SB_VER}-${{ matrix.singbox_os }}-${{ matrix.singbox_arch }}.tar.gz"
+          tar -xvzf ./sing-box.tar.gz -C ./artifacts/sing-box
+          mv artifacts/sing-box/*/sing-box singland/resources/sing-box/
+
+      - name: Download sing-box (Windows)
+        if: ${{ inputs.bundle && startsWith(matrix.os, 'windows') && steps.singbox-cache.outputs.cache-hit != 'true' }}
+        shell: pwsh
+        run: |
+          $sbVer = "${{ steps.singbox.outputs.version }}"
+          $sbArch = "${{ matrix.singbox_arch }}"
+          New-Item -ItemType Directory -Force -Path artifacts/sing-box, singland/resources/sing-box | Out-Null
+          Invoke-RestMethod -Uri "https://github.com/SagerNet/sing-box/releases/download/v$sbVer/sing-box-$sbVer-windows-$sbArch.zip" -OutFile sing-box.zip
+          Expand-Archive .\sing-box.zip -DestinationPath .\artifacts\sing-box -Force
+          Move-Item -Path .\artifacts\sing-box\*\sing-box.exe -Destination .\singland\resources\sing-box\ -Force
+
+      - name: Verify sing-box binary (Unix)
+        if: ${{ inputs.bundle && !startsWith(matrix.os, 'windows') }}
+        shell: bash
+        run: |
+          chmod +x singland/resources/sing-box/sing-box
+          test -x singland/resources/sing-box/sing-box
+
+      - name: Verify sing-box binary (Windows)
+        if: ${{ inputs.bundle && startsWith(matrix.os, 'windows') }}
+        shell: pwsh
+        run: |
+          if (-not (Test-Path singland/resources/sing-box/sing-box.exe)) {
+            Write-Error "Missing singland/resources/sing-box/sing-box.exe"
+            exit 1
+          }
+
+      - name: Install Tauri CLI dependencies
+        run: npm ci --workspace=singland
+
+      - name: Build Tauri app
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          TAURI_BUILD_TARGET: ${{ matrix.target }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        shell: bash
+        working-directory: ./singland
+        run: |
+          npm run build:service
+          npm run build:ctl
+
+          TAURI_ARGS=(build)
+          if [ "${{ inputs.release_mode }}" = "true" ]; then
+            TAURI_ARGS+=(--config src-tauri/tauri.release.conf.json)
+          fi
+          if [ "${{ inputs.bundle }}" != "true" ]; then
+            TAURI_ARGS+=(--no-bundle)
+          fi
+          if [ -n "${{ matrix.target }}" ]; then
+            TAURI_ARGS+=(--target "${{ matrix.target }}")
+          fi
+
+          npm run tauri -- "${TAURI_ARGS[@]}"
+
+      - name: Build Arch Linux package
+        if: ${{ inputs.bundle && startsWith(matrix.os, 'ubuntu') }}
+        env:
+          TAURI_BUILD_TARGET: ${{ matrix.target }}
+        shell: bash
+        working-directory: ./singland
+        run: npm run build:arch-pkg
+
+      - name: Stage release assets and updater metadata
+        if: ${{ inputs.bundle && inputs.release_mode }}
+        shell: bash
+        env:
+          PLATFORM_KEY: ${{ matrix.platform_key }}
+          TARGET_TRIPLE: ${{ matrix.target }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          node - <<'EOF'
+          const fs = require("fs");
+          const path = require("path");
+
+          const platformKey = process.env.PLATFORM_KEY;
+          const targetTriple = process.env.TARGET_TRIPLE;
+          const version = process.env.RELEASE_VERSION;
+          const tag = process.env.RELEASE_TAG;
+          const repo = process.env.REPO;
+
+          const bundleRoot = targetTriple
+            ? path.join("singland", "src-tauri", "target", targetTriple, "release", "bundle")
+            : path.join("singland", "src-tauri", "target", "release", "bundle");
+
+          const outDir = path.join("release-stage", platformKey);
+          fs.mkdirSync(outDir, { recursive: true });
+
+          function listFiles(subdir, exts) {
+            const dir = path.join(bundleRoot, subdir);
+            if (!fs.existsSync(dir)) return [];
+            return fs
+              .readdirSync(dir)
+              .filter((name) => exts.some((ext) => name.endsWith(ext)))
+              .map((name) => path.join(dir, name));
+          }
+
+          let updaterAssetName = null;
+          let updaterSigContent = null;
+
+          function stageFile(srcPath, destName) {
+            const target = path.join(outDir, destName || path.basename(srcPath));
+            fs.copyFileSync(srcPath, target);
+            return path.basename(target);
+          }
+
+          const archSuffix = platformKey.endsWith("aarch64") ? "arm64" : "x64";
+
+          if (platformKey.startsWith("windows-")) {
+            for (const f of listFiles("nsis", [".exe", ".exe.sig"])) {
+              if (f.endsWith(".exe.sig")) {
+                updaterSigContent = fs.readFileSync(f, "utf8").trim();
+              } else {
+                updaterAssetName = stageFile(f, `Singland_${version}_windows_${archSuffix}.exe`);
+              }
+            }
+            for (const f of listFiles("msi", [".msi"])) {
+              stageFile(f, `Singland_${version}_windows_${archSuffix}.msi`);
+            }
+          } else if (platformKey.startsWith("darwin-")) {
+            for (const f of listFiles("macos", [".app.tar.gz", ".app.tar.gz.sig"])) {
+              if (f.endsWith(".sig")) {
+                updaterSigContent = fs.readFileSync(f, "utf8").trim();
+              } else {
+                updaterAssetName = stageFile(f, `Singland_${version}_macos_${archSuffix}.app.tar.gz`);
+              }
+            }
+            for (const f of listFiles("dmg", [".dmg"])) {
+              stageFile(f, `Singland_${version}_macos_${archSuffix}.dmg`);
+            }
+          } else if (platformKey.startsWith("linux-")) {
+            for (const f of listFiles("appimage", [".AppImage", ".AppImage.sig"])) {
+              if (f.endsWith(".AppImage.sig")) {
+                updaterSigContent = fs.readFileSync(f, "utf8").trim();
+              } else {
+                updaterAssetName = stageFile(f, `Singland_${version}_linux_${archSuffix}.AppImage`);
+              }
+            }
+            for (const f of listFiles("deb", [".deb"])) {
+              stageFile(f, `Singland_${version}_linux_${archSuffix}.deb`);
+            }
+            for (const f of listFiles("rpm", [".rpm"])) {
+              stageFile(f, `Singland_${version}_linux_${archSuffix}.rpm`);
+            }
+            for (const f of listFiles("arch", [".pkg.tar.zst"])) {
+              stageFile(f, `Singland_${version}_linux_${archSuffix}.pkg.tar.zst`);
+            }
+          }
+
+          if (updaterAssetName && updaterSigContent) {
+            const entry = {
+              platform: platformKey,
+              signature: updaterSigContent,
+              url: `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(updaterAssetName)}`,
+            };
+            fs.writeFileSync(
+              path.join(outDir, `updater-entry-${platformKey}.json`),
+              JSON.stringify(entry, null, 2)
+            );
+          } else {
+            console.warn(`No signed updater artifact found for ${platformKey} (check TAURI_SIGNING_PRIVATE_KEY).`);
+          }
+          EOF
+
+      - name: Upload staged release bundle
+        if: ${{ inputs.bundle && inputs.release_mode && inputs.upload_artifacts }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-bundle-${{ matrix.platform_key }}
+          path: release-stage/${{ matrix.platform_key }}
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Publish installer for Linux
+        if: ${{ inputs.bundle && !inputs.release_mode && inputs.upload_artifacts && startsWith(matrix.os, 'ubuntu') }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: installer-${{ matrix.platform_key }}
+          path: |
+            ./singland/src-tauri/target/release/bundle/deb/*.deb
+            ./singland/src-tauri/target/release/bundle/rpm/*.rpm
+            ./singland/src-tauri/target/release/bundle/appimage/*.AppImage
+            ./singland/src-tauri/target/release/bundle/arch/*.pkg.tar.zst
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Publish installer for Mac
+        if: ${{ inputs.bundle && !inputs.release_mode && inputs.upload_artifacts && startsWith(matrix.os, 'macos') }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: installer-${{ matrix.platform_key }}
+          path: |
+            ./singland/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+            ./singland/src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app.tar.gz
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Publish installer for Windows
+        if: ${{ inputs.bundle && !inputs.release_mode && inputs.upload_artifacts && startsWith(matrix.os, 'windows') }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: installer-${{ matrix.platform_key }}
+          path: |
+            ./singland/src-tauri/target/release/bundle/nsis/*.exe
+            ./singland/src-tauri/target/release/bundle/msi/*.msi
+          retention-days: 7
+          if-no-files-found: error

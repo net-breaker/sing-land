@@ -1,0 +1,44 @@
+name: build
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/document/**"
+      - "LICENSE"
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/document/**"
+      - "LICENSE"
+  workflow_dispatch:
+    inputs:
+      bundle:
+        description: "Package platform installers and upload artifacts"
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build platforms
+    uses: ./.github/workflows/_reusable-build.yml
+    with:
+      bundle: ${{ github.event_name == 'workflow_dispatch' && inputs.bundle == true }}
+      release_mode: false
+      upload_artifacts: ${{ github.event_name == 'workflow_dispatch' && inputs.bundle == true }}
