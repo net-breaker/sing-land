@@ -27,23 +27,21 @@ export class UpdateModalComponent {
         return this.i18n.t("updater.modal.checkingTitle");
       case "upToDate":
         return this.i18n.t("updater.modal.upToDateTitle");
-      case "ready":
-        return this.i18n.t("updater.modal.readyTitle");
-      case "downloading":
-        return this.i18n.t("updater.modal.downloadingTitle");
-      case "installing":
-        return this.i18n.t("updater.modal.installingTitle");
-      case "error":
-        return this.i18n.t("updater.modal.errorTitle");
       default:
-        return this.i18n.t("updater.modal.availableTitle");
+        if (s.available) {
+          return `v${s.available.version}`;
+        }
+        if (s.status === "error") {
+          return this.i18n.t("updater.modal.errorTitle");
+        }
+        return `v${s.currentVersion}`;
     }
   });
 
   readonly modalSubtitle = computed(() => {
     const s = this.state();
-    if (s.available) {
-      return `v${s.currentVersion} → v${s.available.version}`;
+    if (s.status !== "checking" && s.status !== "upToDate" && s.available) {
+      return this.formattedDate() ?? "";
     }
     return `v${s.currentVersion}`;
   });

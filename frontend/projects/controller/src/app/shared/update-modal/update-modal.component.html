@@ -26,15 +26,11 @@
     </div>
   } @else if (s.available; as release) {
     <div class="update-details">
-      <div class="update-meta-row">
-        <span class="status-pill info">v{{ release.version }}</span>
-        @if (formattedDate(); as dateText) {
-          <span class="update-date">{{ dateText }}</span>
-        }
-        @if (s.status === "ready") {
+      @if (s.status === "ready") {
+        <div class="update-meta-row">
           <span class="status-pill good">{{ "updater.status.ready" | t }}</span>
-        }
-      </div>
+        </div>
+      }
 
       @if (!release.canInAppInstall) {
         <div class="update-hint-banner">
